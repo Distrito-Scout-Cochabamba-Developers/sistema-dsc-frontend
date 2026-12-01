@@ -7,7 +7,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, forkJoin, switchMap, tap } from 'rxjs';
 
-import { CATALOG_ADMIN_ROLES } from '@core/models/auth-roles';
+import { CAPACITY_EXPAND_ROLES, CATALOG_ADMIN_ROLES } from '@core/models/auth-roles';
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
@@ -23,6 +23,7 @@ import { TrainingModuleService } from './services/training-module';
 import type {
   CatalogTrainingLineDto,
   ConvocatoriaDraft,
+  FacilityApiDto,
   InternalInstructorCandidateApiDto,
   WriteTrainingModuleDto,
 } from './training-catalog.models';
@@ -50,9 +51,13 @@ export class TrainingCatalogPage {
   protected readonly canEditCatalog = computed(
     () => !this.auth.isAuthenticated() || this.auth.hasAnyRole(...CATALOG_ADMIN_ROLES),
   );
+  protected readonly canExpandCapacity = computed(
+    () => !this.auth.isAuthenticated() || this.auth.hasAnyRole(...CAPACITY_EXPAND_ROLES),
+  );
 
   protected readonly modules = signal<readonly TrainingModuleApiDto[]>([]);
   protected readonly trainingLines = signal<readonly CatalogTrainingLineDto[]>([]);
+  protected readonly facilities = signal<readonly FacilityApiDto[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly retryable = signal(false);
@@ -229,12 +234,15 @@ export class TrainingCatalogPage {
     this.catalog
       .createSession(module.id, {
         isRegistrationOpen: draft.isRegistrationOpen,
+        capacity: draft.capacity,
         schedules: draft.schedules.map((block, index) => ({
           sessionDate: block.sessionDate,
           startTime: toTimeApi(block.startTime),
           endTime: toTimeApi(block.endTime),
           partNumber: index + 1,
           instructor: block.instructor,
+          ...(draft.facilityId !== null ? { facilityId: draft.facilityId } : {}),
+          ...(draft.customLocation ? { customLocation: draft.customLocation } : {}),
         })),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -291,12 +299,14 @@ export class TrainingCatalogPage {
     forkJoin({
       modules: this.catalog.list(),
       lines: this.catalog.listLines(),
+      facilities: this.catalog.listFacilities(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ modules, lines }) => {
+        next: ({ modules, lines, facilities }) => {
           this.modules.set(modules);
           this.trainingLines.set(lines);
+          this.facilities.set(facilities);
           this.loading.set(false);
         },
         error: (err: unknown) => {

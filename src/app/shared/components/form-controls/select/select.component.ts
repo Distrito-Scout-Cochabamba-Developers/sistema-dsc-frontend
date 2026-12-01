@@ -58,6 +58,9 @@ export class SelectComponent implements FormValueControl<string> {
   /** Texto que se muestra cuando no hay selección. */
   readonly placeholder = input<string>('Seleccionar opción');
 
+  /** Permite volver a seleccionar la opción vacía (para selectores opcionales). */
+  readonly allowEmpty = input<boolean>(false);
+
   /** Indica si el selector es obligatorio. */
   readonly required = input<boolean>(false);
 

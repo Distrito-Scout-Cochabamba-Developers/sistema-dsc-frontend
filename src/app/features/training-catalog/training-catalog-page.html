@@ -79,6 +79,8 @@
   <app-training-catalog-session-modal
     [open]="sessionModule() !== null"
     [module]="sessionModule()"
+    [facilities]="facilities()"
+    [canExpandCapacity]="canExpandCapacity()"
     [instructorCandidates]="instructorCandidates()"
     [searchingInstructors]="searchingInstructors()"
     [instructorSearchError]="instructorSearchError()"

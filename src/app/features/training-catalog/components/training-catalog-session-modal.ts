@@ -1,11 +1,12 @@
 /**
- * Modal para programar módulo: fecha, horas y disertante (interno o externo)
+ * Modal para programar módulo: fecha, horas, lugar, cupo máximo opcional y disertante (interno o externo)
  * sobre un módulo del catálogo de módulos.
  */
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   effect,
   ElementRef,
   inject,
@@ -17,7 +18,12 @@ import {
 
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { CapacitySelectorComponent } from '@shared/components/form-controls/capacity-selector/capacity-selector.component';
 import { CheckboxComponent } from '@shared/components/form-controls/checkbox/checkbox.component';
+import {
+  SelectComponent,
+  type SelectOption,
+} from '@shared/components/form-controls/select/select.component';
 import {
   createEmptyInstructorSelection,
   InstructorSelectorComponent,
@@ -28,9 +34,11 @@ import {
   SessionSchedulePickerComponent,
   type SessionScheduleValue,
 } from '@shared/components/form-controls/session-schedule-picker/session-schedule-picker.component';
+import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
 
 import type {
   ConvocatoriaDraft,
+  FacilityApiDto,
   WriteTrainingModuleInstructorDto,
 } from '../training-catalog.models';
 
@@ -85,9 +93,12 @@ export function isPastBoliviaSchedule(
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonComponent,
+    CapacitySelectorComponent,
     CheckboxComponent,
     InstructorSelectorComponent,
+    SelectComponent,
     SessionSchedulePickerComponent,
+    TextFieldComponent,
   ],
   templateUrl: './training-catalog-session-modal.html',
   styles: `
@@ -104,6 +115,12 @@ export class TrainingCatalogSessionModal {
 
   /** Módulo del catálogo de módulos sobre el que se abre la programación. */
   readonly module = input<TrainingModuleApiDto | null>(null);
+
+  /** Sedes activas disponibles desde el catálogo de la API. */
+  readonly facilities = input<readonly FacilityApiDto[]>([]);
+
+  /** Indica si el rol actual puede ampliar el cupo por encima de la sede o quitar el límite. */
+  readonly canExpandCapacity = input(true);
 
   /** Candidatos internos devueltos por la búsqueda de dirigentes activos. */
   readonly instructorCandidates = input<readonly InstructorCandidateOption[]>([]);
@@ -130,6 +147,7 @@ export class TrainingCatalogSessionModal {
   readonly saved = output<ConvocatoriaDraft>();
 
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly capacitySelector = viewChild(CapacitySelectorComponent);
 
   protected readonly minDate = signal<string>(boliviaIsoDate());
   protected readonly formModel = signal<SessionScheduleValue>({
@@ -143,7 +161,40 @@ export class TrainingCatalogSessionModal {
 
   protected readonly extraBlocks = signal<ExtraSessionBlock[]>([]);
   protected readonly isRegistrationOpen = signal(true);
+  protected readonly selectedFacilityId = signal('');
+  protected readonly customLocation = signal('');
+  protected readonly capacity = signal<number | null>(null);
+  protected readonly capacityInvalid = signal(false);
+  protected readonly capacityManuallyEdited = signal(false);
   protected readonly timeError = signal('');
+
+  protected readonly facilityOptions = computed<SelectOption[]>(() =>
+    this.facilities().map((facility) => ({
+      value: String(facility.id),
+      label:
+        facility.capacity !== null
+          ? `${facility.name} (cupo ref. ${facility.capacity})`
+          : facility.name,
+    })),
+  );
+
+  protected readonly selectedFacility = computed<FacilityApiDto | null>(() => {
+    const id = Number.parseInt(this.selectedFacilityId(), 10);
+    if (!Number.isFinite(id)) {
+      return null;
+    }
+    return this.facilities().find((item) => item.id === id) ?? null;
+  });
+
+  protected readonly capacityHint = computed(() => {
+    const facility = this.selectedFacility();
+    if (!facility || facility.capacity === null) {
+      return '';
+    }
+    return this.canExpandCapacity()
+      ? `Capacidad referencial de la sede: ${facility.capacity} plazas (puedes ajustarla o dejarla sin límite).`
+      : `Tope de la sede seleccionada: ${facility.capacity} plazas. Secretaría Distrital no puede superarlo ni dejarlo sin límite.`;
+  });
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -157,6 +208,12 @@ export class TrainingCatalogSessionModal {
       this.minDate.set(boliviaIsoDate());
       this.timeError.set('');
       this.isRegistrationOpen.set(true);
+      this.selectedFacilityId.set('');
+      this.customLocation.set('');
+      this.capacity.set(null);
+      this.capacityInvalid.set(false);
+      this.capacityManuallyEdited.set(false);
+      this.capacitySelector()?.reset(null);
       this.extraBlocks.set([]);
       this.primaryInstructor.set(createEmptyInstructorSelection());
       this.formModel.set({
@@ -260,7 +317,67 @@ export class TrainingCatalogSessionModal {
   }
 
   /**
-   * Valida bloques completos, fechas no pasadas en `-04:00`, rangos horarios y disertantes,
+   * Actualiza la sede elegida y sugiere su cupo si aplica.
+   *
+   * @param facilityId - Identificador de sede en texto o vacío.
+   */
+  protected onFacilityChange(facilityId: string): void {
+    this.selectedFacilityId.set(facilityId);
+    const id = Number.parseInt(facilityId, 10);
+    const facility = Number.isFinite(id)
+      ? (this.facilities().find((item) => item.id === id) ?? null)
+      : null;
+
+    if (facility && facility.capacity !== null) {
+      const current = this.capacity();
+      const shouldPrefill =
+        !this.capacityManuallyEdited() ||
+        (!this.canExpandCapacity() && (current === null || current > facility.capacity));
+      if (shouldPrefill) {
+        this.capacity.set(facility.capacity);
+        this.capacitySelector()?.reset(facility.capacity);
+        this.capacityInvalid.set(false);
+      }
+      return;
+    }
+
+    if (!this.capacityManuallyEdited()) {
+      this.capacity.set(null);
+      this.capacitySelector()?.reset(null);
+      this.capacityInvalid.set(false);
+    }
+  }
+
+  /**
+   * Actualiza la ubicación adicional o enlace virtual.
+   *
+   * @param value - Texto ingresado.
+   */
+  protected onCustomLocationChange(value: string): void {
+    this.customLocation.set(value);
+  }
+
+  /**
+   * Registra cambios manuales del cupo máximo.
+   *
+   * @param value - Cupo emitido (`null` si es ilimitado).
+   */
+  protected onCapacityChange(value: number | null): void {
+    this.capacityManuallyEdited.set(true);
+    this.capacity.set(value);
+  }
+
+  /**
+   * Registra si el selector de cupo tiene una entrada inválida.
+   *
+   * @param invalid - `true` cuando el cupo finito está vacío, negativo o decimal.
+   */
+  protected onCapacityInvalidChange(invalid: boolean): void {
+    this.capacityInvalid.set(invalid);
+  }
+
+  /**
+   * Valida bloques completos, fechas no pasadas en `-04:00`, rangos horarios, lugar, cupo y disertantes,
    * y emite el draft.
    *
    * @param event - Submit.
@@ -284,9 +401,29 @@ export class TrainingCatalogSessionModal {
       return;
     }
 
+    const trimmedLocation = this.customLocation().trim();
+    if (trimmedLocation.length > 200) {
+      this.timeError.set('La ubicación o enlace no puede superar los 200 caracteres.');
+      return;
+    }
+
+    const capacity = this.capacity();
+    if (this.capacityInvalid() || (capacity !== null && (!Number.isInteger(capacity) || capacity < 0))) {
+      this.timeError.set(
+        'Ingresa un cupo máximo entero mayor o igual a 0 o activa «Sin cupo límite».',
+      );
+      return;
+    }
+
+    const parsedFacilityId = Number.parseInt(this.selectedFacilityId(), 10);
+    const facilityId = Number.isFinite(parsedFacilityId) ? parsedFacilityId : null;
+
     this.timeError.set('');
     this.saved.emit({
       isRegistrationOpen: this.isRegistrationOpen(),
+      facilityId,
+      customLocation: trimmedLocation,
+      capacity,
       schedules: blocks.map((block) => ({
         sessionDate: block.schedule.sessionDate,
         startTime: block.schedule.startTime,
