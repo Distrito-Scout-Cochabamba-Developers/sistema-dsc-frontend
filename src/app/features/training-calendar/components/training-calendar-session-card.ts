@@ -40,7 +40,7 @@ import type { CalendarSessionApiDto, CalendarSessionBadge } from '../training-ca
       <h3 class="mt-2 m-0 text-lg font-bold text-ink">{{ session().moduleName }}</h3>
       <p class="mt-2 mb-0 text-sm text-muted">{{ formatSessionWhen(session().startsAt) }}</p>
       @if (session().location) {
-        <p class="mt-1 mb-0 text-sm text-muted">{{ session().location }}</p>
+        <p class="mt-1 mb-0 break-words text-sm text-muted">{{ session().location }}</p>
       }
       <p class="mt-2 mb-0 text-sm font-medium text-ink">{{ sessionSeatsLabel(session()) }}</p>
       <div class="mt-4 flex flex-1 items-end">

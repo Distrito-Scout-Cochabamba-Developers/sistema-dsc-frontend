@@ -87,4 +87,25 @@ describe('TrainingModuleService', () => {
     expect(req.request.body).toEqual(body);
     req.flush({ id: 10 });
   });
+
+  it('GET /api/v1/admin/facilities', () => {
+    const facilities = [
+      {
+        id: 5,
+        code: 'CASA',
+        name: 'Casa Distrital',
+        physicalAddress: 'Av. Heroínas',
+        capacity: 40,
+        facilityTypeCode: 'SEDE',
+        facilityTypeName: 'Sede distrital',
+      },
+    ];
+    service.listFacilities().subscribe((items) => {
+      expect(items).toEqual(facilities);
+    });
+
+    const req = http.expectOne('/api/v1/admin/facilities');
+    expect(req.request.method).toBe('GET');
+    req.flush(facilities);
+  });
 });

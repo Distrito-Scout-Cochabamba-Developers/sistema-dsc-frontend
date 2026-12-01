@@ -263,5 +263,28 @@ describe('TrainingCalendarPage', () => {
       otherFixture.detectChanges();
       expect(textOf(otherFixture)).not.toContain('Programar módulo');
     });
+
+    it('muestra lugar y cupos finitos o "Sin cupo límite" en las tarjetas del calendario', () => {
+      const unlimitedSession: CalendarSessionApiDto = {
+        ...openSession,
+        id: 43,
+        moduleName: 'Sesión Virtual',
+        location: 'https://meet.google.com/scout-cbba',
+        capacity: null,
+        enrolledCount: 2,
+        remainingSeats: null,
+      };
+
+      const fixture = TestBed.createComponent(TrainingCalendarPage);
+      fixture.detectChanges();
+      http.expectOne('/api/v1/calendar/sessions').flush([openSession, unlimitedSession]);
+      fixture.detectChanges();
+
+      const text = textOf(fixture);
+      expect(text).toContain('Casa Scout');
+      expect(text).toContain('1 de 10 cupos');
+      expect(text).toContain('https://meet.google.com/scout-cbba');
+      expect(text).toContain('Sin cupo límite');
+    });
   });
 });

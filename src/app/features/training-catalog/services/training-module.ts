@@ -11,6 +11,7 @@ import { apiUrl } from '@core/utils/api-url.utils';
 
 import type {
   CatalogTrainingLineDto,
+  FacilityApiDto,
   WriteTrainingModuleDto,
   WriteTrainingModuleSessionDto,
 } from '../training-catalog.models';
@@ -31,6 +32,13 @@ export class TrainingModuleService {
    */
   listLines(): Observable<readonly CatalogTrainingLineDto[]> {
     return this.http.get<CatalogTrainingLineDto[]>(apiUrl('/api/v1/admin/training-lines'));
+  }
+
+  /**
+   * Sedes activas disponibles para programar sesiones (`GET /api/v1/admin/facilities`).
+   */
+  listFacilities(): Observable<readonly FacilityApiDto[]> {
+    return this.http.get<FacilityApiDto[]>(apiUrl('/api/v1/admin/facilities'));
   }
 
   /**

@@ -33,7 +33,7 @@
       (blur)="onBlur()"
     >
 
-      <option value="" disabled>
+      <option value="" [disabled]="!allowEmpty()">
         {{ placeholder() }}
       </option>
 

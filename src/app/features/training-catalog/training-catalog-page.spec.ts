@@ -20,10 +20,31 @@ describe('TrainingCatalogPage', () => {
   };
 
   const lines = [{ id: 1, code: 'AE', name: 'Adultos en el Escultismo', description: null }];
+  const facilities = [
+    {
+      id: 5,
+      code: 'CASA',
+      name: 'Casa Distrital Cochabamba',
+      physicalAddress: 'Av. Heroínas',
+      capacity: 25,
+      facilityTypeCode: 'SEDE',
+      facilityTypeName: 'Sede distrital',
+    },
+    {
+      id: 6,
+      code: 'PATIO',
+      name: 'Campo Escuela',
+      physicalAddress: 'Quillacollo',
+      capacity: null,
+      facilityTypeCode: 'SEDE',
+      facilityTypeName: 'Sede distrital',
+    },
+  ];
 
-  function flushCatalog(): void {
+  function flushCatalog(facilityItems = facilities): void {
     http.expectOne('/api/v1/admin/modules').flush([sample]);
     http.expectOne('/api/v1/admin/training-lines').flush(lines);
+    http.expectOne('/api/v1/admin/facilities').flush(facilityItems);
   }
 
   beforeEach(async () => {
@@ -57,7 +78,9 @@ describe('TrainingCatalogPage', () => {
 
     const modulesReq = http.expectOne('/api/v1/admin/modules');
     const linesReq = http.expectOne('/api/v1/admin/training-lines');
+    const facilitiesReq = http.expectOne('/api/v1/admin/facilities');
     linesReq.flush([]);
+    facilitiesReq.flush([]);
     modulesReq.flush(
       {
         title: 'Error',
@@ -262,6 +285,7 @@ describe('TrainingCatalogPage', () => {
       .flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/v1/admin/modules').flush([]);
     http.expectOne('/api/v1/admin/training-lines').flush([]);
+    http.expectOne('/api/v1/admin/facilities').flush([]);
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
@@ -289,5 +313,178 @@ describe('TrainingCatalogPage', () => {
     expect(root.textContent).not.toContain('Nuevo módulo');
     expect(root.querySelector('button[aria-label="Editar"]')).toBeNull();
     expect(root.querySelector('button[aria-label="Eliminar"]')).toBeNull();
+  });
+
+  it('permite elegir sede, ubicación libre y cupo finito al programar módulo', () => {
+    TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+      id: 7,
+      personId: 7,
+      username: 'daniel.vargas',
+      email: 'daniel.vargas@example.test',
+      roles: ['ADULT_RESOURCES_COORDINATOR'],
+      displayName: 'Daniel Vargas',
+    });
+
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog();
+    fixture.detectChanges();
+
+    const openBtn = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ].find((button) => button.textContent?.includes('Programar módulo')) as HTMLButtonElement;
+    openBtn.click();
+    fixture.detectChanges();
+
+    const sessionDialog = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('dialog'),
+    ].find((dialog) => dialog.textContent?.includes('Programar módulo'))!;
+
+    const facilitySelect = sessionDialog.querySelector('#session-facility') as HTMLSelectElement;
+    expect(facilitySelect).not.toBeNull();
+    facilitySelect.value = '5';
+    facilitySelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const capacityInput = sessionDialog.querySelector('#session-capacity') as HTMLInputElement;
+    expect(capacityInput.disabled).toBe(false);
+    expect(capacityInput.value).toBe('25');
+
+    capacityInput.value = '30';
+    capacityInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const customLoc = sessionDialog.querySelector('#session-custom-location') as HTMLInputElement;
+    customLoc.value = 'Salón 2';
+    customLoc.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const publish = [...sessionDialog.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Publicar en el calendario'),
+    )!;
+    publish.click();
+    fixture.detectChanges();
+
+    const req = http.expectOne('/api/v1/admin/modules/1/sessions');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body.capacity).toBe(30);
+    expect(req.request.body.schedules[0]).toEqual({
+      sessionDate: expect.any(String),
+      startTime: '08:30:00',
+      endTime: '12:30:00',
+      partNumber: 1,
+      facilityId: 5,
+      customLocation: 'Salón 2',
+    });
+    req.flush({ id: 101, status: 'SCHEDULED' });
+    fixture.detectChanges();
+  });
+
+  it('valida cupo negativo antes de enviar y muestra error HTTP 403 si Secretaría supera la sede', () => {
+    TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+      id: 8,
+      personId: 8,
+      username: 'secretaria.test',
+      email: 'sec@example.test',
+      roles: ['DISTRICT_SECRETARY'],
+      displayName: 'Secretaría',
+    });
+
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog();
+    fixture.detectChanges();
+
+    const openBtn = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ].find((button) => button.textContent?.includes('Programar módulo')) as HTMLButtonElement;
+    openBtn.click();
+    fixture.detectChanges();
+
+    const sessionDialog = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('dialog'),
+    ].find((dialog) => dialog.textContent?.includes('Programar módulo'))!;
+
+    const facilitySelect = sessionDialog.querySelector('#session-facility') as HTMLSelectElement;
+    facilitySelect.value = '5';
+    facilitySelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const capacityInput = sessionDialog.querySelector('#session-capacity') as HTMLInputElement;
+    capacityInput.value = '-4';
+    capacityInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const publish = [...sessionDialog.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Publicar en el calendario'),
+    )!;
+    publish.click();
+    fixture.detectChanges();
+
+    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('entero');
+    http.expectNone('/api/v1/admin/modules/1/sessions');
+
+    capacityInput.value = '40';
+    capacityInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    publish.click();
+    fixture.detectChanges();
+
+    const req = http.expectOne('/api/v1/admin/modules/1/sessions');
+    req.flush(
+      {
+        title: 'Acceso denegado',
+        status: 403,
+        detail: 'Solo ADMIN o CAE pueden ampliar el cupo o establecerlo sin límite cuando la sede tiene tope.',
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    fixture.detectChanges();
+
+    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('ampliar el cupo');
+  });
+
+  it('permite programar sin sede con enlace virtual (>200 rechazado) y "Sin cupo límite"', () => {
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog();
+    fixture.detectChanges();
+
+    const openBtn = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ].find((button) => button.textContent?.includes('Programar módulo')) as HTMLButtonElement;
+    openBtn.click();
+    fixture.detectChanges();
+
+    const sessionDialog = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('dialog'),
+    ].find((dialog) => dialog.textContent?.includes('Programar módulo'))!;
+
+    const customLoc = sessionDialog.querySelector('#session-custom-location') as HTMLInputElement;
+    customLoc.value = 'x'.repeat(201);
+    customLoc.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const publish = [...sessionDialog.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Publicar en el calendario'),
+    )!;
+    publish.click();
+    fixture.detectChanges();
+
+    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('200');
+    http.expectNone('/api/v1/admin/modules/1/sessions');
+
+    customLoc.value = 'https://meet.google.com/scout-cbba';
+    customLoc.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    publish.click();
+    fixture.detectChanges();
+
+    const req = http.expectOne('/api/v1/admin/modules/1/sessions');
+    expect(req.request.body.capacity).toBeNull();
+    expect(req.request.body.schedules[0].facilityId).toBeUndefined();
+    expect(req.request.body.schedules[0].customLocation).toBe('https://meet.google.com/scout-cbba');
+    req.flush({ id: 102, status: 'SCHEDULED' });
+    fixture.detectChanges();
   });
 });

@@ -56,6 +56,41 @@
         Añadir otro bloque
       </app-button>
 
+      <div class="space-y-3 border-t border-border pt-4">
+        <app-select
+          inputId="session-facility"
+          label="Sede (opcional)"
+          placeholder="Sin sede del catálogo"
+          [allowEmpty]="true"
+          [options]="facilityOptions()"
+          [value]="selectedFacilityId()"
+          [disabled]="submitting()"
+          (valueChange)="onFacilityChange($event)"
+        />
+
+        <app-text-field
+          inputId="session-custom-location"
+          label="Ubicación o enlace virtual (opcional)"
+          placeholder="Ej. Salón B o https://meet.google.com/..."
+          hint="Hasta 200 caracteres para sesiones externas, virtuales o detalle de ambiente."
+          [maxLength]="200"
+          [value]="customLocation()"
+          [disabled]="submitting()"
+          (valueChange)="onCustomLocationChange($event)"
+        />
+      </div>
+
+      <div class="border-t border-border pt-4">
+        <app-capacity-selector
+          idPrefix="session"
+          [value]="capacity()"
+          [hint]="capacityHint()"
+          [disabled]="submitting()"
+          (capacityChange)="onCapacityChange($event)"
+          (invalidChange)="onCapacityInvalidChange($event)"
+        />
+      </div>
+
       <app-checkbox label="Inscripción abierta" [(checked)]="isRegistrationOpen" />
     </div>
 

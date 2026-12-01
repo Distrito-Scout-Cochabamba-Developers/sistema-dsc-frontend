@@ -31,6 +31,12 @@ export const TRAINING_CATALOG_ROLES = [
   'ADULT_RESOURCES_COORDINATOR',
 ] as const satisfies readonly AuthRoleCode[];
 
+/** Roles que pueden ampliar el cupo por encima de la sede o dejarlo sin límite al programar. */
+export const CAPACITY_EXPAND_ROLES = [
+  'ADMIN',
+  'ADULT_RESOURCES_COORDINATOR',
+] as const satisfies readonly AuthRoleCode[];
+
 /** Roles que administran requisitos de formación por nivel. */
 export const CURRICULUM_CONFIG_ROLES = [
   'ADULT_RESOURCES_COORDINATOR',
