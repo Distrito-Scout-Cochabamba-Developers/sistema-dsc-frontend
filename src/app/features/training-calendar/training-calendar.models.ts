@@ -12,6 +12,22 @@ export type CalendarSessionStatus =
   | 'FINISHED'
   | 'CANCELLED';
 
+/** Tipo de disertante asignado a una sesión. */
+export type CalendarInstructorType = 'INTERNAL' | 'EXTERNAL';
+
+/**
+ * Disertante asignado a una sesión o bloque de programación en el calendario.
+ */
+export interface CalendarSessionInstructorApiDto {
+  readonly type: CalendarInstructorType;
+  readonly fullName: string;
+  readonly phone: string | null;
+  readonly institution: string | null;
+  readonly personId: number | null;
+  readonly userId: number | null;
+  readonly partNumber?: number | null;
+}
+
 /**
  * Sesión visible en el calendario (`GET /api/v1/calendar/sessions`).
  * `isEnrolled` solo es significativo con Bearer; anónimo siempre `false`.
@@ -30,6 +46,8 @@ export interface CalendarSessionApiDto {
   readonly enrolledCount: number;
   readonly remainingSeats: number | null;
   readonly isEnrolled: boolean;
+  readonly instructor?: CalendarSessionInstructorApiDto | null;
+  readonly instructors?: readonly CalendarSessionInstructorApiDto[];
 }
 
 /** Respuesta 201 de `POST /api/v1/calendar/sessions/{id}/enrollments`. */

@@ -77,6 +77,15 @@ export class TrainingCalendarEnrollDialog {
       items.splice(2, 0, { label: 'Lugar', value: session.location });
     }
 
+    if (session.instructor) {
+      const kind = session.instructor.type === 'INTERNAL' ? 'Interno' : 'Externo';
+      const inst = session.instructor.institution ? ` · ${session.instructor.institution}` : '';
+      items.push({
+        label: 'Disertante',
+        value: `${session.instructor.fullName} (${kind}${inst})`,
+      });
+    }
+
     return items;
   });
 

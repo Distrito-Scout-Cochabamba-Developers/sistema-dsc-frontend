@@ -1,7 +1,7 @@
 <dialog
   #dialog
   aria-modal="true"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,44rem)] w-[min(calc(100%-2rem),34rem)] overflow-y-auto rounded-2xl border border-border bg-elevated p-0 shadow-xl backdrop:bg-ink/55"
+  class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,46rem)] w-[min(calc(100%-2rem),38rem)] overflow-y-auto rounded-2xl border border-border bg-elevated p-0 shadow-xl backdrop:bg-ink/55"
   (close)="onNativeClose()"
 >
   <form class="p-6" (submit)="onSubmit($event)" novalidate>
@@ -9,7 +9,7 @@
     <p class="mt-2 mb-0 text-sm text-muted">
       Módulo:
       <span class="font-semibold text-ink">{{ module()?.name }}</span>.
-      La fecha y las horas se guardan en la programación, no en el catálogo de módulos.
+      La fecha, las horas y el disertante se guardan en la programación, no en el catálogo de módulos.
     </p>
 
     @if (saveError()) {
@@ -24,19 +24,32 @@
     }
 
     <div class="mt-5 space-y-4">
-      <app-session-schedule-picker
-        idPrefix="session"
-        [value]="formModel()"
-        [minDate]="minDate()"
-        [required]="true"
-        (valueChange)="onPrimaryChange($event)"
-      />
+      <div class="space-y-4 rounded-xl border border-border p-3.5">
+        <app-session-schedule-picker
+          idPrefix="session"
+          [value]="formModel()"
+          [minDate]="minDate()"
+          [required]="true"
+          (valueChange)="onPrimaryChange($event)"
+        />
+        <app-instructor-selector
+          idPrefix="session-instructor"
+          [value]="primaryInstructor()"
+          [candidates]="instructorCandidates()"
+          [searching]="searchingInstructors()"
+          [searchError]="instructorSearchError()"
+          [required]="true"
+          [disabled]="submitting()"
+          (searchChange)="instructorSearchChange.emit($event)"
+          (selectionChange)="onPrimaryInstructorChange($event)"
+        />
+      </div>
 
       @for (block of extraBlocks(); track $index) {
-        <div class="rounded-xl border border-border p-3">
-          <div class="mb-2 flex items-center justify-between">
+        <div class="space-y-4 rounded-xl border border-border p-3.5">
+          <div class="flex items-center justify-between">
             <p class="m-0 text-xs font-semibold tracking-wide text-muted uppercase">
-              Bloque {{ $index + 2 }}
+              Sesión {{ $index + 2 }}
             </p>
             <app-button variant="text" color="danger" size="xs" (clicked)="removeBlock($index)">
               Quitar
@@ -44,10 +57,21 @@
           </div>
           <app-session-schedule-picker
             [idPrefix]="'extra-block-' + $index"
-            [value]="block"
+            [value]="block.schedule"
             [minDate]="minDate()"
             [required]="true"
             (valueChange)="updateExtra($index, $event)"
+          />
+          <app-instructor-selector
+            [idPrefix]="'extra-block-' + $index + '-instructor'"
+            [value]="block.instructor"
+            [candidates]="instructorCandidates()"
+            [searching]="searchingInstructors()"
+            [searchError]="instructorSearchError()"
+            [required]="true"
+            [disabled]="submitting()"
+            (searchChange)="instructorSearchChange.emit($event)"
+            (selectionChange)="updateExtraInstructor($index, $event)"
           />
         </div>
       }

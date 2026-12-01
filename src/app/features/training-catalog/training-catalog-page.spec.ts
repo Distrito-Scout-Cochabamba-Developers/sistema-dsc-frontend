@@ -90,7 +90,7 @@ describe('TrainingCatalogPage', () => {
     expect(name?.value).toBe('Módulo de Liderazgo y Servicio');
   });
 
-  it('abre el modal de programación y publica fecha y horas', () => {
+  it('abre el modal de programación, asigna disertante interno y publica fecha y horas', () => {
     const fixture = TestBed.createComponent(TrainingCatalogPage);
     fixture.detectChanges();
     flushCatalog();
@@ -120,6 +120,30 @@ describe('TrainingCatalogPage', () => {
     end.value = '12:30';
     end.dispatchEvent(new Event('input'));
 
+    const searchInput = sessionDialog?.querySelector(
+      '#session-instructor-internal-search',
+    ) as HTMLInputElement;
+    searchInput.value = 'Daniel';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const candidatesReq = http.expectOne('/api/v1/admin/instructors/candidates?search=Daniel');
+    expect(candidatesReq.request.method).toBe('GET');
+    candidatesReq.flush([
+      {
+        userId: 5,
+        personId: 5,
+        fullName: 'Daniel Vargas',
+        email: 'daniel.vargas@example.test',
+        roles: ['ADULT_RESOURCES_COORDINATOR'],
+      },
+    ]);
+    fixture.detectChanges();
+
+    const option = sessionDialog?.querySelector('[role="option"]') as HTMLButtonElement;
+    option.click();
+    fixture.detectChanges();
+
     const publish = [...(sessionDialog?.querySelectorAll('button') ?? [])].find((button) =>
       button.textContent?.includes('Publicar en el calendario'),
     );
@@ -134,6 +158,11 @@ describe('TrainingCatalogPage', () => {
       startTime: '08:30:00',
       endTime: '12:30:00',
       partNumber: 1,
+      instructor: {
+        type: 'INTERNAL',
+        userId: 5,
+        personId: 5,
+      },
     });
     req.flush({ id: 99, status: 'SCHEDULED' });
     fixture.detectChanges();
@@ -141,6 +170,102 @@ describe('TrainingCatalogPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Programación de «Módulo de Liderazgo y Servicio» publicada',
     );
+  });
+
+  it('publica programación con disertante externo sin cuenta e institución opcional', () => {
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog();
+    fixture.detectChanges();
+
+    const openBtn = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ].find((button) => button.textContent?.includes('Programar módulo')) as HTMLButtonElement;
+    openBtn.click();
+    fixture.detectChanges();
+
+    const sessionDialog = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('dialog'),
+    ].find((dialog) => dialog.textContent?.includes('Programar módulo'))!;
+
+    const date = sessionDialog.querySelector('#session-date') as HTMLInputElement;
+    date.value = '2099-12-01';
+    date.dispatchEvent(new Event('input'));
+
+    const externalRadio = [...sessionDialog.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(
+      (btn) => btn.textContent?.includes('Externo'),
+    )!;
+    externalRadio.click();
+    fixture.detectChanges();
+
+    const nameInput = sessionDialog.querySelector('#session-instructor-external-name') as HTMLInputElement;
+    const phoneInput = sessionDialog.querySelector('#session-instructor-external-phone') as HTMLInputElement;
+    nameInput.value = 'Dra. Elena Morales';
+    nameInput.dispatchEvent(new Event('input'));
+    phoneInput.value = '70712345';
+    phoneInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const publish = [...sessionDialog.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Publicar en el calendario'),
+    )!;
+    publish.click();
+    fixture.detectChanges();
+
+    const req = http.expectOne('/api/v1/admin/modules/1/sessions');
+    expect(req.request.body.schedules[0].instructor).toEqual({
+      type: 'EXTERNAL',
+      externalName: 'Dra. Elena Morales',
+      externalPhone: '70712345',
+      externalInstitution: null,
+    });
+    req.flush({ id: 100, status: 'SCHEDULED' });
+    fixture.detectChanges();
+  });
+
+  it('rechaza en cliente programación sin disertante interno seleccionado o con campos externos incompletos', () => {
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog();
+    fixture.detectChanges();
+
+    const openBtn = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ].find((button) => button.textContent?.includes('Programar módulo')) as HTMLButtonElement;
+    openBtn.click();
+    fixture.detectChanges();
+
+    const sessionDialog = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('dialog'),
+    ].find((dialog) => dialog.textContent?.includes('Programar módulo'))!;
+
+    const date = sessionDialog.querySelector('#session-date') as HTMLInputElement;
+    date.value = '2099-12-01';
+    date.dispatchEvent(new Event('input'));
+
+    const publish = [...sessionDialog.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Publicar en el calendario'),
+    )!;
+
+    publish.click();
+    fixture.detectChanges();
+    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('disertante');
+    http.expectNone('/api/v1/admin/modules/1/sessions');
+
+    const externalRadio = [...sessionDialog.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(
+      (btn) => btn.textContent?.includes('Externo'),
+    )!;
+    externalRadio.click();
+    fixture.detectChanges();
+
+    const nameInput = sessionDialog.querySelector('#session-instructor-external-name') as HTMLInputElement;
+    nameInput.value = 'Dra. Elena Morales';
+    nameInput.dispatchEvent(new Event('input'));
+    publish.click();
+    fixture.detectChanges();
+
+    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('teléfono');
+    http.expectNone('/api/v1/admin/modules/1/sessions');
   });
 
   it('rechaza en cliente fechas pasadas, horas inválidas y bloques adicionales incompletos', () => {
