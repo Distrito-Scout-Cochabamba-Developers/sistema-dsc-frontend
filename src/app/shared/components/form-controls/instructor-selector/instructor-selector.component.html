@@ -1,0 +1,164 @@
+<div class="space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <span class="text-sm font-medium text-ink">
+      Disertante
+      @if (required()) {
+        <span class="ml-0.5 text-red-600" aria-hidden="true">*</span>
+      }
+    </span>
+    <app-instructor-badge [type]="value().type" size="sm" />
+  </div>
+
+  <div
+    role="radiogroup"
+    [attr.aria-label]="'Modalidad de disertante'"
+    class="grid grid-cols-2 gap-2 rounded-xl border border-border bg-surface p-1"
+  >
+    <button
+      type="button"
+      role="radio"
+      [attr.aria-checked]="value().type === 'INTERNAL'"
+      [disabled]="disabled()"
+      class="min-h-[40px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary disabled:cursor-not-allowed disabled:opacity-60"
+      [class.bg-elevated]="value().type === 'INTERNAL'"
+      [class.text-dsc-dark]="value().type === 'INTERNAL'"
+      [class.shadow-xs]="value().type === 'INTERNAL'"
+      [class.text-muted]="value().type !== 'INTERNAL'"
+      (click)="selectType('INTERNAL')"
+    >
+      Interno (con cuenta)
+    </button>
+    <button
+      type="button"
+      role="radio"
+      [attr.aria-checked]="value().type === 'EXTERNAL'"
+      [disabled]="disabled()"
+      class="min-h-[40px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary disabled:cursor-not-allowed disabled:opacity-60"
+      [class.bg-elevated]="value().type === 'EXTERNAL'"
+      [class.text-dsc-dark]="value().type === 'EXTERNAL'"
+      [class.shadow-xs]="value().type === 'EXTERNAL'"
+      [class.text-muted]="value().type !== 'EXTERNAL'"
+      (click)="selectType('EXTERNAL')"
+    >
+      Externo (sin cuenta)
+    </button>
+  </div>
+
+  @if (value().type === 'INTERNAL') {
+    @if (hasInternalSelection()) {
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dsc/40 bg-dsc-soft/60 px-3 py-2.5">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="truncate text-sm font-semibold text-ink">{{ value().selectedLabel }}</span>
+            <app-instructor-badge type="INTERNAL" size="sm" />
+          </div>
+          <p class="mt-0.5 mb-0 text-xs text-muted">Dirigente con cuenta activa asignado</p>
+        </div>
+        <app-button
+          variant="text"
+          size="xs"
+          [disabled]="disabled()"
+          (clicked)="clearInternalSelection()"
+        >
+          Cambiar
+        </app-button>
+      </div>
+    } @else {
+      <div class="relative">
+        <app-text-field
+          [inputId]="idPrefix() + '-internal-search'"
+          label="Buscar dirigente con cuenta activa"
+          type="search"
+          leadingIcon="search"
+          placeholder="Nombre, apellidos, CI o correo"
+          [value]="searchQuery()"
+          [required]="required()"
+          [disabled]="disabled()"
+          (valueChange)="onSearchInput($event)"
+          (focusin)="onSearchFocus()"
+        />
+
+        @if (searchError()) {
+          <p class="mt-1.5 mb-0 text-xs text-danger" role="alert">{{ searchError() }}</p>
+        }
+
+        @if (dropdownOpen()) {
+          <div
+            role="listbox"
+            [attr.aria-label]="'Sugerencias de disertantes internos'"
+            class="mt-1.5 max-h-48 overflow-y-auto rounded-lg border border-border bg-elevated shadow-md"
+          >
+            @if (searching()) {
+              <p class="m-0 px-3 py-2.5 text-xs text-muted" role="status">
+                Buscando dirigentes…
+              </p>
+            } @else if (candidates().length === 0) {
+              <p class="m-0 px-3 py-2.5 text-xs text-muted">
+                No se encontraron dirigentes con cuenta activa.
+              </p>
+            } @else {
+              @for (candidate of candidates(); track candidate.userId) {
+                <button
+                  type="button"
+                  role="option"
+                  [attr.aria-selected]="value().userId === candidate.userId"
+                  class="flex w-full items-center justify-between gap-2 border-b border-border/60 px-3 py-2 text-left text-sm transition-colors last:border-b-0 hover:bg-dsc-soft/50 focus-visible:bg-dsc-soft/70 focus-visible:outline-none"
+                  (click)="selectCandidate(candidate)"
+                >
+                  <span class="min-w-0">
+                    <span class="block truncate font-medium text-ink">{{ candidate.fullName }}</span>
+                    <span class="block truncate text-xs text-muted">{{ candidate.email }}</span>
+                  </span>
+                  <app-instructor-badge type="INTERNAL" size="sm" />
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <div class="space-y-3 rounded-lg border border-border bg-surface/60 p-3">
+      <app-text-field
+        [inputId]="idPrefix() + '-external-name'"
+        label="Nombre completo"
+        placeholder="Ej. Dra. Elena Morales"
+        [value]="value().externalName"
+        [required]="required()"
+        [disabled]="disabled()"
+        [maxLength]="150"
+        (valueChange)="updateExternalField('externalName', $event)"
+      />
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <app-text-field
+          [inputId]="idPrefix() + '-external-phone'"
+          label="Teléfono"
+          type="tel"
+          inputMode="tel"
+          placeholder="Ej. 70712345"
+          [value]="value().externalPhone"
+          [required]="required()"
+          [disabled]="disabled()"
+          [maxLength]="40"
+          (valueChange)="updateExternalField('externalPhone', $event)"
+        />
+        <app-text-field
+          [inputId]="idPrefix() + '-external-institution'"
+          label="Institución (opcional)"
+          trailingIcon="building"
+          placeholder="Ej. Cruz Roja Boliviana"
+          [value]="value().externalInstitution"
+          [disabled]="disabled()"
+          [maxLength]="150"
+          (valueChange)="updateExternalField('externalInstitution', $event)"
+        />
+      </div>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-xs text-danger" role="alert">
+      {{ errorMessage() }}
+    </p>
+  }
+</div>

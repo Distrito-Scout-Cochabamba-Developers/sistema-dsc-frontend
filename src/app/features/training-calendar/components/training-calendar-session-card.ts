@@ -1,5 +1,5 @@
 /**
- * Tarjeta de programación: estado, cupos y CTA de inscripción.
+ * Tarjeta de programación: estado, disertante, cupos y CTA de inscripción.
  */
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
@@ -9,6 +9,7 @@ import {
   type BadgeColor,
   type BadgeVariant,
 } from '@shared/components/ui-elements/badge/badge.component';
+import { InstructorBadgeComponent } from '@shared/components/ui-elements/instructor-badge/instructor-badge.component';
 
 import {
   canEnroll,
@@ -17,11 +18,15 @@ import {
   sessionSeatsLabel,
 } from '../calendar-session.utils';
 import { formatSessionWhen } from '../calendar-month.utils';
-import type { CalendarSessionApiDto, CalendarSessionBadge } from '../training-calendar.models';
+import type {
+  CalendarSessionApiDto,
+  CalendarSessionBadge,
+  CalendarSessionInstructorApiDto,
+} from '../training-calendar.models';
 
 @Component({
   selector: 'app-training-calendar-session-card',
-  imports: [BadgeComponent, ButtonComponent],
+  imports: [BadgeComponent, ButtonComponent, InstructorBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article
@@ -42,6 +47,15 @@ import type { CalendarSessionApiDto, CalendarSessionBadge } from '../training-ca
       @if (session().location) {
         <p class="mt-1 mb-0 text-sm text-muted">{{ session().location }}</p>
       }
+      @for (item of assignedInstructors(); track $index) {
+        <div class="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-ink">
+          <span class="font-medium">{{ item.fullName }}</span>
+          <app-instructor-badge [type]="item.type" size="sm" />
+          @if (item.institution) {
+            <span class="text-xs text-muted">· {{ item.institution }}</span>
+          }
+        </div>
+      }
       <p class="mt-2 mb-0 text-sm font-medium text-ink">{{ sessionSeatsLabel(session()) }}</p>
       <div class="mt-4 flex flex-1 items-end">
         @if (canEnroll(session())) {
@@ -61,6 +75,23 @@ export class TrainingCalendarSessionCard {
   readonly enroll = output<CalendarSessionApiDto>();
 
   protected readonly badge = computed(() => sessionBadge(this.session()));
+
+  /** Lista deduplicada de disertantes asignados a la programación. */
+  protected readonly assignedInstructors = computed<readonly CalendarSessionInstructorApiDto[]>(
+    () => {
+      const s = this.session();
+      const raw = s.instructors?.length ? s.instructors : s.instructor ? [s.instructor] : [];
+      const seen = new Set<string>();
+      return raw.filter((item) => {
+        const key = `${item.type}|${item.userId ?? ''}|${item.fullName}|${item.institution ?? ''}`;
+        if (seen.has(key)) {
+          return false;
+        }
+        seen.add(key);
+        return true;
+      });
+    },
+  );
 
   protected readonly formatSessionWhen = formatSessionWhen;
   protected readonly sessionBadgeLabel = sessionBadgeLabel;

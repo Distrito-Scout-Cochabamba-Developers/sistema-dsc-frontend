@@ -263,5 +263,70 @@ describe('TrainingCalendarPage', () => {
       otherFixture.detectChanges();
       expect(textOf(otherFixture)).not.toContain('Programar módulo');
     });
+
+    it('muestra el nombre del disertante y la insignia Interno o Externo en las tarjetas del calendario', () => {
+      const fixture = TestBed.createComponent(TrainingCalendarPage);
+      fixture.detectChanges();
+      http.expectOne('/api/v1/calendar/sessions').flush([
+        {
+          ...openSession,
+          id: 50,
+          moduleName: 'Sesión con Interno',
+          instructor: {
+            type: 'INTERNAL',
+            fullName: 'Daniel Vargas',
+            phone: null,
+            institution: null,
+            personId: 5,
+            userId: 5,
+            partNumber: 1,
+          },
+          instructors: [
+            {
+              type: 'INTERNAL',
+              fullName: 'Daniel Vargas',
+              phone: null,
+              institution: null,
+              personId: 5,
+              userId: 5,
+              partNumber: 1,
+            },
+          ],
+        },
+        {
+          ...openSession,
+          id: 51,
+          moduleName: 'Sesión con Externo',
+          instructor: {
+            type: 'EXTERNAL',
+            fullName: 'Dra. Elena Morales',
+            phone: '70712345',
+            institution: 'Cruz Roja Boliviana',
+            personId: null,
+            userId: null,
+            partNumber: 1,
+          },
+          instructors: [
+            {
+              type: 'EXTERNAL',
+              fullName: 'Dra. Elena Morales',
+              phone: '70712345',
+              institution: 'Cruz Roja Boliviana',
+              personId: null,
+              userId: null,
+              partNumber: 1,
+            },
+          ],
+        },
+      ]);
+      fixture.detectChanges();
+
+      const text = textOf(fixture);
+      expect(text).toContain('Daniel Vargas');
+      expect(text).toContain('Interno');
+      expect(text).toContain('Dra. Elena Morales');
+      expect(text).toContain('Externo');
+      expect(text).toContain('Cruz Roja Boliviana');
+    });
   });
 });
