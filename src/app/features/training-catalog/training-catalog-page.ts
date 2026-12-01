@@ -5,7 +5,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { EMPTY, Subject, catchError, forkJoin, switchMap, tap } from 'rxjs';
 
 import { CAPACITY_EXPAND_ROLES, CATALOG_ADMIN_ROLES } from '@core/models/auth-roles';
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
@@ -24,6 +24,7 @@ import type {
   CatalogTrainingLineDto,
   ConvocatoriaDraft,
   FacilityApiDto,
+  InternalInstructorCandidateApiDto,
   WriteTrainingModuleDto,
 } from './training-catalog.models';
 
@@ -71,8 +72,16 @@ export class TrainingCatalogPage {
   protected readonly sessionError = signal('');
   protected readonly sessionSubmitting = signal(false);
   protected readonly sessionNotice = signal('');
+  protected readonly instructorCandidates = signal<readonly InternalInstructorCandidateApiDto[]>(
+    [],
+  );
+  protected readonly searchingInstructors = signal(false);
+  protected readonly instructorSearchError = signal('');
+
+  private readonly instructorSearch$ = new Subject<string>();
 
   constructor() {
+    this.watchInstructorSearch();
     this.load();
   }
 
@@ -132,7 +141,19 @@ export class TrainingCatalogPage {
   protected openSession(module: TrainingModuleApiDto): void {
     this.sessionError.set('');
     this.sessionNotice.set('');
+    this.instructorCandidates.set([]);
+    this.instructorSearchError.set('');
+    this.searchingInstructors.set(false);
     this.sessionModule.set(module);
+  }
+
+  /**
+   * Dispara la búsqueda de dirigentes activos para el selector de disertante interno.
+   *
+   * @param query - Texto ingresado por el responsable.
+   */
+  protected searchInstructors(query: string): void {
+    this.instructorSearch$.next(query);
   }
 
   /** Cierra el modal de programación. */
@@ -219,6 +240,7 @@ export class TrainingCatalogPage {
           startTime: toTimeApi(block.startTime),
           endTime: toTimeApi(block.endTime),
           partNumber: index + 1,
+          instructor: block.instructor,
           ...(draft.facilityId !== null ? { facilityId: draft.facilityId } : {}),
           ...(draft.customLocation ? { customLocation: draft.customLocation } : {}),
         })),
@@ -238,6 +260,35 @@ export class TrainingCatalogPage {
             problemDetailMessage(err, 'No se pudo abrir la programación. Intenta de nuevo.'),
           );
         },
+      });
+  }
+
+  private watchInstructorSearch(): void {
+    this.instructorSearch$
+      .pipe(
+        tap(() => {
+          this.searchingInstructors.set(true);
+          this.instructorSearchError.set('');
+        }),
+        switchMap((query) =>
+          this.catalog.searchInstructorCandidates(query).pipe(
+            catchError((err: unknown) => {
+              this.searchingInstructors.set(false);
+              this.instructorSearchError.set(
+                problemDetailMessage(
+                  err,
+                  'No se pudieron buscar dirigentes con cuenta activa.',
+                ),
+              );
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((candidates) => {
+        this.instructorCandidates.set(candidates);
+        this.searchingInstructors.set(false);
       });
   }
 

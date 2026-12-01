@@ -61,6 +61,26 @@ export function buildCalendarFixtures(now: Date = new Date()): CalendarSessionAp
       enrolledCount: 11,
       remainingSeats: 13,
       isEnrolled: false,
+      instructor: {
+        type: 'INTERNAL',
+        fullName: 'Daniel Vargas',
+        phone: null,
+        institution: null,
+        personId: 5,
+        userId: 5,
+        partNumber: 1,
+      },
+      instructors: [
+        {
+          type: 'INTERNAL',
+          fullName: 'Daniel Vargas',
+          phone: null,
+          institution: null,
+          personId: 5,
+          userId: 5,
+          partNumber: 1,
+        },
+      ],
     },
     {
       id: 103,

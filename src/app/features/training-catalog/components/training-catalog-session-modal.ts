@@ -1,5 +1,6 @@
 /**
- * Modal para programar módulo: fecha, horas, lugar y cupo máximo opcional sobre un módulo del catálogo.
+ * Modal para programar módulo: fecha, horas, lugar, cupo máximo opcional y disertante (interno o externo)
+ * sobre un módulo del catálogo de módulos.
  */
 import {
   ChangeDetectionStrategy,
@@ -24,15 +25,31 @@ import {
   type SelectOption,
 } from '@shared/components/form-controls/select/select.component';
 import {
+  createEmptyInstructorSelection,
+  InstructorSelectorComponent,
+  type InstructorCandidateOption,
+  type InstructorSelectionValue,
+} from '@shared/components/form-controls/instructor-selector/instructor-selector.component';
+import {
   SessionSchedulePickerComponent,
   type SessionScheduleValue,
 } from '@shared/components/form-controls/session-schedule-picker/session-schedule-picker.component';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
 
-import type { ConvocatoriaDraft, FacilityApiDto } from '../training-catalog.models';
+import type {
+  ConvocatoriaDraft,
+  FacilityApiDto,
+  WriteTrainingModuleInstructorDto,
+} from '../training-catalog.models';
 
 /** Desfase horario fijo de Cochabamba (`America/La_Paz`, UTC-04:00). */
 const BOLIVIA_OFFSET_MS = -4 * 60 * 60 * 1000;
+
+/** Estado de un bloque adicional (horario + disertante). */
+interface ExtraSessionBlock {
+  readonly schedule: SessionScheduleValue;
+  readonly instructor: InstructorSelectionValue;
+}
 
 /**
  * Formatea la fecha actual (más opcionalmente `offsetDays`) en zona horaria de Cochabamba (`-04:00`).
@@ -78,6 +95,7 @@ export function isPastBoliviaSchedule(
     ButtonComponent,
     CapacitySelectorComponent,
     CheckboxComponent,
+    InstructorSelectorComponent,
     SelectComponent,
     SessionSchedulePickerComponent,
     TextFieldComponent,
@@ -104,6 +122,15 @@ export class TrainingCatalogSessionModal {
   /** Indica si el rol actual puede ampliar el cupo por encima de la sede o quitar el límite. */
   readonly canExpandCapacity = input(true);
 
+  /** Candidatos internos devueltos por la búsqueda de dirigentes activos. */
+  readonly instructorCandidates = input<readonly InstructorCandidateOption[]>([]);
+
+  /** Indica si la búsqueda de candidatos internos está en curso. */
+  readonly searchingInstructors = input(false);
+
+  /** Error de búsqueda de candidatos internos. */
+  readonly instructorSearchError = input('');
+
   /** Error RFC 7807 de un intento de crear. */
   readonly saveError = input('');
 
@@ -112,6 +139,9 @@ export class TrainingCatalogSessionModal {
 
   /** Cierre (cancelar, backdrop o Escape). */
   readonly closed = output<void>();
+
+  /** Solicitud de búsqueda de candidatos internos. */
+  readonly instructorSearchChange = output<string>();
 
   /** Draft válido para `POST .../sessions`. */
   readonly saved = output<ConvocatoriaDraft>();
@@ -125,8 +155,11 @@ export class TrainingCatalogSessionModal {
     startTime: '08:30',
     endTime: '12:30',
   });
+  protected readonly primaryInstructor = signal<InstructorSelectionValue>(
+    createEmptyInstructorSelection(),
+  );
 
-  protected readonly extraBlocks = signal<SessionScheduleValue[]>([]);
+  protected readonly extraBlocks = signal<ExtraSessionBlock[]>([]);
   protected readonly isRegistrationOpen = signal(true);
   protected readonly selectedFacilityId = signal('');
   protected readonly customLocation = signal('');
@@ -182,6 +215,7 @@ export class TrainingCatalogSessionModal {
       this.capacityManuallyEdited.set(false);
       this.capacitySelector()?.reset(null);
       this.extraBlocks.set([]);
+      this.primaryInstructor.set(createEmptyInstructorSelection());
       this.formModel.set({
         sessionDate: boliviaIsoDate(2),
         startTime: '08:30',
@@ -217,15 +251,27 @@ export class TrainingCatalogSessionModal {
     this.formModel.set(value);
   }
 
-  /** Añade un segundo (o siguiente) bloque de horario. */
+  /**
+   * Actualiza el disertante del bloque principal.
+   *
+   * @param value - Selección de disertante interno o externo.
+   */
+  protected onPrimaryInstructorChange(value: InstructorSelectionValue): void {
+    this.primaryInstructor.set(value);
+  }
+
+  /** Añade un segundo (o siguiente) bloque de horario con su propio selector de disertante. */
   protected addBlock(): void {
     const first = this.formModel();
     this.extraBlocks.update((blocks) => [
       ...blocks,
       {
-        sessionDate: first.sessionDate || boliviaIsoDate(2),
-        startTime: '14:00',
-        endTime: '18:00',
+        schedule: {
+          sessionDate: first.sessionDate || boliviaIsoDate(2),
+          startTime: '14:00',
+          endTime: '18:00',
+        },
+        instructor: createEmptyInstructorSelection(),
       },
     ]);
   }
@@ -240,24 +286,27 @@ export class TrainingCatalogSessionModal {
   }
 
   /**
-   * Actualiza un bloque adicional desde el control compartido.
+   * Actualiza el horario de un bloque adicional desde el control compartido.
    *
    * @param index - Posición en `extraBlocks`.
    * @param value - Nuevo valor de fecha y rango horario.
    */
   protected updateExtra(index: number, value: SessionScheduleValue): void {
     this.extraBlocks.update((blocks) =>
-      blocks.map((block, i) => (i === index ? value : block)),
+      blocks.map((block, i) => (i === index ? { ...block, schedule: value } : block)),
     );
   }
 
   /**
-   * Cambia si la programación admite inscripción.
+   * Actualiza el disertante de un bloque adicional.
    *
-   * @param event - Change del checkbox.
+   * @param index - Posición en `extraBlocks`.
+   * @param value - Nuevo valor de disertante.
    */
-  protected onRegistrationToggle(event: Event): void {
-    this.isRegistrationOpen.set((event.target as HTMLInputElement).checked);
+  protected updateExtraInstructor(index: number, value: InstructorSelectionValue): void {
+    this.extraBlocks.update((blocks) =>
+      blocks.map((block, i) => (i === index ? { ...block, instructor: value } : block)),
+    );
   }
 
   /** El usuario cerró el diálogo nativo. */
@@ -328,16 +377,27 @@ export class TrainingCatalogSessionModal {
   }
 
   /**
-   * Valida bloques completos, fechas no pasadas en `-04:00`, rangos horarios, lugar y cupo, y emite el draft.
+   * Valida bloques completos, fechas no pasadas en `-04:00`, rangos horarios, lugar, cupo y disertantes,
+   * y emite el draft.
    *
    * @param event - Submit.
    */
   protected onSubmit(event: Event): void {
     event.preventDefault();
-    const schedules = [this.formModel(), ...this.extraBlocks()];
-    const scheduleError = validateSchedules(schedules);
+    const blocks: ExtraSessionBlock[] = [
+      { schedule: this.formModel(), instructor: this.primaryInstructor() },
+      ...this.extraBlocks(),
+    ];
+
+    const scheduleError = validateSchedules(blocks.map((block) => block.schedule));
     if (scheduleError) {
       this.timeError.set(scheduleError);
+      return;
+    }
+
+    const instructorError = validateInstructors(blocks.map((block) => block.instructor));
+    if (instructorError) {
+      this.timeError.set(instructorError);
       return;
     }
 
@@ -364,7 +424,12 @@ export class TrainingCatalogSessionModal {
       facilityId,
       customLocation: trimmedLocation,
       capacity,
-      schedules,
+      schedules: blocks.map((block) => ({
+        sessionDate: block.schedule.sessionDate,
+        startTime: block.schedule.startTime,
+        endTime: block.schedule.endTime,
+        instructor: toWriteInstructorDto(block.instructor),
+      })),
     });
   }
 }
@@ -383,4 +448,43 @@ function validateSchedules(schedules: readonly SessionScheduleValue[]): string {
     }
   }
   return '';
+}
+
+function validateInstructors(instructors: readonly InstructorSelectionValue[]): string {
+  for (const instructor of instructors) {
+    if (instructor.type === 'INTERNAL') {
+      if (instructor.userId === null || instructor.personId === null) {
+        return 'Selecciona un disertante interno con cuenta activa en cada sesión.';
+      }
+      continue;
+    }
+
+    if (!instructor.externalName.trim()) {
+      return 'Ingresa el nombre completo del disertante externo en cada sesión.';
+    }
+    if (!instructor.externalPhone.trim()) {
+      return 'Ingresa el teléfono del disertante externo en cada sesión.';
+    }
+  }
+  return '';
+}
+
+function toWriteInstructorDto(
+  value: InstructorSelectionValue,
+): WriteTrainingModuleInstructorDto {
+  if (value.type === 'INTERNAL') {
+    return {
+      type: 'INTERNAL',
+      userId: value.userId,
+      personId: value.personId,
+    };
+  }
+
+  const institution = value.externalInstitution.trim();
+  return {
+    type: 'EXTERNAL',
+    externalName: value.externalName.trim(),
+    externalPhone: value.externalPhone.trim(),
+    externalInstitution: institution.length > 0 ? institution : null,
+  };
 }

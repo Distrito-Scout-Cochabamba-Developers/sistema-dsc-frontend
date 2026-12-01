@@ -108,4 +108,22 @@ describe('TrainingModuleService', () => {
     expect(req.request.method).toBe('GET');
     req.flush(facilities);
   });
+
+  it('GET /api/v1/admin/instructors/candidates?search=...', () => {
+    service.searchInstructorCandidates('Daniel').subscribe((items) => {
+      expect(items[0]?.fullName).toBe('Daniel Vargas');
+    });
+
+    const req = http.expectOne('/api/v1/admin/instructors/candidates?search=Daniel');
+    expect(req.request.method).toBe('GET');
+    req.flush([
+      {
+        userId: 5,
+        personId: 5,
+        fullName: 'Daniel Vargas',
+        email: 'daniel.vargas@example.test',
+        roles: ['ADULT_RESOURCES_COORDINATOR'],
+      },
+    ]);
+  });
 });

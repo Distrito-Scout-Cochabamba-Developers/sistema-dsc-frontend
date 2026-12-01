@@ -12,6 +12,7 @@ import { apiUrl } from '@core/utils/api-url.utils';
 import type {
   CatalogTrainingLineDto,
   FacilityApiDto,
+  InternalInstructorCandidateApiDto,
   WriteTrainingModuleDto,
   WriteTrainingModuleSessionDto,
 } from '../training-catalog.models';
@@ -70,10 +71,27 @@ export class TrainingModuleService {
   }
 
   /**
+   * Busca dirigentes con cuenta activa para asignar como disertante interno
+   * (`GET /api/v1/admin/instructors/candidates`).
+   *
+   * @param search - Texto de filtro opcional por nombre, apellidos, CI o correo.
+   */
+  searchInstructorCandidates(
+    search?: string,
+  ): Observable<readonly InternalInstructorCandidateApiDto[]> {
+    const trimmed = search?.trim();
+    const params: Record<string, string> = trimmed ? { search: trimmed } : {};
+    return this.http.get<InternalInstructorCandidateApiDto[]>(
+      apiUrl('/api/v1/admin/instructors/candidates'),
+      { params },
+    );
+  }
+
+  /**
    * Abre una programación con fecha y horas (`POST .../modules/{id}/sessions`).
    *
    * @param moduleId - Módulo del catálogo de módulos.
-   * @param body - Horarios y estado de inscripción.
+   * @param body - Horarios, disertantes y estado de inscripción.
    */
   createSession(
     moduleId: number,

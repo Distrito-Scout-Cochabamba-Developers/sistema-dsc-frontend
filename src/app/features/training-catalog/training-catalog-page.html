@@ -81,8 +81,12 @@
     [module]="sessionModule()"
     [facilities]="facilities()"
     [canExpandCapacity]="canExpandCapacity()"
+    [instructorCandidates]="instructorCandidates()"
+    [searchingInstructors]="searchingInstructors()"
+    [instructorSearchError]="instructorSearchError()"
     [saveError]="sessionError()"
     [submitting]="sessionSubmitting()"
+    (instructorSearchChange)="searchInstructors($event)"
     (closed)="closeSession()"
     (saved)="saveSession($event)"
   />
