@@ -21,6 +21,7 @@ import { TrainingCatalogList } from './components/training-catalog-list';
 import { TrainingCatalogSessionModal } from './components/training-catalog-session-modal';
 import { TrainingModuleService } from './services/training-module';
 import type {
+  AdminModuleSessionApiDto,
   CatalogTrainingLineDto,
   ConvocatoriaDraft,
   FacilityApiDto,
@@ -56,6 +57,7 @@ export class TrainingCatalogPage {
   );
 
   protected readonly modules = signal<readonly TrainingModuleApiDto[]>([]);
+  protected readonly sessions = signal<readonly AdminModuleSessionApiDto[]>([]);
   protected readonly trainingLines = signal<readonly CatalogTrainingLineDto[]>([]);
   protected readonly facilities = signal<readonly FacilityApiDto[]>([]);
   protected readonly loading = signal(true);
@@ -69,6 +71,7 @@ export class TrainingCatalogPage {
   protected readonly deleteError = signal('');
   protected readonly deleteSubmitting = signal(false);
   protected readonly sessionModule = signal<TrainingModuleApiDto | null>(null);
+  protected readonly editingSession = signal<AdminModuleSessionApiDto | null>(null);
   protected readonly sessionError = signal('');
   protected readonly sessionSubmitting = signal(false);
   protected readonly sessionNotice = signal('');
@@ -144,6 +147,28 @@ export class TrainingCatalogPage {
     this.instructorCandidates.set([]);
     this.instructorSearchError.set('');
     this.searchingInstructors.set(false);
+    this.editingSession.set(null);
+    this.sessionModule.set(module);
+  }
+
+  /**
+   * Abre el modal de programación en modo edición con los datos de una programación existente.
+   *
+   * @param session - Programación seleccionada.
+   */
+  protected openEditSession(session: AdminModuleSessionApiDto): void {
+    this.sessionError.set('');
+    this.sessionNotice.set('');
+    this.instructorCandidates.set([]);
+    this.instructorSearchError.set('');
+    this.searchingInstructors.set(false);
+    const module = this.modules().find((item) => item.id === session.trainingModuleId) ?? {
+      id: session.trainingModuleId,
+      name: session.moduleName,
+      description: '',
+      trainingLines: [],
+    };
+    this.editingSession.set(session);
     this.sessionModule.set(module);
   }
 
@@ -159,6 +184,7 @@ export class TrainingCatalogPage {
   /** Cierra el modal de programación. */
   protected closeSession(): void {
     this.sessionModule.set(null);
+    this.editingSession.set(null);
     this.sessionError.set('');
     this.sessionSubmitting.set(false);
   }
@@ -229,22 +255,52 @@ export class TrainingCatalogPage {
       return;
     }
 
+    const payload = {
+      isRegistrationOpen: draft.isRegistrationOpen,
+      capacity: draft.capacity,
+      schedules: draft.schedules.map((block, index) => ({
+        ...(block.id !== undefined ? { id: block.id } : {}),
+        sessionDate: block.sessionDate,
+        startTime: toTimeApi(block.startTime),
+        endTime: toTimeApi(block.endTime),
+        partNumber: index + 1,
+        instructor: block.instructor,
+        ...(draft.facilityId !== null ? { facilityId: draft.facilityId } : {}),
+        ...(draft.customLocation ? { customLocation: draft.customLocation } : {}),
+      })),
+    };
+
+    const currentSession = this.editingSession();
     this.sessionSubmitting.set(true);
     this.sessionError.set('');
+
+    if (currentSession) {
+      this.catalog
+        .updateSession(currentSession.id, payload)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (updated) => {
+            this.sessionSubmitting.set(false);
+            this.sessions.update((list) =>
+              list.map((item) => (item.id === updated.id ? updated : item)),
+            );
+            this.sessionNotice.set(
+              `Programación de «${module.name}» actualizada. Los cambios ya se reflejan en el calendario.`,
+            );
+            this.closeSession();
+          },
+          error: (err: unknown) => {
+            this.sessionSubmitting.set(false);
+            this.sessionError.set(
+              problemDetailMessage(err, 'No se pudo actualizar la programación. Intenta de nuevo.'),
+            );
+          },
+        });
+      return;
+    }
+
     this.catalog
-      .createSession(module.id, {
-        isRegistrationOpen: draft.isRegistrationOpen,
-        capacity: draft.capacity,
-        schedules: draft.schedules.map((block, index) => ({
-          sessionDate: block.sessionDate,
-          startTime: toTimeApi(block.startTime),
-          endTime: toTimeApi(block.endTime),
-          partNumber: index + 1,
-          instructor: block.instructor,
-          ...(draft.facilityId !== null ? { facilityId: draft.facilityId } : {}),
-          ...(draft.customLocation ? { customLocation: draft.customLocation } : {}),
-        })),
-      })
+      .createSession(module.id, payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -253,6 +309,7 @@ export class TrainingCatalogPage {
             `Programación de «${module.name}» publicada. Ya aparece en el calendario.`,
           );
           this.closeSession();
+          this.load();
         },
         error: (err: unknown) => {
           this.sessionSubmitting.set(false);
@@ -300,13 +357,15 @@ export class TrainingCatalogPage {
       modules: this.catalog.list(),
       lines: this.catalog.listLines(),
       facilities: this.catalog.listFacilities(),
+      sessions: this.catalog.listSessions(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ modules, lines, facilities }) => {
+        next: ({ modules, lines, facilities, sessions }) => {
           this.modules.set(modules);
           this.trainingLines.set(lines);
           this.facilities.set(facilities);
+          this.sessions.set(sessions);
           this.loading.set(false);
         },
         error: (err: unknown) => {

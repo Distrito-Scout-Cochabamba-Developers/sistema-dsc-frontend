@@ -10,6 +10,7 @@ import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { apiUrl } from '@core/utils/api-url.utils';
 
 import type {
+  AdminModuleSessionApiDto,
   CatalogTrainingLineDto,
   FacilityApiDto,
   InternalInstructorCandidateApiDto,
@@ -98,5 +99,43 @@ export class TrainingModuleService {
     body: WriteTrainingModuleSessionDto,
   ): Observable<unknown> {
     return this.http.post(apiUrl(`/api/v1/admin/modules/${moduleId}/sessions`), body);
+  }
+
+  /**
+   * Lista las programaciones administrativas (`GET /api/v1/admin/sessions`).
+   *
+   * @param moduleId - Filtro opcional por módulo.
+   */
+  listSessions(moduleId?: number): Observable<readonly AdminModuleSessionApiDto[]> {
+    const params: Record<string, string> =
+      moduleId !== undefined ? { moduleId: String(moduleId) } : {};
+    return this.http.get<AdminModuleSessionApiDto[]>(apiUrl('/api/v1/admin/sessions'), { params });
+  }
+
+  /**
+   * Lista las programaciones de un módulo (`GET /api/v1/admin/modules/{id}/sessions`).
+   *
+   * @param moduleId - Identificador del módulo.
+   */
+  listModuleSessions(moduleId: number): Observable<readonly AdminModuleSessionApiDto[]> {
+    return this.http.get<AdminModuleSessionApiDto[]>(
+      apiUrl(`/api/v1/admin/modules/${moduleId}/sessions`),
+    );
+  }
+
+  /**
+   * Actualiza una programación existente (`PUT /api/v1/admin/sessions/{id}`).
+   *
+   * @param sessionId - Identificador de la programación.
+   * @param body - Horarios, lugar, cupo y disertantes actualizados.
+   */
+  updateSession(
+    sessionId: number,
+    body: WriteTrainingModuleSessionDto,
+  ): Observable<AdminModuleSessionApiDto> {
+    return this.http.put<AdminModuleSessionApiDto>(
+      apiUrl(`/api/v1/admin/sessions/${sessionId}`),
+      body,
+    );
   }
 }
