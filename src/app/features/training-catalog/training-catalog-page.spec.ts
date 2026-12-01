@@ -890,4 +890,148 @@ describe('TrainingCatalogPage', () => {
     expect(editBtns.length).toBeGreaterThanOrEqual(2);
     expect(editBtns.every((b) => b.disabled)).toBe(true);
   });
+
+  it('cancela una programación activa tras confirmación explícita con motivo opcional, actualiza estado a Cancelado y bloquea ediciones', () => {
+    const activeSession = {
+      id: 90,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo y Servicio',
+      capacity: 20,
+      enrolledCount: 3,
+      status: 'OPEN',
+      isRegistrationOpen: true,
+      startsAt: '2099-12-10T08:30:00-04:00',
+      endsAt: '2099-12-10T12:30:00-04:00',
+      isEditable: true,
+      schedules: [
+        {
+          id: 701,
+          partNumber: 1,
+          partTitle: null,
+          sessionDate: '2099-12-10',
+          startTime: '08:30:00',
+          endTime: '12:30:00',
+          facilityId: 5,
+          facilityName: 'Casa Distrital Cochabamba',
+          customLocation: null,
+          instructor: null,
+        },
+      ],
+    };
+
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog(facilities, [activeSession]);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const cancelBtn = [...root.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Cancelar programación'),
+    ) as HTMLButtonElement | undefined;
+    expect(cancelBtn).toBeTruthy();
+    cancelBtn!.click();
+    fixture.detectChanges();
+
+    const confirmDialog = [...root.querySelectorAll('dialog')].find((d) =>
+      d.textContent?.includes('Confirmar cancelación'),
+    );
+    expect(confirmDialog).toBeTruthy();
+    expect(confirmDialog?.textContent).toContain('Módulo de Liderazgo y Servicio');
+
+    const reasonInput = confirmDialog?.querySelector('#cancel-session-reason') as HTMLInputElement | null;
+    expect(reasonInput).toBeTruthy();
+    reasonInput!.value = 'Cambio de calendario distrital';
+    reasonInput!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const confirmBtn = [...(confirmDialog?.querySelectorAll('button') ?? [])].find((b) =>
+      b.textContent?.includes('Confirmar cancelación'),
+    ) as HTMLButtonElement;
+    confirmBtn.click();
+    fixture.detectChanges();
+
+    const req = http.expectOne('/api/v1/admin/sessions/90/cancel');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ reason: 'Cambio de calendario distrital' });
+
+    req.flush({
+      ...activeSession,
+      status: 'CANCELLED',
+      isRegistrationOpen: false,
+      isEditable: false,
+    });
+    fixture.detectChanges();
+
+    expect(root.textContent).toContain('Cancelado');
+    expect(root.textContent).toContain('programación cancelada');
+    expect(
+      [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Editar programación')),
+    ).toBeUndefined();
+    const lockedBtn = [...root.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Edición bloqueada'),
+    ) as HTMLButtonElement | undefined;
+    expect(lockedBtn?.disabled).toBe(true);
+  });
+
+  it('muestra error RFC 7807 en el diálogo de cancelación cuando el servidor responde 409 Conflict', () => {
+    const activeSession = {
+      id: 91,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo y Servicio',
+      capacity: 20,
+      enrolledCount: 1,
+      status: 'OPEN',
+      isRegistrationOpen: true,
+      startsAt: '2099-12-10T08:30:00-04:00',
+      endsAt: '2099-12-10T12:30:00-04:00',
+      isEditable: true,
+      schedules: [
+        {
+          id: 702,
+          partNumber: 1,
+          partTitle: null,
+          sessionDate: '2099-12-10',
+          startTime: '08:30:00',
+          endTime: '12:30:00',
+          facilityId: 5,
+          facilityName: 'Casa Distrital Cochabamba',
+          customLocation: null,
+          instructor: null,
+        },
+      ],
+    };
+
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog(facilities, [activeSession]);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const cancelBtn = [...root.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Cancelar programación'),
+    ) as HTMLButtonElement;
+    cancelBtn.click();
+    fixture.detectChanges();
+
+    const confirmDialog = [...root.querySelectorAll('dialog')].find((d) =>
+      d.textContent?.includes('Confirmar cancelación'),
+    )!;
+    const confirmBtn = [...confirmDialog.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Confirmar cancelación'),
+    ) as HTMLButtonElement;
+    confirmBtn.click();
+    fixture.detectChanges();
+
+    http.expectOne('/api/v1/admin/sessions/91/cancel').flush(
+      {
+        title: 'Conflicto en la Operación',
+        status: 409,
+        detail: 'No se puede cancelar una programación que ya finalizó.',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    fixture.detectChanges();
+
+    expect(confirmDialog.querySelector('[role="alert"]')?.textContent).toContain('ya finalizó');
+  });
 });

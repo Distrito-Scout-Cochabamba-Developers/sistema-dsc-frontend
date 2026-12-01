@@ -351,5 +351,64 @@ describe('TrainingCalendarPage', () => {
       expect(text).toContain('Externo');
       expect(text).toContain('Cruz Roja Boliviana');
     });
+
+    it('muestra programaciones canceladas con insignia Cancelado coherente entre el contador mensual y la lista sin botón de inscripción', () => {
+      const originalMatchMedia = globalThis.matchMedia;
+      globalThis.matchMedia = ((query: string) => ({ matches: false, media: query })) as typeof matchMedia;
+      try {
+        const now = new Date();
+        const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10, 0, 0);
+        const dayOfMonth = String(target.getDate());
+        const cancelledSession: CalendarSessionApiDto = {
+          ...openSession,
+          id: 99,
+          moduleName: 'Módulo Cancelado E2E',
+          startsAt: target.toISOString(),
+          endsAt: new Date(target.getTime() + 3_600_000).toISOString(),
+          status: 'CANCELLED',
+          remainingSeats: 5,
+          isEnrolled: false,
+        };
+
+        const fixture = TestBed.createComponent(TrainingCalendarPage);
+        fixture.detectChanges();
+        http.expectOne('/api/v1/calendar/sessions').flush([cancelledSession]);
+        fixture.detectChanges();
+
+        const root = fixture.nativeElement as HTMLElement;
+        expect(root.textContent).toContain('Módulo Cancelado E2E');
+        expect(root.textContent).toContain('Cancelado');
+        const enrollBtn = [...root.querySelectorAll('button')].find((b) =>
+          b.textContent?.includes('Inscribirme'),
+        );
+        expect(enrollBtn).toBeUndefined();
+
+        // Si cambió de mes por +1 día (fin de mes), avanzar un mes para ubicar la celda
+        if (target.getMonth() !== now.getMonth()) {
+          const nextMonthBtn = root.querySelector('button[aria-label="Mes siguiente"]') as HTMLButtonElement;
+          nextMonthBtn.click();
+          fixture.detectChanges();
+        }
+
+        const dayBtn = [...root.querySelectorAll('button')].find((b) => {
+          const spans = [...b.querySelectorAll('span')];
+          return (
+            spans.some((s) => s.textContent?.trim() === dayOfMonth) &&
+            spans.some((s) => s.textContent?.trim() === '1')
+          );
+        });
+        expect(dayBtn).toBeTruthy();
+
+        dayBtn!.click();
+        fixture.detectChanges();
+
+        const cards = [...root.querySelectorAll('app-training-calendar-session-card')];
+        expect(cards).toHaveLength(1);
+        expect(cards[0]?.textContent).toContain('Módulo Cancelado E2E');
+        expect(cards[0]?.textContent).toContain('Cancelado');
+      } finally {
+        globalThis.matchMedia = originalMatchMedia;
+      }
+    });
   });
 });

@@ -1,4 +1,9 @@
-import { canEnroll, sessionBadge, sessionSeatsLabel } from './calendar-session.utils';
+import {
+  canEnroll,
+  sessionBadge,
+  sessionBadgeLabel,
+  sessionSeatsLabel,
+} from './calendar-session.utils';
 import type { CalendarSessionApiDto } from './training-calendar.models';
 
 describe('calendar-session.utils', () => {
@@ -43,6 +48,14 @@ describe('calendar-session.utils', () => {
     expect(
       sessionBadge(session({ startsAt: '2026-11-01T12:00:00.000Z', status: 'OPEN' }), now),
     ).toBe('finished');
+  });
+
+  it('marca cancelado con etiqueta Cancelado y deshabilita inscripción', () => {
+    const cancelled = session({ status: 'CANCELLED', remainingSeats: 5 });
+    const badge = sessionBadge(cancelled, now);
+    expect(badge).toBe('cancelled');
+    expect(sessionBadgeLabel(badge)).toBe('Cancelado');
+    expect(canEnroll(cancelled, now)).toBe(false);
   });
 
   it('describe cupos ilimitados', () => {

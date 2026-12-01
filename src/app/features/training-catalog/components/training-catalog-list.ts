@@ -54,6 +54,9 @@ export class TrainingCatalogList {
   /** Abre el modal en modo edición para una programación existente. */
   readonly editSession = output<AdminModuleSessionApiDto>();
 
+  /** Solicita cancelar una programación activa antes de su finalización. */
+  readonly cancelSession = output<AdminModuleSessionApiDto>();
+
   /** Mapa de programaciones agrupadas por id de módulo. */
   protected readonly sessionsByModule = computed(() => {
     const grouped = new Map<number, AdminModuleSessionApiDto[]>();
