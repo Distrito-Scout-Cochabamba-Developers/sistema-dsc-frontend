@@ -15,6 +15,7 @@ import { ButtonComponent } from '@shared/components/buttons/button/button.compon
 import { StateCard } from '@shared/components/state-card';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
 
+import { TrainingCatalogCancelSessionDialog } from './components/training-catalog-cancel-session-dialog';
 import { TrainingCatalogDeleteDialog } from './components/training-catalog-delete-dialog';
 import { TrainingCatalogFormModal } from './components/training-catalog-form-modal';
 import { TrainingCatalogList } from './components/training-catalog-list';
@@ -41,6 +42,7 @@ import type {
     TrainingCatalogFormModal,
     TrainingCatalogDeleteDialog,
     TrainingCatalogSessionModal,
+    TrainingCatalogCancelSessionDialog,
   ],
   templateUrl: './training-catalog-page.html',
 })
@@ -75,6 +77,9 @@ export class TrainingCatalogPage {
   protected readonly sessionError = signal('');
   protected readonly sessionSubmitting = signal(false);
   protected readonly sessionNotice = signal('');
+  protected readonly cancellingSession = signal<AdminModuleSessionApiDto | null>(null);
+  protected readonly cancelSessionError = signal('');
+  protected readonly cancelSessionSubmitting = signal(false);
   protected readonly instructorCandidates = signal<readonly InternalInstructorCandidateApiDto[]>(
     [],
   );
@@ -187,6 +192,61 @@ export class TrainingCatalogPage {
     this.editingSession.set(null);
     this.sessionError.set('');
     this.sessionSubmitting.set(false);
+  }
+
+  /**
+   * Abre la confirmación explícita para cancelar una programación antes de su finalización.
+   *
+   * @param session - Programación elegida.
+   */
+  protected openCancelSession(session: AdminModuleSessionApiDto): void {
+    this.closeSession();
+    this.cancelSessionError.set('');
+    this.sessionNotice.set('');
+    this.cancellingSession.set(session);
+  }
+
+  /** Cierra el diálogo de cancelación de programación. */
+  protected closeCancelSession(): void {
+    this.cancellingSession.set(null);
+    this.cancelSessionError.set('');
+    this.cancelSessionSubmitting.set(false);
+  }
+
+  /**
+   * Ejecuta `POST /api/v1/admin/sessions/{id}/cancel` tras confirmación explícita.
+   *
+   * @param reason - Motivo opcional ingresado por el responsable.
+   */
+  protected confirmCancelSession(reason: string): void {
+    const current = this.cancellingSession();
+    if (!current) {
+      return;
+    }
+
+    this.cancelSessionSubmitting.set(true);
+    this.cancelSessionError.set('');
+    this.catalog
+      .cancelSession(current.id, reason)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.cancelSessionSubmitting.set(false);
+          this.sessions.update((list) =>
+            list.map((item) => (item.id === updated.id ? updated : item)),
+          );
+          this.sessionNotice.set(
+            `Programación de «${updated.moduleName}» cancelada. El calendario ya refleja el estado Cancelado.`,
+          );
+          this.closeCancelSession();
+        },
+        error: (err: unknown) => {
+          this.cancelSessionSubmitting.set(false);
+          this.cancelSessionError.set(
+            problemDetailMessage(err, 'No se pudo cancelar la programación. Intenta de nuevo.'),
+          );
+        },
+      });
   }
 
   /** `DELETE /api/v1/admin/modules/{id}`. */

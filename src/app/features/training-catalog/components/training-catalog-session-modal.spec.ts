@@ -20,6 +20,7 @@ import { TrainingCatalogSessionModal } from './training-catalog-session-modal';
       [session]="session()"
       [facilities]="facilities()"
       (saved)="lastSaved.set($event)"
+      (cancelRequested)="lastCancelRequested.set($event)"
     />
   `,
 })
@@ -44,6 +45,7 @@ class TestHostComponent {
     },
   ]);
   readonly lastSaved = signal<ConvocatoriaDraft | null>(null);
+  readonly lastCancelRequested = signal<AdminModuleSessionApiDto | null>(null);
 }
 
 describe('TrainingCatalogSessionModal (modo edición y bloqueo)', () => {
@@ -158,5 +160,51 @@ describe('TrainingCatalogSessionModal (modo edición y bloqueo)', () => {
       b.textContent?.includes('Guardar cambios'),
     ) as HTMLButtonElement | undefined;
     expect(submit?.disabled).toBe(true);
+    const cancelBtn = [...dialog.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Cancelar programación'),
+    );
+    expect(cancelBtn).toBeUndefined();
+  });
+
+  it('permite solicitar cancelación desde el modal cuando está en edición y vigente', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    const editableSession: AdminModuleSessionApiDto = {
+      id: 44,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo',
+      capacity: 20,
+      enrolledCount: 1,
+      status: 'SCHEDULED',
+      isRegistrationOpen: true,
+      startsAt: '2099-12-05T08:30:00-04:00',
+      endsAt: '2099-12-05T12:30:00-04:00',
+      isEditable: true,
+      schedules: [
+        {
+          id: 102,
+          partNumber: 1,
+          partTitle: null,
+          sessionDate: '2099-12-05',
+          startTime: '08:30:00',
+          endTime: '12:30:00',
+          facilityId: 5,
+          facilityName: 'Casa Distrital',
+          customLocation: null,
+          instructor: null,
+        },
+      ],
+    };
+    fixture.componentInstance.session.set(editableSession);
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
+    const cancelBtn = [...dialog.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Cancelar programación'),
+    ) as HTMLButtonElement | undefined;
+    expect(cancelBtn).toBeTruthy();
+    cancelBtn!.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.lastCancelRequested()?.id).toBe(44);
   });
 });

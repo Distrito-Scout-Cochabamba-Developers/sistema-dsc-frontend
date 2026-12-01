@@ -196,4 +196,47 @@ describe('TrainingModuleService', () => {
       isEditable: true,
     });
   });
+
+  it('POST /api/v1/admin/sessions/{id}/cancel con motivo opcional', () => {
+    service.cancelSession(10, '  Clima adverso  ').subscribe((cancelled) => {
+      expect(cancelled.id).toBe(10);
+      expect(cancelled.status).toBe('CANCELLED');
+      expect(cancelled.isEditable).toBe(false);
+    });
+
+    const req = http.expectOne('/api/v1/admin/sessions/10/cancel');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ reason: 'Clima adverso' });
+    req.flush({
+      id: 10,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo y Servicio',
+      schedules: [],
+      capacity: 15,
+      enrolledCount: 2,
+      status: 'CANCELLED',
+      isRegistrationOpen: false,
+      startsAt: '2099-12-06T09:00:00-04:00',
+      endsAt: '2099-12-06T13:00:00-04:00',
+      isEditable: false,
+    });
+
+    service.cancelSession(11).subscribe();
+    const emptyReq = http.expectOne('/api/v1/admin/sessions/11/cancel');
+    expect(emptyReq.request.method).toBe('POST');
+    expect(emptyReq.request.body).toEqual({});
+    emptyReq.flush({
+      id: 11,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo y Servicio',
+      schedules: [],
+      capacity: 15,
+      enrolledCount: 0,
+      status: 'CANCELLED',
+      isRegistrationOpen: false,
+      startsAt: '2099-12-06T09:00:00-04:00',
+      endsAt: '2099-12-06T13:00:00-04:00',
+      isEditable: false,
+    });
+  });
 });

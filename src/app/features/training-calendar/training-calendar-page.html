@@ -65,7 +65,7 @@
         <app-training-calendar-month
           [year]="year()"
           [monthIndex]="monthIndex()"
-          [sessions]="sessions()"
+          [sessions]="visibleSessions()"
           [selectedIsoDate]="selectedIsoDate()"
           (monthChange)="onMonthChange($event)"
           (today)="goToday()"

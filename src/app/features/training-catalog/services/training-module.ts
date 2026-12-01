@@ -11,6 +11,7 @@ import { apiUrl } from '@core/utils/api-url.utils';
 
 import type {
   AdminModuleSessionApiDto,
+  CancelTrainingModuleSessionDto,
   CatalogTrainingLineDto,
   FacilityApiDto,
   InternalInstructorCandidateApiDto,
@@ -135,6 +136,21 @@ export class TrainingModuleService {
   ): Observable<AdminModuleSessionApiDto> {
     return this.http.put<AdminModuleSessionApiDto>(
       apiUrl(`/api/v1/admin/sessions/${sessionId}`),
+      body,
+    );
+  }
+
+  /**
+   * Cancela una programación activa (`POST /api/v1/admin/sessions/{id}/cancel`).
+   *
+   * @param sessionId - Identificador de la programación.
+   * @param reason - Motivo opcional de cancelación (máx. 255 caracteres).
+   */
+  cancelSession(sessionId: number, reason?: string): Observable<AdminModuleSessionApiDto> {
+    const trimmed = reason?.trim();
+    const body: CancelTrainingModuleSessionDto = trimmed ? { reason: trimmed } : {};
+    return this.http.post<AdminModuleSessionApiDto>(
+      apiUrl(`/api/v1/admin/sessions/${sessionId}/cancel`),
       body,
     );
   }

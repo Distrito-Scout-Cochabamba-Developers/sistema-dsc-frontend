@@ -78,24 +78,22 @@ export class TrainingCalendarPage {
     TRAINING_CATALOG_ROLES.some((role) => this.auth.hasRole(role)),
   );
 
-  protected readonly upcoming = computed(() => {
+  /** Programaciones vigentes desde hoy (incluye canceladas para mantener coherencia con el mes). */
+  protected readonly visibleSessions = computed(() => {
     const start = startOfLocalDay(new Date()).getTime();
-    const selected = this.selectedIsoDate();
     return this.sessions()
-      .filter((session) => {
-        if (new Date(session.startsAt).getTime() < start) {
-          return false;
-        }
-        if (session.status === 'CANCELLED') {
-          return false;
-        }
-        if (selected && isoDateTimeToLocalDate(session.startsAt) !== selected) {
-          return false;
-        }
-        return true;
-      })
+      .filter((session) => new Date(session.startsAt).getTime() >= start)
       .slice()
       .sort((left, right) => left.startsAt.localeCompare(right.startsAt));
+  });
+
+  protected readonly upcoming = computed(() => {
+    const selected = this.selectedIsoDate();
+    const list = this.visibleSessions();
+    if (!selected) {
+      return list;
+    }
+    return list.filter((session) => isoDateTimeToLocalDate(session.startsAt) === selected);
   });
 
   constructor() {

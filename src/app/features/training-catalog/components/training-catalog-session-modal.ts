@@ -154,6 +154,9 @@ export class TrainingCatalogSessionModal {
   /** Draft válido para `POST .../sessions`. */
   readonly saved = output<ConvocatoriaDraft>();
 
+  /** Solicitud de cancelación explícita desde el modo edición. */
+  readonly cancelRequested = output<AdminModuleSessionApiDto>();
+
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly capacitySelector = viewChild(CapacitySelectorComponent);
 
@@ -393,6 +396,14 @@ export class TrainingCatalogSessionModal {
   protected onNativeClose(): void {
     if (this.open()) {
       this.closed.emit();
+    }
+  }
+
+  /** Emite la solicitud para cancelar la programación actualmente editada. */
+  protected onRequestCancel(): void {
+    const current = this.session();
+    if (current && !this.isLocked()) {
+      this.cancelRequested.emit(current);
     }
   }
 

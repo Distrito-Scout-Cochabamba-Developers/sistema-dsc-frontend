@@ -70,6 +70,11 @@ export interface WriteTrainingModuleSessionDto {
   readonly instructor?: WriteTrainingModuleInstructorDto;
 }
 
+/** Body opcional de `POST /api/v1/admin/sessions/{id}/cancel`. */
+export interface CancelTrainingModuleSessionDto {
+  readonly reason?: string | null;
+}
+
 /** Disertante asignado a un bloque horario en la respuesta administrativa. */
 export interface AdminSessionInstructorApiDto {
   readonly type: 'INTERNAL' | 'EXTERNAL';

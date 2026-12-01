@@ -54,6 +54,7 @@
       (remove)="openDelete($event)"
       (openSession)="openSession($event)"
       (editSession)="openEditSession($event)"
+      (cancelSession)="openCancelSession($event)"
     />
   }
 
@@ -92,5 +93,15 @@
     (instructorSearchChange)="searchInstructors($event)"
     (closed)="closeSession()"
     (saved)="saveSession($event)"
+    (cancelRequested)="openCancelSession($event)"
+  />
+
+  <app-training-catalog-cancel-session-dialog
+    [open]="cancellingSession() !== null"
+    [session]="cancellingSession()"
+    [cancelError]="cancelSessionError()"
+    [submitting]="cancelSessionSubmitting()"
+    (closed)="closeCancelSession()"
+    (confirmed)="confirmCancelSession($event)"
   />
 </section>
