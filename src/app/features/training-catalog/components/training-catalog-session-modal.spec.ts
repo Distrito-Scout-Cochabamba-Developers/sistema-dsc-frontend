@@ -5,8 +5,8 @@ import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 
 import type {
   AdminModuleSessionApiDto,
-  ConvocatoriaDraft,
   FacilityApiDto,
+  TrainingSessionDraft,
 } from '../training-catalog.models';
 import { TrainingCatalogSessionModal } from './training-catalog-session-modal';
 
@@ -19,6 +19,7 @@ import { TrainingCatalogSessionModal } from './training-catalog-session-modal';
       [module]="module()"
       [session]="session()"
       [facilities]="facilities()"
+      [canExpandCapacity]="canExpandCapacity()"
       (saved)="lastSaved.set($event)"
       (cancelRequested)="lastCancelRequested.set($event)"
     />
@@ -33,6 +34,7 @@ class TestHostComponent {
     trainingLines: [{ id: 1, code: 'AE', name: 'Adultos en el Escultismo', description: null }],
   });
   readonly session = signal<AdminModuleSessionApiDto | null>(null);
+  readonly canExpandCapacity = signal(true);
   readonly facilities = signal<readonly FacilityApiDto[]>([
     {
       id: 5,
@@ -43,8 +45,17 @@ class TestHostComponent {
       facilityTypeCode: 'SEDE',
       facilityTypeName: 'Sede distrital',
     },
+    {
+      id: 6,
+      code: 'CAMPO',
+      name: 'Campo Escuela',
+      physicalAddress: 'Quillacollo',
+      capacity: null,
+      facilityTypeCode: 'SEDE',
+      facilityTypeName: 'Sede distrital',
+    },
   ]);
-  readonly lastSaved = signal<ConvocatoriaDraft | null>(null);
+  readonly lastSaved = signal<TrainingSessionDraft | null>(null);
   readonly lastCancelRequested = signal<AdminModuleSessionApiDto | null>(null);
 }
 
@@ -206,5 +217,159 @@ describe('TrainingCatalogSessionModal (modo edición y bloqueo)', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.lastCancelRequested()?.id).toBe(44);
+  });
+
+  it('conserva y permite editar ubicaciones distintas por bloque en sesiones multibloque', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentInstance.session.set({
+      id: 45,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo',
+      capacity: 20,
+      enrolledCount: 1,
+      status: 'SCHEDULED',
+      isRegistrationOpen: true,
+      startsAt: '2099-12-05T08:30:00-04:00',
+      endsAt: '2099-12-06T18:00:00-04:00',
+      isEditable: true,
+      schedules: [
+        {
+          id: 201,
+          partNumber: 1,
+          partTitle: null,
+          sessionDate: '2099-12-05',
+          startTime: '08:30:00',
+          endTime: '12:30:00',
+          facilityId: 5,
+          facilityName: 'Casa Distrital',
+          customLocation: 'Salón 1',
+          instructor: {
+            type: 'INTERNAL',
+            fullName: 'Daniel Vargas',
+            phone: null,
+            institution: null,
+            personId: 7,
+            userId: 7,
+            partNumber: 1,
+          },
+        },
+        {
+          id: 202,
+          partNumber: 2,
+          partTitle: null,
+          sessionDate: '2099-12-06',
+          startTime: '14:00:00',
+          endTime: '18:00:00',
+          facilityId: 6,
+          facilityName: 'Campo Escuela',
+          customLocation: 'Patio Norte',
+          instructor: {
+            type: 'EXTERNAL',
+            fullName: 'Dra. Elena Morales',
+            phone: '70712345',
+            institution: 'ASB',
+            personId: null,
+            userId: null,
+            partNumber: 2,
+          },
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
+    expect((dialog.querySelector('#session-facility') as HTMLSelectElement).value).toBe('5');
+    expect((dialog.querySelector('#session-custom-location') as HTMLInputElement).value).toBe('Salón 1');
+    expect((dialog.querySelector('#extra-block-0-facility') as HTMLSelectElement).value).toBe('6');
+    expect((dialog.querySelector('#extra-block-0-custom-location') as HTMLInputElement).value).toBe(
+      'Patio Norte',
+    );
+
+    const primaryLoc = dialog.querySelector('#session-custom-location') as HTMLInputElement;
+    primaryLoc.value = 'Salón Principal';
+    primaryLoc.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const submit = [...dialog.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Guardar cambios'),
+    )!;
+    submit.click();
+    fixture.detectChanges();
+
+    const saved = fixture.componentInstance.lastSaved();
+    expect(saved?.schedules[0]).toMatchObject({
+      id: 201,
+      facilityId: 5,
+      customLocation: 'Salón Principal',
+    });
+    expect(saved?.schedules[1]).toMatchObject({
+      id: 202,
+      facilityId: 6,
+      customLocation: 'Patio Norte',
+    });
+  });
+
+  it('impide en cliente que Secretaría Distrital envíe cupo ilimitado o superior al tope de la sede', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentInstance.canExpandCapacity.set(false);
+    fixture.componentInstance.session.set({
+      id: 46,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo',
+      capacity: 20,
+      enrolledCount: 0,
+      status: 'SCHEDULED',
+      isRegistrationOpen: true,
+      startsAt: '2099-12-05T08:30:00-04:00',
+      endsAt: '2099-12-05T12:30:00-04:00',
+      isEditable: true,
+      schedules: [
+        {
+          id: 203,
+          partNumber: 1,
+          partTitle: null,
+          sessionDate: '2099-12-05',
+          startTime: '08:30:00',
+          endTime: '12:30:00',
+          facilityId: 5,
+          facilityName: 'Casa Distrital',
+          customLocation: null,
+          instructor: {
+            type: 'EXTERNAL',
+            fullName: 'Dra. Elena',
+            phone: '70712345',
+            institution: null,
+            personId: null,
+            userId: null,
+            partNumber: 1,
+          },
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
+    const capacityInput = dialog.querySelector('#session-capacity') as HTMLInputElement;
+    capacityInput.value = '30';
+    capacityInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const submit = [...dialog.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Guardar cambios'),
+    )!;
+    submit.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.lastSaved()).toBeNull();
+    expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('25 plazas');
+
+    const toggle = dialog.querySelector('[role="switch"]') as HTMLButtonElement;
+    toggle.click();
+    fixture.detectChanges();
+    submit.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.lastSaved()).toBeNull();
+    expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('sin límite');
   });
 });

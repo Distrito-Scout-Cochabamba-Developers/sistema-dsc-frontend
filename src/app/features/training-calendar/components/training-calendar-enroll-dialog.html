@@ -17,7 +17,26 @@
       }
     </p>
 
-    <app-summary-list class="mt-4 block" [items]="summaryItems()" />
+    <app-summary-list class="mt-4 block" [items]="summaryItems()">
+      @if (assignedInstructors().length > 0) {
+        <div class="flex justify-between gap-4">
+          <dt class="text-muted">
+            {{ assignedInstructors().length > 1 ? 'Disertantes' : 'Disertante' }}
+          </dt>
+          <dd class="flex flex-col items-end gap-1.5 text-right font-semibold text-ink">
+            @for (item of assignedInstructors(); track $index) {
+              <span class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                <span>{{ item.fullName }}</span>
+                <app-instructor-badge [type]="item.type" size="sm" />
+                @if (item.institution) {
+                  <span class="text-xs font-normal text-muted">· {{ item.institution }}</span>
+                }
+              </span>
+            }
+          </dd>
+        </div>
+      }
+    </app-summary-list>
 
     @if (enrollError()) {
       <p class="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">

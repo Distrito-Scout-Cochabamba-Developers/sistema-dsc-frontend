@@ -534,7 +534,7 @@ describe('TrainingCatalogPage', () => {
     fixture.detectChanges();
   });
 
-  it('valida cupo negativo antes de enviar y muestra error HTTP 403 si Secretaría supera la sede', () => {
+  it('valida cupo negativo y tope de sede en cliente para Secretaría, y muestra error HTTP 403 si el servidor rechaza', () => {
     TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
       id: 8,
       personId: 8,
@@ -591,7 +591,18 @@ describe('TrainingCatalogPage', () => {
     expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('entero');
     http.expectNone('/api/v1/admin/modules/1/sessions');
 
+    // Cupo superior al de la sede (25) se bloquea en cliente sin enviar POST 403
     capacityInput.value = '40';
+    capacityInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    publish.click();
+    fixture.detectChanges();
+
+    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('25 plazas');
+    http.expectNone('/api/v1/admin/modules/1/sessions');
+
+    // Cupo dentro del tope (20) sí se envía; si el servidor responde 403 se muestra el detalle
+    capacityInput.value = '20';
     capacityInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     publish.click();

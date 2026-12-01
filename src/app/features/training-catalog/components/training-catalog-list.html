@@ -89,10 +89,10 @@
                     <div class="flex flex-wrap items-center gap-2">
                       <app-badge
                         size="sm"
-                        [variant]="sessionStatusStyle(session.status).variant"
-                        [color]="sessionStatusStyle(session.status).color"
+                        [variant]="sessionStatusDisplay(session.status).variant"
+                        [color]="sessionStatusDisplay(session.status).color"
                       >
-                        {{ sessionStatusLabel(session.status) }}
+                        {{ sessionStatusDisplay(session.status).label }}
                       </app-badge>
                       <span class="text-sm font-medium text-ink">{{ capacitySummary(session) }}</span>
                     </div>
@@ -122,7 +122,7 @@
                     }
 
                     @if (!canEditSession(session)) {
-                      <p class="m-0 flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                      <p class="m-0 flex items-center gap-1.5 text-xs font-medium text-warning-ink">
                         <ng-icon name="lucideLock" size="14" />
                         <span>{{ lockNotice(session) }}</span>
                       </p>

@@ -16,15 +16,16 @@ import {
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SummaryList, type SummaryItem } from '@shared/components/summary-list';
+import { InstructorBadgeComponent } from '@shared/components/ui-elements/instructor-badge/instructor-badge.component';
 
 import { formatSessionWhen } from '../calendar-month.utils';
-import { sessionSeatsLabel } from '../calendar-session.utils';
+import { assignedCalendarInstructors, sessionSeatsLabel } from '../calendar-session.utils';
 import type { CalendarSessionApiDto } from '../training-calendar.models';
 
 @Component({
   selector: 'app-training-calendar-enroll-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, SummaryList],
+  imports: [ButtonComponent, InstructorBadgeComponent, SummaryList],
   templateUrl: './training-calendar-enroll-dialog.html',
   styles: `
     :host {
@@ -61,6 +62,11 @@ export class TrainingCalendarEnrollDialog {
 
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
 
+  protected readonly assignedInstructors = computed(() => {
+    const session = this.session();
+    return session ? assignedCalendarInstructors(session) : [];
+  });
+
   protected readonly summaryItems = computed<readonly SummaryItem[]>(() => {
     const session = this.session();
     if (!session) {
@@ -75,15 +81,6 @@ export class TrainingCalendarEnrollDialog {
 
     if (session.location) {
       items.splice(2, 0, { label: 'Lugar', value: session.location });
-    }
-
-    if (session.instructor) {
-      const kind = session.instructor.type === 'INTERNAL' ? 'Interno' : 'Externo';
-      const inst = session.instructor.institution ? ` · ${session.instructor.institution}` : '';
-      items.push({
-        label: 'Disertante',
-        value: `${session.instructor.fullName} (${kind}${inst})`,
-      });
     }
 
     return items;

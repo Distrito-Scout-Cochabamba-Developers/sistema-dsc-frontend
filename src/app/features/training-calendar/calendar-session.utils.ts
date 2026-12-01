@@ -1,9 +1,12 @@
 /**
  * Derivación de insignias y copy de cupos a partir del DTO de sesión.
  */
+import { deduplicateInstructors } from '@shared/utils/instructor.utils';
+
 import type {
   CalendarSessionApiDto,
   CalendarSessionBadge,
+  CalendarSessionInstructorApiDto,
 } from './training-calendar.models';
 
 /**
@@ -76,4 +79,21 @@ export function sessionSeatsLabel(session: CalendarSessionApiDto): string {
   }
 
   return `${session.remainingSeats} de ${session.capacity} cupos`;
+}
+
+/**
+ * Lista deduplicada de disertantes asignados a una programación del calendario,
+ * usando `instructors` con respaldo en `instructor`.
+ *
+ * @param session - Programación del calendario.
+ */
+export function assignedCalendarInstructors(
+  session: CalendarSessionApiDto,
+): readonly CalendarSessionInstructorApiDto[] {
+  const raw = session.instructors?.length
+    ? session.instructors
+    : session.instructor
+      ? [session.instructor]
+      : [];
+  return deduplicateInstructors(raw);
 }

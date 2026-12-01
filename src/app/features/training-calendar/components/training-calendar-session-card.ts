@@ -12,17 +12,14 @@ import {
 import { InstructorBadgeComponent } from '@shared/components/ui-elements/instructor-badge/instructor-badge.component';
 
 import {
+  assignedCalendarInstructors,
   canEnroll,
   sessionBadge,
   sessionBadgeLabel,
   sessionSeatsLabel,
 } from '../calendar-session.utils';
 import { formatSessionWhen } from '../calendar-month.utils';
-import type {
-  CalendarSessionApiDto,
-  CalendarSessionBadge,
-  CalendarSessionInstructorApiDto,
-} from '../training-calendar.models';
+import type { CalendarSessionApiDto, CalendarSessionBadge } from '../training-calendar.models';
 
 @Component({
   selector: 'app-training-calendar-session-card',
@@ -77,20 +74,8 @@ export class TrainingCalendarSessionCard {
   protected readonly badge = computed(() => sessionBadge(this.session()));
 
   /** Lista deduplicada de disertantes asignados a la programación. */
-  protected readonly assignedInstructors = computed<readonly CalendarSessionInstructorApiDto[]>(
-    () => {
-      const s = this.session();
-      const raw = s.instructors?.length ? s.instructors : s.instructor ? [s.instructor] : [];
-      const seen = new Set<string>();
-      return raw.filter((item) => {
-        const key = `${item.type}|${item.userId ?? ''}|${item.fullName}|${item.institution ?? ''}`;
-        if (seen.has(key)) {
-          return false;
-        }
-        seen.add(key);
-        return true;
-      });
-    },
+  protected readonly assignedInstructors = computed(() =>
+    assignedCalendarInstructors(this.session()),
   );
 
   protected readonly formatSessionWhen = formatSessionWhen;

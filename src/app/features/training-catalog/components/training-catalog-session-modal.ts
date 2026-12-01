@@ -38,22 +38,25 @@ import { TextFieldComponent } from '@shared/components/form-controls/text-field/
 
 import {
   isAdminSessionEditable,
+  sessionImmutabilityMessage,
   type AdminModuleScheduleApiDto,
   type AdminModuleSessionApiDto,
   type AdminSessionInstructorApiDto,
-  type ConvocatoriaDraft,
   type FacilityApiDto,
+  type TrainingSessionDraft,
   type WriteTrainingModuleInstructorDto,
 } from '../training-catalog.models';
 
 /** Desfase horario fijo de Cochabamba (`America/La_Paz`, UTC-04:00). */
 const BOLIVIA_OFFSET_MS = -4 * 60 * 60 * 1000;
 
-/** Estado de un bloque adicional (horario + disertante). */
+/** Estado de un bloque adicional (horario, ubicación y disertante). */
 interface ExtraSessionBlock {
   readonly id?: number | undefined;
   readonly schedule: SessionScheduleValue;
   readonly instructor: InstructorSelectionValue;
+  readonly facilityId: string;
+  readonly customLocation: string;
 }
 
 /**
@@ -151,8 +154,8 @@ export class TrainingCatalogSessionModal {
   /** Solicitud de búsqueda de candidatos internos. */
   readonly instructorSearchChange = output<string>();
 
-  /** Draft válido para `POST .../sessions`. */
-  readonly saved = output<ConvocatoriaDraft>();
+  /** Draft válido para `POST .../sessions` o `PUT .../sessions/{id}`. */
+  readonly saved = output<TrainingSessionDraft>();
 
   /** Solicitud de cancelación explícita desde el modo edición. */
   readonly cancelRequested = output<AdminModuleSessionApiDto>();
@@ -162,7 +165,7 @@ export class TrainingCatalogSessionModal {
 
   protected readonly minDate = signal<string>(boliviaIsoDate());
   protected readonly primaryScheduleId = signal<number | undefined>(undefined);
-  protected readonly formModel = signal<SessionScheduleValue>({
+  protected readonly primaryScheduleModel = signal<SessionScheduleValue>({
     sessionDate: boliviaIsoDate(2),
     startTime: '08:30',
     endTime: '12:30',
@@ -170,11 +173,11 @@ export class TrainingCatalogSessionModal {
   protected readonly primaryInstructor = signal<InstructorSelectionValue>(
     createEmptyInstructorSelection(),
   );
+  protected readonly primaryFacilityId = signal('');
+  protected readonly primaryCustomLocation = signal('');
 
   protected readonly extraBlocks = signal<ExtraSessionBlock[]>([]);
   protected readonly isRegistrationOpen = signal(true);
-  protected readonly selectedFacilityId = signal('');
-  protected readonly customLocation = signal('');
   protected readonly capacity = signal<number | null>(null);
   protected readonly capacityInvalid = signal(false);
   protected readonly capacityManuallyEdited = signal(false);
@@ -189,16 +192,7 @@ export class TrainingCatalogSessionModal {
 
   protected readonly immutabilityReason = computed(() => {
     const current = this.session();
-    if (!current || isAdminSessionEditable(current)) {
-      return '';
-    }
-    if (current.status === 'CANCELLED') {
-      return 'Edición bloqueada por inmutabilidad histórica: esta programación fue cancelada.';
-    }
-    if (current.status === 'FINISHED') {
-      return 'Edición bloqueada por inmutabilidad histórica: esta programación está cerrada/finalizada.';
-    }
-    return 'Edición bloqueada por inmutabilidad histórica: la última sesión ya finalizó.';
+    return current ? sessionImmutabilityMessage(current) : '';
   });
 
   protected readonly facilityOptions = computed<SelectOption[]>(() =>
@@ -211,22 +205,48 @@ export class TrainingCatalogSessionModal {
     })),
   );
 
-  protected readonly selectedFacility = computed<FacilityApiDto | null>(() => {
-    const id = Number.parseInt(this.selectedFacilityId(), 10);
-    if (!Number.isFinite(id)) {
-      return null;
+  /** Primera sede seleccionada en orden de bloque (define el tope referencial). */
+  protected readonly effectiveCapacityFacility = computed<FacilityApiDto | null>(() => {
+    const candidateIds = [
+      this.primaryFacilityId(),
+      ...this.extraBlocks().map((block) => block.facilityId),
+    ];
+    for (const rawId of candidateIds) {
+      const id = Number.parseInt(rawId, 10);
+      if (!Number.isFinite(id)) {
+        continue;
+      }
+      const match = this.facilities().find((item) => item.id === id);
+      if (match) {
+        return match;
+      }
     }
-    return this.facilities().find((item) => item.id === id) ?? null;
+    return null;
   });
 
   protected readonly capacityHint = computed(() => {
-    const facility = this.selectedFacility();
+    const facility = this.effectiveCapacityFacility();
     if (!facility || facility.capacity === null) {
       return '';
     }
     return this.canExpandCapacity()
       ? `Capacidad referencial de la sede: ${facility.capacity} plazas (puedes ajustarla o dejarla sin límite).`
       : `Tope de la sede seleccionada: ${facility.capacity} plazas. Secretaría Distrital no puede superarlo ni dejarlo sin límite.`;
+  });
+
+  protected readonly capacityRestrictionError = computed(() => {
+    if (this.canExpandCapacity()) {
+      return '';
+    }
+    const facilityCap = this.effectiveCapacityFacility()?.capacity ?? null;
+    if (facilityCap === null) {
+      return '';
+    }
+    const current = this.capacity();
+    if (current === null || current > facilityCap) {
+      return `Secretaría Distrital no puede superar el tope de la sede (${facilityCap} plazas) ni dejar el cupo sin límite.`;
+    }
+    return '';
   });
 
   constructor() {
@@ -245,15 +265,15 @@ export class TrainingCatalogSessionModal {
       if (!existing) {
         this.primaryScheduleId.set(undefined);
         this.isRegistrationOpen.set(true);
-        this.selectedFacilityId.set('');
-        this.customLocation.set('');
+        this.primaryFacilityId.set('');
+        this.primaryCustomLocation.set('');
         this.capacity.set(null);
         this.capacityInvalid.set(false);
         this.capacityManuallyEdited.set(false);
         this.capacitySelector()?.reset(null);
         this.extraBlocks.set([]);
         this.primaryInstructor.set(createEmptyInstructorSelection());
-        this.formModel.set({
+        this.primaryScheduleModel.set({
           sessionDate: boliviaIsoDate(2),
           startTime: '08:30',
           endTime: '12:30',
@@ -269,17 +289,15 @@ export class TrainingCatalogSessionModal {
       );
       const [first, ...rest] = sorted;
       this.isRegistrationOpen.set(existing.isRegistrationOpen);
-      this.selectedFacilityId.set(
-        first?.facilityId !== null && first?.facilityId !== undefined ? String(first.facilityId) : '',
-      );
-      this.customLocation.set(first?.customLocation ?? '');
+      this.primaryFacilityId.set(toFacilityInput(first?.facilityId));
+      this.primaryCustomLocation.set(first?.customLocation ?? '');
       this.capacity.set(existing.capacity);
       this.capacityInvalid.set(false);
       this.capacityManuallyEdited.set(true);
       this.capacitySelector()?.reset(existing.capacity);
 
       this.primaryScheduleId.set(first?.id);
-      this.formModel.set(
+      this.primaryScheduleModel.set(
         first
           ? {
               sessionDate: first.sessionDate,
@@ -302,6 +320,8 @@ export class TrainingCatalogSessionModal {
             endTime: toTimeInput(block.endTime),
           },
           instructor: toInstructorSelection(block.instructor),
+          facilityId: toFacilityInput(block.facilityId),
+          customLocation: block.customLocation ?? '',
         })),
       );
     });
@@ -331,7 +351,7 @@ export class TrainingCatalogSessionModal {
    * @param value - Nuevo valor del bloque principal.
    */
   protected onPrimaryChange(value: SessionScheduleValue): void {
-    this.formModel.set(value);
+    this.primaryScheduleModel.set(value);
   }
 
   /**
@@ -343,9 +363,9 @@ export class TrainingCatalogSessionModal {
     this.primaryInstructor.set(value);
   }
 
-  /** Añade un segundo (o siguiente) bloque de horario con su propio selector de disertante. */
+  /** Añade un segundo (o siguiente) bloque de horario con su propio disertante y ubicación. */
   protected addBlock(): void {
-    const first = this.formModel();
+    const first = this.primaryScheduleModel();
     this.extraBlocks.update((blocks) => [
       ...blocks,
       {
@@ -355,6 +375,8 @@ export class TrainingCatalogSessionModal {
           endTime: '18:00',
         },
         instructor: createEmptyInstructorSelection(),
+        facilityId: this.primaryFacilityId(),
+        customLocation: this.primaryCustomLocation(),
       },
     ]);
   }
@@ -366,6 +388,7 @@ export class TrainingCatalogSessionModal {
    */
   protected removeBlock(index: number): void {
     this.extraBlocks.update((blocks) => blocks.filter((_, i) => i !== index));
+    this.syncCapacityAfterFacilityChange();
   }
 
   /**
@@ -392,6 +415,31 @@ export class TrainingCatalogSessionModal {
     );
   }
 
+  /**
+   * Actualiza la sede de un bloque adicional.
+   *
+   * @param index - Posición en `extraBlocks`.
+   * @param facilityId - Identificador de sede en texto o vacío.
+   */
+  protected updateExtraFacility(index: number, facilityId: string): void {
+    this.extraBlocks.update((blocks) =>
+      blocks.map((block, i) => (i === index ? { ...block, facilityId } : block)),
+    );
+    this.syncCapacityAfterFacilityChange();
+  }
+
+  /**
+   * Actualiza la ubicación libre o enlace de un bloque adicional.
+   *
+   * @param index - Posición en `extraBlocks`.
+   * @param customLocation - Texto ingresado.
+   */
+  protected updateExtraCustomLocation(index: number, customLocation: string): void {
+    this.extraBlocks.update((blocks) =>
+      blocks.map((block, i) => (i === index ? { ...block, customLocation } : block)),
+    );
+  }
+
   /** El usuario cerró el diálogo nativo. */
   protected onNativeClose(): void {
     if (this.open()) {
@@ -408,17 +456,26 @@ export class TrainingCatalogSessionModal {
   }
 
   /**
-   * Actualiza la sede elegida y sugiere su cupo si aplica.
+   * Actualiza la sede del bloque principal y sugiere su cupo si aplica.
    *
    * @param facilityId - Identificador de sede en texto o vacío.
    */
-  protected onFacilityChange(facilityId: string): void {
-    this.selectedFacilityId.set(facilityId);
-    const id = Number.parseInt(facilityId, 10);
-    const facility = Number.isFinite(id)
-      ? (this.facilities().find((item) => item.id === id) ?? null)
-      : null;
+  protected onPrimaryFacilityChange(facilityId: string): void {
+    this.primaryFacilityId.set(facilityId);
+    this.syncCapacityAfterFacilityChange();
+  }
 
+  /**
+   * Actualiza la ubicación adicional o enlace virtual del bloque principal.
+   *
+   * @param value - Texto ingresado.
+   */
+  protected onPrimaryCustomLocationChange(value: string): void {
+    this.primaryCustomLocation.set(value);
+  }
+
+  private syncCapacityAfterFacilityChange(): void {
+    const facility = this.effectiveCapacityFacility();
     if (facility && facility.capacity !== null) {
       const current = this.capacity();
       const shouldPrefill =
@@ -437,15 +494,6 @@ export class TrainingCatalogSessionModal {
       this.capacitySelector()?.reset(null);
       this.capacityInvalid.set(false);
     }
-  }
-
-  /**
-   * Actualiza la ubicación adicional o enlace virtual.
-   *
-   * @param value - Texto ingresado.
-   */
-  protected onCustomLocationChange(value: string): void {
-    this.customLocation.set(value);
   }
 
   /**
@@ -483,8 +531,10 @@ export class TrainingCatalogSessionModal {
     const blocks: ExtraSessionBlock[] = [
       {
         ...(this.primaryScheduleId() !== undefined ? { id: this.primaryScheduleId() } : {}),
-        schedule: this.formModel(),
+        schedule: this.primaryScheduleModel(),
         instructor: this.primaryInstructor(),
+        facilityId: this.primaryFacilityId(),
+        customLocation: this.primaryCustomLocation(),
       },
       ...this.extraBlocks(),
     ];
@@ -502,8 +552,7 @@ export class TrainingCatalogSessionModal {
       return;
     }
 
-    const trimmedLocation = this.customLocation().trim();
-    if (trimmedLocation.length > 200) {
+    if (blocks.some((block) => block.customLocation.trim().length > 200)) {
       this.timeError.set('La ubicación o enlace no puede superar los 200 caracteres.');
       return;
     }
@@ -516,6 +565,12 @@ export class TrainingCatalogSessionModal {
       return;
     }
 
+    const restrictionError = this.capacityRestrictionError();
+    if (restrictionError) {
+      this.timeError.set(restrictionError);
+      return;
+    }
+
     if (existingSession && capacity !== null && capacity < existingSession.enrolledCount) {
       this.timeError.set(
         `El cupo máximo (${capacity}) no puede ser menor a la cantidad actual de inscritos (${existingSession.enrolledCount}).`,
@@ -523,20 +578,17 @@ export class TrainingCatalogSessionModal {
       return;
     }
 
-    const parsedFacilityId = Number.parseInt(this.selectedFacilityId(), 10);
-    const facilityId = Number.isFinite(parsedFacilityId) ? parsedFacilityId : null;
-
     this.timeError.set('');
     this.saved.emit({
       isRegistrationOpen: this.isRegistrationOpen(),
-      facilityId,
-      customLocation: trimmedLocation,
       capacity,
       schedules: blocks.map((block) => ({
         ...(block.id !== undefined ? { id: block.id } : {}),
         sessionDate: block.schedule.sessionDate,
         startTime: block.schedule.startTime,
         endTime: block.schedule.endTime,
+        facilityId: parseOptionalFacilityId(block.facilityId),
+        customLocation: block.customLocation.trim(),
         instructor: toWriteInstructorDto(block.instructor),
       })),
     });
@@ -586,6 +638,15 @@ function validateSchedules(
 
 function toTimeInput(value: string): string {
   return value.length >= 5 ? value.slice(0, 5) : value;
+}
+
+function toFacilityInput(facilityId: number | null | undefined): string {
+  return facilityId !== null && facilityId !== undefined ? String(facilityId) : '';
+}
+
+function parseOptionalFacilityId(raw: string): number | null {
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function toInstructorSelection(

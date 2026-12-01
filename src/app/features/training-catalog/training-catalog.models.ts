@@ -140,20 +140,43 @@ export function isAdminSessionEditable(
   return now.getTime() < endsAtMs;
 }
 
-/** Bloque borrador del modal de programación con horario y disertante. */
-export interface ConvocatoriaScheduleDraft {
+/**
+ * Mensaje legible del motivo por el que una programación no admite modificaciones.
+ *
+ * @param session - Programación administrativa evaluada.
+ * @param now - Reloj de referencia.
+ * @returns Motivo descriptivo, o cadena vacía si sigue siendo editable.
+ */
+export function sessionImmutabilityMessage(
+  session: AdminModuleSessionApiDto,
+  now: Date = new Date(),
+): string {
+  if (isAdminSessionEditable(session, now)) {
+    return '';
+  }
+  if (session.status === 'CANCELLED') {
+    return 'Edición bloqueada por inmutabilidad histórica: programación cancelada.';
+  }
+  if (session.status === 'FINISHED') {
+    return 'Edición bloqueada por inmutabilidad histórica: programación cerrada o finalizada.';
+  }
+  return 'Edición bloqueada por inmutabilidad histórica: la última sesión ya finalizó.';
+}
+
+/** Bloque borrador del modal de programación con horario, ubicación y disertante. */
+export interface SessionScheduleDraft {
   readonly id?: number | undefined;
   readonly sessionDate: string;
   readonly startTime: string;
   readonly endTime: string;
+  readonly facilityId: number | null;
+  readonly customLocation: string;
   readonly instructor: WriteTrainingModuleInstructorDto;
 }
 
-/** Draft del modal de programación (uno o más bloques, lugar, cupo y disertante). */
-export interface ConvocatoriaDraft {
+/** Draft del modal de programación (uno o más bloques, cupo y estado de inscripción). */
+export interface TrainingSessionDraft {
   readonly isRegistrationOpen: boolean;
-  readonly facilityId: number | null;
-  readonly customLocation: string;
   readonly capacity: number | null;
-  readonly schedules: readonly ConvocatoriaScheduleDraft[];
+  readonly schedules: readonly SessionScheduleDraft[];
 }

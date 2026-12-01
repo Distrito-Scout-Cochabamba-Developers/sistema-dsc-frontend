@@ -20,7 +20,7 @@
     </p>
 
     @if (isLocked()) {
-      <p class="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="alert">
+      <p class="mt-3 rounded-md border border-warning-btn/30 bg-warning-bg px-3 py-2 text-sm text-warning-ink" role="alert">
         {{ immutabilityReason() }}
       </p>
     }
@@ -37,9 +37,12 @@
 
     <div class="mt-5 space-y-4">
       <div class="space-y-4 rounded-xl border border-border p-3.5">
+        @if (extraBlocks().length > 0) {
+          <p class="m-0 text-xs font-semibold tracking-wide text-muted uppercase">Sesión 1</p>
+        }
         <app-session-schedule-picker
           idPrefix="session"
-          [value]="formModel()"
+          [value]="primaryScheduleModel()"
           [minDate]="isEditMode() ? undefined : minDate()"
           [required]="true"
           [disabled]="submitting() || isLocked()"
@@ -56,6 +59,28 @@
           (searchChange)="instructorSearchChange.emit($event)"
           (selectionChange)="onPrimaryInstructorChange($event)"
         />
+        <div class="grid gap-3 sm:grid-cols-2">
+          <app-select
+            inputId="session-facility"
+            label="Sede (opcional)"
+            placeholder="Sin sede del catálogo"
+            [allowEmpty]="true"
+            [options]="facilityOptions()"
+            [value]="primaryFacilityId()"
+            [disabled]="submitting() || isLocked()"
+            (valueChange)="onPrimaryFacilityChange($event)"
+          />
+          <app-text-field
+            inputId="session-custom-location"
+            label="Ubicación o enlace virtual (opcional)"
+            placeholder="Ej. Salón B o https://meet.google.com/..."
+            hint="Hasta 200 caracteres para sesiones externas, virtuales o detalle de ambiente."
+            [maxLength]="200"
+            [value]="primaryCustomLocation()"
+            [disabled]="submitting() || isLocked()"
+            (valueChange)="onPrimaryCustomLocationChange($event)"
+          />
+        </div>
       </div>
 
       @for (block of extraBlocks(); track $index) {
@@ -93,6 +118,27 @@
             (searchChange)="instructorSearchChange.emit($event)"
             (selectionChange)="updateExtraInstructor($index, $event)"
           />
+          <div class="grid gap-3 sm:grid-cols-2">
+            <app-select
+              [inputId]="'extra-block-' + $index + '-facility'"
+              label="Sede (opcional)"
+              placeholder="Sin sede del catálogo"
+              [allowEmpty]="true"
+              [options]="facilityOptions()"
+              [value]="block.facilityId"
+              [disabled]="submitting() || isLocked()"
+              (valueChange)="updateExtraFacility($index, $event)"
+            />
+            <app-text-field
+              [inputId]="'extra-block-' + $index + '-custom-location'"
+              label="Ubicación o enlace virtual (opcional)"
+              placeholder="Ej. Salón B o https://meet.google.com/..."
+              [maxLength]="200"
+              [value]="block.customLocation"
+              [disabled]="submitting() || isLocked()"
+              (valueChange)="updateExtraCustomLocation($index, $event)"
+            />
+          </div>
         </div>
       }
 
@@ -100,35 +146,12 @@
         Añadir otro bloque
       </app-button>
 
-      <div class="space-y-3 border-t border-border pt-4">
-        <app-select
-          inputId="session-facility"
-          label="Sede (opcional)"
-          placeholder="Sin sede del catálogo"
-          [allowEmpty]="true"
-          [options]="facilityOptions()"
-          [value]="selectedFacilityId()"
-          [disabled]="submitting() || isLocked()"
-          (valueChange)="onFacilityChange($event)"
-        />
-
-        <app-text-field
-          inputId="session-custom-location"
-          label="Ubicación o enlace virtual (opcional)"
-          placeholder="Ej. Salón B o https://meet.google.com/..."
-          hint="Hasta 200 caracteres para sesiones externas, virtuales o detalle de ambiente."
-          [maxLength]="200"
-          [value]="customLocation()"
-          [disabled]="submitting() || isLocked()"
-          (valueChange)="onCustomLocationChange($event)"
-        />
-      </div>
-
       <div class="border-t border-border pt-4">
         <app-capacity-selector
           idPrefix="session"
           [value]="capacity()"
           [hint]="capacityHint()"
+          [errorMessage]="capacityRestrictionError()"
           [disabled]="submitting() || isLocked()"
           (capacityChange)="onCapacityChange($event)"
           (invalidChange)="onCapacityInvalidChange($event)"

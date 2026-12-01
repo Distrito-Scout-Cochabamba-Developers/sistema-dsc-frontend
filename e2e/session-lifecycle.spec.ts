@@ -5,10 +5,13 @@
  * y verificar el estado Cancelado coherente entre gestión y calendario.
  *
  * Prerrequisitos:
- * - Backend en :5090 con Postgres y un módulo existente en el catálogo.
+ * - Backend en :5090 con Postgres, un módulo existente en el catálogo y al menos un dirigente
+ *   activo con rol distinto de ROVER para seleccionar como disertante interno.
  * - Cuenta autorizada (`ADMIN`, `DISTRICT_SECRETARY` o `ADULT_RESOURCES_COORDINATOR`):
  *     $env:E2E_ADMIN_IDENTIFIER = "<usuario o correo>"
  *     $env:E2E_ADMIN_PASSWORD = "<contraseña-local>"
+ * - Para la prueba explícita de bloqueo post-fin, debe existir al menos una programación en estado
+ *   `Finalizado` en la base local (de lo contrario ese test hace `test.skip` explícito).
  *
  * Ejecutar: npx playwright test e2e/session-lifecycle.spec.ts --project=chromium
  */
@@ -41,7 +44,7 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
     await expect(page).toHaveURL(/\/auth\/login/);
   });
 
-  test('programa con disertante interno y externo, edita antes del fin, verifica bloqueo post-fin y cancela con reflejo Cancelado', async ({
+  test('programa con disertante interno y externo, edita antes del fin y cancela con reflejo Cancelado', async ({
     page,
   }) => {
     test.skip(
@@ -105,17 +108,6 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
       await expect(sessionCard).toContainText('Salón E2E Actualizado');
     });
 
-    await test.step('si existen programaciones finalizadas, mantienen la edición bloqueada', async () => {
-      const finishedCards = page
-        .locator('section[aria-label="Programaciones registradas"] article')
-        .filter({ hasText: 'Finalizado' });
-      if ((await finishedCards.count()) > 0) {
-        await expect(
-          finishedCards.first().getByRole('button', { name: 'Edición bloqueada' }),
-        ).toBeDisabled();
-      }
-    });
-
     await test.step('cancela la programación con confirmación explícita y bloquea futuras ediciones', async () => {
       await sessionCard.getByRole('button', { name: 'Cancelar programación' }).click();
 
@@ -146,5 +138,28 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
       await expect(calendarCard).toContainText('Cancelado');
       await expect(calendarCard.getByRole('button', { name: 'Inscribirme' })).toHaveCount(0);
     });
+  });
+
+  test('mantiene la edición bloqueada en programaciones finalizadas', async ({ page }) => {
+    test.skip(
+      !IDENTIFIER || !PASSWORD,
+      'Define E2E_ADMIN_IDENTIFIER y E2E_ADMIN_PASSWORD para ejecutar contra :5090.',
+    );
+
+    await signInAdmin(page);
+
+    const finishedCards = page
+      .locator('section[aria-label="Programaciones registradas"] article')
+      .filter({ hasText: 'Finalizado' });
+    const hasFinishedSession = (await finishedCards.count()) > 0;
+    test.skip(
+      !hasFinishedSession,
+      'No hay programaciones en estado Finalizado sembradas en el entorno live.',
+    );
+
+    const card = finishedCards.first();
+    await expect(card.getByRole('button', { name: 'Edición bloqueada' })).toBeDisabled();
+    await expect(card.getByRole('button', { name: 'Editar programación' })).toHaveCount(0);
+    await expect(card.getByRole('button', { name: 'Cancelar programación' })).toHaveCount(0);
   });
 });

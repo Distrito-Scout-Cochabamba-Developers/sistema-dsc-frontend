@@ -14,13 +14,30 @@ import {
 } from '@shared/components/ui-elements/badge/badge.component';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
 import { InstructorBadgeComponent } from '@shared/components/ui-elements/instructor-badge/instructor-badge.component';
+import { deduplicateInstructors } from '@shared/utils/instructor.utils';
 
 import {
   isAdminSessionEditable,
+  sessionImmutabilityMessage,
   type AdminModuleScheduleApiDto,
   type AdminModuleSessionApiDto,
   type AdminSessionInstructorApiDto,
 } from '../training-catalog.models';
+
+interface SessionStatusDisplay {
+  readonly label: string;
+  readonly variant: BadgeVariant;
+  readonly color: BadgeColor;
+}
+
+const SESSION_STATUS_DISPLAY: Record<string, SessionStatusDisplay> = {
+  SCHEDULED: { label: 'Programado', variant: 'soft', color: 'primary' },
+  OPEN: { label: 'Inscripción abierta', variant: 'soft', color: 'success' },
+  IN_PROGRESS: { label: 'En curso', variant: 'soft', color: 'primary' },
+  FULL: { label: 'Cupo lleno', variant: 'soft', color: 'warning' },
+  FINISHED: { label: 'Finalizado', variant: 'soft', color: 'default' },
+  CANCELLED: { label: 'Cancelado', variant: 'soft', color: 'danger' },
+};
 
 @Component({
   selector: 'app-training-catalog-list',
@@ -97,48 +114,12 @@ export class TrainingCatalogList {
   }
 
   /**
-   * Etiqueta legible del estado de una programación.
+   * Etiqueta y estilo visual unificados del badge según estado de programación.
    *
    * @param status - Código de estado devuelto por la API.
    */
-  protected sessionStatusLabel(status: string): string {
-    switch (status) {
-      case 'SCHEDULED':
-        return 'Programado';
-      case 'OPEN':
-        return 'Inscripción abierta';
-      case 'IN_PROGRESS':
-        return 'En curso';
-      case 'FULL':
-        return 'Cupo lleno';
-      case 'FINISHED':
-        return 'Finalizado';
-      case 'CANCELLED':
-        return 'Cancelado';
-      default:
-        return status;
-    }
-  }
-
-  /**
-   * Estilo visual del badge compartido según estado de programación.
-   *
-   * @param status - Código de estado devuelto por la API.
-   */
-  protected sessionStatusStyle(status: string): { variant: BadgeVariant; color: BadgeColor } {
-    switch (status) {
-      case 'OPEN':
-        return { variant: 'soft', color: 'success' };
-      case 'SCHEDULED':
-      case 'IN_PROGRESS':
-        return { variant: 'soft', color: 'primary' };
-      case 'FULL':
-        return { variant: 'soft', color: 'warning' };
-      case 'CANCELLED':
-        return { variant: 'soft', color: 'danger' };
-      default:
-        return { variant: 'soft', color: 'default' };
-    }
+  protected sessionStatusDisplay(status: string): SessionStatusDisplay {
+    return SESSION_STATUS_DISPLAY[status] ?? { label: status, variant: 'soft', color: 'default' };
   }
 
   /**
@@ -184,20 +165,7 @@ export class TrainingCatalogList {
   protected sessionInstructors(
     session: AdminModuleSessionApiDto,
   ): readonly AdminSessionInstructorApiDto[] {
-    const seen = new Set<string>();
-    const list: AdminSessionInstructorApiDto[] = [];
-    for (const block of session.schedules) {
-      const instructor = block.instructor;
-      if (!instructor) {
-        continue;
-      }
-      const key = `${instructor.type}|${instructor.userId ?? ''}|${instructor.fullName}|${instructor.institution ?? ''}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        list.push(instructor);
-      }
-    }
-    return list;
+    return deduplicateInstructors(session.schedules.map((block) => block.instructor));
   }
 
   /**
@@ -206,12 +174,6 @@ export class TrainingCatalogList {
    * @param session - Programación evaluada.
    */
   protected lockNotice(session: AdminModuleSessionApiDto): string {
-    if (session.status === 'CANCELLED') {
-      return 'Inmutabilidad histórica: programación cancelada.';
-    }
-    if (session.status === 'FINISHED') {
-      return 'Inmutabilidad histórica: programación cerrada o finalizada.';
-    }
-    return 'Inmutabilidad histórica: la última sesión ya finalizó.';
+    return sessionImmutabilityMessage(session);
   }
 }

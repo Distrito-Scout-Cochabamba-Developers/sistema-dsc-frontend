@@ -127,7 +127,7 @@ describe('TrainingModuleService', () => {
     ]);
   });
 
-  it('GET /api/v1/admin/sessions y GET /api/v1/admin/modules/{id}/sessions', () => {
+  it('GET /api/v1/admin/sessions', () => {
     const mockSessions = [
       {
         id: 10,
@@ -150,13 +150,6 @@ describe('TrainingModuleService', () => {
     const allReq = http.expectOne('/api/v1/admin/sessions');
     expect(allReq.request.method).toBe('GET');
     allReq.flush(mockSessions);
-
-    service.listModuleSessions(1).subscribe((items) => {
-      expect(items).toEqual(mockSessions);
-    });
-    const modReq = http.expectOne('/api/v1/admin/modules/1/sessions');
-    expect(modReq.request.method).toBe('GET');
-    modReq.flush(mockSessions);
   });
 
   it('PUT /api/v1/admin/sessions/{id}', () => {

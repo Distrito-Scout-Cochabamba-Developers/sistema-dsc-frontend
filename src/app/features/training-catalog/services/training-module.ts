@@ -114,17 +114,6 @@ export class TrainingModuleService {
   }
 
   /**
-   * Lista las programaciones de un módulo (`GET /api/v1/admin/modules/{id}/sessions`).
-   *
-   * @param moduleId - Identificador del módulo.
-   */
-  listModuleSessions(moduleId: number): Observable<readonly AdminModuleSessionApiDto[]> {
-    return this.http.get<AdminModuleSessionApiDto[]>(
-      apiUrl(`/api/v1/admin/modules/${moduleId}/sessions`),
-    );
-  }
-
-  /**
    * Actualiza una programación existente (`PUT /api/v1/admin/sessions/{id}`).
    *
    * @param sessionId - Identificador de la programación.

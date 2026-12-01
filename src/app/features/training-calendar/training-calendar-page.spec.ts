@@ -352,6 +352,64 @@ describe('TrainingCalendarPage', () => {
       expect(text).toContain('Cruz Roja Boliviana');
     });
 
+    it('muestra todos los disertantes con InstructorBadgeComponent en el diálogo de inscripción', () => {
+      const multiInstructorSession: CalendarSessionApiDto = {
+        ...openSession,
+        id: 52,
+        moduleName: 'Sesión Multi-Disertante',
+        instructor: {
+          type: 'INTERNAL',
+          fullName: 'Daniel Vargas',
+          phone: null,
+          institution: null,
+          personId: 5,
+          userId: 5,
+          partNumber: 1,
+        },
+        instructors: [
+          {
+            type: 'INTERNAL',
+            fullName: 'Daniel Vargas',
+            phone: null,
+            institution: null,
+            personId: 5,
+            userId: 5,
+            partNumber: 1,
+          },
+          {
+            type: 'EXTERNAL',
+            fullName: 'Dra. Elena Morales',
+            phone: '70712345',
+            institution: 'Cruz Roja Boliviana',
+            personId: null,
+            userId: null,
+            partNumber: 2,
+          },
+        ],
+      };
+
+      const fixture = TestBed.createComponent(TrainingCalendarPage);
+      fixture.detectChanges();
+      http.expectOne('/api/v1/calendar/sessions').flush([multiInstructorSession]);
+      fixture.detectChanges();
+
+      const enrollBtn = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+      ].find((button) => button.textContent?.includes('Inscribirme')) as HTMLButtonElement;
+      enrollBtn.click();
+      fixture.detectChanges();
+
+      const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
+      const badges = [...dialog.querySelectorAll('app-instructor-badge')];
+      expect(badges).toHaveLength(2);
+      expect(dialog.textContent).toContain('Disertantes');
+      expect(dialog.textContent).toContain('Daniel Vargas');
+      expect(dialog.textContent).toContain('Interno');
+      expect(dialog.textContent).toContain('Dra. Elena Morales');
+      expect(dialog.textContent).toContain('Externo');
+      expect(dialog.textContent).toContain('Cruz Roja Boliviana');
+    });
+
     it('muestra programaciones canceladas con insignia Cancelado coherente entre el contador mensual y la lista sin botón de inscripción', () => {
       const originalMatchMedia = globalThis.matchMedia;
       globalThis.matchMedia = ((query: string) => ({ matches: false, media: query })) as typeof matchMedia;

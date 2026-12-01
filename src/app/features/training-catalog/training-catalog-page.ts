@@ -24,9 +24,9 @@ import { TrainingModuleService } from './services/training-module';
 import type {
   AdminModuleSessionApiDto,
   CatalogTrainingLineDto,
-  ConvocatoriaDraft,
   FacilityApiDto,
   InternalInstructorCandidateApiDto,
+  TrainingSessionDraft,
   WriteTrainingModuleDto,
 } from './training-catalog.models';
 
@@ -309,7 +309,7 @@ export class TrainingCatalogPage {
    *
    * @param draft - Fecha, horas e inscripción abierta.
    */
-  protected saveSession(draft: ConvocatoriaDraft): void {
+  protected saveSession(draft: TrainingSessionDraft): void {
     const module = this.sessionModule();
     if (!module) {
       return;
@@ -325,8 +325,8 @@ export class TrainingCatalogPage {
         endTime: toTimeApi(block.endTime),
         partNumber: index + 1,
         instructor: block.instructor,
-        ...(draft.facilityId !== null ? { facilityId: draft.facilityId } : {}),
-        ...(draft.customLocation ? { customLocation: draft.customLocation } : {}),
+        ...(block.facilityId !== null ? { facilityId: block.facilityId } : {}),
+        ...(block.customLocation ? { customLocation: block.customLocation } : {}),
       })),
     };
 
