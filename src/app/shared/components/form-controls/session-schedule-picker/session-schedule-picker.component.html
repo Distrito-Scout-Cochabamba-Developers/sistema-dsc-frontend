@@ -1,0 +1,60 @@
+<div class="space-y-3">
+  <app-date-picker
+    [inputId]="idPrefix() + '-date'"
+    [label]="dateLabel()"
+    [value]="value().sessionDate"
+    [min]="minDate()"
+    [required]="required()"
+    [disabled]="disabled()"
+    (dateChange)="updateField('sessionDate', $event)"
+    (touch)="onTouch()"
+  />
+
+  <div class="grid grid-cols-2 gap-3">
+    <div>
+      <label class="mb-1.5 block text-sm font-medium text-ink" [for]="idPrefix() + '-start'">
+        {{ startLabel() }}
+        @if (required()) {
+          <span class="ml-0.5 text-red-600" aria-hidden="true">*</span>
+        }
+      </label>
+      <input
+        [id]="idPrefix() + '-start'"
+        type="time"
+        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-dsc-primary focus:ring-2 focus:ring-dsc-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+        [value]="value().startTime"
+        [required]="required()"
+        [disabled]="disabled()"
+        (input)="onTimeInput('startTime', $event)"
+        (change)="onTimeInput('startTime', $event)"
+        (blur)="onTouch()"
+      />
+    </div>
+
+    <div>
+      <label class="mb-1.5 block text-sm font-medium text-ink" [for]="idPrefix() + '-end'">
+        {{ endLabel() }}
+        @if (required()) {
+          <span class="ml-0.5 text-red-600" aria-hidden="true">*</span>
+        }
+      </label>
+      <input
+        [id]="idPrefix() + '-end'"
+        type="time"
+        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-dsc-primary focus:ring-2 focus:ring-dsc-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+        [value]="value().endTime"
+        [required]="required()"
+        [disabled]="disabled()"
+        (input)="onTimeInput('endTime', $event)"
+        (change)="onTimeInput('endTime', $event)"
+        (blur)="onTouch()"
+      />
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-xs text-danger" role="alert">
+      {{ errorMessage() }}
+    </p>
+  }
+</div>

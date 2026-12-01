@@ -232,5 +232,36 @@ describe('TrainingCalendarPage', () => {
       expect(dialog?.textContent).toContain('El cupo de esta sesión se agotó.');
       expect(textOf(fixture)).toContain('Cupo lleno');
     });
+
+    it('muestra el botón Programar módulo para ADULT_RESOURCES_COORDINATOR y lo oculta para otros roles', () => {
+      TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+        id: 3,
+        personId: 3,
+        username: 'daniel.vargas',
+        email: 'daniel.vargas@example.test',
+        roles: ['ADULT_RESOURCES_COORDINATOR'],
+        displayName: 'Daniel Vargas',
+      });
+
+      const caeFixture = TestBed.createComponent(TrainingCalendarPage);
+      caeFixture.detectChanges();
+      http.expectOne('/api/v1/calendar/sessions').flush([openSession]);
+      caeFixture.detectChanges();
+      expect(textOf(caeFixture)).toContain('Programar módulo');
+
+      TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+        id: 4,
+        personId: 4,
+        username: 'comisionado',
+        email: 'comisionado@example.test',
+        roles: ['BRANCH_COMMISSIONER'],
+        displayName: 'Comisionado',
+      });
+      const otherFixture = TestBed.createComponent(TrainingCalendarPage);
+      otherFixture.detectChanges();
+      http.expectOne('/api/v1/calendar/sessions').flush([openSession]);
+      otherFixture.detectChanges();
+      expect(textOf(otherFixture)).not.toContain('Programar módulo');
+    });
   });
 });

@@ -2,7 +2,7 @@
  * Rutas raíz de la aplicación.
  * Las features se cargan de forma diferida; no importar features de forma eager.
  * Auth vive fuera del shell para coincidir con el login a pantalla completa.
- * `/admin/modulos` usa `authGuard` + `roleGuard` (ADMIN / DISTRICT_SECRETARY).
+ * `/admin/modulos` usa `authGuard` + `roleGuard` (ADMIN / DISTRICT_SECRETARY / ADULT_RESOURCES_COORDINATOR).
  * `/calendario` y `/asistencia` siguen públicos.
  */
 import { isDevMode } from '@angular/core';

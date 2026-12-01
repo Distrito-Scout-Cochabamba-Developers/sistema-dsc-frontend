@@ -24,32 +24,13 @@
     }
 
     <div class="mt-5 space-y-4">
-      <app-date-picker
-        inputId="session-date"
-        label="Fecha"
-        [formField]="scheduleForm.sessionDate"
+      <app-session-schedule-picker
+        idPrefix="session"
+        [value]="formModel()"
+        [minDate]="minDate()"
+        [required]="true"
+        (valueChange)="onPrimaryChange($event)"
       />
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="mb-1.5 block text-sm font-medium text-ink" for="session-start">Inicio</label>
-          <input
-            id="session-start"
-            type="time"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-dsc-primary focus:ring-2 focus:ring-dsc-primary/20"
-            [formField]="scheduleForm.startTime"
-          />
-        </div>
-        <div>
-          <label class="mb-1.5 block text-sm font-medium text-ink" for="session-end">Fin</label>
-          <input
-            id="session-end"
-            type="time"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-dsc-primary focus:ring-2 focus:ring-dsc-primary/20"
-            [formField]="scheduleForm.endTime"
-          />
-        </div>
-      </div>
 
       @for (block of extraBlocks(); track $index) {
         <div class="rounded-xl border border-border p-3">
@@ -61,30 +42,13 @@
               Quitar
             </app-button>
           </div>
-          <label class="mb-1.5 block text-sm font-medium text-ink" [for]="'extra-block-date-' + $index">Fecha</label>
-          <input
-            [id]="'extra-block-date-' + $index"
-            type="date"
-            class="mb-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-dsc-primary focus:ring-2 focus:ring-dsc-primary/20"
-            [value]="block.sessionDate"
-            (input)="patchExtra($index, 'sessionDate', $event)"
+          <app-session-schedule-picker
+            [idPrefix]="'extra-block-' + $index"
+            [value]="block"
+            [minDate]="minDate()"
+            [required]="true"
+            (valueChange)="updateExtra($index, $event)"
           />
-          <div class="grid grid-cols-2 gap-3">
-            <input
-              type="time"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-dsc-primary focus:ring-2 focus:ring-dsc-primary/20"
-              aria-label="Hora de inicio"
-              [value]="block.startTime"
-              (input)="patchExtra($index, 'startTime', $event)"
-            />
-            <input
-              type="time"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-dsc-primary focus:ring-2 focus:ring-dsc-primary/20"
-              aria-label="Hora de fin"
-              [value]="block.endTime"
-              (input)="patchExtra($index, 'endTime', $event)"
-            />
-          </div>
         </div>
       }
 

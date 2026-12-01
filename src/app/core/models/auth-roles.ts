@@ -18,8 +18,18 @@ export const AUTH_ROLE_CODES = [
 /** Código de rol emitido por la API. */
 export type AuthRoleCode = (typeof AUTH_ROLE_CODES)[number];
 
-/** Roles que administran el catálogo de módulos de módulos. */
-export const TRAINING_CATALOG_ROLES = ['ADMIN', 'DISTRICT_SECRETARY'] as const satisfies readonly AuthRoleCode[];
+/** Roles que crean, editan o eliminan módulos en el catálogo curricular. */
+export const CATALOG_ADMIN_ROLES = [
+  'ADMIN',
+  'DISTRICT_SECRETARY',
+] as const satisfies readonly AuthRoleCode[];
+
+/** Roles que acceden a `/admin/modulos` y pueden programar módulos de formación. */
+export const TRAINING_CATALOG_ROLES = [
+  'ADMIN',
+  'DISTRICT_SECRETARY',
+  'ADULT_RESOURCES_COORDINATOR',
+] as const satisfies readonly AuthRoleCode[];
 
 /** Roles que administran requisitos de formación por nivel. */
 export const CURRICULUM_CONFIG_ROLES = [

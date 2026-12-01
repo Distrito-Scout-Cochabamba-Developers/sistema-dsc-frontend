@@ -23,10 +23,14 @@ describe('calendar-session.utils', () => {
     };
   }
 
-  it('marca disponible una sesión abierta con cupos', () => {
+  it('marca disponible una sesión abierta o programada con cupos', () => {
     const open = session({});
     expect(sessionBadge(open, now)).toBe('available');
     expect(canEnroll(open, now)).toBe(true);
+
+    const scheduled = session({ status: 'SCHEDULED' });
+    expect(sessionBadge(scheduled, now)).toBe('available');
+    expect(canEnroll(scheduled, now)).toBe(true);
   });
 
   it('prioriza inscrito sobre cupos restantes', () => {
