@@ -20,22 +20,6 @@
   <!-- Selector de fecha -->
   <div class="relative">
 
-    <!-- Icono de calendario -->
-    <svg
-      class="pointer-events-none absolute left-3 top-1/2
-             h-5 w-5 -translate-y-1/2 text-slate-500"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.7"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M16 3v4M8 3v4M3 11h18" />
-    </svg>
-
     <input
       #dateInput
       [id]="inputId()"
@@ -47,7 +31,7 @@
       [disabled]="disabled()"
       [attr.aria-describedby]="hint() ? inputId() + '-hint' : null"
       class="w-full rounded-xl border border-slate-300
-             bg-white py-3 pl-10 pr-3
+             bg-white py-3 pl-3 pr-10
              text-sm text-dsc-text shadow-sm
              outline-none transition-all duration-200
              hover:border-slate-400
@@ -57,11 +41,39 @@
              disabled:border-slate-200
              disabled:bg-slate-100
              disabled:text-slate-400
-             disabled:shadow-none"
+             disabled:shadow-none
+             [&::-webkit-calendar-picker-indicator]:appearance-none
+             [&::-webkit-calendar-picker-indicator]:hidden"
       (input)="onDateChange($event)"
       (change)="onDateChange($event)"
       (blur)="onBlur()"
     />
+
+    <!-- Único icono de calendario (reemplaza el indicador nativo oculto) -->
+    <button
+      type="button"
+      aria-label="Abrir selector de fecha"
+      [disabled]="disabled()"
+      (click)="openPicker()"
+      class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1
+             text-slate-500 transition-colors hover:text-dsc-primary
+             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary
+             disabled:cursor-not-allowed disabled:text-slate-400"
+    >
+      <svg
+        class="h-5 w-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M16 3v4M8 3v4M3 11h18" />
+      </svg>
+    </button>
 
   </div>
 

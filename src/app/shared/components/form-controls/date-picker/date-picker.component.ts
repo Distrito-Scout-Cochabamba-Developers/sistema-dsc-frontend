@@ -91,4 +91,23 @@ export class DatePickerComponent implements FormValueControl<string> {
   focus(options?: FocusOptions): void {
     this.dateInput().nativeElement.focus(options);
   }
+
+  /**
+   * Enfoca el campo y abre el selector nativo de fechas cuando el navegador lo soporta.
+   */
+  openPicker(): void {
+    if (this.disabled()) {
+      return;
+    }
+
+    const input = this.dateInput().nativeElement;
+    input.focus();
+    if (typeof input.showPicker === 'function') {
+      try {
+        input.showPicker();
+      } catch {
+        // Algunos navegadores o entornos de prueba bloquean showPicker fuera de un gesto directo.
+      }
+    }
+  }
 }

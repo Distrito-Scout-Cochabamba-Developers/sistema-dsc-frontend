@@ -178,6 +178,20 @@ describe('MainLayout', () => {
     expect(linkLabels('mobile-menu-link')).toEqual(['Módulos de formación']);
   });
 
+  it('el CAE (ADULT_RESOURCES_COORDINATOR) ve Módulos de formación y Requisitos de formación', async () => {
+    signIn(['ADULT_RESOURCES_COORDINATOR']);
+    await render();
+
+    expect(linkLabels('mobile-menu-link')).toEqual([
+      'Módulos de formación',
+      'Requisitos de formación',
+    ]);
+    expect(linkLabels('sidebar-link')).toEqual([
+      'Módulos de formación',
+      'Requisitos de formación',
+    ]);
+  });
+
   it('marca el enlace activo por color y con aria-current', async () => {
     signIn(['ADMIN']);
     await TestBed.inject(Router).navigateByUrl('/admin/modulos');

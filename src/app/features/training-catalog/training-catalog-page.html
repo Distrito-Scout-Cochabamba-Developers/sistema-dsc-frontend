@@ -9,7 +9,7 @@
         (fecha y horas) que se publica en el calendario.
       </p>
     </div>
-    @if (!loading() && !error()) {
+    @if (!loading() && !error() && canEditCatalog()) {
       <app-button (clicked)="openCreate()">Nuevo módulo</app-button>
     }
   </header>
@@ -40,36 +40,41 @@
         <p class="m-0 text-sm text-muted">
           Todavía no hay módulos en la base de datos.
         </p>
-        <app-button (clicked)="openCreate()">Nuevo módulo</app-button>
+        @if (canEditCatalog()) {
+          <app-button (clicked)="openCreate()">Nuevo módulo</app-button>
+        }
       </div>
     </app-card>
   } @else {
     <app-training-catalog-list
       [modules]="modules()"
+      [canManageCatalog]="canEditCatalog()"
       (edit)="openEdit($event)"
       (remove)="openDelete($event)"
       (openSession)="openSession($event)"
     />
   }
 
-  <app-training-catalog-form-modal
-    [open]="modalOpen()"
-    [module]="editing()"
-    [trainingLines]="trainingLines()"
-    [saveError]="saveError()"
-    [submitting]="submitting()"
-    (closed)="closeModal()"
-    (saved)="save($event)"
-  />
+  @if (canEditCatalog()) {
+    <app-training-catalog-form-modal
+      [open]="modalOpen()"
+      [module]="editing()"
+      [trainingLines]="trainingLines()"
+      [saveError]="saveError()"
+      [submitting]="submitting()"
+      (closed)="closeModal()"
+      (saved)="save($event)"
+    />
 
-  <app-training-catalog-delete-dialog
-    [open]="deleting() !== null"
-    [module]="deleting()"
-    [deleteError]="deleteError()"
-    [submitting]="deleteSubmitting()"
-    (closed)="closeDelete()"
-    (confirmed)="confirmDelete()"
-  />
+    <app-training-catalog-delete-dialog
+      [open]="deleting() !== null"
+      [module]="deleting()"
+      [deleteError]="deleteError()"
+      [submitting]="deleteSubmitting()"
+      (closed)="closeDelete()"
+      (confirmed)="confirmDelete()"
+    />
+  }
 
   <app-training-catalog-session-modal
     [open]="sessionModule() !== null"

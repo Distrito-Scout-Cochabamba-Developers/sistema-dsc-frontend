@@ -21,6 +21,9 @@ export class TrainingCatalogList {
   /** Filas del catálogo de módulos. */
   readonly modules = input.required<readonly TrainingModuleApiDto[]>();
 
+  /** Indica si el usuario puede editar o eliminar módulos del catálogo. */
+  readonly canManageCatalog = input(true);
+
   /** Alta de un módulo nuevo. */
   readonly create = output<void>();
 

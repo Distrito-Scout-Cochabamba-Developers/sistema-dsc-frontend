@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { AuthSessionService } from '@core/services/auth-session.service';
+
 import { TrainingCatalogPage } from './training-catalog-page';
 
 describe('TrainingCatalogPage', () => {
@@ -111,7 +113,7 @@ describe('TrainingCatalogPage', () => {
     const date = sessionDialog?.querySelector('#session-date') as HTMLInputElement;
     const start = sessionDialog?.querySelector('#session-start') as HTMLInputElement;
     const end = sessionDialog?.querySelector('#session-end') as HTMLInputElement;
-    date.value = '2026-12-01';
+    date.value = '2099-12-01';
     date.dispatchEvent(new Event('input'));
     start.value = '08:30';
     start.dispatchEvent(new Event('input'));
@@ -126,19 +128,107 @@ describe('TrainingCatalogPage', () => {
 
     const req = http.expectOne('/api/v1/admin/modules/1/sessions');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body.statusCode).toBe('OPEN');
+    expect(req.request.body.statusCode).toBeUndefined();
     expect(req.request.body.schedules[0]).toEqual({
-      sessionDate: '2026-12-01',
+      sessionDate: '2099-12-01',
       startTime: '08:30:00',
       endTime: '12:30:00',
       partNumber: 1,
     });
-    req.flush({ id: 99 });
+    req.flush({ id: 99, status: 'SCHEDULED' });
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Programación de «Módulo de Liderazgo y Servicio» publicada',
     );
+  });
+
+  it('rechaza en cliente fechas pasadas, horas inválidas y bloques adicionales incompletos', () => {
+    vi.useFakeTimers();
+    try {
+      // 2026-12-01 10:00:00 -04:00 (14:00:00Z)
+      vi.setSystemTime(new Date('2026-12-01T14:00:00.000Z'));
+
+      const fixture = TestBed.createComponent(TrainingCatalogPage);
+      fixture.detectChanges();
+      flushCatalog();
+      fixture.detectChanges();
+
+      const openBtn = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+      ].find((button) => button.textContent?.includes('Programar módulo')) as HTMLButtonElement;
+      openBtn.click();
+      fixture.detectChanges();
+
+      const sessionDialog = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll('dialog'),
+      ].find((dialog) => dialog.textContent?.includes('Programar módulo'))!;
+
+      const date = sessionDialog.querySelector('#session-date') as HTMLInputElement;
+      const start = sessionDialog.querySelector('#session-start') as HTMLInputElement;
+      const end = sessionDialog.querySelector('#session-end') as HTMLInputElement;
+      const publish = [...sessionDialog.querySelectorAll('button')].find((button) =>
+        button.textContent?.includes('Publicar en el calendario'),
+      )!;
+
+      // 1. Fecha pasada en Cochabamba
+      date.value = '2026-11-30';
+      date.dispatchEvent(new Event('input'));
+      start.value = '08:30';
+      start.dispatchEvent(new Event('input'));
+      end.value = '12:30';
+      end.dispatchEvent(new Event('input'));
+      publish.click();
+      fixture.detectChanges();
+      expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('pasada');
+      http.expectNone('/api/v1/admin/modules/1/sessions');
+
+      // 2. Hoy con hora de inicio ya transcurrida en -04:00
+      date.value = '2026-12-01';
+      date.dispatchEvent(new Event('input'));
+      start.value = '09:30';
+      start.dispatchEvent(new Event('input'));
+      end.value = '12:30';
+      end.dispatchEvent(new Event('input'));
+      publish.click();
+      fixture.detectChanges();
+      expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('pasada');
+      http.expectNone('/api/v1/admin/modules/1/sessions');
+
+      // 3. Bloque adicional incompleto
+      start.value = '11:00';
+      start.dispatchEvent(new Event('input'));
+      const addBlockBtn = [...sessionDialog.querySelectorAll('button')].find((button) =>
+        button.textContent?.includes('Añadir otro bloque'),
+      )!;
+      addBlockBtn.click();
+      fixture.detectChanges();
+
+      const extraDate = sessionDialog.querySelector('#extra-block-0-date') as HTMLInputElement;
+      expect(extraDate).not.toBeNull();
+      extraDate.value = '';
+      extraDate.dispatchEvent(new Event('input'));
+      publish.click();
+      fixture.detectChanges();
+      expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('Completa');
+      http.expectNone('/api/v1/admin/modules/1/sessions');
+
+      // 4. Rango horario inválido (fin <= inicio) en bloque extra
+      extraDate.value = '2026-12-02';
+      extraDate.dispatchEvent(new Event('input'));
+      const extraStart = sessionDialog.querySelector('#extra-block-0-start') as HTMLInputElement;
+      const extraEnd = sessionDialog.querySelector('#extra-block-0-end') as HTMLInputElement;
+      extraStart.value = '16:00';
+      extraStart.dispatchEvent(new Event('input'));
+      extraEnd.value = '14:00';
+      extraEnd.dispatchEvent(new Event('input'));
+      publish.click();
+      fixture.detectChanges();
+      expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('posterior');
+      http.expectNone('/api/v1/admin/modules/1/sessions');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('elimina un módulo tras confirmar', () => {
@@ -177,5 +267,27 @@ describe('TrainingCatalogPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Todavía no hay módulos en la base de datos.',
     );
+  });
+
+  it('permite a ADULT_RESOURCES_COORDINATOR programar módulos ocultando acciones de catálogo', () => {
+    TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+      id: 7,
+      personId: 7,
+      username: 'daniel.vargas',
+      email: 'daniel.vargas@example.test',
+      roles: ['ADULT_RESOURCES_COORDINATOR'],
+      displayName: 'Daniel Vargas',
+    });
+
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Programar módulo');
+    expect(root.textContent).not.toContain('Nuevo módulo');
+    expect(root.querySelector('button[aria-label="Editar"]')).toBeNull();
+    expect(root.querySelector('button[aria-label="Eliminar"]')).toBeNull();
   });
 });

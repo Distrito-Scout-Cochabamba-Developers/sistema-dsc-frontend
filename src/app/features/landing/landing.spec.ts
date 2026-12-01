@@ -71,4 +71,25 @@ describe('Landing', () => {
     expect(root.querySelector('a[href="/admin/modulos"]')).not.toBeNull();
     expect(root.querySelector('a[href="/admin/requisitos-formacion"]')).not.toBeNull();
   });
+
+  it('muestra acceso a módulos y requisitos para ADULT_RESOURCES_COORDINATOR', () => {
+    TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+      id: 7,
+      personId: 7,
+      username: 'daniel.vargas',
+      email: 'daniel.vargas@example.test',
+      roles: ['ADULT_RESOURCES_COORDINATOR'],
+      displayName: 'Daniel Vargas',
+    });
+
+    fixture = TestBed.createComponent(Landing);
+    fixture.detectChanges();
+    http.expectOne('/api/v1/calendar/sessions').flush([]);
+    fixture.detectChanges();
+    root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('a[href="/admin/modulos"]')).not.toBeNull();
+    expect(root.querySelector('a[href="/admin/requisitos-formacion"]')).not.toBeNull();
+    expect(root.querySelector('a[href="/secretaria/inscripciones"]')).toBeNull();
+  });
 });

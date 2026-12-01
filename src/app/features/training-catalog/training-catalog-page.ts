@@ -1,13 +1,15 @@
 /**
- * Administración del catálogo de módulos de módulos y alta de programaciones
- * (solo ADMIN y DISTRICT_SECRETARY).
+ * Administración del catálogo de módulos de formación y alta de programaciones
+ * (`ADMIN`, `DISTRICT_SECRETARY` y `ADULT_RESOURCES_COORDINATOR` para programar).
  */
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
+import { CATALOG_ADMIN_ROLES } from '@core/models/auth-roles';
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
+import { AuthSessionService } from '@core/services/auth-session.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { StateCard } from '@shared/components/state-card';
@@ -41,7 +43,12 @@ import type {
 })
 export class TrainingCatalogPage {
   private readonly catalog = inject(TrainingModuleService);
+  private readonly auth = inject(AuthSessionService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly canEditCatalog = computed(
+    () => !this.auth.isAuthenticated() || this.auth.hasAnyRole(...CATALOG_ADMIN_ROLES),
+  );
 
   protected readonly modules = signal<readonly TrainingModuleApiDto[]>([]);
   protected readonly trainingLines = signal<readonly CatalogTrainingLineDto[]>([]);
@@ -200,7 +207,6 @@ export class TrainingCatalogPage {
     this.sessionError.set('');
     this.catalog
       .createSession(module.id, {
-        statusCode: 'OPEN',
         isRegistrationOpen: draft.isRegistrationOpen,
         schedules: draft.schedules.map((block, index) => ({
           sessionDate: block.sessionDate,
