@@ -51,6 +51,7 @@ export interface WriteTrainingModuleInstructorDto {
 
 /** Un bloque de `training_module_schedule`. */
 export interface WriteTrainingModuleScheduleDto {
+  readonly id?: number | undefined;
   readonly sessionDate: string;
   readonly startTime: string;
   readonly endTime: string;
@@ -60,7 +61,7 @@ export interface WriteTrainingModuleScheduleDto {
   readonly instructor?: WriteTrainingModuleInstructorDto;
 }
 
-/** Body de `POST /api/v1/admin/modules/{id}/sessions`. */
+/** Body de `POST /api/v1/admin/modules/{id}/sessions` y `PUT /api/v1/admin/sessions/{id}`. */
 export interface WriteTrainingModuleSessionDto {
   readonly schedules: readonly WriteTrainingModuleScheduleDto[];
   readonly statusCode?: string;
@@ -69,8 +70,74 @@ export interface WriteTrainingModuleSessionDto {
   readonly instructor?: WriteTrainingModuleInstructorDto;
 }
 
+/** Disertante asignado a un bloque horario en la respuesta administrativa. */
+export interface AdminSessionInstructorApiDto {
+  readonly type: 'INTERNAL' | 'EXTERNAL';
+  readonly fullName: string;
+  readonly phone: string | null;
+  readonly institution: string | null;
+  readonly personId: number | null;
+  readonly userId: number | null;
+  readonly partNumber: number | null;
+}
+
+/** Bloque horario detallado de una programación devuelta para administración. */
+export interface AdminModuleScheduleApiDto {
+  readonly id: number;
+  readonly partNumber: number;
+  readonly partTitle: string | null;
+  readonly sessionDate: string;
+  readonly startTime: string;
+  readonly endTime: string;
+  readonly facilityId: number | null;
+  readonly facilityName: string | null;
+  readonly customLocation: string | null;
+  readonly instructor: AdminSessionInstructorApiDto | null;
+}
+
+/** Programación administrativa de un módulo (`GET /api/v1/admin/sessions`). */
+export interface AdminModuleSessionApiDto {
+  readonly id: number;
+  readonly trainingModuleId: number;
+  readonly moduleName: string;
+  readonly schedules: readonly AdminModuleScheduleApiDto[];
+  readonly capacity: number | null;
+  readonly enrolledCount: number;
+  readonly status: string;
+  readonly isRegistrationOpen: boolean;
+  readonly startsAt: string;
+  readonly endsAt: string;
+  readonly isEditable: boolean;
+}
+
+/**
+ * Determina si una programación sigue siendo editable en el cliente considerando la bandera del servidor,
+ * su estado (`FINISHED` / `CANCELLED`) y el fin de la última sesión respecto al reloj actual.
+ *
+ * @param session - Programación administrativa.
+ * @param now - Reloj de referencia.
+ * @returns `true` cuando la programación aún puede editarse.
+ */
+export function isAdminSessionEditable(
+  session: AdminModuleSessionApiDto,
+  now: Date = new Date(),
+): boolean {
+  if (!session.isEditable) {
+    return false;
+  }
+  if (session.status === 'FINISHED' || session.status === 'CANCELLED') {
+    return false;
+  }
+  const endsAtMs = Date.parse(session.endsAt);
+  if (Number.isNaN(endsAtMs)) {
+    return false;
+  }
+  return now.getTime() < endsAtMs;
+}
+
 /** Bloque borrador del modal de programación con horario y disertante. */
 export interface ConvocatoriaScheduleDraft {
+  readonly id?: number | undefined;
   readonly sessionDate: string;
   readonly startTime: string;
   readonly endTime: string;

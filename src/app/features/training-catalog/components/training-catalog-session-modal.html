@@ -5,13 +5,25 @@
   (close)="onNativeClose()"
 >
   <form class="p-6" (submit)="onSubmit($event)" novalidate>
-    <h2 class="m-0 text-xl font-bold text-ink">Programar módulo</h2>
+    <h2 class="m-0 text-xl font-bold text-ink">
+      {{ isEditMode() ? 'Editar programación' : 'Programar módulo' }}
+    </h2>
     <p class="mt-2 mb-0 text-sm text-muted">
       Módulo:
       <span class="font-semibold text-ink">{{ module()?.name }}</span>.
-      La fecha, las horas y el disertante se guardan en la programación, no en el catálogo de módulos.
+      @if (isEditMode() && session()) {
+        Inscritos actuales:
+        <span class="font-semibold text-ink">{{ session()!.enrolledCount }}</span>.
+      } @else {
+        La fecha, las horas y el disertante se guardan en la programación, no en el catálogo de módulos.
+      }
     </p>
 
+    @if (isLocked()) {
+      <p class="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="alert">
+        {{ immutabilityReason() }}
+      </p>
+    }
     @if (saveError()) {
       <p class="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
         {{ saveError() }}
@@ -28,8 +40,9 @@
         <app-session-schedule-picker
           idPrefix="session"
           [value]="formModel()"
-          [minDate]="minDate()"
+          [minDate]="isEditMode() ? undefined : minDate()"
           [required]="true"
+          [disabled]="submitting() || isLocked()"
           (valueChange)="onPrimaryChange($event)"
         />
         <app-instructor-selector
@@ -39,7 +52,7 @@
           [searching]="searchingInstructors()"
           [searchError]="instructorSearchError()"
           [required]="true"
-          [disabled]="submitting()"
+          [disabled]="submitting() || isLocked()"
           (searchChange)="instructorSearchChange.emit($event)"
           (selectionChange)="onPrimaryInstructorChange($event)"
         />
@@ -51,15 +64,22 @@
             <p class="m-0 text-xs font-semibold tracking-wide text-muted uppercase">
               Sesión {{ $index + 2 }}
             </p>
-            <app-button variant="text" color="danger" size="xs" (clicked)="removeBlock($index)">
+            <app-button
+              variant="text"
+              color="danger"
+              size="xs"
+              [disabled]="submitting() || isLocked()"
+              (clicked)="removeBlock($index)"
+            >
               Quitar
             </app-button>
           </div>
           <app-session-schedule-picker
             [idPrefix]="'extra-block-' + $index"
             [value]="block.schedule"
-            [minDate]="minDate()"
+            [minDate]="isEditMode() ? undefined : minDate()"
             [required]="true"
+            [disabled]="submitting() || isLocked()"
             (valueChange)="updateExtra($index, $event)"
           />
           <app-instructor-selector
@@ -69,14 +89,14 @@
             [searching]="searchingInstructors()"
             [searchError]="instructorSearchError()"
             [required]="true"
-            [disabled]="submitting()"
+            [disabled]="submitting() || isLocked()"
             (searchChange)="instructorSearchChange.emit($event)"
             (selectionChange)="updateExtraInstructor($index, $event)"
           />
         </div>
       }
 
-      <app-button variant="text" size="sm" (clicked)="addBlock()">
+      <app-button variant="text" size="sm" [disabled]="submitting() || isLocked()" (clicked)="addBlock()">
         Añadir otro bloque
       </app-button>
 
@@ -88,7 +108,7 @@
           [allowEmpty]="true"
           [options]="facilityOptions()"
           [value]="selectedFacilityId()"
-          [disabled]="submitting()"
+          [disabled]="submitting() || isLocked()"
           (valueChange)="onFacilityChange($event)"
         />
 
@@ -99,7 +119,7 @@
           hint="Hasta 200 caracteres para sesiones externas, virtuales o detalle de ambiente."
           [maxLength]="200"
           [value]="customLocation()"
-          [disabled]="submitting()"
+          [disabled]="submitting() || isLocked()"
           (valueChange)="onCustomLocationChange($event)"
         />
       </div>
@@ -109,19 +129,27 @@
           idPrefix="session"
           [value]="capacity()"
           [hint]="capacityHint()"
-          [disabled]="submitting()"
+          [disabled]="submitting() || isLocked()"
           (capacityChange)="onCapacityChange($event)"
           (invalidChange)="onCapacityInvalidChange($event)"
         />
       </div>
 
-      <app-checkbox label="Inscripción abierta" [(checked)]="isRegistrationOpen" />
+      <app-checkbox
+        label="Inscripción abierta"
+        [disabled]="submitting() || isLocked()"
+        [(checked)]="isRegistrationOpen"
+      />
     </div>
 
     <div class="mt-6 flex justify-end gap-3">
       <app-button variant="outline" (clicked)="closed.emit()">Cancelar</app-button>
-      <app-button type="submit" [loading]="submitting()" [disabled]="submitting()">
-        {{ submitting() ? 'Publicando…' : 'Publicar en el calendario' }}
+      <app-button type="submit" [loading]="submitting()" [disabled]="submitting() || isLocked()">
+        @if (isEditMode()) {
+          {{ submitting() ? 'Guardando…' : 'Guardar cambios' }}
+        } @else {
+          {{ submitting() ? 'Publicando…' : 'Publicar en el calendario' }}
+        }
       </app-button>
     </div>
   </form>

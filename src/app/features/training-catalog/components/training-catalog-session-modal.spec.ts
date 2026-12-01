@@ -1,0 +1,162 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+
+import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
+
+import type {
+  AdminModuleSessionApiDto,
+  ConvocatoriaDraft,
+  FacilityApiDto,
+} from '../training-catalog.models';
+import { TrainingCatalogSessionModal } from './training-catalog-session-modal';
+
+@Component({
+  standalone: true,
+  imports: [TrainingCatalogSessionModal],
+  template: `
+    <app-training-catalog-session-modal
+      [open]="open()"
+      [module]="module()"
+      [session]="session()"
+      [facilities]="facilities()"
+      (saved)="lastSaved.set($event)"
+    />
+  `,
+})
+class TestHostComponent {
+  readonly open = signal(true);
+  readonly module = signal<TrainingModuleApiDto>({
+    id: 1,
+    name: 'Módulo de Liderazgo',
+    description: 'Desc',
+    trainingLines: [{ id: 1, code: 'AE', name: 'Adultos en el Escultismo', description: null }],
+  });
+  readonly session = signal<AdminModuleSessionApiDto | null>(null);
+  readonly facilities = signal<readonly FacilityApiDto[]>([
+    {
+      id: 5,
+      code: 'CASA',
+      name: 'Casa Distrital',
+      physicalAddress: 'Av. Heroínas',
+      capacity: 25,
+      facilityTypeCode: 'SEDE',
+      facilityTypeName: 'Sede distrital',
+    },
+  ]);
+  readonly lastSaved = signal<ConvocatoriaDraft | null>(null);
+}
+
+describe('TrainingCatalogSessionModal (modo edición y bloqueo)', () => {
+  it('precarga horarios, lugar, cupo y disertante en modo edición y valida cupo >= inscritos', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentInstance.session.set({
+      id: 42,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo',
+      capacity: 30,
+      enrolledCount: 5,
+      status: 'SCHEDULED',
+      isRegistrationOpen: true,
+      startsAt: '2099-12-05T08:30:00-04:00',
+      endsAt: '2099-12-05T12:30:00-04:00',
+      isEditable: true,
+      schedules: [
+        {
+          id: 100,
+          partNumber: 1,
+          partTitle: null,
+          sessionDate: '2099-12-05',
+          startTime: '08:30:00',
+          endTime: '12:30:00',
+          facilityId: 5,
+          facilityName: 'Casa Distrital',
+          customLocation: 'Salón 2',
+          instructor: {
+            type: 'INTERNAL',
+            fullName: 'Daniel Vargas',
+            phone: null,
+            institution: null,
+            personId: 7,
+            userId: 7,
+            partNumber: 1,
+          },
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
+    expect(dialog.textContent).toContain('Editar programación');
+    expect((dialog.querySelector('#session-date') as HTMLInputElement).value).toBe('2099-12-05');
+    expect((dialog.querySelector('#session-start') as HTMLInputElement).value).toBe('08:30');
+    expect((dialog.querySelector('#session-end') as HTMLInputElement).value).toBe('12:30');
+    expect((dialog.querySelector('#session-facility') as HTMLSelectElement).value).toBe('5');
+    expect((dialog.querySelector('#session-custom-location') as HTMLInputElement).value).toBe('Salón 2');
+    expect((dialog.querySelector('#session-capacity') as HTMLInputElement).value).toBe('30');
+    expect(dialog.textContent).toContain('Daniel Vargas');
+
+    // Cupo menor a inscritos (5) rechazado en cliente
+    const capacityInput = dialog.querySelector('#session-capacity') as HTMLInputElement;
+    capacityInput.value = '4';
+    capacityInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const submit = [...dialog.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Guardar cambios'),
+    )!;
+    submit.click();
+    fixture.detectChanges();
+    expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('5');
+    expect(fixture.componentInstance.lastSaved()).toBeNull();
+
+    // Cupo válido (8 >= 5) emite draft con id de bloque
+    capacityInput.value = '8';
+    capacityInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    submit.click();
+    fixture.detectChanges();
+
+    const saved = fixture.componentInstance.lastSaved();
+    expect(saved).not.toBeNull();
+    expect(saved?.capacity).toBe(8);
+    expect(saved?.schedules[0]?.id).toBe(100);
+  });
+
+  it('bloquea edición con aviso claro cuando la programación ya finalizó o está cerrada', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentInstance.session.set({
+      id: 43,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo',
+      capacity: 20,
+      enrolledCount: 2,
+      status: 'FINISHED',
+      isRegistrationOpen: false,
+      startsAt: '2026-11-01T08:30:00-04:00',
+      endsAt: '2026-11-01T12:30:00-04:00',
+      isEditable: false,
+      schedules: [
+        {
+          id: 101,
+          partNumber: 1,
+          partTitle: null,
+          sessionDate: '2026-11-01',
+          startTime: '08:30:00',
+          endTime: '12:30:00',
+          facilityId: 5,
+          facilityName: 'Casa Distrital',
+          customLocation: null,
+          instructor: null,
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
+    expect(dialog.textContent).toContain('inmutab');
+    const submit = [...dialog.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Guardar cambios'),
+    ) as HTMLButtonElement | undefined;
+    expect(submit?.disabled).toBe(true);
+  });
+});

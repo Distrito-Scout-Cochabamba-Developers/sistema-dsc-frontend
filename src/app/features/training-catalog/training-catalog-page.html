@@ -48,10 +48,12 @@
   } @else {
     <app-training-catalog-list
       [modules]="modules()"
+      [sessions]="sessions()"
       [canManageCatalog]="canEditCatalog()"
       (edit)="openEdit($event)"
       (remove)="openDelete($event)"
       (openSession)="openSession($event)"
+      (editSession)="openEditSession($event)"
     />
   }
 
@@ -79,6 +81,7 @@
   <app-training-catalog-session-modal
     [open]="sessionModule() !== null"
     [module]="sessionModule()"
+    [session]="editingSession()"
     [facilities]="facilities()"
     [canExpandCapacity]="canExpandCapacity()"
     [instructorCandidates]="instructorCandidates()"

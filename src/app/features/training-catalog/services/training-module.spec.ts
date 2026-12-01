@@ -126,4 +126,74 @@ describe('TrainingModuleService', () => {
       },
     ]);
   });
+
+  it('GET /api/v1/admin/sessions y GET /api/v1/admin/modules/{id}/sessions', () => {
+    const mockSessions = [
+      {
+        id: 10,
+        trainingModuleId: 1,
+        moduleName: 'Módulo de Liderazgo y Servicio',
+        schedules: [],
+        capacity: 20,
+        enrolledCount: 2,
+        status: 'SCHEDULED',
+        isRegistrationOpen: true,
+        startsAt: '2026-12-05T08:30:00-04:00',
+        endsAt: '2026-12-05T12:30:00-04:00',
+        isEditable: true,
+      },
+    ];
+
+    service.listSessions().subscribe((items) => {
+      expect(items).toEqual(mockSessions);
+    });
+    const allReq = http.expectOne('/api/v1/admin/sessions');
+    expect(allReq.request.method).toBe('GET');
+    allReq.flush(mockSessions);
+
+    service.listModuleSessions(1).subscribe((items) => {
+      expect(items).toEqual(mockSessions);
+    });
+    const modReq = http.expectOne('/api/v1/admin/modules/1/sessions');
+    expect(modReq.request.method).toBe('GET');
+    modReq.flush(mockSessions);
+  });
+
+  it('PUT /api/v1/admin/sessions/{id}', () => {
+    const body = {
+      isRegistrationOpen: true,
+      capacity: 15,
+      schedules: [
+        {
+          id: 50,
+          sessionDate: '2099-12-06',
+          startTime: '09:00:00',
+          endTime: '13:00:00',
+          partNumber: 1,
+        },
+      ],
+    };
+
+    service.updateSession(10, body).subscribe((updated) => {
+      expect(updated.id).toBe(10);
+      expect(updated.capacity).toBe(15);
+    });
+
+    const req = http.expectOne('/api/v1/admin/sessions/10');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(body);
+    req.flush({
+      id: 10,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo y Servicio',
+      schedules: [],
+      capacity: 15,
+      enrolledCount: 2,
+      status: 'SCHEDULED',
+      isRegistrationOpen: true,
+      startsAt: '2099-12-06T09:00:00-04:00',
+      endsAt: '2099-12-06T13:00:00-04:00',
+      isEditable: true,
+    });
+  });
 });
