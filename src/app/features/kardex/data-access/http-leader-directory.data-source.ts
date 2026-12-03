@@ -78,7 +78,7 @@ export class HttpLeaderDirectoryDataSource implements LeaderDirectoryDataSource 
 
 function buildQueryParams(query: LeaderDirectoryQuery): HttpParams {
   let params = new HttpParams();
-  const values: ReadonlyArray<readonly [string, string | undefined]> = [
+  const values: readonly (readonly [string, string | undefined])[] = [
     ['search', query.search],
     ['scoutGroup', query.scoutGroup],
     ['branch', query.branch],

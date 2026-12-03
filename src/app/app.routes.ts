@@ -2,14 +2,15 @@
  * Rutas raíz de la aplicación.
  * Las features se cargan de forma diferida; no importar features de forma eager.
  * Auth vive fuera del shell para coincidir con el login a pantalla completa.
- * `/admin/modulos` usa `authGuard` + `roleGuard` (ADMIN / DISTRICT_SECRETARY).
- * `/modulos` y `/asistencia` siguen públicos: la API de asistencia es anónima.
+ * `/admin/modulos` usa `authGuard` + `roleGuard` (ADMIN / DISTRICT_SECRETARY / ADULT_RESOURCES_COORDINATOR).
+ * `/calendario` y `/asistencia` siguen públicos.
  */
+import { isDevMode } from '@angular/core';
 import { Routes } from '@angular/router';
 
 import { authGuard } from '@core/guards/auth.guard';
 import { roleGuard } from '@core/guards/role.guard';
-import { TRAINING_CATALOG_ROLES } from '@core/models/auth-roles';
+import { CURRICULUM_CONFIG_ROLES, TRAINING_CATALOG_ROLES } from '@core/models/auth-roles';
 
 export const routes: Routes = [
   {
@@ -32,9 +33,24 @@ export const routes: Routes = [
           import('@features/landing/landing.routes').then((m) => m.LANDING_ROUTES),
       },
       {
-        path: 'modulos',
+        path: 'calendario',
         loadChildren: () =>
-          import('@features/modules/modules.routes').then((m) => m.MODULES_ROUTES),
+          import('@features/training-calendar/training-calendar.routes').then(
+            (m) => m.TRAINING_CALENDAR_ROUTES,
+          ),
+      },
+      {
+        path: 'secretaria/convocatorias',
+        redirectTo: 'secretaria/inscripciones',
+        pathMatch: 'full',
+      },
+      {
+        path: 'secretaria/inscripciones',
+        canActivate: [roleGuard('DISTRICT_SECRETARY')],
+        loadComponent: () =>
+          import('@features/secretariat/secretariat-enrollment-panel').then(
+            (m) => m.SecretariatEnrollmentPanel,
+          ),
       },
       {
         path: 'admin/modulos',
@@ -45,12 +61,34 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/requisitos-formacion',
+        canActivate: [authGuard, roleGuard(...CURRICULUM_CONFIG_ROLES)],
+        loadChildren: () =>
+          import('@features/curriculum-config/curriculum-config.routes').then(
+            (m) => m.CURRICULUM_CONFIG_ROUTES,
+          ),
+      },
+      {
         path: 'asistencia',
         loadChildren: () =>
           import('@features/attendance/attendance.routes').then((m) => m.ATTENDANCE_ROUTES),
       },
     ],
   },
+
+  // Rutas exclusivas del entorno de desarrollo
+  ...(isDevMode()
+    ? [
+        {
+          path: 'design-system',
+          loadChildren: () =>
+            import('@features/design-system/design-system.routes').then(
+              (m) => m.DESIGN_SYSTEM_ROUTES,
+            ),
+        },
+      ]
+    : []),
+
   {
     path: 'kardex',
     loadChildren: () =>

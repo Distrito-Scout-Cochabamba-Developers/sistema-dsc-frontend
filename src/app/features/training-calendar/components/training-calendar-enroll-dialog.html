@@ -1,0 +1,58 @@
+<dialog
+  #dialog
+  aria-modal="true"
+  aria-labelledby="enroll-dialog-title"
+  class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,40rem)] w-[min(calc(100%-2rem),32rem)] overflow-y-auto rounded-2xl border border-border bg-elevated p-0 shadow-xl backdrop:bg-ink/55"
+  (close)="onNativeClose()"
+>
+  <div class="p-6">
+    <h2 id="enroll-dialog-title" class="m-0 text-xl font-bold text-ink">Confirmar inscripción</h2>
+    <p class="mt-2 mb-0 text-sm text-muted">
+      @if (authenticated()) {
+        Vas a reservar un cupo en esta programación. La asistencia se acredita
+        aparte, el día del módulo.
+      } @else {
+        El calendario es público. Para inscribirte inicia sesión con tu cuenta de
+        dirigente.
+      }
+    </p>
+
+    <app-summary-list class="mt-4 block" [items]="summaryItems()">
+      @if (assignedInstructors().length > 0) {
+        <div class="flex justify-between gap-4">
+          <dt class="text-muted">
+            {{ assignedInstructors().length > 1 ? 'Disertantes' : 'Disertante' }}
+          </dt>
+          <dd class="flex flex-col items-end gap-1.5 text-right font-semibold text-ink">
+            @for (item of assignedInstructors(); track $index) {
+              <span class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                <span>{{ item.fullName }}</span>
+                <app-instructor-badge [type]="item.type" size="sm" />
+                @if (item.institution) {
+                  <span class="text-xs font-normal text-muted">· {{ item.institution }}</span>
+                }
+              </span>
+            }
+          </dd>
+        </div>
+      }
+    </app-summary-list>
+
+    @if (enrollError()) {
+      <p class="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
+        {{ enrollError() }}
+      </p>
+    }
+
+    <div class="mt-6 flex flex-wrap justify-end gap-3">
+      <app-button variant="outline" [disabled]="submitting()" (clicked)="closed.emit()">Cancelar</app-button>
+      @if (authenticated()) {
+        <app-button [loading]="submitting()" (clicked)="confirmed.emit()">
+          {{ submitting() ? 'Inscribiendo…' : 'Confirmar inscripción' }}
+        </app-button>
+      } @else {
+        <app-button (clicked)="loginRequested.emit()">Iniciar sesión</app-button>
+      }
+    </div>
+  </div>
+</dialog>

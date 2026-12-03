@@ -1,5 +1,5 @@
 /**
- * Modal de creación/edición del catálogo. Emite el draft; la página persiste vía API.
+ * Modal de creación/edición del catálogo de módulos. Emite el draft; la página persiste vía API.
  */
 import {
   ChangeDetectionStrategy,
@@ -17,13 +17,17 @@ import {
 import { FormField, form, required, submit } from '@angular/forms/signals';
 
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
+import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { CheckboxComponent } from '@shared/components/form-controls/checkbox/checkbox.component';
+import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
+import { TextareaComponent } from '@shared/components/form-controls/textarea/textarea.component';
 
-import type { ModuleTypeApiDto, WriteTrainingModuleDto } from '../training-catalog.models';
+import type { CatalogTrainingLineDto, WriteTrainingModuleDto } from '../training-catalog.models';
 
 @Component({
   selector: 'app-training-catalog-form-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormField],
+  imports: [FormField, ButtonComponent, CheckboxComponent, TextFieldComponent, TextareaComponent],
   templateUrl: './training-catalog-form-modal.html',
   styles: `
     :host {
@@ -39,8 +43,8 @@ export class TrainingCatalogFormModal {
   /** Módulo a editar; `null` es alta. */
   readonly module = input<TrainingModuleApiDto | null>(null);
 
-  /** Tipos de `GET /api/v1/admin/module-types`. */
-  readonly moduleTypes = input<readonly ModuleTypeApiDto[]>([]);
+  /** Líneas de `GET /api/v1/admin/training-lines`. */
+  readonly trainingLines = input<readonly CatalogTrainingLineDto[]>([]);
 
   /** Error RFC 7807 de un intento de guardar. */
   readonly saveError = input('');
@@ -57,17 +61,16 @@ export class TrainingCatalogFormModal {
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly formModel = signal<WriteTrainingModuleDto>({
-    code: '',
     name: '',
     description: '',
-    moduleTypeCode: '',
+    trainingLineCodes: [],
   });
 
   protected readonly catalogForm = form(this.formModel, (p) => {
-    required(p.code, { message: 'El código es obligatorio' });
     required(p.name, { message: 'El nombre es obligatorio' });
-    required(p.moduleTypeCode, { message: 'El tipo es obligatorio' });
   });
+
+  protected readonly lineError = signal('');
 
   protected readonly isEdit = computed(() => this.module() !== null);
 
@@ -82,11 +85,11 @@ export class TrainingCatalogFormModal {
 
     effect(() => {
       const current = this.module();
+      this.lineError.set('');
       this.formModel.set({
-        code: current?.code ?? '',
         name: current?.name ?? '',
         description: current?.description ?? '',
-        moduleTypeCode: current?.moduleTypeCode ?? '',
+        trainingLineCodes: current?.trainingLines.map((line) => line.code) ?? [],
       });
     });
 
@@ -109,6 +112,40 @@ export class TrainingCatalogFormModal {
     });
   }
 
+  /**
+   * Marca o desmarca una línea de formación.
+   *
+   * @param code - Código PJ / GI / AE.
+   * @param checked - Estado del checkbox.
+   */
+  /**
+   * Marca o desmarca una línea de formación.
+   *
+   * @param code - Código PJ / GI / AE.
+   * @param checked - Nuevo estado del checkbox.
+   */
+  protected onLineToggle(code: string, checked: boolean): void {
+    this.formModel.update((draft) => {
+      const next = new Set(draft.trainingLineCodes);
+      if (checked) {
+        next.add(code);
+      } else {
+        next.delete(code);
+      }
+      return { ...draft, trainingLineCodes: [...next] };
+    });
+    this.lineError.set('');
+  }
+
+  /**
+   * Indica si una línea está seleccionada.
+   *
+   * @param code - Código de línea.
+   */
+  protected isLineSelected(code: string): boolean {
+    return this.formModel().trainingLineCodes.includes(code);
+  }
+
   /** El usuario cerró el diálogo nativo. */
   protected onNativeClose(): void {
     if (this.open()) {
@@ -125,11 +162,14 @@ export class TrainingCatalogFormModal {
     event.preventDefault();
     void submit(this.catalogForm, async () => {
       const draft = this.formModel();
+      if (draft.trainingLineCodes.length === 0) {
+        this.lineError.set('Elige al menos una línea de formación.');
+        return;
+      }
       this.saved.emit({
-        code: draft.code.trim(),
         name: draft.name.trim(),
         description: draft.description.trim(),
-        moduleTypeCode: draft.moduleTypeCode.trim(),
+        trainingLineCodes: draft.trainingLineCodes,
       });
     });
   }

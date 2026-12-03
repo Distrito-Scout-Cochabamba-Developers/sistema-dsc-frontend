@@ -35,9 +35,6 @@ pnpm-debug.log
 # Cursor (local-only; skills personales)
 .cursor/
 
-# BMAD — preferencias personales del instalador (nombre de usuario, etc.)
-_bmad/config.user.toml
-
 # IDEs and editors
 .idea/
 .project

@@ -1,0 +1,355 @@
+<section class="mx-auto max-w-[90rem] space-y-6 px-4 py-6 md:px-8 md:py-10">
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+    <div>
+      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+        Requisitos de formación
+      </h1>
+      <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+        Define los requisitos para cada nivel de formación.
+      </p>
+    </div>
+  </header>
+
+  <!-- Alertas globales de éxito y error -->
+  @if (successMessage(); as success) {
+    <aside
+      role="status"
+      aria-live="polite"
+      class="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+    >
+      <div class="flex items-center gap-2.5">
+        <svg
+          class="size-5 shrink-0 text-emerald-600"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        <span>{{ success }}</span>
+      </div>
+      <app-button
+        variant="text"
+        color="success"
+        size="xs"
+        ariaLabel="Cerrar notificación de éxito"
+        (clicked)="successMessage.set(null)"
+      >
+        <span aria-hidden="true">&times;</span>
+      </app-button>
+    </aside>
+  }
+
+  @if (errorMessage(); as error) {
+    <aside
+      role="alert"
+      class="flex items-start justify-between gap-3 rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger"
+    >
+      <div class="flex items-center gap-2.5">
+        <svg class="size-5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path
+            fill-rule="evenodd"
+            d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        <span>{{ error }}</span>
+      </div>
+      <app-button
+        variant="text"
+        color="danger"
+        size="xs"
+        ariaLabel="Cerrar notificación de error"
+        (clicked)="errorMessage.set(null)"
+      >
+        <span aria-hidden="true">&times;</span>
+      </app-button>
+    </aside>
+  }
+
+  @if (isLoadingInitial()) {
+    <div class="space-y-6 py-8" role="status" aria-label="Cargando configuración inicial">
+      <div
+        class="h-10 w-full max-w-64 animate-pulse rounded-lg bg-muted/20 motion-reduce:animate-none"
+      ></div>
+      <div class="grid gap-8 lg:grid-cols-12">
+        <div class="h-96 animate-pulse rounded-2xl bg-elevated lg:col-span-7"></div>
+        <div class="h-96 animate-pulse rounded-2xl bg-elevated lg:col-span-5"></div>
+      </div>
+    </div>
+  } @else if (levels().length === 0) {
+    <app-state-card
+      title="Sin niveles de formación disponibles"
+      ctaLabel="Reintentar carga"
+      ctaLink="/admin/requisitos-formacion"
+    >
+      No se encontraron niveles de formación registrados en el sistema para configurar.
+    </app-state-card>
+  } @else {
+    <!-- Barra de selección de nivel -->
+    <app-card variant="outlined" padding="md">
+      <div class="max-w-xl">
+        <app-select
+          inputId="level-select"
+          label="Nivel de formación"
+          hint="Los requisitos se configuran por nivel. Elige el nivel a parametrizar:"
+          [options]="levelOptions()"
+          [value]="selectedLevelCode()"
+          [disabled]="isLoadingRequirements() || isSaving()"
+          (valueChange)="onSelectLevel($event)"
+        />
+      </div>
+    </app-card>
+
+    <!-- Contenido principal: Formulario a la izquierda y Visualizador a la derecha -->
+    <div class="grid items-start gap-8 lg:grid-cols-12">
+      <!-- Columna izquierda: Formulario de parametrización -->
+      <section class="min-w-0 lg:col-span-7" aria-labelledby="form-heading">
+        <app-card variant="outlined" padding="lg">
+          <form (submit)="$event.preventDefault(); onSubmit()" novalidate>
+            <div class="border-b border-border pb-4">
+              <h2 id="form-heading" class="m-0 text-lg font-bold text-ink">
+                Configurar requisitos para {{ selectedLevel()?.name ?? selectedLevelCode() }}
+              </h2>
+              <p class="mt-1 mb-0 text-xs text-muted">
+                Ingresa los parámetros numéricos y marca los módulos obligatorios elegibles para
+                este nivel.
+              </p>
+            </div>
+
+            <div class="mt-6 space-y-6">
+              <!-- Cuotas numéricas -->
+              <div class="grid gap-4 sm:grid-cols-2">
+                <app-text-field
+                  inputId="total-modules-input"
+                  name="totalModulesCount"
+                  label="Total de módulos requeridos"
+                  type="number"
+                  min="0"
+                  [step]="1"
+                  [required]="true"
+                  hint="Cantidad total de módulos (obligatorios + voluntarios) para aprobar el nivel."
+                  [value]="totalModulesCount() === null ? '' : '' + totalModulesCount()"
+                  [disabled]="isLoadingRequirements() || isSaving()"
+                  [ariaDescribedBy]="validationError() ? 'requirements-validation-error' : null"
+                  [ariaInvalid]="
+                    totalModulesCount() === null ||
+                    totalModulesCount()! < 0 ||
+                    totalModulesCount()! % 1 !== 0
+                  "
+                  (valueChange)="onTotalModulesInput($event)"
+                />
+
+                <app-text-field
+                  inputId="min-mandatory-input"
+                  name="minMandatoryModulesCount"
+                  label="Mínimo obligatorio a aprobar"
+                  type="number"
+                  min="0"
+                  [step]="1"
+                  [required]="true"
+                  hint="Mínimo de módulos que deben seleccionarse y aprobarse de la lista obligatoria."
+                  [value]="
+                    minMandatoryModulesCount() === null ? '' : '' + minMandatoryModulesCount()
+                  "
+                  [disabled]="isLoadingRequirements() || isSaving()"
+                  [ariaDescribedBy]="validationError() ? 'requirements-validation-error' : null"
+                  [ariaInvalid]="
+                    minMandatoryModulesCount() === null ||
+                    minMandatoryModulesCount()! < 0 ||
+                    minMandatoryModulesCount()! % 1 !== 0 ||
+                    minMandatoryModulesCount()! > totalModulesCount()! ||
+                    minMandatoryModulesCount()! > selectedCount()
+                  "
+                  (valueChange)="onMinMandatoryInput($event)"
+                />
+              </div>
+
+              <!-- Selección múltiple de módulos obligatorios elegibles -->
+              <fieldset
+                class="min-w-0 rounded-xl border border-border bg-surface/50 p-3 sm:p-4"
+                aria-describedby="module-selection-hint"
+              >
+                <legend class="px-2 text-xs font-bold tracking-wider text-ink uppercase">
+                  Módulos obligatorios elegibles
+                </legend>
+
+                <div class="mt-2 flex min-w-0 flex-col gap-4">
+                  <app-text-field
+                    inputId="module-search-input"
+                    name="moduleSearch"
+                    label="Buscar módulos"
+                    type="search"
+                    leadingIcon="search"
+                    placeholder="Nombre, descripción o línea"
+                    [value]="moduleSearch()"
+                    ariaDescribedBy="module-selection-hint"
+                    (valueChange)="moduleSearch.set($event)"
+                  />
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <app-button
+                      variant="outline"
+                      size="sm"
+                      [disabled]="
+                        isLoadingRequirements() || isSaving() || filteredModules().length === 0
+                      "
+                      (clicked)="selectAllFiltered()"
+                    >
+                      Seleccionar filtrados
+                    </app-button>
+                    <app-button
+                      variant="outline"
+                      color="danger"
+                      size="sm"
+                      [disabled]="
+                        isLoadingRequirements() || isSaving() || selectedCount() === 0
+                      "
+                      (clicked)="clearAllSelections()"
+                    >
+                      Limpiar selección
+                    </app-button>
+                  </div>
+                </div>
+
+                <p id="module-selection-hint" class="mt-3 text-xs leading-relaxed text-muted">
+                  Selecciona los módulos que podrán cubrir el mínimo obligatorio de este nivel.
+                </p>
+                <div
+                  class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  <span>
+                    Mostrando <strong class="text-ink">{{ filteredModules().length }}</strong> módulos
+                  </span>
+                  <app-badge [pill]="false" color="primary">
+                    {{ selectedCount() }} seleccionados
+                  </app-badge>
+                </div>
+
+                <!-- Lista con scroll accesible de checkboxes (`relative` contiene `sr-only` dentro del scroll) -->
+                <div
+                  class="relative mt-3 max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-elevated focus-visible:ring-2 focus-visible:ring-dsc focus-visible:ring-offset-2 focus-visible:outline-none"
+                  role="group"
+                  tabindex="0"
+                  aria-label="Lista de módulos elegibles para selección múltiple"
+                >
+                  @if (filteredModules().length === 0) {
+                    <p class="p-6 text-center text-xs text-muted">
+                      No se encontraron módulos coincidentes con la búsqueda.
+                    </p>
+                  } @else {
+                    @for (mod of filteredModules(); track mod.id) {
+                      <label
+                        [for]="'module-checkbox-' + mod.id"
+                        class="group relative flex cursor-pointer items-start gap-3 p-3 transition-colors hover:bg-surface has-disabled:cursor-not-allowed has-disabled:opacity-50"
+                      >
+                        <input
+                          type="checkbox"
+                          [id]="'module-checkbox-' + mod.id"
+                          [checked]="selectedModuleIds().has(mod.id)"
+                          (change)="toggleModule(mod.id)"
+                          [disabled]="isLoadingRequirements() || isSaving()"
+                          [attr.aria-describedby]="
+                            mod.description ? 'module-description-' + mod.id : null
+                          "
+                          class="peer sr-only"
+                        />
+                        <span
+                          class="mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-[5px] border border-slate-400 bg-elevated transition-colors group-hover:border-dsc-dark peer-checked:border-dsc-dark peer-checked:bg-dsc-dark peer-focus-visible:ring-2 peer-focus-visible:ring-dsc peer-focus-visible:ring-offset-2"
+                          aria-hidden="true"
+                        >
+                          @if (selectedModuleIds().has(mod.id)) {
+                            <svg class="size-3 text-white" viewBox="0 0 16 16" fill="none">
+                              <path
+                                d="m3 8 3.5 3.5 6.5-7"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              />
+                            </svg>
+                          }
+                        </span>
+                        <span class="min-w-0 flex-1 break-words">
+                          <span class="flex flex-wrap items-center gap-2">
+                            <span class="text-sm font-medium text-ink">{{ mod.name }}</span>
+                            @for (line of mod.trainingLines; track line.id) {
+                              <app-badge size="sm" [pill]="false" color="primary">
+                                {{ line.code }}
+                              </app-badge>
+                            }
+                          </span>
+                          @if (mod.description) {
+                            <span
+                              [id]="'module-description-' + mod.id"
+                              class="mt-1 block text-xs leading-relaxed text-muted"
+                            >
+                              {{ mod.description }}
+                            </span>
+                          }
+                        </span>
+                        <span class="shrink-0 text-xs text-muted">#{{ mod.id }}</span>
+                      </label>
+                    }
+                  }
+                </div>
+              </fieldset>
+
+              <!-- Resumen formativo antes de enviar -->
+              @if (validationError(); as error) {
+                <div
+                  id="requirements-validation-error"
+                  class="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800"
+                  role="alert"
+                >
+                  <div class="flex items-start gap-2">
+                    <svg
+                      class="size-4 shrink-0 text-amber-600"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill-rule="evenodd"
+                        d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+                        clip-rule="evenodd"
+                      />
+                    </svg>
+                    <span>{{ error }}</span>
+                  </div>
+                </div>
+              }
+
+              <!-- Botón de guardado -->
+              <div class="flex items-center justify-end gap-3 pt-2">
+                <app-button
+                  type="submit"
+                  [loading]="isSaving()"
+                  [disabled]="isSaving() || isLoadingRequirements() || !!validationError()"
+                >
+                  {{ isSaving() ? 'Guardando requisitos...' : 'Guardar requisitos' }}
+                </app-button>
+              </div>
+            </div>
+          </form>
+        </app-card>
+      </section>
+
+      <!-- Columna derecha: Visualizador de requisitos -->
+      <aside class="min-w-0 lg:col-span-5">
+        <app-curriculum-requirements-viewer
+          [levelName]="selectedLevel()?.name ?? selectedLevelCode()"
+          [trainingLineCode]="selectedLevel()?.trainingLineCode ?? ''"
+          [requirements]="currentRequirements()?.modules ?? null"
+          [loading]="isLoadingRequirements()"
+        />
+      </aside>
+    </div>
+  }
+</section>

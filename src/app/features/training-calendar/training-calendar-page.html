@@ -1,0 +1,133 @@
+<section class="mx-auto max-w-[90rem] space-y-6 px-4 py-6 md:px-8 md:py-10">
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+    <div>
+      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+        Calendario de módulos
+      </h1>
+      <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+        Consulta las programaciones del distrito. Cualquier persona puede verlas;
+        inscribirse requiere iniciar sesión.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      @if (canOpenSessions()) {
+        <a
+          class="inline-flex min-h-10 items-center rounded-lg border border-dsc-primary px-4 py-2 text-sm font-medium text-dsc-primary-hover no-underline transition hover:bg-sky-50"
+          routerLink="/admin/modulos"
+        >
+          Programar módulo
+        </a>
+      }
+      <!-- Selección por color + aria-pressed; el hover del activo solo oscurece su azul. -->
+      <div class="flex gap-1 rounded-lg border border-border bg-elevated p-1" role="group" aria-label="Vista del calendario">
+        <app-button
+          size="sm"
+          [variant]="viewMode() === 'list' ? 'solid' : 'text'"
+          [ariaPressed]="viewMode() === 'list'"
+          (clicked)="setView('list')"
+        >
+          Lista
+        </app-button>
+        <app-button
+          size="sm"
+          [variant]="viewMode() === 'month' ? 'solid' : 'text'"
+          [ariaPressed]="viewMode() === 'month'"
+          (clicked)="setView('month')"
+        >
+          Mes
+        </app-button>
+      </div>
+    </div>
+  </header>
+
+  @if (usingFixtures) {
+    <p class="mt-4 rounded-xl border border-dsc/30 bg-dsc-soft px-4 py-3 text-sm text-dsc-dark" role="status">
+      Vista preparada para la API. Mientras no existan
+      <code class="font-mono text-xs">GET/POST /api/v1/calendar/sessions</code>,
+      se muestran programaciones de demostración.
+    </p>
+  }
+
+  @if (loading()) {
+    <p class="mt-6 text-sm text-muted" role="status">Cargando calendario…</p>
+  } @else if (error()) {
+    <div class="mt-8">
+      <app-state-card title="No se pudo cargar el calendario" ctaLabel="Volver al inicio" ctaLink="/">
+        {{ error() }}
+      </app-state-card>
+      @if (retryable()) {
+        <app-button class="mt-4 inline-block" variant="outline" (clicked)="retry()">Reintentar</app-button>
+      }
+    </div>
+  } @else {
+    @if (viewMode() === 'month') {
+      <div class="mt-8">
+        <app-training-calendar-month
+          [year]="year()"
+          [monthIndex]="monthIndex()"
+          [sessions]="visibleSessions()"
+          [selectedIsoDate]="selectedIsoDate()"
+          (monthChange)="onMonthChange($event)"
+          (today)="goToday()"
+          (daySelected)="onDaySelected($event)"
+        />
+      </div>
+    }
+
+    <div [class]="viewMode() === 'month' ? 'mt-8' : 'mt-6'">
+      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="m-0 text-lg font-bold text-ink">
+          {{ selectedIsoDate() ? 'Programaciones del día' : 'Módulos próximos' }}
+        </h2>
+        @if (selectedIsoDate()) {
+          <app-button variant="text" size="sm" (clicked)="clearDayFilter()">Ver todos</app-button>
+        }
+      </div>
+
+      @if (upcoming().length === 0) {
+        <p class="rounded-2xl border border-border bg-elevated p-6 text-sm text-muted">
+          No hay programaciones próximas en este filtro.
+          @if (canOpenSessions()) {
+            <a class="ml-1 font-semibold text-dsc-dark underline-offset-4 hover:underline" routerLink="/admin/modulos">
+              Abrir una desde el catálogo de módulos
+            </a>
+          }
+        </p>
+      } @else {
+        <ul class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
+          @for (session of upcoming(); track session.id) {
+            <li>
+              <app-training-calendar-session-card [session]="session" (enroll)="openEnroll($event)" />
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  <!-- Región viva siempre presente: el lector de pantalla anuncia la confirmación al rellenarse. -->
+  <div class="pointer-events-none fixed inset-x-4 bottom-4 z-40 md:inset-x-auto md:right-6 md:w-96" role="status" aria-live="polite">
+    @if (enrollNotice()) {
+      <div class="pointer-events-auto flex items-start gap-3 rounded-xl border border-dsc-success/40 bg-elevated p-4 shadow-lg" data-testid="enroll-notice">
+        <svg class="mt-0.5 h-5 w-5 shrink-0 text-dsc-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+        <p class="m-0 flex-1 text-sm font-medium text-ink">{{ enrollNotice() }}</p>
+        <app-button variant="text" size="xs" ariaLabel="Cerrar confirmación" (clicked)="dismissNotice()">
+          Cerrar
+        </app-button>
+      </div>
+    }
+  </div>
+
+  <app-training-calendar-enroll-dialog
+    [open]="pending() !== null"
+    [session]="pending()"
+    [authenticated]="isAuthenticated()"
+    [enrollError]="enrollError()"
+    [submitting]="submitting()"
+    (closed)="closeEnroll()"
+    (confirmed)="confirmEnroll()"
+    (loginRequested)="goLogin()"
+  />
+</section>
