@@ -24,6 +24,14 @@ Condición de Rover o dirigente de una persona. Al registrarse se elige un solo 
 **Rol de acceso**:
 Función que determina las funcionalidades a las que puede acceder una persona. Es independiente de su rol de condición de persona.
 
+**Administrador del sistema**:
+Rol `ADMIN` que administra el catálogo de módulos y las programaciones de módulos, y puede descargar cualquier archivo. No usa los endpoints de Secretaría ni administra los requisitos de nivel.
+_Evitar_: Superusuario, Secretaría.
+
+**Director Distrital**:
+Rol `DISTRICT_DIRECTOR` que dirige el distrito; administra los requisitos de nivel junto con la Secretaría y el Coordinador de Adultos en el Escultismo.
+_Evitar_: Director (sin calificar), Director de grupo.
+
 ## Práctica supervisada
 
 **Cuadernillo**:
