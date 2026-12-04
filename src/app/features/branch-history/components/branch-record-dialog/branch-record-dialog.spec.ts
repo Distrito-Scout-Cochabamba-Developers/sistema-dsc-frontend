@@ -1,0 +1,346 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import type { BranchRecordDto } from '../../branch-history.models';
+import {
+  BranchRecordDialog,
+  type BranchRecordDialogMode,
+  type BranchRecordSaved,
+} from './branch-record-dialog';
+
+@Component({
+  imports: [BranchRecordDialog],
+  template: `
+    <app-branch-record-dialog
+      [open]="open()"
+      [mode]="mode()"
+      [record]="record()"
+      (saved)="saved.set($event)"
+      (closed)="closedCount.set(closedCount() + 1)"
+    />
+  `,
+})
+class TestHost {
+  readonly open = signal(true);
+  readonly mode = signal<BranchRecordDialogMode>('create');
+  readonly record = signal<BranchRecordDto | null>(null);
+  readonly saved = signal<BranchRecordSaved | null>(null);
+  readonly closedCount = signal(0);
+}
+
+const CURRENT_RECORD: BranchRecordDto = {
+  id: 7,
+  scoutGroupId: 2,
+  scoutGroupName: 'Grupo San Martín',
+  branchCode: 'SCOUTS',
+  branchName: 'Exploradores',
+  positionId: 3,
+  positionName: 'Jefe de Tropa',
+  startDate: '2024-02-01',
+  endDate: null,
+  isPrimary: true,
+  isCurrent: true,
+};
+
+function setup(mode: BranchRecordDialogMode = 'create', record: BranchRecordDto | null = null) {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting()],
+  });
+  const fixture = TestBed.createComponent(TestHost);
+  fixture.componentInstance.mode.set(mode);
+  fixture.componentInstance.record.set(record);
+  fixture.detectChanges();
+  const http = TestBed.inject(HttpTestingController);
+  http.expectOne('/api/v1/scout-groups').flush([
+    { id: 1, name: 'Grupo Bolívar' },
+    { id: 2, name: 'Grupo San Martín' },
+  ]);
+  http.expectOne('/api/v1/branches').flush([
+    { code: 'CUBS', name: 'Lobatos' },
+    { code: 'SCOUTS', name: 'Exploradores' },
+    { code: 'ROVERS', name: 'Rovers' },
+  ]);
+  http.expectOne('/api/v1/scout-positions').flush([
+    { id: 3, name: 'Jefe de Tropa' },
+    { id: 4, name: 'Asistente' },
+  ]);
+  fixture.detectChanges();
+  return { fixture, http, host: fixture.componentInstance };
+}
+
+function root(fixture: ComponentFixture<TestHost>): HTMLElement {
+  return fixture.nativeElement as HTMLElement;
+}
+
+function choose(fixture: ComponentFixture<TestHost>, id: string, value: string): void {
+  const select = root(fixture).querySelector<HTMLSelectElement>(`select#${id}`)!;
+  select.value = value;
+  select.dispatchEvent(new Event('change'));
+  fixture.detectChanges();
+}
+
+function typeDate(fixture: ComponentFixture<TestHost>, id: string, value: string): void {
+  const input = root(fixture).querySelector<HTMLInputElement>(`input#${id}`)!;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+}
+
+async function submitForm(fixture: ComponentFixture<TestHost>): Promise<void> {
+  root(fixture)
+    .querySelector('form')!
+    .dispatchEvent(new Event('submit', { cancelable: true }));
+  await fixture.whenStable();
+  fixture.detectChanges();
+}
+
+describe('BranchRecordDialog', () => {
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('crea un registro con los catálogos elegidos y emite el registro guardado', async () => {
+    const { fixture, http, host } = setup();
+
+    choose(fixture, 'branch-record-group', '2');
+    choose(fixture, 'branch-record-branch', 'SCOUTS');
+    choose(fixture, 'branch-record-position', '3');
+    typeDate(fixture, 'branch-record-start', '2024-02-01');
+    await submitForm(fixture);
+
+    const req = http.expectOne('/api/v1/me/branch-history');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      scoutGroupId: 2,
+      branchCode: 'SCOUTS',
+      positionId: 3,
+      startDate: '2024-02-01',
+      endDate: null,
+      isPrimary: true,
+    });
+    req.flush(CURRENT_RECORD, { status: 201, statusText: 'Created' });
+    await fixture.whenStable();
+
+    expect(host.saved()).toEqual({ mode: 'create', record: CURRENT_RECORD });
+  });
+
+  describe('errores de la API', () => {
+    async function submitValid() {
+      const ctx = setup();
+      choose(ctx.fixture, 'branch-record-group', '1');
+      choose(ctx.fixture, 'branch-record-branch', 'CUBS');
+      choose(ctx.fixture, 'branch-record-position', '4');
+      typeDate(ctx.fixture, 'branch-record-start', '2024-03-01');
+      await submitForm(ctx.fixture);
+      return ctx;
+    }
+
+    async function failWith(type: string | undefined, status: number) {
+      const ctx = await submitValid();
+      ctx.http
+        .expectOne('/api/v1/me/branch-history')
+        .flush(type ? { type, title: 'x', status } : null, { status, statusText: 'Error' });
+      await ctx.fixture.whenStable();
+      ctx.fixture.detectChanges();
+      return ctx;
+    }
+
+    it('muestra el error de dos registros principales vigentes', async () => {
+      const { fixture, host } = await failWith(
+        'urn:dsc:branch-history:current-primary-exists',
+        409,
+      );
+
+      expect(root(fixture).querySelector('[role="alert"]')?.textContent).toContain(
+        'Ya tienes un registro principal vigente. Ciérralo antes de registrar otro.',
+      );
+      expect(host.saved()).toBeNull();
+    });
+
+    it('muestra el error de fechas devuelto por la API', async () => {
+      const { fixture } = await failWith('urn:dsc:branch-history:invalid-dates', 400);
+
+      expect(root(fixture).querySelector('[role="alert"]')?.textContent).toContain(
+        'Las fechas no son válidas',
+      );
+    });
+
+    it('muestra un mensaje genérico ante otros errores', async () => {
+      const { fixture } = await failWith(undefined, 500);
+
+      expect(root(fixture).querySelector('[role="alert"]')?.textContent).toContain(
+        'No se pudo guardar el registro.',
+      );
+    });
+  });
+
+  it('permite registrar un registro no principal', async () => {
+    const { fixture, http } = setup();
+    choose(fixture, 'branch-record-group', '1');
+    choose(fixture, 'branch-record-branch', 'ROVERS');
+    choose(fixture, 'branch-record-position', '4');
+    typeDate(fixture, 'branch-record-start', '2024-03-01');
+    const checkbox = root(fixture).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    checkbox.checked = false;
+    checkbox.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await submitForm(fixture);
+
+    const req = http.expectOne('/api/v1/me/branch-history');
+    expect(req.request.body).toMatchObject({ isPrimary: false });
+    req.flush({ ...CURRENT_RECORD, isPrimary: false });
+  });
+
+  it('corrige un registro precargado con sus valores', async () => {
+    const { fixture, http, host } = setup('edit', CURRENT_RECORD);
+
+    expect(
+      root(fixture).querySelector<HTMLSelectElement>('select#branch-record-group')!.value,
+    ).toBe('2');
+    expect(root(fixture).querySelector<HTMLInputElement>('input#branch-record-start')!.value).toBe(
+      '2024-02-01',
+    );
+    choose(fixture, 'branch-record-position', '4');
+    await submitForm(fixture);
+
+    const req = http.expectOne('/api/v1/me/branch-history/7');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({
+      scoutGroupId: 2,
+      branchCode: 'SCOUTS',
+      positionId: 4,
+      startDate: '2024-02-01',
+      endDate: null,
+      isPrimary: true,
+    });
+    const updated = { ...CURRENT_RECORD, positionId: 4, positionName: 'Asistente' };
+    req.flush(updated);
+    await fixture.whenStable();
+
+    expect(host.saved()).toEqual({ mode: 'edit', record: updated });
+  });
+
+  describe('cierre de un registro vigente', () => {
+    it('solo pide la fecha de fin y cierra el registro', async () => {
+      const { fixture, http, host } = setup('close', CURRENT_RECORD);
+
+      expect(root(fixture).querySelector('select')).toBeNull();
+      expect(root(fixture).textContent).toContain('Grupo San Martín');
+      typeDate(fixture, 'branch-record-end', '2025-06-30');
+      await submitForm(fixture);
+
+      const req = http.expectOne('/api/v1/me/branch-history/7/close');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ endDate: '2025-06-30' });
+      const closed = { ...CURRENT_RECORD, endDate: '2025-06-30', isCurrent: false };
+      req.flush(closed);
+      await fixture.whenStable();
+
+      expect(host.saved()).toEqual({ mode: 'close', record: closed });
+    });
+
+    it('exige la fecha de fin', async () => {
+      const { fixture, http } = setup('close', CURRENT_RECORD);
+
+      await submitForm(fixture);
+
+      http.expectNone('/api/v1/me/branch-history/7/close');
+      expect(root(fixture).textContent).toContain('Indica la fecha de fin.');
+    });
+
+    it('no acepta un fin anterior al inicio del registro', async () => {
+      const { fixture, http } = setup('close', CURRENT_RECORD);
+
+      typeDate(fixture, 'branch-record-end', '2024-01-31');
+      await submitForm(fixture);
+
+      http.expectNone('/api/v1/me/branch-history/7/close');
+      expect(root(fixture).textContent).toContain(
+        'La fecha de fin no puede ser anterior a la de inicio.',
+      );
+    });
+  });
+
+  it('limpia el formulario y el error al volver a abrir en alta', async () => {
+    const { fixture, http, host } = setup('edit', CURRENT_RECORD);
+    await submitForm(fixture);
+    http.expectOne('/api/v1/me/branch-history/7').flush(
+      { type: 'urn:dsc:branch-history:current-primary-exists' },
+      {
+        status: 409,
+        statusText: 'Conflict',
+      },
+    );
+    await fixture.whenStable();
+
+    host.open.set(false);
+    fixture.detectChanges();
+    host.mode.set('create');
+    host.record.set(null);
+    host.open.set(true);
+    fixture.detectChanges();
+
+    expect(root(fixture).querySelector('[role="alert"]')).toBeNull();
+    expect(
+      root(fixture).querySelector<HTMLSelectElement>('select#branch-record-group')!.value,
+    ).toBe('');
+  });
+
+  it('emite closed al cancelar', () => {
+    const { fixture, host } = setup();
+
+    const cancel = Array.from(root(fixture).querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Cancelar',
+    )!;
+    cancel.click();
+
+    expect(host.closedCount()).toBe(1);
+  });
+
+  describe('validación de fechas', () => {
+    async function submitWithDates(start: string, end: string) {
+      const ctx = setup();
+      choose(ctx.fixture, 'branch-record-group', '1');
+      choose(ctx.fixture, 'branch-record-branch', 'CUBS');
+      choose(ctx.fixture, 'branch-record-position', '4');
+      typeDate(ctx.fixture, 'branch-record-start', start);
+      if (end) {
+        typeDate(ctx.fixture, 'branch-record-end', end);
+      }
+      await submitForm(ctx.fixture);
+      return ctx;
+    }
+
+    it('no envía un inicio futuro', async () => {
+      const { fixture, http, host } = await submitWithDates('2099-01-01', '');
+
+      http.expectNone('/api/v1/me/branch-history');
+      expect(root(fixture).textContent).toContain('La fecha de inicio no puede ser futura.');
+      expect(host.saved()).toBeNull();
+    });
+
+    it('no envía un fin anterior al inicio', async () => {
+      const { fixture, http } = await submitWithDates('2024-05-10', '2024-05-09');
+
+      http.expectNone('/api/v1/me/branch-history');
+      expect(root(fixture).textContent).toContain(
+        'La fecha de fin no puede ser anterior a la de inicio.',
+      );
+    });
+
+    it('no envía un fin futuro', async () => {
+      const { fixture, http } = await submitWithDates('2024-05-10', '2099-01-01');
+
+      http.expectNone('/api/v1/me/branch-history');
+      expect(root(fixture).textContent).toContain('La fecha de fin no puede ser futura.');
+    });
+
+    it('acepta un fin igual al inicio', async () => {
+      const { http } = await submitWithDates('2024-05-10', '2024-05-10');
+
+      const req = http.expectOne('/api/v1/me/branch-history');
+      expect(req.request.body).toMatchObject({ startDate: '2024-05-10', endDate: '2024-05-10' });
+      req.flush({ ...CURRENT_RECORD, endDate: '2024-05-10', isCurrent: false });
+    });
+  });
+});
