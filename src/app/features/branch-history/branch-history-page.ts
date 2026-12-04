@@ -14,12 +14,22 @@ import { ButtonComponent } from '@shared/components/buttons/button/button.compon
 import { BadgeComponent } from '@shared/components/ui-elements/badge/badge.component';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
 
+import {
+  BranchRecordDialog,
+  type BranchRecordDialogMode,
+  type BranchRecordSaved,
+} from './components/branch-record-dialog/branch-record-dialog';
 import { BranchHistoryError } from './branch-history.errors';
 import type { BranchHistoryDto, BranchRecordDto } from './branch-history.models';
 import { BranchHistoryService } from './services/branch-history.service';
 
-/** Acción del diálogo de registro: alta, corrección o cierre de un registro. */
-export type BranchRecordDialogMode = 'create' | 'edit' | 'close';
+export type { BranchRecordDialogMode };
+
+const SUCCESS_MESSAGES: Record<BranchRecordDialogMode, string> = {
+  create: 'Registro agregado.',
+  edit: 'Registro actualizado.',
+  close: 'Registro cerrado. Si cambiaste de rama, agrega el nuevo registro.',
+};
 
 /** Solicitud de apertura del diálogo de registro (#212). */
 export interface BranchRecordDialogRequest {
@@ -53,7 +63,7 @@ export function formatIsoDate(isoDate: string): string {
 @Component({
   selector: 'app-branch-history-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, BadgeComponent, CardComponent],
+  imports: [ButtonComponent, BadgeComponent, BranchRecordDialog, CardComponent],
   templateUrl: './branch-history-page.html',
 })
 export class BranchHistoryPage implements OnInit {
@@ -68,6 +78,10 @@ export class BranchHistoryPage implements OnInit {
 
   /** Mensaje del último error de carga. */
   protected readonly errorMessage = signal<string | null>(null);
+
+  // TODO(#182): reemplazar el banner por un toast.
+  /** Aviso de éxito de la última acción del diálogo de registro. */
+  protected readonly successMessage = signal<string | null>(null);
 
   /** Solicitud abierta del diálogo de registro; `null` si está cerrado. */
   readonly dialogRequest = signal<BranchRecordDialogRequest | null>(null);
@@ -115,6 +129,16 @@ export class BranchHistoryPage implements OnInit {
    */
   openDialog(mode: BranchRecordDialogMode, record?: BranchRecordDto): void {
     this.dialogRequest.set(record ? { mode, record } : { mode });
+  }
+
+  /**
+   * Muestra el aviso de éxito de la acción guardada y recarga la lista.
+   *
+   * @param saved - Acción y registro confirmados por la API.
+   */
+  protected onRecordSaved(saved: BranchRecordSaved): void {
+    this.successMessage.set(SUCCESS_MESSAGES[saved.mode]);
+    this.onDialogClosed(true);
   }
 
   /**

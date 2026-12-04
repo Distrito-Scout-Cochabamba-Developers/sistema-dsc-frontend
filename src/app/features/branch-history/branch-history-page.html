@@ -13,6 +13,25 @@
     }
   </header>
 
+  @if (successMessage(); as success) {
+    <aside
+      role="status"
+      aria-live="polite"
+      class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+    >
+      <span>{{ success }}</span>
+      <app-button
+        variant="text"
+        color="success"
+        size="xs"
+        ariaLabel="Cerrar aviso"
+        (clicked)="successMessage.set(null)"
+      >
+        <span aria-hidden="true">&times;</span>
+      </app-button>
+    </aside>
+  }
+
   @if (errorMessage(); as error) {
     <aside
       role="alert"
@@ -100,5 +119,15 @@
         </div>
       </app-card>
     }
+  }
+
+  @if (dialogRequest(); as request) {
+    <app-branch-record-dialog
+      [open]="true"
+      [mode]="request.mode"
+      [record]="request.record ?? null"
+      (saved)="onRecordSaved($event)"
+      (closed)="onDialogClosed(false)"
+    />
   }
 </section>

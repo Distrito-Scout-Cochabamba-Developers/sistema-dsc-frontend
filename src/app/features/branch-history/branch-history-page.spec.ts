@@ -64,6 +64,13 @@ describe('BranchHistoryPage', () => {
     await fixture.whenStable();
   }
 
+  function flushCatalogs(): void {
+    http.expectOne('/api/v1/scout-groups').flush([{ id: 1, name: 'Grupo Scout Tunari' }]);
+    http.expectOne('/api/v1/branches').flush([{ code: 'SCOUTS', name: 'Exploradores' }]);
+    http.expectOne('/api/v1/scout-positions').flush([{ id: 2, name: 'Jefe de Tropa' }]);
+    fixture.detectChanges();
+  }
+
   function rows(): HTMLTableRowElement[] {
     return Array.from(root.querySelectorAll<HTMLTableRowElement>('tbody tr'));
   }
@@ -125,6 +132,8 @@ describe('BranchHistoryPage', () => {
 
     buttonsIn(empty, 'Registrar mi rama actual')[0]!.click();
     expect(fixture.componentInstance.dialogRequest()).toEqual({ mode: 'create' });
+    fixture.detectChanges();
+    flushCatalogs();
   });
 
   it('Agregar, Editar y Cerrar abren el diálogo de registro con su acción', async () => {
@@ -142,6 +151,8 @@ describe('BranchHistoryPage', () => {
     expect(page.dialogRequest()).toEqual({ mode: 'close', record: currentRecord });
 
     expect(buttonsIn(closed!, 'Cerrar')).toHaveLength(0);
+    fixture.detectChanges();
+    flushCatalogs();
   });
 
   it('al cerrar el diálogo tras guardar, recarga la lista', async () => {
@@ -181,5 +192,75 @@ describe('BranchHistoryPage', () => {
     expect(root.querySelector('[role="alert"]')?.textContent).toContain(
       'No tienes autorización para ver o modificar este historial de rama.',
     );
+  });
+
+  describe('con el diálogo de registro', () => {
+    function setField(selector: string, value: string, event: string): void {
+      const field = root.querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;
+      field.value = value;
+      field.dispatchEvent(new Event(event));
+      fixture.detectChanges();
+    }
+
+    async function submitDialog(): Promise<void> {
+      root.querySelector('dialog form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      await fixture.whenStable();
+    }
+
+    it('al registrar la rama actual muestra el aviso de éxito y recarga la lista', async () => {
+      await load({ currentBranch: null, records: [] });
+
+      buttonsIn(root, 'Registrar mi rama actual')[0]!.click();
+      fixture.detectChanges();
+      flushCatalogs();
+      setField('select#branch-record-group', '1', 'change');
+      setField('select#branch-record-branch', 'SCOUTS', 'change');
+      setField('select#branch-record-position', '2', 'change');
+      setField('input#branch-record-start', '2024-03-01', 'input');
+      await submitDialog();
+
+      http.expectOne({ method: 'POST', url: HISTORY_URL }).flush(currentRecord);
+      await fixture.whenStable();
+      http.expectOne({ method: 'GET', url: HISTORY_URL }).flush(history);
+      await fixture.whenStable();
+
+      expect(root.querySelector('dialog')).toBeNull();
+      expect(root.querySelector('[role="status"]')?.textContent).toContain('Registro agregado.');
+      expect(rows()).toHaveLength(2);
+    });
+
+    it('al cerrar el registro vigente avisa cómo registrar la nueva rama', async () => {
+      await load(history);
+
+      buttonsIn(rows()[0]!, 'Cerrar')[0]!.click();
+      fixture.detectChanges();
+      flushCatalogs();
+      setField('input#branch-record-end', '2025-06-30', 'input');
+      await submitDialog();
+
+      http
+        .expectOne(`${HISTORY_URL}/7/close`)
+        .flush({ ...currentRecord, endDate: '2025-06-30', isCurrent: false });
+      await fixture.whenStable();
+      http.expectOne(HISTORY_URL).flush(history);
+      await fixture.whenStable();
+
+      expect(root.querySelector('[role="status"]')?.textContent).toContain(
+        'Registro cerrado. Si cambiaste de rama, agrega el nuevo registro.',
+      );
+    });
+
+    it('al cancelar el diálogo lo quita sin recargar', async () => {
+      await load(history);
+
+      buttonsIn(rows()[1]!, 'Editar')[0]!.click();
+      fixture.detectChanges();
+      flushCatalogs();
+      buttonsIn(root.querySelector('dialog')!, 'Cancelar')[0]!.click();
+      fixture.detectChanges();
+
+      expect(root.querySelector('dialog')).toBeNull();
+      http.expectNone(HISTORY_URL);
+    });
   });
 });
