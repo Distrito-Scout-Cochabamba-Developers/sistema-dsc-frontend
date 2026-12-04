@@ -89,3 +89,7 @@ _Evitar_: Vigencia del requisito de nivel.
 **Promoción de Rover**:
 Alta como dirigente de una persona que participó como Rover sin cuenta, conservando las inscripciones y asistencias registradas con su Carnet de Identidad.
 _Evitar_: Conversión de cuenta Rover.
+
+**Propósito de archivo**:
+Uso para el que se sube un archivo (código estable en mayúsculas que registra cada historia). Define los tipos permitidos (extensión, Content-Type y firma binaria deben coincidir) y quién puede descargarlo; por defecto, quien lo subió o un rol privilegiado.
+_Evitar_: Categoría de archivo.
