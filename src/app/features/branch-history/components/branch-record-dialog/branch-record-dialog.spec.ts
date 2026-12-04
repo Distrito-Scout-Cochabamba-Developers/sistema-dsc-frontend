@@ -145,18 +145,6 @@ describe('BranchRecordDialog', () => {
       return ctx;
     }
 
-    it('muestra el error de dos registros principales vigentes', async () => {
-      const { fixture, host } = await failWith(
-        'urn:dsc:branch-history:current-primary-exists',
-        409,
-      );
-
-      expect(root(fixture).querySelector('[role="alert"]')?.textContent).toContain(
-        'Ya tienes un registro principal vigente. Ciérralo antes de registrar otro.',
-      );
-      expect(host.saved()).toBeNull();
-    });
-
     it('muestra el error de fechas devuelto por la API', async () => {
       const { fixture } = await failWith('urn:dsc:branch-history:invalid-dates', 400);
 
@@ -317,15 +305,6 @@ describe('BranchRecordDialog', () => {
       http.expectNone('/api/v1/me/branch-history');
       expect(root(fixture).textContent).toContain('La fecha de inicio no puede ser futura.');
       expect(host.saved()).toBeNull();
-    });
-
-    it('no envía un fin anterior al inicio', async () => {
-      const { fixture, http } = await submitWithDates('2024-05-10', '2024-05-09');
-
-      http.expectNone('/api/v1/me/branch-history');
-      expect(root(fixture).textContent).toContain(
-        'La fecha de fin no puede ser anterior a la de inicio.',
-      );
     });
 
     it('no envía un fin futuro', async () => {

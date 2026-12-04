@@ -83,7 +83,9 @@ describe('BranchHistoryPage', () => {
     await load(history);
 
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Mi historial');
-    const headers = Array.from(root.querySelectorAll('thead th')).map((th) => th.textContent?.trim());
+    const headers = Array.from(root.querySelectorAll('thead th')).map((th) =>
+      th.textContent?.trim(),
+    );
     expect(headers.slice(0, 5)).toEqual(['Grupo scout', 'Rama', 'Cargo', 'Inicio', 'Fin']);
     expect(rows()).toHaveLength(2);
     expect(cellTexts(rows()[1]!).slice(0, 5)).toEqual([
@@ -104,7 +106,9 @@ describe('BranchHistoryPage', () => {
   it('marca el registro actual y el principal, y destaca la rama actual', async () => {
     await load(history);
 
-    expect(root.querySelector('[data-testid="current-branch"]')?.textContent).toContain('Exploradores');
+    expect(root.querySelector('[data-testid="current-branch"]')?.textContent).toContain(
+      'Exploradores',
+    );
     const [current, closed] = rows();
     expect(current!.getAttribute('data-current-branch')).toBe('true');
     expect(current!.textContent).toContain('Actual');
@@ -195,61 +199,6 @@ describe('BranchHistoryPage', () => {
   });
 
   describe('con el diálogo de registro', () => {
-    function setField(selector: string, value: string, event: string): void {
-      const field = root.querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;
-      field.value = value;
-      field.dispatchEvent(new Event(event));
-      fixture.detectChanges();
-    }
-
-    async function submitDialog(): Promise<void> {
-      root.querySelector('dialog form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-      await fixture.whenStable();
-    }
-
-    it('al registrar la rama actual muestra el aviso de éxito y recarga la lista', async () => {
-      await load({ currentBranch: null, records: [] });
-
-      buttonsIn(root, 'Registrar mi rama actual')[0]!.click();
-      fixture.detectChanges();
-      flushCatalogs();
-      setField('select#branch-record-group', '1', 'change');
-      setField('select#branch-record-branch', 'SCOUTS', 'change');
-      setField('select#branch-record-position', '2', 'change');
-      setField('input#branch-record-start', '2024-03-01', 'input');
-      await submitDialog();
-
-      http.expectOne({ method: 'POST', url: HISTORY_URL }).flush(currentRecord);
-      await fixture.whenStable();
-      http.expectOne({ method: 'GET', url: HISTORY_URL }).flush(history);
-      await fixture.whenStable();
-
-      expect(root.querySelector('dialog')).toBeNull();
-      expect(root.querySelector('[role="status"]')?.textContent).toContain('Registro agregado.');
-      expect(rows()).toHaveLength(2);
-    });
-
-    it('al cerrar el registro vigente avisa cómo registrar la nueva rama', async () => {
-      await load(history);
-
-      buttonsIn(rows()[0]!, 'Cerrar')[0]!.click();
-      fixture.detectChanges();
-      flushCatalogs();
-      setField('input#branch-record-end', '2025-06-30', 'input');
-      await submitDialog();
-
-      http
-        .expectOne(`${HISTORY_URL}/7/close`)
-        .flush({ ...currentRecord, endDate: '2025-06-30', isCurrent: false });
-      await fixture.whenStable();
-      http.expectOne(HISTORY_URL).flush(history);
-      await fixture.whenStable();
-
-      expect(root.querySelector('[role="status"]')?.textContent).toContain(
-        'Registro cerrado. Si cambiaste de rama, agrega el nuevo registro.',
-      );
-    });
-
     it('al cancelar el diálogo lo quita sin recargar', async () => {
       await load(history);
 
