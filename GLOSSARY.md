@@ -32,6 +32,32 @@ _Evitar_: Superusuario, Secretaría.
 Rol `DISTRICT_DIRECTOR` que dirige el distrito; administra los requisitos de nivel junto con la Secretaría y el Coordinador de Adultos en el Escultismo.
 _Evitar_: Director (sin calificar), Director de grupo.
 
+## Organización scout
+
+**Dirigente**:
+Persona adulta que lidera una rama de un grupo scout y mantiene su propio historial de rama; nadie más, ni la Secretaría Distrital, lo corrige.
+_Evitar_: Jefe (sin calificar), Líder.
+
+**Grupo Scout**:
+Unidad local del distrito en la que los dirigentes lideran ramas; se elige del catálogo de grupos scout activos.
+_Evitar_: Grupo (sin calificar), Unidad.
+
+**Rama**:
+Sección del grupo scout por edad, con código estable: `CUBS` (Lobatos), `SCOUTS` (Exploradores), `VENTURERS` (Pioneros) y `ROVERS` (Rovers).
+_Evitar_: Sección, Unidad.
+
+**Cargo**:
+Función del dirigente en la rama de un registro del historial de rama (p. ej. Jefe de Tropa); se elige del catálogo de cargos.
+_Evitar_: Puesto, Rol (ver Rol de acceso y Rol de condición de persona).
+
+**Historial de rama**:
+Registros del propio dirigente con grupo scout, rama, cargo, fecha de inicio y fecha de fin opcional (vacía = vigente). El fin no es anterior al inicio y ninguna fecha es futura; solo puede haber un registro principal vigente. Los registros cerrados indican las ramas que lideró.
+_Evitar_: Trayectoria, Afiliación.
+
+**Rama actual**:
+Rama del registro principal vigente del historial de rama de un dirigente; no tiene rama actual si no hay ninguno.
+_Evitar_: Rama principal.
+
 ## Práctica supervisada
 
 **Cuadernillo**:
