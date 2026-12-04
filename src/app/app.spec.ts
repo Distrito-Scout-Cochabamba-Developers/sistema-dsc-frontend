@@ -51,6 +51,16 @@ describe('App', () => {
     expect(CURRICULUM_CONFIG_ROUTES[0]?.title).toBe('Requisitos de formación | DSC');
   });
 
+  it('expone Mi historial en /perfil/historial con carga diferida y solo authGuard', async () => {
+    const children = routes.find((route) => route.path === '')?.children ?? [];
+    const route = children.find((route) => route.path === 'perfil/historial');
+    expect(route?.canActivate).toHaveLength(1);
+    expect(route?.loadChildren).toBeTypeOf('function');
+    const { BRANCH_HISTORY_ROUTES } =
+      await import('./features/branch-history/branch-history.routes');
+    expect(BRANCH_HISTORY_ROUTES[0]?.title).toBe('Mi historial | DSC');
+  });
+
   it('muestra la nueva ruta en el menú solo para los roles autorizados', () => {
     const fixture = TestBed.createComponent(MainLayout);
     fixture.detectChanges();
