@@ -24,6 +24,14 @@ Condición de Rover o dirigente de una persona. Al registrarse se elige un solo 
 **Rol de acceso**:
 Función que determina las funcionalidades a las que puede acceder una persona. Es independiente de su rol de condición de persona.
 
+**Administrador del sistema**:
+Rol `ADMIN` que administra el catálogo de módulos y las programaciones de módulos, y puede descargar cualquier archivo. No usa los endpoints de Secretaría ni administra los requisitos de nivel.
+_Evitar_: Superusuario, Secretaría.
+
+**Director Distrital**:
+Rol `DISTRICT_DIRECTOR` que dirige el distrito; administra los requisitos de nivel junto con la Secretaría y el Coordinador de Adultos en el Escultismo.
+_Evitar_: Director (sin calificar), Director de grupo.
+
 ## Práctica supervisada
 
 **Cuadernillo**:
@@ -89,3 +97,7 @@ _Evitar_: Vigencia del requisito de nivel.
 **Promoción de Rover**:
 Alta como dirigente de una persona que participó como Rover sin cuenta, conservando las inscripciones y asistencias registradas con su Carnet de Identidad.
 _Evitar_: Conversión de cuenta Rover.
+
+**Propósito de archivo**:
+Uso para el que se sube un archivo (código estable en mayúsculas que registra cada historia). Define los tipos permitidos (extensión, Content-Type y firma binaria deben coincidir) y quién puede descargarlo; por defecto, quien lo subió o un rol privilegiado.
+_Evitar_: Categoría de archivo.
