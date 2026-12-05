@@ -4,7 +4,8 @@
  * Auth vive fuera del shell para coincidir con el login a pantalla completa.
  * `/admin/modulos` usa `authGuard` + `roleGuard` (ADMIN / DISTRICT_SECRETARY / ADULT_RESOURCES_COORDINATOR).
  * `/perfil/historial` (Mi historial) y `/formacion/asistencia` solo exigen `authGuard`: el
- * Disertante no tiene rol y la API filtra sus sesiones.
+ * Disertante no tiene rol y la API filtra sus sesiones. `/formacion/historial` (Mi historial
+ * formativo) también: la API devuelve solo el historial de la sesión.
  * `/calendario` y `/asistencia` siguen públicos.
  */
 import { isDevMode } from '@angular/core';
@@ -84,6 +85,14 @@ export const routes: Routes = [
         loadChildren: () =>
           import('@features/attendance-list/attendance-list.routes').then(
             (m) => m.ATTENDANCE_LIST_ROUTES,
+          ),
+      },
+      {
+        path: 'formacion/historial',
+        canActivate: [authGuard],
+        loadChildren: () =>
+          import('@features/training-history/training-history.routes').then(
+            (m) => m.TRAINING_HISTORY_ROUTES,
           ),
       },
       {

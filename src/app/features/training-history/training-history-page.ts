@@ -1,0 +1,206 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  inject,
+  input,
+  numberAttribute,
+  viewChild,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+
+import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
+import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
+import { StateCard, type StateCardVariant } from '@shared/components/state-card';
+
+import {
+  DataTableComponent,
+  type DataTableCellContext,
+  type DataTableColumn,
+} from './provisional/data-table/data-table.component';
+import { DscDatePipe } from './provisional/dates/dsc-date.pipe';
+import { StatusBadgeComponent } from './provisional/status-badge/status-badge.component';
+import {
+  TrainingHistoryError,
+  TrainingHistoryForbiddenError,
+  TrainingLeaderNotFoundError,
+  trainingHistoryErrorMessage,
+} from './training-history.errors';
+import type {
+  TrainingHistoryDto,
+  TrainingLevelEntryDto,
+  TrainingModuleEntryDto,
+} from './training-history.models';
+import { TrainingHistoryService } from './services/training-history.service';
+
+type ModuleCell = TemplateRef<DataTableCellContext<TrainingModuleEntryDto>>;
+type LevelCell = TemplateRef<DataTableCellContext<TrainingLevelEntryDto>>;
+
+/** Error de carga listo para pintar. */
+interface LoadFailure {
+  readonly title: string;
+  readonly message: string;
+  readonly variant: StateCardVariant;
+  readonly retryable: boolean;
+}
+
+/**
+ * Convierte el parámetro de ruta (texto) o el input directo en identificador de persona.
+ *
+ * @param value - Identificador, texto numérico o vacío.
+ * @returns El identificador, o `null` para el historial propio.
+ */
+function toPersonId(value: unknown): number | null {
+  return value === null || value === undefined || value === '' ? null : numberAttribute(value);
+}
+
+/** `rxResource` envuelve los errores que no son `Error` (como `HttpErrorResponse`) en `cause`. */
+function unwrapResourceError(error: Error): unknown {
+  return !(error instanceof TrainingHistoryError) && error.cause instanceof HttpErrorResponse
+    ? error.cause
+    : error;
+}
+
+function toLoadFailure(error: unknown, ownHistory: boolean): LoadFailure {
+  if (error instanceof TrainingLeaderNotFoundError) {
+    return ownHistory
+      ? {
+          title: 'Tu cuenta no tiene un dirigente asociado',
+          message: 'Pide a la Secretaría Distrital que vincule tu cuenta con tu registro de dirigente.',
+          variant: 'info',
+          retryable: false,
+        }
+      : {
+          title: 'Dirigente no encontrado',
+          message: error.message,
+          variant: 'info',
+          retryable: false,
+        };
+  }
+  if (error instanceof TrainingHistoryForbiddenError) {
+    return {
+      title: 'No puedes ver este historial',
+      message: 'Solo el propio dirigente y los roles autorizados pueden consultar un historial formativo.',
+      variant: 'danger',
+      retryable: false,
+    };
+  }
+  return {
+    title: 'No se pudo cargar el historial formativo',
+    message: trainingHistoryErrorMessage(error, 'Revisa tu conexión e inténtalo de nuevo.'),
+    variant: 'danger',
+    retryable: true,
+  };
+}
+
+/**
+ * Historial formativo de un dirigente: niveles obtenidos y módulos con su estado
+ * (aprobado, presentable hoy, uso en nivel y origen).
+ *
+ * @remarks
+ * Sin `personId` muestra el historial propio ("Mi historial formativo"); con `personId`
+ * (input o parámetro de ruta) muestra el de ese dirigente para los roles autorizados (#231).
+ * Las acciones de cabecera se proyectan con el atributo `trainingHistoryActions`, y `reload()`
+ * vuelve a pedir el historial (p. ej. tras registrar un módulo previo).
+ */
+@Component({
+  selector: 'app-training-history-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ButtonComponent,
+    DataTableComponent,
+    DscDatePipe,
+    EmptyStateComponent,
+    SkeletonComponent,
+    StateCard,
+    StatusBadgeComponent,
+  ],
+  templateUrl: './training-history-page.html',
+})
+export class TrainingHistoryPage {
+  private readonly service = inject(TrainingHistoryService);
+
+  /** Dirigente a mostrar; `null` (por defecto) para el historial de la sesión. */
+  readonly personId = input<number | null, unknown>(null, { transform: toPersonId });
+
+  /** Indica si se muestra el historial propio. */
+  protected readonly ownHistory = computed(() => this.personId() === null);
+
+  protected readonly history = rxResource({
+    params: () => ({ personId: this.personId() }),
+    stream: ({ params }) =>
+      params.personId === null
+        ? this.service.getMyHistory()
+        : this.service.getLeaderHistory(params.personId),
+  });
+
+  /** Historial cargado; se conserva durante una recarga. */
+  protected readonly data = computed<TrainingHistoryDto | null>(() =>
+    this.history.hasValue() ? this.history.value() : null,
+  );
+
+  protected readonly failure = computed<LoadFailure | null>(() => {
+    const error = this.history.error();
+    return error ? toLoadFailure(unwrapResourceError(error), this.ownHistory()) : null;
+  });
+
+  protected readonly modules = computed(() => this.data()?.modules ?? []);
+  protected readonly levels = computed(() => this.data()?.levels ?? []);
+
+  protected readonly approvedCount = computed(
+    () => this.modules().filter((entry) => entry.approved).length,
+  );
+  protected readonly presentableCount = computed(
+    () => this.modules().filter((entry) => entry.presentableToday).length,
+  );
+
+  protected readonly isEmpty = computed(
+    () => this.modules().length === 0 && this.levels().length === 0,
+  );
+
+  private readonly moduleCell = viewChild.required<ModuleCell>('moduleCell');
+  private readonly kindCell = viewChild.required<ModuleCell>('kindCell');
+  private readonly statusCell = viewChild.required<ModuleCell>('statusCell');
+  private readonly approvalDateCell = viewChild.required<ModuleCell>('approvalDateCell');
+  private readonly presentableCell = viewChild.required<ModuleCell>('presentableCell');
+  private readonly usedInLevelCell = viewChild.required<ModuleCell>('usedInLevelCell');
+  private readonly moduleOriginCell = viewChild.required<ModuleCell>('moduleOriginCell');
+  private readonly levelCell = viewChild.required<LevelCell>('levelCell');
+  private readonly grantedOnCell = viewChild.required<LevelCell>('grantedOnCell');
+  private readonly levelOriginCell = viewChild.required<LevelCell>('levelOriginCell');
+
+  protected readonly moduleColumns = computed<readonly DataTableColumn<TrainingModuleEntryDto>[]>(
+    () => [
+      { key: 'module', header: 'Módulo', cell: this.moduleCell() },
+      { key: 'kind', header: 'Tipo', cell: this.kindCell() },
+      { key: 'status', header: 'Estado', cell: this.statusCell() },
+      { key: 'approvalDate', header: 'Aprobado el', cell: this.approvalDateCell() },
+      { key: 'presentable', header: 'Presentable hoy', cell: this.presentableCell() },
+      { key: 'usedInLevel', header: 'Usado en nivel', cell: this.usedInLevelCell() },
+      { key: 'origin', header: 'Origen', cell: this.moduleOriginCell() },
+    ],
+  );
+
+  protected readonly levelColumns = computed<readonly DataTableColumn<TrainingLevelEntryDto>[]>(
+    () => [
+      { key: 'level', header: 'Nivel', cell: this.levelCell() },
+      { key: 'grantedOn', header: 'Obtenido el', cell: this.grantedOnCell() },
+      { key: 'origin', header: 'Origen', cell: this.levelOriginCell() },
+    ],
+  );
+
+  /** Identidad de un módulo del historial (el mismo módulo puede repetirse por origen o fecha). */
+  protected readonly trackModule = (entry: TrainingModuleEntryDto): string =>
+    `${entry.moduleId}|${entry.origin}|${entry.approvalDate ?? '-'}`;
+
+  /** Identidad de un nivel del historial. */
+  protected readonly trackLevel = (entry: TrainingLevelEntryDto): string => entry.levelCode;
+
+  /** Vuelve a pedir el historial al backend. */
+  reload(): void {
+    this.history.reload();
+  }
+}

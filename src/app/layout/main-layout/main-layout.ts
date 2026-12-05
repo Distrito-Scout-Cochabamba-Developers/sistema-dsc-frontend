@@ -71,8 +71,8 @@ export class MainLayout {
   );
 
   /**
-   * Enlaces de funcionalidades: los de gestión según rol; «Listas de asistencia» y «Mi historial»
-   * para toda sesión (el Disertante no tiene rol).
+   * Enlaces de funcionalidades: los de gestión según rol; «Listas de asistencia», «Mi historial»
+   * y «Mi historial formativo» para toda sesión (el Disertante no tiene rol).
    */
   protected readonly featureLinks = computed<readonly FeatureNavLink[]>(() => {
     const links: FeatureNavLink[] = [];
@@ -87,6 +87,7 @@ export class MainLayout {
     }
     links.push({ path: '/formacion/asistencia', label: 'Listas de asistencia' });
     links.push({ path: '/perfil/historial', label: 'Mi historial' });
+    links.push({ path: '/formacion/historial', label: 'Mi historial formativo' });
     return links;
   });
 

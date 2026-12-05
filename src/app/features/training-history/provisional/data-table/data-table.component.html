@@ -1,0 +1,50 @@
+@if (loading()) {
+  <app-skeleton [lines]="4" [label]="'Cargando ' + caption()" />
+} @else if (rows().length === 0) {
+  <app-empty-state [title]="emptyTitle()" [description]="emptyDescription()" />
+} @else {
+  <div class="overflow-hidden rounded-2xl border border-border bg-elevated md:overflow-x-auto">
+    <table class="block w-full border-collapse text-left text-sm md:table">
+      <caption class="sr-only">{{ caption() }}</caption>
+      <thead
+        class="hidden border-b border-border bg-dsc-soft/60 text-xs tracking-wide text-dsc-dark uppercase md:table-header-group"
+      >
+        <tr>
+          @for (column of columns(); track column.key) {
+            <th
+              scope="col"
+              class="px-4 py-3 font-semibold whitespace-nowrap"
+              [class.text-right]="column.align === 'end'"
+            >
+              {{ column.header }}
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody class="block divide-y divide-border md:table-row-group">
+        @for (row of rows(); track trackBy()(row)) {
+          <tr data-testid="data-table-row" class="block px-4 py-3 md:table-row md:p-0">
+            @for (column of columns(); track column.key) {
+              <td
+                [attr.data-column]="column.key"
+                [attr.data-label]="column.header"
+                class="flex items-start justify-between gap-4 py-1.5 align-top before:shrink-0 before:text-xs before:font-semibold before:tracking-wide before:text-muted before:uppercase before:content-[attr(data-label)] md:table-cell md:px-4 md:py-3 md:before:content-none"
+              >
+                <div
+                  class="min-w-0 text-right md:text-left"
+                  [class.md:text-right]="column.align === 'end'"
+                >
+                  @if (column.cell; as cell) {
+                    <ng-container *ngTemplateOutlet="cell; context: { $implicit: row }" />
+                  } @else {
+                    {{ valueOf(row, column.key) }}
+                  }
+                </div>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
