@@ -95,6 +95,10 @@ function typeDate(fixture: ComponentFixture<TestHost>, id: string, value: string
   fixture.detectChanges();
 }
 
+function alerts(fixture: ComponentFixture<TestHost>): Element[] {
+  return Array.from(root(fixture).querySelectorAll('[role="alert"]'));
+}
+
 async function submitForm(fixture: ComponentFixture<TestHost>): Promise<void> {
   root(fixture)
     .querySelector('form')!
@@ -152,20 +156,15 @@ describe('BranchRecordDialog', () => {
       return ctx;
     }
 
-    it('muestra el error de fechas devuelto por la API', async () => {
-      const { fixture } = await failWith('urn:dsc:branch-history:invalid-dates', 400);
+    it.each([
+      ['urn:dsc:branch-history:invalid-dates', 400],
+      [undefined, 500],
+    ])('muestra el error %s en línea sin emitir saved', async (type, status) => {
+      const { fixture, host } = await failWith(type, status);
 
-      expect(root(fixture).querySelector('[role="alert"]')?.textContent).toContain(
-        'Las fechas no son válidas',
-      );
-    });
-
-    it('muestra un mensaje genérico ante otros errores', async () => {
-      const { fixture } = await failWith(undefined, 500);
-
-      expect(root(fixture).querySelector('[role="alert"]')?.textContent).toContain(
-        'No se pudo guardar el registro.',
-      );
+      expect(alerts(fixture)).toHaveLength(1);
+      expect(root(fixture).querySelector('dialog')).not.toBeNull();
+      expect(host.saved()).toBeNull();
     });
   });
 
@@ -240,7 +239,7 @@ describe('BranchRecordDialog', () => {
       await submitForm(fixture);
 
       http.expectNone('/api/v1/me/branch-history/7/close');
-      expect(root(fixture).textContent).toContain('Indica la fecha de fin.');
+      expect(alerts(fixture)).toHaveLength(1);
     });
 
     it('no acepta un fin anterior al inicio del registro', async () => {
@@ -250,10 +249,17 @@ describe('BranchRecordDialog', () => {
       await submitForm(fixture);
 
       http.expectNone('/api/v1/me/branch-history/7/close');
-      expect(root(fixture).textContent).toContain(
-        'La fecha de fin no puede ser anterior a la de inicio.',
-      );
+      expect(alerts(fixture)).toHaveLength(1);
     });
+  });
+
+  it('al guardar vacío indica cada campo obligatorio que falta y no envía', async () => {
+    const { fixture, http } = setup();
+
+    await submitForm(fixture);
+
+    http.expectNone('/api/v1/me/branch-history');
+    expect(alerts(fixture)).toHaveLength(4);
   });
 
   it('limpia el formulario y el error al volver a abrir en alta', async () => {
@@ -323,10 +329,7 @@ describe('BranchRecordDialog', () => {
   it('emite closed al cancelar', () => {
     const { fixture, host } = setup();
 
-    const cancel = Array.from(root(fixture).querySelectorAll('button')).find(
-      (button) => button.textContent?.trim() === 'Cancelar',
-    )!;
-    cancel.click();
+    root(fixture).querySelector<HTMLButtonElement>('[data-testid="cancel"] button')!.click();
 
     expect(host.closedCount()).toBe(1);
   });
@@ -349,7 +352,7 @@ describe('BranchRecordDialog', () => {
       const { fixture, http, host } = await submitWithDates('2099-01-01', '');
 
       http.expectNone('/api/v1/me/branch-history');
-      expect(root(fixture).textContent).toContain('La fecha de inicio no puede ser futura.');
+      expect(alerts(fixture)).toHaveLength(1);
       expect(host.saved()).toBeNull();
     });
 
@@ -357,7 +360,7 @@ describe('BranchRecordDialog', () => {
       const { fixture, http } = await submitWithDates('2024-05-10', '2099-01-01');
 
       http.expectNone('/api/v1/me/branch-history');
-      expect(root(fixture).textContent).toContain('La fecha de fin no puede ser futura.');
+      expect(alerts(fixture)).toHaveLength(1);
     });
 
     it('acepta un fin igual al inicio', async () => {

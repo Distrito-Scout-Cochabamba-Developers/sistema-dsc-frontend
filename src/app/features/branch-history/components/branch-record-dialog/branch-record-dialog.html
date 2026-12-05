@@ -23,28 +23,46 @@
           Para cambiar de rama, cierra este registro y luego agrega uno nuevo.
         </p>
       } @else {
-        <app-select
-          inputId="branch-record-group"
-          label="Grupo scout"
-          placeholder="Elige el grupo scout"
-          [options]="scoutGroupOptions()"
-          [formField]="recordForm.scoutGroupId"
-        />
-        <app-select
-          inputId="branch-record-branch"
-          label="Rama"
-          placeholder="Elige la rama"
-          [options]="branchOptions()"
-          [formField]="recordForm.branchCode"
-        />
-        <app-select
-          inputId="branch-record-position"
-          label="Cargo"
-          placeholder="Elige el cargo"
-          [hint]="positionHint()"
-          [options]="positionOptions()"
-          [formField]="recordForm.positionId"
-        />
+        <div>
+          <app-select
+            inputId="branch-record-group"
+            label="Grupo scout"
+            placeholder="Elige el grupo scout"
+            [options]="scoutGroupOptions()"
+            [formField]="recordForm.scoutGroupId"
+          />
+          @if (
+            recordForm.scoutGroupId().touched() && recordForm.scoutGroupId().errors()[0];
+            as error
+          ) {
+            <p class="mt-1 text-sm text-danger" role="alert">{{ error.message }}</p>
+          }
+        </div>
+        <div>
+          <app-select
+            inputId="branch-record-branch"
+            label="Rama"
+            placeholder="Elige la rama"
+            [options]="branchOptions()"
+            [formField]="recordForm.branchCode"
+          />
+          @if (recordForm.branchCode().touched() && recordForm.branchCode().errors()[0]; as error) {
+            <p class="mt-1 text-sm text-danger" role="alert">{{ error.message }}</p>
+          }
+        </div>
+        <div>
+          <app-select
+            inputId="branch-record-position"
+            label="Cargo"
+            placeholder="Elige el cargo"
+            [hint]="positionHint()"
+            [options]="positionOptions()"
+            [formField]="recordForm.positionId"
+          />
+          @if (recordForm.positionId().touched() && recordForm.positionId().errors()[0]; as error) {
+            <p class="mt-1 text-sm text-danger" role="alert">{{ error.message }}</p>
+          }
+        </div>
         <div>
           <app-date-picker
             inputId="branch-record-start"
@@ -80,7 +98,12 @@
     </div>
 
     <div class="mt-6 flex justify-end gap-3">
-      <app-button variant="outline" [disabled]="submitting()" (clicked)="closed.emit()">
+      <app-button
+        data-testid="cancel"
+        variant="outline"
+        [disabled]="submitting()"
+        (clicked)="closed.emit()"
+      >
         Cancelar
       </app-button>
       <app-button type="submit" [loading]="submitting()" [disabled]="submitting()">
