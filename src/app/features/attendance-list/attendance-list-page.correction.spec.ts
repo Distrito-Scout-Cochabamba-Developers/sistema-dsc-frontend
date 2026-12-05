@@ -116,10 +116,6 @@ describe('AttendanceListPage: modo corrección', () => {
     }
   }
 
-  function byTestId(testId: string): HTMLElement | null {
-    return root.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
-  }
-
   function button(testId: string): HTMLButtonElement | null {
     return root.querySelector<HTMLButtonElement>(`[data-testid="${testId}"] button`);
   }
