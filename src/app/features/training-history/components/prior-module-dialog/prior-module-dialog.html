@@ -1,0 +1,127 @@
+<app-dialog [open]="open()" size="md" [dismissible]="!submitting()" (closed)="cancel()">
+  <div dialog-header>
+    <h2 class="m-0 text-lg font-bold text-ink">Registrar módulo previo al sistema</h2>
+    @if (leaderName()) {
+      <p class="m-0 mt-0.5 text-sm font-normal text-muted">
+        Dirigente: <span class="font-semibold text-ink">{{ leaderName() }}</span>
+      </p>
+    }
+  </div>
+
+  @if (open()) {
+    <form id="prior-module-form" class="space-y-5" novalidate (submit)="onSubmit($event)">
+      <p class="m-0 text-sm text-muted">
+        Quedará en el historial con origen «Registro manual» y tu nombre como quien lo registró.
+      </p>
+
+      @if (apiError()) {
+        <p
+          data-testid="prior-module-api-error"
+          role="alert"
+          class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger"
+        >
+          {{ apiError() }}
+        </p>
+      }
+
+      <div>
+        <app-select
+          inputId="prior-module-module"
+          label="Módulo aprobado"
+          [placeholder]="modulesState() === 'loading' ? 'Cargando módulos…' : 'Elige el módulo'"
+          [options]="moduleOptions()"
+          [ariaDescribedBy]="moduleError() ? 'prior-module-module-error' : null"
+          [formField]="priorForm.moduleId"
+        />
+        @if (modulesState() === 'error') {
+          <div
+            data-testid="prior-module-modules-error"
+            role="alert"
+            class="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-danger"
+          >
+            No se pudo cargar el catálogo de módulos.
+            <button
+              type="button"
+              class="font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
+              (click)="loadModules()"
+            >
+              Reintentar
+            </button>
+          </div>
+        }
+        @if (moduleError()) {
+          <p
+            id="prior-module-module-error"
+            data-testid="prior-module-module-error"
+            role="alert"
+            class="m-0 mt-1.5 text-sm text-danger"
+          >
+            {{ moduleError() }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <app-date-picker
+          inputId="prior-module-date"
+          label="Fecha de aprobación"
+          hint="La que figura en el certificado; no puede ser futura."
+          [maxDate]="today()"
+          [formField]="priorForm.approvalDate"
+        />
+        @if (dateError()) {
+          <p
+            data-testid="prior-module-date-error"
+            role="alert"
+            class="m-0 mt-1.5 text-sm text-danger"
+          >
+            {{ dateError() }}
+          </p>
+        }
+      </div>
+
+      <app-file-upload
+        inputId="prior-module-certificate"
+        label="Certificado"
+        [accept]="certificateAccept"
+        [maxSizeMb]="certificateMaxSizeMb"
+        [required]="true"
+        [disabled]="submitting()"
+        [errorMessage]="certificateError()"
+        (filesChange)="onCertificateChange($event)"
+      />
+
+      <div>
+        <app-textarea
+          inputId="prior-module-notes"
+          label="Observaciones (opcional)"
+          placeholder="Por ejemplo, dónde y con quién se cursó."
+          [rows]="3"
+          [formField]="priorForm.notes"
+        />
+        @if (notesError()) {
+          <p role="alert" class="m-0 mt-1.5 text-sm text-danger">{{ notesError() }}</p>
+        }
+      </div>
+    </form>
+  }
+
+  <app-button
+    dialog-footer
+    data-testid="prior-module-cancel"
+    variant="outline"
+    [disabled]="submitting()"
+    (clicked)="cancel()"
+  >
+    Cancelar
+  </app-button>
+  <app-button
+    dialog-footer
+    data-testid="prior-module-submit"
+    [loading]="submitting()"
+    [disabled]="submitting()"
+    (clicked)="onSubmit()"
+  >
+    {{ submitting() ? 'Registrando…' : 'Registrar módulo' }}
+  </app-button>
+</app-dialog>
