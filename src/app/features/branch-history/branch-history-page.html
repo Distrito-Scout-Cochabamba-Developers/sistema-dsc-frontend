@@ -7,7 +7,7 @@
         Mi historial
       </h1>
       <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
-        Grupos scout y ramas que lideraste o lideras, con tu cargo y fechas.
+        Grupos scout y ramas que dirigiste o diriges, con tu cargo y fechas.
       </p>
     </div>
     @if (records().length > 0) {
@@ -60,13 +60,15 @@
         data-testid="empty-state"
         class="rounded-2xl border border-dashed border-border bg-elevated p-8 text-center"
       >
-        <h2 class="m-0 text-lg font-bold text-ink">Aún no registras tu rama actual</h2>
+        <h2 class="m-0 text-lg font-bold text-ink">Aún no registras situación actual</h2>
         <p class="mx-auto mt-2 mb-0 max-w-md text-sm text-muted">
           Registra el grupo scout, la rama y el cargo que tienes hoy para que el distrito conozca tu
-          rama actual.
+          situación actual.
         </p>
         <div class="mt-5 flex justify-center">
-          <app-button (clicked)="openDialog('create')">Registrar mi rama actual</app-button>
+          <app-button data-testid="add-first-record" (clicked)="openDialog('create')"
+            >Registrar situación actual</app-button
+          >
         </div>
       </section>
     } @else {
@@ -155,11 +157,16 @@
                   class="block px-4 py-1 md:table-cell md:py-3 md:text-right md:whitespace-nowrap"
                 >
                   <div class="flex flex-nowrap items-center gap-1 md:justify-end">
-                    <app-button variant="text" size="sm" (clicked)="openDialog('edit', record)"
+                    <app-button
+                      data-testid="edit-record"
+                      variant="text"
+                      size="sm"
+                      (clicked)="openDialog('edit', record)"
                       >Editar</app-button
                     >
                     @if (record.isCurrent) {
                       <app-button
+                        data-testid="close-record"
                         variant="text"
                         color="danger"
                         size="sm"
