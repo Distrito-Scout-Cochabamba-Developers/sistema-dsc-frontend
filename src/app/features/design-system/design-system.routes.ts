@@ -64,6 +64,13 @@ export const DESIGN_SYSTEM_ROUTES: Routes = [
           import('./pages/view-states/view-states.component')
             .then(m => m.ViewStatesComponent)
       },
+      {
+        path: 'notificaciones',
+        title: 'Notificaciones | DSC Design System',
+        loadComponent: () =>
+          import('./pages/notifications/notifications.component')
+            .then(m => m.NotificationsComponent)
+      },
     ],
   },
 ];

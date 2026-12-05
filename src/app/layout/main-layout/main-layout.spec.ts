@@ -5,6 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { AUTH_TOKEN_STORAGE_KEY } from '@core/utils/auth-token.storage';
 
 import { MainLayout } from './main-layout';
@@ -213,5 +214,25 @@ describe('MainLayout', () => {
     expect(link.classList).toContain('text-dsc-dark');
     expect(link.getAttribute('aria-current')).toBe('page');
     expect(link.textContent).not.toContain('Seleccionado');
+  });
+
+  it('muestra los toasts publicados en el servicio y los cierra a mano', async () => {
+    await render();
+    const toasts = TestBed.inject(NotificationToastService);
+
+    toasts.success('Lista guardada', { durationMs: null });
+    toasts.error('No se pudo guardar', { durationMs: null });
+    await fixture.whenStable();
+
+    const region = root.querySelector<HTMLElement>('[data-testid="toast-region"]')!;
+    const shown = Array.from(region.querySelectorAll<HTMLElement>('[data-testid="toast"]'));
+    expect(region.getAttribute('aria-live')).toBe('polite');
+    expect(shown.map((toast) => toast.getAttribute('data-kind'))).toEqual(['success', 'error']);
+
+    shown[0]!.querySelector<HTMLButtonElement>('[data-testid="toast-close"] button')!.click();
+    await fixture.whenStable();
+
+    expect(toasts.toasts().map((toast) => toast.message)).toEqual(['No se pudo guardar']);
+    expect(region.querySelectorAll('[data-testid="toast"]')).toHaveLength(1);
   });
 });
