@@ -105,21 +105,6 @@
     </div>
   }
 
-  <!-- Región viva siempre presente: el lector de pantalla anuncia la confirmación al rellenarse. -->
-  <div class="pointer-events-none fixed inset-x-4 bottom-4 z-40 md:inset-x-auto md:right-6 md:w-96" role="status" aria-live="polite">
-    @if (enrollNotice()) {
-      <div class="pointer-events-auto flex items-start gap-3 rounded-xl border border-dsc-success/40 bg-elevated p-4 shadow-lg" data-testid="enroll-notice">
-        <svg class="mt-0.5 h-5 w-5 shrink-0 text-dsc-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        </svg>
-        <p class="m-0 flex-1 text-sm font-medium text-ink">{{ enrollNotice() }}</p>
-        <app-button variant="text" size="xs" ariaLabel="Cerrar confirmación" (clicked)="dismissNotice()">
-          Cerrar
-        </app-button>
-      </div>
-    }
-  </div>
-
   <app-training-calendar-enroll-dialog
     [open]="pending() !== null"
     [session]="pending()"

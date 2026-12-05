@@ -38,6 +38,11 @@ import {
 import { DatePickerComponent } from
   '../../../../shared/components/form-controls/date-picker/date-picker.component';
 
+import {
+  AttendanceChecklistAttendee,
+  AttendanceChecklistComponent
+} from '../../../../shared/components/form-controls/attendance-checklist/attendance-checklist.component';
+
 /**
  * Página de documentación y demostración de controles de formulario.
  *
@@ -55,7 +60,8 @@ import { DatePickerComponent } from
     TagInputComponent,
     TextareaComponent,
     TextFieldComponent,
-    DatePickerComponent
+    DatePickerComponent,
+    AttendanceChecklistComponent
   ],
   templateUrl: './forms-and-inputs.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -176,5 +182,17 @@ export class FormsAndInputsComponent {
   // SELECTOR FECHA SIMPLE
   // ==========================================
   readonly selectedDate = signal('');
+
+  // ==========================================
+  // LISTA DE ASISTENCIA
+  // ==========================================
+  readonly demoAttendees: AttendanceChecklistAttendee[] = [
+    { id: 1, fullName: 'Ana Quispe Mamani', ci: '6543210 CB', type: 'LEADER', present: true },
+    { id: 2, fullName: 'Luis Choque Flores', ci: '7788990', type: 'ROVER_WITHOUT_ACCOUNT', present: false },
+    { id: 3, fullName: 'Carla Rojas Vargas', ci: '1122334 LP', type: 'LEADER', present: false },
+  ];
+
+  readonly attendanceReadonly = signal(false);
+  readonly attendanceState = signal<AttendanceChecklistAttendee[]>(this.demoAttendees);
 
 }

@@ -58,7 +58,21 @@ export const DESIGN_SYSTEM_ROUTES: Routes = [
             .then(m => m.IndicatorsComponent)
       },
       {
-        path: 'overlays',
+        path: 'estados-de-vista',
+        title: 'Estados de vista | DSC Design System',
+        loadComponent: () =>
+          import('./pages/view-states/view-states.component')
+            .then(m => m.ViewStatesComponent)
+      },
+      {
+        path: 'notificaciones',
+        title: 'Notificaciones | DSC Design System',
+        loadComponent: () =>
+          import('./pages/notifications/notifications.component')
+            .then(m => m.NotificationsComponent)
+      },
+      {
+        path: 'superposiciones',
         title: 'Superposiciones | DSC Design System',
         loadComponent: () =>
           import('./pages/overlays/overlays.component')
