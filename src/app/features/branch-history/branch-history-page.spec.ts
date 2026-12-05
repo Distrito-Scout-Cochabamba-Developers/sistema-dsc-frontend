@@ -15,7 +15,7 @@ const currentRecord: BranchRecordDto = {
   branchCode: 'SCOUTS',
   branchName: 'Exploradores',
   positionId: 2,
-  positionName: 'Jefe de Tropa',
+  positionName: 'Responsable de unidad',
   startDate: '2024-03-01',
   endDate: null,
   isPrimary: true,
@@ -29,7 +29,7 @@ const closedRecord: BranchRecordDto = {
   branchCode: 'CUBS',
   branchName: 'Lobatos',
   positionId: 5,
-  positionName: 'Asistente de Manada',
+  positionName: 'Asistente de unidad',
   startDate: '2019-02-15',
   endDate: '2023-12-31',
   isPrimary: false,
@@ -67,7 +67,13 @@ describe('BranchHistoryPage', () => {
   function flushCatalogs(): void {
     http.expectOne('/api/v1/scout-groups').flush([{ id: 1, name: 'Grupo Scout Tunari' }]);
     http.expectOne('/api/v1/branches').flush([{ code: 'SCOUTS', name: 'Exploradores' }]);
-    http.expectOne('/api/v1/scout-positions').flush([{ id: 2, name: 'Jefe de Tropa' }]);
+    http.expectOne('/api/v1/scout-positions').flush([
+      {
+        id: 2,
+        name: 'Responsable de unidad',
+        description: 'Incluye manada, tropa, unidad y clan',
+      },
+    ]);
     fixture.detectChanges();
   }
 
@@ -91,10 +97,20 @@ describe('BranchHistoryPage', () => {
     expect(cellTexts(rows()[1]!).slice(0, 5)).toEqual([
       'Grupo Scout Illimani',
       'Lobatos',
-      'Asistente de Manada',
+      'Asistente de unidad',
       '15/02/2019',
       '31/12/2023',
     ]);
+  });
+
+  it('en móvil apila cada registro con la etiqueta de su columna en cada celda', async () => {
+    await load(history);
+
+    const labels = Array.from(rows()[0]!.querySelectorAll('td'))
+      .slice(0, 6)
+      .map((td) => td.getAttribute('data-label'));
+    expect(labels).toEqual(['Grupo scout', 'Rama', 'Cargo', 'Inicio', 'Fin', 'Estado']);
+    expect(root.querySelector('.overflow-x-auto')).toBeNull();
   });
 
   function buttonsIn(element: Element, label: string): HTMLButtonElement[] {

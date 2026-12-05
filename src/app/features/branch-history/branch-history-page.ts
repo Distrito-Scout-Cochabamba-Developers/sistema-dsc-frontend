@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { BadgeComponent } from '@shared/components/ui-elements/badge/badge.component';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
@@ -19,11 +18,9 @@ import {
   type BranchRecordDialogMode,
   type BranchRecordSaved,
 } from './components/branch-record-dialog/branch-record-dialog';
-import { BranchHistoryError } from './branch-history.errors';
+import { branchHistoryErrorMessage } from './branch-history.errors';
 import type { BranchHistoryDto, BranchRecordDto } from './branch-history.models';
 import { BranchHistoryService } from './services/branch-history.service';
-
-export type { BranchRecordDialogMode };
 
 const SUCCESS_MESSAGES: Record<BranchRecordDialogMode, string> = {
   create: 'Registro agregado.',
@@ -112,9 +109,7 @@ export class BranchHistoryPage implements OnInit {
         },
         error: (error: unknown) => {
           this.errorMessage.set(
-            error instanceof BranchHistoryError
-              ? error.message
-              : problemDetailMessage(error, 'No se pudo cargar tu historial de rama.'),
+            branchHistoryErrorMessage(error, 'No se pudo cargar tu historial de rama.'),
           );
           this.loading.set(false);
         },
