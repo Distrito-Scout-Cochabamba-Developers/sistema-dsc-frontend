@@ -273,4 +273,19 @@
     </div>
   </section>
 
+  <section class="space-y-4">
+    <div>
+      <h2 class="text-lg font-semibold text-dsc-text">Historial de cambios</h2>
+      <p class="mt-1 text-sm text-slate-500">
+        Línea de tiempo con quién, cuándo, acción, antes/después y motivo.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+      <app-audit-timeline [events]="auditEvents" />
+      <app-audit-timeline [events]="[]" emptyTitle="Sin correcciones" />
+      <app-audit-timeline [events]="[]" [loading]="true" />
+    </div>
+  </section>
+
 </div>
