@@ -1,0 +1,212 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+
+import { AuthSessionService } from '@core/services/auth-session.service';
+import { AUTH_TOKEN_STORAGE_KEY } from '@core/utils/auth-token.storage';
+
+import type {
+  LeaderSearchResultDto,
+  TrainingHistoryDto,
+  TrainingModuleEntryDto,
+} from './training-history.models';
+import { LEADER_TRAINING_HISTORY_ROUTES, TRAINING_HISTORY_ROUTES } from './training-history.routes';
+
+const SEARCH_URL = '/api/v1/training-history/leaders';
+const MARTA_HISTORY_URL = '/api/v1/leaders/933003/training-history';
+const MY_HISTORY_URL = '/api/v1/me/training-history';
+
+const RITA = { personId: 933011, fullName: 'Rita Paz Soria' };
+
+const SEARCH_RESULTS: readonly LeaderSearchResultDto[] = [
+  { personId: 933003, fullName: 'Marta Choque Lima', ci: '9330033', groupName: null },
+];
+
+const introduction: TrainingModuleEntryDto = {
+  moduleId: 933101,
+  moduleCode: 'US33-PJ-INT',
+  moduleName: 'Introducción al Programa de Jóvenes',
+  lineCodes: ['PJ'],
+  kind: 'MANDATORY',
+  mandatoryForLevelCodes: ['PJ_BASIC'],
+  approved: true,
+  approvalDate: '2026-11-28',
+  presentableToday: true,
+  usedInLevel: null,
+  origin: 'SYSTEM',
+  registeredBy: null,
+  certificateFileId: null,
+};
+
+const MARTA_HISTORY: TrainingHistoryDto = {
+  leader: { personId: 933003, fullName: 'Marta Choque Lima', ci: '9330033' },
+  asOf: '2026-12-05',
+  levels: [],
+  modules: [
+    {
+      ...introduction,
+      moduleId: 933102,
+      moduleCode: 'US33-PJ-MET',
+      moduleName: 'Métodos educativos',
+      approvalDate: '2024-06-15',
+      presentableToday: false,
+    },
+    {
+      ...introduction,
+      moduleId: 933104,
+      moduleCode: 'US33-GI-ETI',
+      moduleName: 'Ética del dirigente',
+      lineCodes: ['GI'],
+      kind: 'VOLUNTARY',
+      mandatoryForLevelCodes: [],
+      approvalDate: '2025-03-10',
+      origin: 'MANUAL_REGISTRATION',
+      registeredBy: RITA,
+      certificateFileId: 1,
+    },
+  ],
+};
+
+const ANA_HISTORY: TrainingHistoryDto = {
+  leader: { personId: 933001, fullName: 'Ana Quispe Rojas', ci: '9330011' },
+  asOf: '2026-12-05',
+  levels: [
+    {
+      levelCode: 'PJ_BASIC',
+      levelName: 'Nivel Básico PJ',
+      lineCode: 'PJ',
+      grantedOn: '2025-08-10',
+      origin: 'MANUAL_REGISTRATION',
+      grantedBy: RITA,
+    },
+  ],
+  modules: [introduction],
+};
+
+describe('Historial formativo (integración de rutas)', () => {
+  let harness: RouterTestingHarness;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    globalThis.localStorage?.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(
+          [
+            { path: 'formacion/historial', children: TRAINING_HISTORY_ROUTES },
+            { path: 'formacion/dirigentes', children: LEADER_TRAINING_HISTORY_ROUTES },
+          ],
+          withComponentInputBinding(),
+        ),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  function signIn(roles: string[]): void {
+    TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+      id: 933510,
+      personId: 933010,
+      username: 'sara.vidal',
+      email: 'sara.vidal@example.test',
+      roles,
+      displayName: 'sara.vidal',
+    });
+  }
+
+  async function settle(): Promise<void> {
+    await vi.runAllTimersAsync();
+    harness.detectChanges();
+    TestBed.tick();
+  }
+
+  function root(): HTMLElement {
+    return harness.routeNativeElement!;
+  }
+
+  function byTestId(testId: string): HTMLElement | null {
+    return root().querySelector(`[data-testid="${testId}"]`);
+  }
+
+  function moduleRows(): HTMLElement[] {
+    return Array.from(
+      byTestId('modules-table')?.querySelectorAll<HTMLElement>('[data-testid="data-table-row"]') ??
+        [],
+    );
+  }
+
+  function statusesIn(row: HTMLElement | undefined, column: string): string[] {
+    return Array.from(row?.querySelectorAll(`[data-column="${column}"] [data-status]`) ?? []).map(
+      (badge) => badge.getAttribute('data-status')!,
+    );
+  }
+
+  it('busca a un dirigente por CI y abre su historial con módulos vencidos y registrados a mano', async () => {
+    signIn(['DISTRICT_SECRETARY']);
+    await harness.navigateByUrl('/formacion/dirigentes');
+    await settle();
+
+    const input = root().querySelector<HTMLInputElement>('[role="combobox"]')!;
+    input.value = '9330033';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    const search = http.expectOne((req) => req.url === SEARCH_URL);
+    expect(search.request.params.get('search')).toBe('9330033');
+    search.flush(SEARCH_RESULTS);
+    await settle();
+    vi.useRealTimers();
+
+    root()
+      .querySelector<HTMLElement>('[role="option"]')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const history = await vi.waitFor(() => http.expectOne(MARTA_HISTORY_URL));
+    history.flush(MARTA_HISTORY);
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(byTestId('history-leader')).not.toBeNull();
+    });
+
+    expect(byTestId('history-leader')?.textContent).toContain('9330033');
+    expect(byTestId('register-prior-module')).toBeNull();
+    const [expired, manual] = moduleRows();
+    expect(statusesIn(expired, 'status')).toEqual(['APPROVED']);
+    expect(statusesIn(expired, 'presentable')).toEqual(['NOT_PRESENTABLE']);
+    expect(expired?.querySelector('[data-column="approvalDate"]')?.textContent).toContain(
+      '15/06/2024',
+    );
+    expect(statusesIn(manual, 'origin')).toEqual(['MANUAL_REGISTRATION']);
+    expect(statusesIn(manual, 'presentable')).toEqual(['PRESENTABLE']);
+    expect(manual?.textContent).toContain(RITA.fullName);
+    expect(byTestId('approved-count')?.textContent?.trim()).toBe('2');
+    expect(byTestId('presentable-count')?.textContent?.trim()).toBe('1');
+  });
+
+  it('Mi historial muestra el módulo aprobado con la fecha de la última sesión y el nivel manual', async () => {
+    signIn([]);
+    await harness.navigateByUrl('/formacion/historial');
+    await settle();
+    http.expectOne(MY_HISTORY_URL).flush(ANA_HISTORY);
+    await settle();
+
+    const [approved] = moduleRows();
+    expect(statusesIn(approved, 'status')).toEqual(['APPROVED']);
+    expect(statusesIn(approved, 'kind')).toEqual(['MANDATORY']);
+    expect(approved?.querySelector('[data-column="approvalDate"]')?.textContent).toContain(
+      '28/11/2026',
+    );
+    expect(byTestId('levels-count')?.textContent?.trim()).toBe('1');
+    expect(byTestId('history-leader')).toBeNull();
+  });
+});
