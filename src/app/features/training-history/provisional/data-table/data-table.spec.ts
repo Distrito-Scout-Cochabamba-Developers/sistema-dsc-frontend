@@ -1,7 +1,7 @@
 import { Component, TemplateRef, computed, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { DataTableComponent, type DataTableColumn } from './data-table.component';
+import { DataTable, type DataTableColumn } from './data-table';
 
 interface Row {
   readonly id: number;
@@ -10,7 +10,7 @@ interface Row {
 }
 
 @Component({
-  imports: [DataTableComponent],
+  imports: [DataTable],
   template: `
     <app-data-table
       caption="Filas"
@@ -36,7 +36,7 @@ class HostComponent {
   readonly trackById = (row: Row): number => row.id;
 }
 
-describe('DataTableComponent (provisional #184)', () => {
+describe('DataTable (provisional #184)', () => {
   function render(rows: readonly Row[], loading = false): HTMLElement {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.rows.set(rows);
@@ -66,6 +66,16 @@ describe('DataTableComponent (provisional #184)', () => {
     const root = render([{ id: 1, name: 'Ana', score: 3 }]);
 
     expect(root.querySelector('[data-column="score"]')?.getAttribute('data-label')).toBe('Puntaje');
+  });
+
+  it('conserva la semántica de tabla aunque en móvil se pinte como tarjetas', () => {
+    const root = render([{ id: 1, name: 'Ana', score: 3 }]);
+
+    expect(root.querySelector('[role="table"]')).not.toBeNull();
+    const row = root.querySelector('[data-testid="data-table-row"]');
+    expect(row?.getAttribute('role')).toBe('row');
+    expect(row?.querySelectorAll('[role="cell"]')).toHaveLength(2);
+    expect(root.querySelectorAll('[role="columnheader"]')).toHaveLength(2);
   });
 
   it('muestra el estado vacío sin filas', () => {

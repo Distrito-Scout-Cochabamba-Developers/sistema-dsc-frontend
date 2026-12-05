@@ -1,6 +1,6 @@
 import type { BadgeColor } from '@shared/components/ui-elements/badge/badge.component';
 
-/** Códigos de estado de dominio que pinta {@link StatusBadgeComponent}. */
+/** Códigos de estado de dominio que pinta {@link StatusBadge}. */
 export type StatusBadgeCode =
   | 'APPROVED'
   | 'NOT_APPROVED'
@@ -8,7 +8,6 @@ export type StatusBadgeCode =
   | 'NOT_PRESENTABLE'
   | 'MANDATORY'
   | 'VOLUNTARY'
-  | 'USED_IN_LEVEL'
   | 'SYSTEM'
   | 'MANUAL_REGISTRATION'
   | 'LEVEL_CONFIRMATION';
@@ -29,7 +28,6 @@ export const STATUS_BADGE_MAP: Readonly<Record<StatusBadgeCode, StatusBadgeAppea
   NOT_PRESENTABLE: { label: 'No presentable', color: 'default' },
   MANDATORY: { label: 'Obligatorio', color: 'primary' },
   VOLUNTARY: { label: 'Voluntario', color: 'secondary' },
-  USED_IN_LEVEL: { label: 'Usado en nivel', color: 'warning' },
   SYSTEM: { label: 'Sistema', color: 'default' },
   MANUAL_REGISTRATION: { label: 'Registro manual', color: 'info' },
   LEVEL_CONFIRMATION: { label: 'Confirmación de nivel', color: 'success' },

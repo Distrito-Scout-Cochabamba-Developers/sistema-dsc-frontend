@@ -43,8 +43,8 @@ describe('MainLayout', () => {
     return root.querySelector<HTMLElement>('[data-testid="mobile-menu"]')!;
   }
 
-  function linkLabels(testId: string): string[] {
-    return Array.from(root.querySelectorAll(`[data-testid="${testId}"]`)).map((el) => el.textContent?.trim() ?? '');
+  function linkHrefs(testId: string): (string | null)[] {
+    return Array.from(root.querySelectorAll(`[data-testid="${testId}"]`)).map((el) => el.getAttribute('href'));
   }
 
   async function openMenu(): Promise<void> {
@@ -135,10 +135,9 @@ describe('MainLayout', () => {
     signIn(['ADMIN']);
     await render();
 
-    expect(linkLabels('mobile-menu-primary-link')).toEqual(['Calendario', 'Inicio']);
-    expect(menuPanel().textContent?.indexOf('Calendario')).toBeLessThan(
-      menuPanel().textContent?.indexOf('Módulos de formación') ?? -1,
-    );
+    expect(linkHrefs('mobile-menu-primary-link')).toEqual(['/calendario', '/']);
+    const panelHrefs = Array.from(menuPanel().querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(panelHrefs.indexOf('/calendario')).toBeLessThan(panelHrefs.indexOf('/admin/modulos'));
   });
 
   it('con sesión, la navegación principal del encabezado se oculta en móvil para no partirlo en dos líneas', async () => {
@@ -154,8 +153,8 @@ describe('MainLayout', () => {
     signIn(['BRANCH_COMMISSIONER']);
     await render();
 
-    expect(linkLabels('mobile-menu-link')).toEqual(['Listas de asistencia', 'Mi historial', 'Mi historial formativo']);
-    expect(linkLabels('sidebar-link')).toEqual(['Listas de asistencia', 'Mi historial', 'Mi historial formativo']);
+    expect(linkHrefs('mobile-menu-link')).toEqual(['/formacion/asistencia', '/perfil/historial', '/formacion/historial']);
+    expect(linkHrefs('sidebar-link')).toEqual(['/formacion/asistencia', '/perfil/historial', '/formacion/historial']);
     expect(root.querySelector('aside')).not.toBeNull();
   });
 
@@ -163,9 +162,7 @@ describe('MainLayout', () => {
     signIn([]);
     await render();
 
-    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-testid="sidebar-link"]'));
-    const link = links.find((candidate) => candidate.textContent?.trim() === 'Mi historial')!;
-    expect(link.getAttribute('href')).toBe('/perfil/historial');
+    expect(linkHrefs('sidebar-link')).toContain('/perfil/historial');
   });
 
   it('toda sesión enlaza a su historial formativo en /formacion/historial', async () => {
@@ -193,27 +190,27 @@ describe('MainLayout', () => {
     await render();
 
     const expected = [
-      'Inscripción a módulos de formación',
-      'Módulos de formación',
-      'Requisitos de formación',
-      'Historial formativo de dirigentes',
-      'Listas de asistencia',
-      'Mi historial',
-      'Mi historial formativo',
+      '/secretaria/inscripciones',
+      '/admin/modulos',
+      '/admin/requisitos-formacion',
+      '/formacion/dirigentes',
+      '/formacion/asistencia',
+      '/perfil/historial',
+      '/formacion/historial',
     ];
-    expect(linkLabels('mobile-menu-link')).toEqual(expected);
-    expect(linkLabels('sidebar-link')).toEqual(expected);
+    expect(linkHrefs('mobile-menu-link')).toEqual(expected);
+    expect(linkHrefs('sidebar-link')).toEqual(expected);
   });
 
   it('el administrador ve el catálogo pero no inscripciones ni requisitos', async () => {
     signIn(['ADMIN']);
     await render();
 
-    expect(linkLabels('mobile-menu-link')).toEqual([
-      'Módulos de formación',
-      'Listas de asistencia',
-      'Mi historial',
-      'Mi historial formativo',
+    expect(linkHrefs('mobile-menu-link')).toEqual([
+      '/admin/modulos',
+      '/formacion/asistencia',
+      '/perfil/historial',
+      '/formacion/historial',
     ]);
   });
 
@@ -221,21 +218,21 @@ describe('MainLayout', () => {
     signIn(['ADULT_RESOURCES_COORDINATOR']);
     await render();
 
-    expect(linkLabels('mobile-menu-link')).toEqual([
-      'Módulos de formación',
-      'Requisitos de formación',
-      'Historial formativo de dirigentes',
-      'Listas de asistencia',
-      'Mi historial',
-      'Mi historial formativo',
+    expect(linkHrefs('mobile-menu-link')).toEqual([
+      '/admin/modulos',
+      '/admin/requisitos-formacion',
+      '/formacion/dirigentes',
+      '/formacion/asistencia',
+      '/perfil/historial',
+      '/formacion/historial',
     ]);
-    expect(linkLabels('sidebar-link')).toEqual([
-      'Módulos de formación',
-      'Requisitos de formación',
-      'Historial formativo de dirigentes',
-      'Listas de asistencia',
-      'Mi historial',
-      'Mi historial formativo',
+    expect(linkHrefs('sidebar-link')).toEqual([
+      '/admin/modulos',
+      '/admin/requisitos-formacion',
+      '/formacion/dirigentes',
+      '/formacion/asistencia',
+      '/perfil/historial',
+      '/formacion/historial',
     ]);
   });
 

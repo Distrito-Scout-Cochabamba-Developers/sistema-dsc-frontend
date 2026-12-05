@@ -8,7 +8,10 @@ import {
   numberAttribute,
   viewChild,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { outputFromObservable, rxResource, toObservable } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { distinctUntilChanged, filter, throwError } from 'rxjs';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
@@ -16,12 +19,12 @@ import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton
 import { StateCard, type StateCardVariant } from '@shared/components/state-card';
 
 import {
-  DataTableComponent,
+  DataTable,
   type DataTableCellContext,
   type DataTableColumn,
-} from './provisional/data-table/data-table.component';
+} from './provisional/data-table/data-table';
 import { DscDatePipe } from './provisional/dates/dsc-date.pipe';
-import { StatusBadgeComponent } from './provisional/status-badge/status-badge.component';
+import { StatusBadge } from './provisional/status-badge/status-badge';
 import {
   TrainingHistoryForbiddenError,
   TrainingLeaderNotFoundError,
@@ -30,6 +33,7 @@ import {
 } from './training-history.errors';
 import type {
   TrainingHistoryDto,
+  TrainingHistoryLeaderDto,
   TrainingLevelEntryDto,
   TrainingModuleEntryDto,
 } from './training-history.models';
@@ -103,12 +107,13 @@ function toLoadFailure(error: unknown, ownHistory: boolean): LoadFailure {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonComponent,
-    DataTableComponent,
+    DataTable,
     DscDatePipe,
     EmptyStateComponent,
+    RouterLink,
     SkeletonComponent,
     StateCard,
-    StatusBadgeComponent,
+    StatusBadge,
   ],
   templateUrl: './training-history-page.html',
 })
@@ -123,10 +128,15 @@ export class TrainingHistoryPage {
 
   protected readonly history = rxResource({
     params: () => ({ personId: this.personId() }),
-    stream: ({ params }) =>
-      params.personId === null
-        ? this.service.getMyHistory()
-        : this.service.getLeaderHistory(params.personId),
+    stream: ({ params }) => {
+      if (params.personId === null) return this.service.getMyHistory();
+      if (Number.isNaN(params.personId)) {
+        return throwError(
+          () => new TrainingLeaderNotFoundError(new HttpErrorResponse({ status: 404 })),
+        );
+      }
+      return this.service.getLeaderHistory(params.personId);
+    },
   });
 
   /** Historial cargado; se conserva durante una recarga. */
@@ -134,8 +144,17 @@ export class TrainingHistoryPage {
     this.history.hasValue() ? this.history.value() : null,
   );
 
-  /** Dirigente del historial cargado; `null` mientras carga o si falló. */
-  readonly leader = computed(() => (this.history.error() ? null : (this.data()?.leader ?? null)));
+  private readonly leader = computed(() =>
+    this.history.error() ? null : (this.data()?.leader ?? null),
+  );
+
+  /** Emite el dirigente cada vez que se carga su historial. */
+  readonly leaderLoaded = outputFromObservable(
+    toObservable(this.leader).pipe(
+      filter((leader): leader is TrainingHistoryLeaderDto => leader !== null),
+      distinctUntilChanged(),
+    ),
+  );
 
   protected readonly failure = computed<LoadFailure | null>(() => {
     const error = this.history.error();

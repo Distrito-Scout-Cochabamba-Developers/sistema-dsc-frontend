@@ -14,7 +14,6 @@ const MY_HISTORY_URL = '/api/v1/me/training-history';
 
 const presentableModule: TrainingModuleEntryDto = {
   moduleId: 12,
-  moduleCode: 'M-PJ-01',
   moduleName: 'Introducción al Programa',
   lineCodes: ['PJ'],
   kind: 'MANDATORY',
@@ -30,7 +29,6 @@ const presentableModule: TrainingModuleEntryDto = {
 
 const expiredManualModule: TrainingModuleEntryDto = {
   moduleId: 18,
-  moduleCode: 'M-GI-03',
   moduleName: 'Gestión de grupos',
   lineCodes: ['GI'],
   kind: 'VOLUNTARY',
@@ -47,7 +45,6 @@ const expiredManualModule: TrainingModuleEntryDto = {
 const notApprovedModule: TrainingModuleEntryDto = {
   ...presentableModule,
   moduleId: 14,
-  moduleCode: 'M-PJ-02',
   moduleName: 'Métodos',
   approved: false,
   approvalDate: null,
@@ -270,5 +267,33 @@ describe('TrainingHistoryPage', () => {
 
     expect(byTestId('state-card')?.getAttribute('data-variant')).toBe('danger');
     expect(byTestId('training-history-retry')).toBeNull();
+  });
+
+  it('a un módulo no aprobado le indica reinscribirse y enlaza al calendario', async () => {
+    await load(history);
+
+    const [approvedRow, , notApprovedRow] = rowsOf('modules-table');
+    const help = notApprovedRow?.querySelector('[data-testid="retake-module-help"]');
+    expect(help?.querySelector('a')?.getAttribute('href')).toBe('/calendario');
+    expect(approvedRow?.querySelector('[data-testid="retake-module-help"]')).toBeNull();
+  });
+
+  it('un dirigente no numérico se trata como no encontrado sin llamar al backend', async () => {
+    fixture.componentRef.setInput('personId', 'abc');
+    start();
+    await settle();
+
+    http.expectNone(() => true);
+    expect(byTestId('state-card')?.getAttribute('data-variant')).toBe('info');
+    expect(byTestId('training-history-retry')).toBeNull();
+  });
+
+  it('avisa del dirigente cargado', async () => {
+    const loaded: unknown[] = [];
+    fixture.componentInstance.leaderLoaded.subscribe((leader) => loaded.push(leader));
+    fixture.componentRef.setInput('personId', 42);
+    await load(history, '/api/v1/leaders/42/training-history');
+
+    expect(loaded).toEqual([history.leader]);
   });
 });

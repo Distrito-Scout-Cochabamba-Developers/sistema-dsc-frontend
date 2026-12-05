@@ -89,13 +89,19 @@
 
 <ng-template #moduleCell let-entry>
   <span class="block font-medium text-ink">{{ entry.moduleName }}</span>
-  <span class="block text-xs text-muted">{{ entry.moduleCode }} · {{ entry.lineCodes.join(', ') }}</span>
+  <span class="block text-xs text-muted">{{ entry.lineCodes.join(', ') }}</span>
 </ng-template>
 <ng-template #kindCell let-entry>
   <app-status-badge [status]="entry.kind" />
 </ng-template>
 <ng-template #statusCell let-entry>
   <app-status-badge [status]="entry.approved ? 'APPROVED' : 'NOT_APPROVED'" />
+  @if (!entry.approved) {
+    <p data-testid="retake-module-help" class="mt-1 mb-0 max-w-56 text-xs text-muted">
+      Para aprobarlo, inscríbete en una nueva programación del módulo.
+      <a routerLink="/calendario" class="font-semibold text-dsc-dark underline underline-offset-2">Ver calendario de formación</a>
+    </p>
+  }
 </ng-template>
 <ng-template #approvalDateCell let-entry>
   <span class="whitespace-nowrap tabular-nums">{{ entry.approvalDate ? (entry.approvalDate | dscDate) : '—' }}</span>
@@ -104,7 +110,7 @@
   @if (entry.approved) {
     <app-status-badge [status]="entry.presentableToday ? 'PRESENTABLE' : 'NOT_PRESENTABLE'" />
   } @else {
-    <span class="text-muted" aria-label="No aplica">—</span>
+    <span class="text-muted" aria-hidden="true">—</span><span class="sr-only">No aplica</span>
   }
 </ng-template>
 <ng-template #usedInLevelCell let-entry>
@@ -112,7 +118,7 @@
     <span class="block">{{ used.levelCode }}</span>
     <span class="block text-xs text-muted tabular-nums">{{ used.confirmedOn | dscDate }}</span>
   } @else {
-    <span class="text-muted" aria-label="No usado">—</span>
+    <span class="text-muted" aria-hidden="true">—</span><span class="sr-only">No usado</span>
   }
 </ng-template>
 <ng-template #moduleOriginCell let-entry>

@@ -221,6 +221,26 @@ describe('PriorModuleDialog', () => {
     http.expectNone('/api/v1/files');
   });
 
+  it('asocia los errores de fecha y observaciones a su campo', async () => {
+    const { fixture, http } = setup();
+    openDialog(fixture, http);
+    fillValidForm(fixture);
+    typeDate(fixture, '2999-01-01');
+    typeNotes(fixture, 'x'.repeat(501));
+
+    await submitForm(fixture);
+
+    const dateErrorId = byTestId(fixture, 'prior-module-date-error')?.id;
+    const notesErrorId = byTestId(fixture, 'prior-module-notes-error')?.id;
+    expect(dateErrorId).toBeTruthy();
+    expect(notesErrorId).toBeTruthy();
+    expect(dateInput(fixture).getAttribute('aria-describedby')?.split(' ')).toContain(dateErrorId);
+    expect(
+      root(fixture).querySelector('textarea')!.getAttribute('aria-describedby')?.split(' '),
+    ).toContain(notesErrorId);
+    http.expectNone('/api/v1/files');
+  });
+
   it('rechaza en cliente una fecha de aprobación futura', async () => {
     const { fixture, http } = setup();
     openDialog(fixture, http);

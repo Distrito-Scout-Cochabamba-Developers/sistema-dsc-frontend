@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
 import {
-  PersonSearchComponent,
+  PersonSearch,
   type PersonSearchOption,
 } from './provisional/person-search/person-search';
 import { TrainingHistoryService } from './services/training-history.service';
@@ -20,7 +20,7 @@ const MIN_SEARCH_LENGTH = 3;
 @Component({
   selector: 'app-leader-search-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PersonSearchComponent],
+  imports: [PersonSearch],
   template: `
     <section class="mx-auto max-w-3xl space-y-8 px-4 py-6 md:px-8 md:py-10">
       <header class="border-b border-border pb-5">

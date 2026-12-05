@@ -35,7 +35,7 @@ import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 
 import { boliviaToday } from '../../provisional/dates/bolivia-today';
 import { notFuture } from '../../provisional/dates/not-future.validator';
-import { FileUploadComponent } from '../../provisional/file-upload/file-upload';
+import { FileUpload } from '../../provisional/file-upload/file-upload';
 import { TrainingHistoryService } from '../../services/training-history.service';
 import {
   ApprovalDateInFutureError,
@@ -96,7 +96,7 @@ function emptyModel(): PriorModuleFormModel {
     ButtonComponent,
     DatePickerComponent,
     DialogComponent,
-    FileUploadComponent,
+    FileUpload,
     SelectComponent,
     TextareaComponent,
   ],

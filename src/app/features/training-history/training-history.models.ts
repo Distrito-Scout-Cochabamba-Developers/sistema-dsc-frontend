@@ -60,8 +60,6 @@ export interface UsedInLevelDto {
 export interface TrainingModuleEntryDto {
   /** Identificador del módulo. */
   readonly moduleId: number;
-  /** Código del módulo. */
-  readonly moduleCode: string;
   /** Nombre del módulo. */
   readonly moduleName: string;
   /** Códigos de las líneas de formación del módulo. */
