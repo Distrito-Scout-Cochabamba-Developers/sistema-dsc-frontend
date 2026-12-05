@@ -78,4 +78,17 @@ describe('DatePickerComponent', () => {
     expect(component.value()).toBe('2099-12-05');
     expect(emitted).toEqual(['2099-12-05']);
   });
+
+  it('acepta límites de fecha con minDate y maxDate, que no reserva [formField]', () => {
+    fixture = TestBed.createComponent(DatePickerComponent);
+    fixture.componentRef.setInput('inputId', 'test-date');
+    fixture.componentRef.setInput('label', 'Fecha');
+    fixture.componentRef.setInput('minDate', '2024-02-01');
+    fixture.componentRef.setInput('maxDate', '2026-06-14');
+    fixture.detectChanges();
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#test-date')!;
+
+    expect(input.min).toBe('2024-02-01');
+    expect(input.max).toBe('2026-06-14');
+  });
 });
