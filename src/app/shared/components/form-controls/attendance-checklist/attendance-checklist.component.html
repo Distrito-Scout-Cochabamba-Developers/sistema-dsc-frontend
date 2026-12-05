@@ -1,0 +1,79 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <p class="text-sm text-dsc-muted" data-testid="attendance-checklist-counter" aria-live="polite">
+    <span class="text-base font-semibold text-dsc-text" data-testid="attendance-checklist-present-count">{{
+      presentCount()
+    }}</span>
+    de
+    <span class="font-semibold text-dsc-text" data-testid="attendance-checklist-total-count">{{ state().length }}</span>
+    presentes
+  </p>
+
+  @if (!readonly() && state().length > 0) {
+    <button
+      type="button"
+      class="min-h-11 rounded-lg border border-dsc-border bg-white px-4 text-sm font-medium text-dsc-dark transition-colors hover:border-dsc-primary hover:bg-dsc-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary/30"
+      data-testid="attendance-checklist-toggle-all"
+      [attr.aria-pressed]="allPresent()"
+      (click)="toggleAll()"
+    >
+      {{ allPresent() ? 'Desmarcar todos' : 'Marcar todos' }}
+    </button>
+  }
+</div>
+
+@if (state().length === 0) {
+  <p class="mt-3 rounded-lg bg-dsc-surface p-4 text-sm text-dsc-muted" data-testid="attendance-checklist-empty">
+    No hay inscritos en esta lista.
+  </p>
+} @else {
+  <ul class="mt-3 divide-y divide-slate-200 rounded-xl border border-dsc-border bg-white" [attr.aria-label]="ariaLabel()">
+    @for (attendee of state(); track attendee.id) {
+      <li data-testid="attendance-checklist-item" [attr.data-attendee-id]="attendee.id">
+        @if (readonly()) {
+          <div class="flex min-h-11 items-center gap-3 px-3 py-2">
+            <ng-container *ngTemplateOutlet="details; context: { $implicit: attendee }" />
+          </div>
+        } @else {
+          <label class="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-dsc-surface">
+            <input
+              type="checkbox"
+              class="h-6 w-6 shrink-0 cursor-pointer accent-dsc-primary"
+              [checked]="attendee.present"
+              (change)="onCheckboxChange(attendee.id, $event)"
+            />
+            <ng-container *ngTemplateOutlet="details; context: { $implicit: attendee }" />
+          </label>
+        }
+      </li>
+    }
+  </ul>
+}
+
+<ng-template #details let-attendee>
+  <span class="min-w-0 flex-1">
+    <span class="block truncate text-sm font-medium text-dsc-text" data-testid="attendance-checklist-name">{{
+      attendee.fullName
+    }}</span>
+    <span class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-dsc-muted">
+      <span data-testid="attendance-checklist-ci">CI {{ attendee.ci }}</span>
+      <app-badge
+        size="sm"
+        [color]="attendee.type === 'ROVER_WITHOUT_ACCOUNT' ? 'warning' : 'default'"
+        data-testid="attendance-checklist-type"
+        [attr.data-attendee-type]="attendee.type"
+      >
+        {{ attendee.type === 'ROVER_WITHOUT_ACCOUNT' ? 'Rover sin cuenta' : 'Dirigente' }}
+      </app-badge>
+    </span>
+  </span>
+  @if (readonly()) {
+    <span
+      class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold"
+      [class]="attendee.present ? 'bg-green-50 text-dsc-success' : 'bg-slate-100 text-dsc-muted'"
+      data-testid="attendance-checklist-status"
+      [attr.data-present]="attendee.present"
+    >
+      {{ attendee.present ? 'Presente' : 'Ausente' }}
+    </span>
+  }
+</ng-template>
