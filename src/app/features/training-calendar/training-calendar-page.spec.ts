@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { NotificationToastService } from '@core/services/notification-toast.service';
 
 import { TRAINING_CALENDAR_API_ENABLED } from './services/training-calendar';
 import { TrainingCalendarPage } from './training-calendar-page';
@@ -190,10 +191,10 @@ describe('TrainingCalendarPage', () => {
       fixture.detectChanges();
 
       expect(textOf(fixture)).toContain('Inscrito');
-      const status = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="enroll-notice"]');
-      expect(status?.closest('[role="status"]')).toBeTruthy();
-      expect(status?.textContent).toContain('Inscripción confirmada');
-      expect(status?.textContent).toContain(openSession.moduleName);
+      const toasts = TestBed.inject(NotificationToastService).toasts();
+      expect(toasts).toHaveLength(1);
+      expect(toasts[0]!.kind).toBe('success');
+      expect(toasts[0]!.message).toContain(openSession.moduleName);
     });
 
     it('ante 409 marca cupo lleno y muestra el detalle', () => {

@@ -16,6 +16,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { TRAINING_CATALOG_ROLES } from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { StateCard } from '@shared/components/state-card';
@@ -54,6 +55,7 @@ export class TrainingCalendarPage {
   private readonly auth = inject(AuthSessionService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toasts = inject(NotificationToastService);
 
   private readonly now = new Date();
 
@@ -69,8 +71,6 @@ export class TrainingCalendarPage {
   protected readonly pending = signal<CalendarSessionApiDto | null>(null);
   protected readonly enrollError = signal('');
   protected readonly submitting = signal(false);
-  /** Confirmación de la última inscripción, anunciada con `role="status"`. */
-  protected readonly enrollNotice = signal('');
 
   protected readonly usingFixtures = this.calendar.isUsingFixtures();
   protected readonly isAuthenticated = this.auth.isAuthenticated;
@@ -157,13 +157,7 @@ export class TrainingCalendarPage {
       return;
     }
     this.enrollError.set('');
-    this.enrollNotice.set('');
     this.pending.set(session);
-  }
-
-  /** Oculta la confirmación de inscripción. */
-  protected dismissNotice(): void {
-    this.enrollNotice.set('');
   }
 
   /** Cierra el modal de confirmación. */
@@ -200,7 +194,7 @@ export class TrainingCalendarPage {
           this.replaceSession(result.session);
           this.submitting.set(false);
           this.pending.set(null);
-          this.enrollNotice.set(
+          this.toasts.success(
             `Inscripción confirmada: ${result.session.moduleName} · ${formatSessionWhen(result.session.startsAt)}`,
           );
         },
