@@ -44,4 +44,49 @@
       <app-button dialog-footer (clicked)="busyOpen.set(false)">Entendido</app-button>
     </app-dialog>
   </section>
+
+  <section class="space-y-4">
+    <div>
+      <h2 class="text-lg font-semibold text-dsc-text">Confirmación con motivo (app-reason-dialog)</h2>
+      <p class="mt-1 text-sm text-slate-500">
+        Compone <code>app-dialog</code> y <code>app-textarea</code>. Con <code>[reasonRequired]="true"</code>
+        no se confirma sin motivo; con <code>false</code> el motivo es opcional.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <app-card title="Motivo obligatorio">
+        <app-button variant="outline" color="danger" (clicked)="reasonOpen.set('required')">Retirar nivel</app-button>
+      </app-card>
+      <app-card title="Motivo opcional">
+        <app-button variant="outline" (clicked)="reasonOpen.set('optional')">Corregir asistencia</app-button>
+      </app-card>
+    </div>
+
+    @if (lastReason() !== null) {
+      <p class="text-sm text-slate-500">Último motivo confirmado: «{{ lastReason() }}»</p>
+    }
+
+    <app-reason-dialog
+      [open]="reasonOpen() === 'required'"
+      title="Retirar nivel"
+      confirmLabel="Retirar"
+      confirmColor="danger"
+      (confirmed)="onReasonConfirmed($event)"
+      (cancelled)="reasonOpen.set(null)"
+    >
+      <p class="m-0">El dirigente dejará de tener este nivel de formación.</p>
+    </app-reason-dialog>
+
+    <app-reason-dialog
+      [open]="reasonOpen() === 'optional'"
+      title="Corregir asistencia"
+      [reasonRequired]="false"
+      confirmLabel="Guardar corrección"
+      (confirmed)="onReasonConfirmed($event)"
+      (cancelled)="reasonOpen.set(null)"
+    >
+      <p class="m-0">Se guardarán los cambios de la lista anotada.</p>
+    </app-reason-dialog>
+  </section>
 </div>
