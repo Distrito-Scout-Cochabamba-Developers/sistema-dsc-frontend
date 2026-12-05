@@ -150,12 +150,12 @@ describe('MainLayout', () => {
     expect(headerNav.classList).toContain('md:flex');
   });
 
-  it('sin roles de gestión solo muestra Mi historial, en menú y sidebar', async () => {
+  it('sin roles de gestión muestra Listas de asistencia y Mi historial, en menú y sidebar', async () => {
     signIn(['BRANCH_COMMISSIONER']);
     await render();
 
-    expect(linkLabels('mobile-menu-link')).toEqual(['Mi historial']);
-    expect(linkLabels('sidebar-link')).toEqual(['Mi historial']);
+    expect(linkLabels('mobile-menu-link')).toEqual(['Listas de asistencia', 'Mi historial']);
+    expect(linkLabels('sidebar-link')).toEqual(['Listas de asistencia', 'Mi historial']);
     expect(root.querySelector('aside')).not.toBeNull();
   });
 
@@ -163,9 +163,17 @@ describe('MainLayout', () => {
     signIn([]);
     await render();
 
-    const link = root.querySelector<HTMLAnchorElement>('[data-testid="sidebar-link"]')!;
-    expect(link.textContent?.trim()).toBe('Mi historial');
+    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-testid="sidebar-link"]'));
+    const link = links.find((candidate) => candidate.textContent?.trim() === 'Mi historial')!;
     expect(link.getAttribute('href')).toBe('/perfil/historial');
+  });
+
+  it('toda sesión, también la del Disertante sin rol, enlaza a las listas de asistencia', async () => {
+    signIn([]);
+    await render();
+
+    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-testid="sidebar-link"]'));
+    expect(links.map((link) => link.getAttribute('href'))).toContain('/formacion/asistencia');
   });
 
   it('la secretaría ve los enlaces de gestión, iguales en menú y sidebar', async () => {
@@ -176,6 +184,7 @@ describe('MainLayout', () => {
       'Inscripción a módulos de formación',
       'Módulos de formación',
       'Requisitos de formación',
+      'Listas de asistencia',
       'Mi historial',
     ];
     expect(linkLabels('mobile-menu-link')).toEqual(expected);
@@ -186,7 +195,7 @@ describe('MainLayout', () => {
     signIn(['ADMIN']);
     await render();
 
-    expect(linkLabels('mobile-menu-link')).toEqual(['Módulos de formación', 'Mi historial']);
+    expect(linkLabels('mobile-menu-link')).toEqual(['Módulos de formación', 'Listas de asistencia', 'Mi historial']);
   });
 
   it('el CAE (ADULT_RESOURCES_COORDINATOR) ve Módulos de formación y Requisitos de formación', async () => {
@@ -196,11 +205,13 @@ describe('MainLayout', () => {
     expect(linkLabels('mobile-menu-link')).toEqual([
       'Módulos de formación',
       'Requisitos de formación',
+      'Listas de asistencia',
       'Mi historial',
     ]);
     expect(linkLabels('sidebar-link')).toEqual([
       'Módulos de formación',
       'Requisitos de formación',
+      'Listas de asistencia',
       'Mi historial',
     ]);
   });
