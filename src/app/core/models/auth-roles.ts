@@ -13,6 +13,7 @@ export const AUTH_ROLE_CODES = [
   'QUARTERMASTER',
   'OPERATIONS_OFFICER',
   'BRANCH_COMMISSIONER',
+  'DISTRICT_TRAINING_MANAGER',
 ] as const;
 
 /** Código de rol emitido por la API. */
@@ -56,4 +57,19 @@ export const ATTENDANCE_REGISTRATION_ROLES = [
 /** Roles que corrigen una lista de asistencia ya anotada (espejo de `AttendanceCorrectionRoles`). */
 export const ATTENDANCE_CORRECTION_ROLES = [
   'DISTRICT_SECRETARY',
+] as const satisfies readonly AuthRoleCode[];
+
+/**
+ * Roles que consultan el historial formativo de cualquier dirigente (espejo de
+ * `TrainingHistoryReadRoles`). Un dirigente solo ve el suyo.
+ */
+export const TRAINING_HISTORY_READER_ROLES = [
+  'DISTRICT_SECRETARY',
+  'DISTRICT_TRAINING_MANAGER',
+  'ADULT_RESOURCES_COORDINATOR',
+] as const satisfies readonly AuthRoleCode[];
+
+/** Roles que registran a mano módulos aprobados antes del sistema (espejo de `PriorModuleRegistrationRoles`). */
+export const PRIOR_MODULE_REGISTRATION_ROLES = [
+  'DISTRICT_TRAINING_MANAGER',
 ] as const satisfies readonly AuthRoleCode[];

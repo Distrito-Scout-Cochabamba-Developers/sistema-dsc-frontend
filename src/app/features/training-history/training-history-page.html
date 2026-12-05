@@ -1,0 +1,136 @@
+<section class="mx-auto max-w-[90rem] space-y-8 px-4 py-6 md:px-8 md:py-10">
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+    <div class="min-w-0">
+      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+        {{ ownHistory() ? 'Mi historial formativo' : 'Historial formativo' }}
+      </h1>
+      @if (!ownHistory() && data(); as loaded) {
+        <p data-testid="history-leader" class="mt-2 mb-0 text-body text-ink">
+          <span class="font-semibold">{{ loaded.leader.fullName }}</span>
+          <span class="text-muted"> · CI {{ loaded.leader.ci }}</span>
+        </p>
+      } @else if (ownHistory()) {
+        <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+          Tus niveles de formación y tus módulos, con los que hoy puedes presentar para tu siguiente
+          nivel.
+        </p>
+      }
+    </div>
+    <ng-content select="[trainingHistoryActions]" />
+  </header>
+
+  @if (failure(); as failed) {
+    <div class="space-y-4">
+      <app-state-card [title]="failed.title" [variant]="failed.variant">{{ failed.message }}</app-state-card>
+      @if (failed.retryable) {
+        <app-button data-testid="training-history-retry" variant="outline" (clicked)="reload()"
+          >Reintentar</app-button
+        >
+      }
+    </div>
+  } @else if (data(); as loaded) {
+    @if (isEmpty()) {
+      <app-empty-state
+        data-testid="training-history-empty"
+        icon="clipboard"
+        title="Aún no hay módulos ni niveles en este historial"
+        description="Un módulo aparece aquí cuando termina su programación: queda aprobado si asististe a todas las sesiones no canceladas."
+      />
+    } @else {
+      <dl class="m-0 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-border bg-border">
+        <div class="bg-elevated px-4 py-3">
+          <dt class="text-xs font-semibold tracking-wide text-muted uppercase">Niveles</dt>
+          <dd data-testid="levels-count" class="m-0 mt-1 text-2xl font-bold text-ink tabular-nums">{{ levels().length }}</dd>
+        </div>
+        <div class="bg-elevated px-4 py-3">
+          <dt class="text-xs font-semibold tracking-wide text-muted uppercase">Módulos aprobados</dt>
+          <dd data-testid="approved-count" class="m-0 mt-1 text-2xl font-bold text-ink tabular-nums">{{ approvedCount() }}</dd>
+        </div>
+        <div class="bg-dsc-soft/60 px-4 py-3">
+          <dt class="text-xs font-semibold tracking-wide text-dsc-dark uppercase">Presentables hoy</dt>
+          <dd data-testid="presentable-count" class="m-0 mt-1 text-2xl font-bold text-dsc-dark tabular-nums">{{ presentableCount() }}</dd>
+        </div>
+      </dl>
+
+      <section aria-labelledby="levels-heading" class="space-y-3">
+        <h2 id="levels-heading" class="m-0 text-lg font-bold text-ink">Niveles de formación</h2>
+        <app-data-table
+          data-testid="levels-table"
+          caption="Niveles de formación obtenidos"
+          emptyTitle="Aún no hay niveles obtenidos"
+          [columns]="levelColumns()"
+          [rows]="levels()"
+          [trackBy]="trackLevel"
+        />
+      </section>
+
+      <section aria-labelledby="modules-heading" class="space-y-3">
+        <div>
+          <h2 id="modules-heading" class="m-0 text-lg font-bold text-ink">Módulos</h2>
+          <p class="mt-1 mb-0 max-w-3xl text-sm text-muted">
+            Un módulo aprobado es presentable si no tiene más de 2 años al {{ loaded.asOf | dscDate }}
+            y, si es voluntario, no se usó en otro nivel.
+          </p>
+        </div>
+        <app-data-table
+          data-testid="modules-table"
+          caption="Módulos del historial formativo"
+          emptyTitle="Aún no hay módulos en el historial"
+          [columns]="moduleColumns()"
+          [rows]="modules()"
+          [trackBy]="trackModule"
+        />
+      </section>
+    }
+  } @else {
+    <app-skeleton data-testid="training-history-loading" [lines]="6" label="Cargando el historial formativo" />
+  }
+</section>
+
+<ng-template #moduleCell let-entry>
+  <span class="block font-medium text-ink">{{ entry.moduleName }}</span>
+  <span class="block text-xs text-muted">{{ entry.moduleCode }} · {{ entry.lineCodes.join(', ') }}</span>
+</ng-template>
+<ng-template #kindCell let-entry>
+  <app-status-badge [status]="entry.kind" />
+</ng-template>
+<ng-template #statusCell let-entry>
+  <app-status-badge [status]="entry.approved ? 'APPROVED' : 'NOT_APPROVED'" />
+</ng-template>
+<ng-template #approvalDateCell let-entry>
+  <span class="whitespace-nowrap tabular-nums">{{ entry.approvalDate ? (entry.approvalDate | dscDate) : '—' }}</span>
+</ng-template>
+<ng-template #presentableCell let-entry>
+  @if (entry.approved) {
+    <app-status-badge [status]="entry.presentableToday ? 'PRESENTABLE' : 'NOT_PRESENTABLE'" />
+  } @else {
+    <span class="text-muted" aria-label="No aplica">—</span>
+  }
+</ng-template>
+<ng-template #usedInLevelCell let-entry>
+  @if (entry.usedInLevel; as used) {
+    <span class="block">{{ used.levelCode }}</span>
+    <span class="block text-xs text-muted tabular-nums">{{ used.confirmedOn | dscDate }}</span>
+  } @else {
+    <span class="text-muted" aria-label="No usado">—</span>
+  }
+</ng-template>
+<ng-template #moduleOriginCell let-entry>
+  <app-status-badge [status]="entry.origin" />
+  @if (entry.registeredBy; as by) {
+    <span class="mt-1 block text-xs text-muted">Registró {{ by.fullName }}</span>
+  }
+</ng-template>
+<ng-template #levelCell let-entry>
+  <span class="block font-medium text-ink">{{ entry.levelName }}</span>
+  <span class="block text-xs text-muted">Línea {{ entry.lineCode }}</span>
+</ng-template>
+<ng-template #grantedOnCell let-entry>
+  <span class="whitespace-nowrap tabular-nums">{{ entry.grantedOn | dscDate }}</span>
+</ng-template>
+<ng-template #levelOriginCell let-entry>
+  <app-status-badge [status]="entry.origin" />
+  @if (entry.grantedBy; as by) {
+    <span class="mt-1 block text-xs text-muted">Otorgó {{ by.fullName }}</span>
+  }
+</ng-template>
