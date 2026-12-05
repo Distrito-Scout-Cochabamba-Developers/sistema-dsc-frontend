@@ -1,0 +1,46 @@
+<div class="space-y-10 pb-10">
+  <header class="space-y-2">
+    <h1 class="text-3xl font-bold tracking-tight text-dsc-text">Estados de vista</h1>
+    <p class="text-sm text-slate-500">
+      Tarjetas de error, información y éxito; estado vacío y marcador de carga.
+    </p>
+  </header>
+
+  <section class="space-y-4">
+    <h2 class="text-lg font-semibold text-dsc-text">Tarjeta de estado</h2>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <app-state-card title="No se pudo cargar" ctaLabel="Volver al inicio" ctaLink="/">
+        Variante <code>danger</code> (por defecto).
+      </app-state-card>
+      <app-state-card variant="info" title="Lista ya anotada">
+        Variante <code>info</code>.
+      </app-state-card>
+      <app-state-card variant="success" title="Asistencia guardada">
+        Variante <code>success</code>.
+      </app-state-card>
+    </div>
+  </section>
+
+  <section class="space-y-4">
+    <h2 class="text-lg font-semibold text-dsc-text">Estado vacío</h2>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <app-empty-state
+        icon="calendar"
+        title="Sin sesiones asignadas"
+        description="Cuando tengas sesiones programadas aparecerán aquí."
+        actionLabel="Recargar"
+        (action)="emptyActions.update((n) => n + 1)"
+      />
+      <app-empty-state icon="search" title="Sin resultados" />
+    </div>
+    <p class="text-sm text-slate-500">Acciones emitidas: {{ emptyActions() }}</p>
+  </section>
+
+  <section class="space-y-4">
+    <h2 class="text-lg font-semibold text-dsc-text">Skeleton de carga</h2>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <app-skeleton />
+      <app-skeleton [lines]="5" label="Cargando inscritos" />
+    </div>
+  </section>
+</div>
