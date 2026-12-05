@@ -14,7 +14,6 @@ const MY_HISTORY_URL = '/api/v1/me/training-history';
 
 const presentableModule: TrainingModuleEntryDto = {
   moduleId: 12,
-  moduleCode: 'M-PJ-01',
   moduleName: 'Introducción al Programa',
   lineCodes: ['PJ'],
   kind: 'MANDATORY',
@@ -30,7 +29,6 @@ const presentableModule: TrainingModuleEntryDto = {
 
 const expiredManualModule: TrainingModuleEntryDto = {
   moduleId: 18,
-  moduleCode: 'M-GI-03',
   moduleName: 'Gestión de grupos',
   lineCodes: ['GI'],
   kind: 'VOLUNTARY',
@@ -47,7 +45,6 @@ const expiredManualModule: TrainingModuleEntryDto = {
 const notApprovedModule: TrainingModuleEntryDto = {
   ...presentableModule,
   moduleId: 14,
-  moduleCode: 'M-PJ-02',
   moduleName: 'Métodos',
   approved: false,
   approvalDate: null,

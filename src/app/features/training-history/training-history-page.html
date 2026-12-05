@@ -89,7 +89,7 @@
 
 <ng-template #moduleCell let-entry>
   <span class="block font-medium text-ink">{{ entry.moduleName }}</span>
-  <span class="block text-xs text-muted">{{ entry.moduleCode }} · {{ entry.lineCodes.join(', ') }}</span>
+  <span class="block text-xs text-muted">{{ entry.lineCodes.join(', ') }}</span>
 </ng-template>
 <ng-template #kindCell let-entry>
   <app-status-badge [status]="entry.kind" />

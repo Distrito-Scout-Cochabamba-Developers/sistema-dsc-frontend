@@ -38,7 +38,6 @@ const HISTORY: TrainingHistoryDto = {
   modules: [
     {
       moduleId: 12,
-      moduleCode: 'M-PJ-01',
       moduleName: 'Introducción al Programa',
       lineCodes: ['PJ'],
       kind: 'MANDATORY',
@@ -53,7 +52,6 @@ const HISTORY: TrainingHistoryDto = {
     },
     {
       moduleId: 18,
-      moduleCode: 'M-GI-03',
       moduleName: 'Gestión de grupos',
       lineCodes: ['GI'],
       kind: 'VOLUNTARY',
