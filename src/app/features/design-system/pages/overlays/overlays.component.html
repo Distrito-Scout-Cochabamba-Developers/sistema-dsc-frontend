@@ -1,0 +1,47 @@
+<div class="space-y-10 pb-10">
+  <header class="space-y-2">
+    <h1 class="text-3xl font-bold tracking-tight text-dsc-text">Superposiciones</h1>
+    <p class="text-sm text-slate-500">
+      Diálogos modales sobre el contenido. Se cierran con Esc, con el botón de cerrar o con un clic
+      en el fondo, y devuelven el foco al botón que los abrió.
+    </p>
+  </header>
+
+  <section class="space-y-4">
+    <div>
+      <h2 class="text-lg font-semibold text-dsc-text">Diálogo (app-dialog)</h2>
+      <p class="mt-1 text-sm text-slate-500">
+        Slots <code>[dialog-header]</code>, contenido y <code>[dialog-footer]</code>; tamaños sm, md y lg.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      @for (size of sizes; track size) {
+        <app-card [title]="'Tamaño ' + size">
+          <app-button variant="outline" (clicked)="openSize.set(size)">Abrir {{ size }}</app-button>
+        </app-card>
+      }
+      <app-card title="No descartable">
+        <app-button variant="outline" (clicked)="busyOpen.set(true)">Abrir</app-button>
+      </app-card>
+    </div>
+
+    <app-dialog [open]="openSize() !== null" [size]="openSize() ?? 'md'" (closed)="openSize.set(null)">
+      <h2 dialog-header class="m-0">Inscribir en el módulo</h2>
+      <p class="m-0 text-sm text-muted">
+        Contenido del diálogo. Si es largo, solo esta zona se desplaza; el título y las acciones
+        quedan fijos.
+      </p>
+      <app-button dialog-footer variant="outline" (clicked)="openSize.set(null)">Cancelar</app-button>
+      <app-button dialog-footer (clicked)="openSize.set(null)">Confirmar</app-button>
+    </app-dialog>
+
+    <app-dialog [open]="busyOpen()" size="sm" [dismissible]="false" (closed)="busyOpen.set(false)">
+      <h2 dialog-header class="m-0">Guardando cambios</h2>
+      <p class="m-0 text-sm text-muted">
+        Con <code>[dismissible]="false"</code> Esc y el fondo no lo cierran; solo las acciones del pie.
+      </p>
+      <app-button dialog-footer (clicked)="busyOpen.set(false)">Entendido</app-button>
+    </app-dialog>
+  </section>
+</div>
