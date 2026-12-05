@@ -45,6 +45,16 @@ export class TextareaComponent implements FormValueControl<string> {
   /** Texto de ayuda. */
   readonly hint = input<string>('');
 
+  /** Identificadores externos que se suman a `aria-describedby`. */
+  readonly ariaDescribedBy = input<string | null>(null);
+
+  protected readonly describedBy = computed(
+    () =>
+      [this.hint() ? `${this.inputId()}-hint` : null, this.ariaDescribedBy()]
+        .filter(Boolean)
+        .join(' ') || null,
+  );
+
   /** Placeholder del campo. */
   readonly placeholder = input<string>('Escribe aquí...');
 

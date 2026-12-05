@@ -67,10 +67,12 @@
           label="Fecha de aprobación"
           hint="La que figura en el certificado; no puede ser futura."
           [maxDate]="today()"
+          [ariaDescribedBy]="dateError() ? 'prior-module-date-error' : null"
           [formField]="priorForm.approvalDate"
         />
         @if (dateError()) {
           <p
+            id="prior-module-date-error"
             data-testid="prior-module-date-error"
             role="alert"
             class="m-0 mt-1.5 text-sm text-danger"
@@ -97,10 +99,18 @@
           label="Observaciones (opcional)"
           placeholder="Por ejemplo, dónde y con quién se cursó."
           [rows]="3"
+          [ariaDescribedBy]="notesError() ? 'prior-module-notes-error' : null"
           [formField]="priorForm.notes"
         />
         @if (notesError()) {
-          <p role="alert" class="m-0 mt-1.5 text-sm text-danger">{{ notesError() }}</p>
+          <p
+            id="prior-module-notes-error"
+            data-testid="prior-module-notes-error"
+            role="alert"
+            class="m-0 mt-1.5 text-sm text-danger"
+          >
+            {{ notesError() }}
+          </p>
         }
       </div>
     </form>

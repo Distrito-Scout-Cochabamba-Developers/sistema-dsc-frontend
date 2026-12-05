@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   input,
   model,
   output,
@@ -39,6 +40,16 @@ export class DatePickerComponent implements FormValueControl<string> {
 
   /** Texto de ayuda debajo del selector. */
   readonly hint = input<string>('');
+
+  /** Identificadores externos que se suman a `aria-describedby`. */
+  readonly ariaDescribedBy = input<string | null>(null);
+
+  protected readonly describedBy = computed(
+    () =>
+      [this.hint() ? `${this.inputId()}-hint` : null, this.ariaDescribedBy()]
+        .filter(Boolean)
+        .join(' ') || null,
+  );
 
   /** Fecha mínima permitida. */
   readonly min = input<string | undefined>(undefined);
