@@ -41,6 +41,7 @@
           inputId="branch-record-position"
           label="Cargo"
           placeholder="Elige el cargo"
+          [hint]="positionHint()"
           [options]="positionOptions()"
           [formField]="recordForm.positionId"
         />
@@ -48,6 +49,7 @@
           <app-date-picker
             inputId="branch-record-start"
             label="Fecha de inicio"
+            [maxDate]="today()"
             [formField]="recordForm.startDate"
           />
           @if (recordForm.startDate().touched() && recordForm.startDate().errors()[0]; as error) {
@@ -60,6 +62,8 @@
           inputId="branch-record-end"
           [label]="isClose() ? 'Fecha de fin' : 'Fecha de fin (opcional)'"
           [hint]="isClose() ? '' : 'Déjala vacía si el registro sigue vigente.'"
+          [minDate]="model().startDate || undefined"
+          [maxDate]="today()"
           [formField]="recordForm.endDate"
         />
         @if (recordForm.endDate().touched() && recordForm.endDate().errors()[0]; as error) {

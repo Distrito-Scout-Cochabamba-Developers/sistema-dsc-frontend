@@ -13,13 +13,14 @@ import {
 @Component({
   imports: [BranchRecordDialog],
   template: `
-    <app-branch-record-dialog
-      [open]="open()"
-      [mode]="mode()"
-      [record]="record()"
-      (saved)="saved.set($event)"
-      (closed)="closedCount.set(closedCount() + 1)"
-    />
+    @if (open()) {
+      <app-branch-record-dialog
+        [mode]="mode()"
+        [record]="record()"
+        (saved)="saved.set($event)"
+        (closed)="closedCount.set(closedCount() + 1)"
+      />
+    }
   `,
 })
 class TestHost {
@@ -30,6 +31,8 @@ class TestHost {
   readonly closedCount = signal(0);
 }
 
+const UNIT_CLARIFICATION = 'Incluye manada, tropa, unidad y clan';
+
 const CURRENT_RECORD: BranchRecordDto = {
   id: 7,
   scoutGroupId: 2,
@@ -37,7 +40,7 @@ const CURRENT_RECORD: BranchRecordDto = {
   branchCode: 'SCOUTS',
   branchName: 'Exploradores',
   positionId: 3,
-  positionName: 'Jefe de Tropa',
+  positionName: 'Responsable de unidad',
   startDate: '2024-02-01',
   endDate: null,
   isPrimary: true,
@@ -53,6 +56,12 @@ function setup(mode: BranchRecordDialogMode = 'create', record: BranchRecordDto 
   fixture.componentInstance.record.set(record);
   fixture.detectChanges();
   const http = TestBed.inject(HttpTestingController);
+  flushCatalogs(http);
+  fixture.detectChanges();
+  return { fixture, http, host: fixture.componentInstance };
+}
+
+function flushCatalogs(http: HttpTestingController): void {
   http.expectOne('/api/v1/scout-groups').flush([
     { id: 1, name: 'Grupo Bolívar' },
     { id: 2, name: 'Grupo San Martín' },
@@ -63,11 +72,9 @@ function setup(mode: BranchRecordDialogMode = 'create', record: BranchRecordDto 
     { code: 'ROVERS', name: 'Rovers' },
   ]);
   http.expectOne('/api/v1/scout-positions').flush([
-    { id: 3, name: 'Jefe de Tropa' },
-    { id: 4, name: 'Asistente' },
+    { id: 3, name: 'Responsable de unidad', description: UNIT_CLARIFICATION },
+    { id: 4, name: 'Asistente de unidad', description: UNIT_CLARIFICATION },
   ]);
-  fixture.detectChanges();
-  return { fixture, http, host: fixture.componentInstance };
 }
 
 function root(fixture: ComponentFixture<TestHost>): HTMLElement {
@@ -201,7 +208,7 @@ describe('BranchRecordDialog', () => {
       endDate: null,
       isPrimary: true,
     });
-    const updated = { ...CURRENT_RECORD, positionId: 4, positionName: 'Asistente' };
+    const updated = { ...CURRENT_RECORD, positionId: 4, positionName: 'Asistente de unidad' };
     req.flush(updated);
     await fixture.whenStable();
 
@@ -267,11 +274,50 @@ describe('BranchRecordDialog', () => {
     host.record.set(null);
     host.open.set(true);
     fixture.detectChanges();
+    flushCatalogs(http);
+    fixture.detectChanges();
 
     expect(root(fixture).querySelector('[role="alert"]')).toBeNull();
     expect(
       root(fixture).querySelector<HTMLSelectElement>('select#branch-record-group')!.value,
     ).toBe('');
+  });
+
+  it('muestra la aclaración del cargo elegido junto al selector', () => {
+    const { fixture } = setup();
+
+    choose(fixture, 'branch-record-position', '4');
+
+    expect(root(fixture).querySelector('#branch-record-position-hint')?.textContent).toContain(
+      UNIT_CLARIFICATION,
+    );
+  });
+
+  it('limita las fechas a hoy y el fin a partir del inicio', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-06-15T02:00:00Z'));
+    try {
+      const { fixture } = setup();
+      const start = root(fixture).querySelector<HTMLInputElement>('input#branch-record-start')!;
+      const end = root(fixture).querySelector<HTMLInputElement>('input#branch-record-end')!;
+
+      expect(start.max).toBe('2026-06-14');
+      expect(end.max).toBe('2026-06-14');
+      typeDate(fixture, 'branch-record-start', '2024-02-01');
+      expect(end.min).toBe('2024-02-01');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('en cierre sin registro no crea uno nuevo', async () => {
+    const { fixture, http, host } = setup('close', null);
+
+    typeDate(fixture, 'branch-record-end', '2025-06-30');
+    await submitForm(fixture);
+
+    http.expectNone('/api/v1/me/branch-history');
+    expect(host.saved()).toBeNull();
   });
 
   it('emite closed al cancelar', () => {

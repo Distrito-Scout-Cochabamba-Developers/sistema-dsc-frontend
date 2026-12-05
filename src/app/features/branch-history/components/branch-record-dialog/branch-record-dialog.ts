@@ -14,9 +14,8 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormField, form, required, submit, validate } from '@angular/forms/signals';
-import { type Observable, firstValueFrom, map } from 'rxjs';
+import { type Observable, firstValueFrom, map, throwError } from 'rxjs';
 
-import { problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { CheckboxComponent } from '@shared/components/form-controls/checkbox/checkbox.component';
 import { DatePickerComponent } from '@shared/components/form-controls/date-picker/date-picker.component';
@@ -30,7 +29,7 @@ import type {
   BranchRecordDto,
   WriteBranchRecordDto,
 } from '../../branch-history.models';
-import { BranchHistoryError } from '../../branch-history.errors';
+import { branchHistoryErrorMessage } from '../../branch-history.errors';
 import { BranchHistoryService } from '../../services/branch-history.service';
 
 /** Acción del diálogo: alta, corrección de un registro o cierre de un registro vigente. */
@@ -87,9 +86,6 @@ export class BranchRecordDialog {
   private readonly service = inject(BranchHistoryService);
   private readonly destroyRef = inject(DestroyRef);
 
-  /** Controla la visibilidad del `<dialog>`. */
-  readonly open = input(false);
-
   /** Acción a realizar. */
   readonly mode = input<BranchRecordDialogMode>('create');
 
@@ -105,37 +101,29 @@ export class BranchRecordDialog {
 
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
 
-  protected readonly scoutGroupOptions = toSignal(
-    this.service
-      .listScoutGroups()
-      .pipe(
-        map((items): SelectOption[] =>
-          items.map((item) => ({ value: String(item.id), label: item.name })),
-        ),
-      ),
-    { initialValue: [] as SelectOption[] },
+  protected readonly scoutGroupOptions = toOptions(this.service.listScoutGroups(), (item) => ({
+    value: String(item.id),
+    label: item.name,
+  }));
+
+  protected readonly branchOptions = toOptions(this.service.listBranches(), (item) => ({
+    value: item.code,
+    label: item.name,
+  }));
+
+  private readonly positions = toSignal(this.service.listScoutPositions(), {
+    initialValue: [],
+  });
+
+  protected readonly positionOptions = computed<SelectOption[]>(() =>
+    this.positions().map((item) => ({ value: String(item.id), label: item.name })),
   );
 
-  protected readonly branchOptions = toSignal(
-    this.service
-      .listBranches()
-      .pipe(
-        map((items): SelectOption[] =>
-          items.map((item) => ({ value: item.code, label: item.name })),
-        ),
-      ),
-    { initialValue: [] as SelectOption[] },
-  );
-
-  protected readonly positionOptions = toSignal(
-    this.service
-      .listScoutPositions()
-      .pipe(
-        map((items): SelectOption[] =>
-          items.map((item) => ({ value: String(item.id), label: item.name })),
-        ),
-      ),
-    { initialValue: [] as SelectOption[] },
+  /** Aclaración del cargo elegido (D11). */
+  protected readonly positionHint = computed(
+    () =>
+      this.positions().find((item) => String(item.id) === this.model().positionId)?.description ??
+      '',
   );
 
   protected readonly model = signal<BranchRecordFormModel>({ ...EMPTY_MODEL });
@@ -186,9 +174,6 @@ export class BranchRecordDialog {
     this.destroyRef.onDestroy(() => document.body.style.removeProperty('overflow'));
 
     effect(() => {
-      if (!this.open()) {
-        return;
-      }
       const record = this.mode() === 'create' ? null : this.record();
       untracked(() => {
         this.today.set(boliviaToday());
@@ -203,25 +188,16 @@ export class BranchRecordDialog {
       if (!el) {
         return;
       }
-      if (this.open()) {
-        document.body.style.overflow = 'hidden';
-        if (!el.open && typeof el.showModal === 'function') {
-          el.showModal();
-        }
-      } else {
-        document.body.style.removeProperty('overflow');
-        if (el.open && typeof el.close === 'function') {
-          el.close();
-        }
+      document.body.style.overflow = 'hidden';
+      if (!el.open && typeof el.showModal === 'function') {
+        el.showModal();
       }
     });
   }
 
   /** El usuario cerró el diálogo nativo. */
   protected onNativeClose(): void {
-    if (this.open()) {
-      this.closed.emit();
-    }
+    this.closed.emit();
   }
 
   /**
@@ -239,11 +215,7 @@ export class BranchRecordDialog {
         const record = await firstValueFrom(this.persist(mode));
         this.saved.emit({ mode, record });
       } catch (error: unknown) {
-        this.apiError.set(
-          error instanceof BranchHistoryError
-            ? error.message
-            : problemDetailMessage(error, 'No se pudo guardar el registro.'),
-        );
+        this.apiError.set(branchHistoryErrorMessage(error, 'No se pudo guardar el registro.'));
       } finally {
         this.submitting.set(false);
       }
@@ -252,14 +224,23 @@ export class BranchRecordDialog {
 
   private persist(mode: BranchRecordDialogMode): Observable<BranchRecordDto> {
     const value = this.model();
-    const id = this.record()?.id;
-    if (mode === 'create' || id === undefined) {
+    if (mode === 'create') {
       return this.service.createRecord(toWriteDto(value));
+    }
+    const id = this.record()?.id;
+    if (id === undefined) {
+      return throwError(() => new Error(`Falta el registro para la acción ${mode}.`));
     }
     return mode === 'edit'
       ? this.service.updateRecord(id, toWriteDto(value))
       : this.service.closeRecord(id, value.endDate);
   }
+}
+
+function toOptions<T>(source: Observable<readonly T[]>, toOption: (item: T) => SelectOption) {
+  return toSignal(source.pipe(map((items) => items.map(toOption))), {
+    initialValue: [] as SelectOption[],
+  });
 }
 
 const TITLES: Record<BranchRecordDialogMode, string> = {

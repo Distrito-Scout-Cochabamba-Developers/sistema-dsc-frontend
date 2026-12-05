@@ -30,8 +30,10 @@ export interface ScoutGroupDto {
 export interface ScoutPositionDto {
   /** Identificador numérico del cargo. */
   readonly id: number;
-  /** Nombre del cargo (p. ej. `Jefe de Tropa`). */
+  /** Nombre del cargo. */
   readonly name: string;
+  /** Aclaración obligatoria que se muestra junto al cargo. */
+  readonly description: string;
 }
 
 /** Registro del historial de rama: un periodo en el que el dirigente lideró una rama de un grupo scout. */
