@@ -199,6 +199,32 @@ describe('AttendanceListPage: modo corrección', () => {
     expect(toasts.toasts().some((toast) => toast.kind === 'success')).toBe(true);
   });
 
+  it('muestra las dos correcciones al actualizar el historial tras guardar', async () => {
+    await startCorrectionOfRover();
+    await click('reason-dialog-confirm');
+    http.expectOne(CORRECTIONS_URL).flush(correctedList);
+    fixture.detectChanges();
+    http.expectOne(CORRECTIONS_URL).flush([
+      {
+        id: 5, enrollmentId: 42, attendeeFullName: 'Luis Choque', attendeeType: 'ROVER_WITHOUT_ACCOUNT',
+        previousPresent: false, newPresent: true, reason: null,
+        correctedBy: { userId: 3, personId: 7, fullName: 'María Rojas' }, correctedAt: '2026-12-05T13:20:00Z',
+      },
+      {
+        id: 4, enrollmentId: 41, attendeeFullName: 'Ana Quispe Mamani', attendeeType: 'LEADER',
+        previousPresent: true, newPresent: false, reason: 'Planilla',
+        correctedBy: { userId: 3, personId: 7, fullName: 'María Rojas' }, correctedAt: '2026-12-04T13:20:00Z',
+      },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const items = Array.from(root.querySelectorAll<HTMLElement>('[data-testid="audit-timeline-item"]'));
+    expect(items.map((item) => item.dataset['eventId'])).toEqual(['5', '4']);
+    expect(items[0]?.querySelector('[data-testid="audit-timeline-actor"]')?.textContent).toContain('María Rojas');
+    expect(items[0]?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-05T13:20:00.000Z');
+    expect(items[1]?.querySelector('[data-testid="audit-timeline-reason"]')?.textContent).toContain('Planilla');
+  });
+
   it('conserva los cambios ante un error y permite reintentar sin motivo', async () => {
     await startCorrectionOfRover();
     await click('reason-dialog-confirm');
