@@ -8,10 +8,13 @@ import {
   input,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
+import { ATTENDANCE_CORRECTION_ROLES } from '@core/models/auth-roles';
+import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
@@ -21,9 +24,11 @@ import {
   type AttendanceChecklistAttendee,
 } from '@shared/components/form-controls/attendance-checklist/attendance-checklist.component';
 import { StateCard } from '@shared/components/state-card';
+import { ReasonDialogComponent } from '@shared/components/overlays/reason-dialog/reason-dialog';
 
 import { AttendanceAlreadyRecordedError, attendanceListErrorMessage } from './attendance-list.errors';
 import type { AttendanceListDto } from './attendance-list.models';
+import { CorrectionHistoryComponent } from './components/correction-history/correction-history.component';
 import {
   ATTENDANCE_SESSIONS_PATH,
   formatBoliviaInstant,
@@ -60,6 +65,8 @@ export type AttendanceListMode = 'record' | 'readonly' | 'unavailable';
     SkeletonComponent,
     AttendanceChecklistComponent,
     StateCard,
+    CorrectionHistoryComponent,
+    ReasonDialogComponent,
   ],
   templateUrl: './attendance-list-page.html',
 })
@@ -67,6 +74,8 @@ export class AttendanceListPage implements OnInit {
   private readonly service = inject(AttendanceListService);
   private readonly toasts = inject(NotificationToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthSessionService);
+  private readonly history = viewChild(CorrectionHistoryComponent);
 
   /** Identificador de la sesión, desde el parámetro de ruta `:scheduleId`. */
   readonly scheduleId = input.required<string>();
@@ -82,6 +91,8 @@ export class AttendanceListPage implements OnInit {
 
   /** Hay un guardado en curso. */
   protected readonly saving = signal(false);
+  protected readonly correcting = signal(false);
+  protected readonly confirmationOpen = signal(false);
 
   /** Modo de la pantalla según la lista cargada. */
   protected readonly mode = computed<AttendanceListMode | null>(() => {
@@ -95,11 +106,23 @@ export class AttendanceListPage implements OnInit {
     return list.canRecord ? 'record' : 'unavailable';
   });
 
+  /** La Secretaría Distrital puede pasar la lista anotada al modo corrección. */
+  protected readonly canStartCorrection = computed(
+    () =>
+      this.mode() === 'readonly' &&
+      this.list()?.canCorrect === true &&
+      this.auth.hasAnyRole(...ATTENDANCE_CORRECTION_ROLES),
+  );
+
   /** Inscritos listos para la checklist. */
   protected readonly attendees = computed(() => toChecklistAttendees(this.list()?.attendees ?? []));
 
   /** Asistencia marcada en pantalla, reiniciada con cada lista recibida. */
   protected readonly draft = linkedSignal<AttendanceChecklistAttendee[]>(() => this.attendees());
+  protected readonly changes = computed(() => {
+    const original = new Map(this.attendees().map((attendee) => [attendee.id, attendee.present]));
+    return toAttendanceEntries(this.draft()).filter((entry) => original.get(entry.enrollmentId) !== entry.present);
+  });
 
   protected readonly sessionsPath = ATTENDANCE_SESSIONS_PATH;
   protected readonly formatSessionDate = formatSessionDate;
@@ -137,6 +160,33 @@ export class AttendanceListPage implements OnInit {
    */
   setList(list: AttendanceListDto): void {
     this.list.set(list);
+  }
+
+  protected cancelCorrection(): void {
+    this.correcting.set(false);
+    const list = this.list();
+    if (list) this.setList({ ...list });
+  }
+
+  protected confirmCorrection(reason: string): void {
+    if (this.saving() || !this.canStartCorrection() || !this.correcting() || !this.changes().length) return;
+    this.saving.set(true);
+    this.service.correctList(Number(this.scheduleId()), { entries: this.changes(), reason: reason || null })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => {
+          this.saving.set(false);
+          this.confirmationOpen.set(false);
+          this.correcting.set(false);
+          this.setList(list);
+          this.history()?.reload();
+          this.toasts.success('Lista de asistencia corregida.');
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.toasts.error(attendanceListErrorMessage(error, 'No se pudo corregir la lista de asistencia.'));
+        },
+      });
   }
 
   /** Anota la lista con todos los inscritos, presentes y ausentes. */

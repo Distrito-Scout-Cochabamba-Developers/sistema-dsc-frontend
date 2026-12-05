@@ -54,9 +54,21 @@
         } @else {
           <app-attendance-checklist
             [attendees]="attendees()"
-            [readonly]="mode() !== 'record'"
+            [readonly]="mode() !== 'record' && !correcting()"
             (attendanceChange)="draft.set($event)"
           />
+          @if (canStartCorrection() && !correcting()) {
+            <app-button data-testid="attendance-list-correct" variant="outline" [fullWidth]="true" (clicked)="correcting.set(true)">
+              Corregir lista
+            </app-button>
+          }
+          @if (correcting()) {
+            <app-button data-testid="attendance-list-correction-cancel" variant="outline" [disabled]="saving()" (clicked)="cancelCorrection()">Cancelar</app-button>
+            <app-button data-testid="attendance-list-correction-save" [disabled]="!changes().length || saving()" (clicked)="confirmationOpen.set(true)">Guardar corrección</app-button>
+            <app-reason-dialog title="Corregir asistencia" [open]="confirmationOpen()" [reasonRequired]="false" [busy]="saving()" (confirmed)="confirmCorrection($event)" (cancelled)="confirmationOpen.set(false)">
+              Se guardarán los cambios de asistencia.
+            </app-reason-dialog>
+          }
           @if (mode() === 'record') {
             <div class="sticky bottom-0 -mx-4 border-t border-border bg-elevated/95 px-4 py-3 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0">
               <app-button
@@ -72,6 +84,9 @@
           }
         }
       }
+    }
+    @if (current.isRecorded) {
+      <app-correction-history [scheduleId]="current.scheduleId" />
     }
   } @else if (loading()) {
     <app-skeleton [lines]="6" label="Cargando la lista de asistencia" />
