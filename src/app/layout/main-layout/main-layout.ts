@@ -66,7 +66,7 @@ export class MainLayout {
     this.auth.hasAnyRole(...TRAINING_CATALOG_ROLES),
   );
 
-  /** Enlaces de funcionalidades visibles para los roles de la sesión actual. */
+  /** Enlaces de funcionalidades: los de gestión según rol y «Mi historial» para toda sesión. */
   protected readonly featureLinks = computed<readonly FeatureNavLink[]>(() => {
     const links: FeatureNavLink[] = [];
     if (this.auth.hasRole('DISTRICT_SECRETARY')) {
@@ -78,6 +78,7 @@ export class MainLayout {
     if (this.canManageCurriculum()) {
       links.push({ path: '/admin/requisitos-formacion', label: 'Requisitos de formación' });
     }
+    links.push({ path: '/perfil/historial', label: 'Mi historial' });
     return links;
   });
 

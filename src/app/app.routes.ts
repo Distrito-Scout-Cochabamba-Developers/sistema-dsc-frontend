@@ -3,6 +3,7 @@
  * Las features se cargan de forma diferida; no importar features de forma eager.
  * Auth vive fuera del shell para coincidir con el login a pantalla completa.
  * `/admin/modulos` usa `authGuard` + `roleGuard` (ADMIN / DISTRICT_SECRETARY / ADULT_RESOURCES_COORDINATOR).
+ * `/perfil/historial` (Mi historial) solo exige `authGuard`.
  * `/calendario` y `/asistencia` siguen públicos.
  */
 import { isDevMode } from '@angular/core';
@@ -66,6 +67,14 @@ export const routes: Routes = [
         loadChildren: () =>
           import('@features/curriculum-config/curriculum-config.routes').then(
             (m) => m.CURRICULUM_CONFIG_ROUTES,
+          ),
+      },
+      {
+        path: 'perfil/historial',
+        canActivate: [authGuard],
+        loadChildren: () =>
+          import('@features/branch-history/branch-history.routes').then(
+            (m) => m.BRANCH_HISTORY_ROUTES,
           ),
       },
       {

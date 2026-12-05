@@ -149,13 +149,22 @@ describe('MainLayout', () => {
     expect(headerNav.classList).toContain('md:flex');
   });
 
-  it('sin roles de gestión no muestra enlaces de funcionalidades ni sidebar', async () => {
+  it('sin roles de gestión solo muestra Mi historial, en menú y sidebar', async () => {
     signIn(['BRANCH_COMMISSIONER']);
     await render();
 
-    expect(linkLabels('mobile-menu-link')).toEqual([]);
-    expect(linkLabels('sidebar-link')).toEqual([]);
-    expect(root.querySelector('aside')).toBeNull();
+    expect(linkLabels('mobile-menu-link')).toEqual(['Mi historial']);
+    expect(linkLabels('sidebar-link')).toEqual(['Mi historial']);
+    expect(root.querySelector('aside')).not.toBeNull();
+  });
+
+  it('Mi historial apunta a /perfil/historial', async () => {
+    signIn([]);
+    await render();
+
+    const link = root.querySelector<HTMLAnchorElement>('[data-testid="sidebar-link"]')!;
+    expect(link.textContent?.trim()).toBe('Mi historial');
+    expect(link.getAttribute('href')).toBe('/perfil/historial');
   });
 
   it('la secretaría ve los enlaces de gestión, iguales en menú y sidebar', async () => {
@@ -166,6 +175,7 @@ describe('MainLayout', () => {
       'Inscripción a módulos de formación',
       'Módulos de formación',
       'Requisitos de formación',
+      'Mi historial',
     ];
     expect(linkLabels('mobile-menu-link')).toEqual(expected);
     expect(linkLabels('sidebar-link')).toEqual(expected);
@@ -175,7 +185,7 @@ describe('MainLayout', () => {
     signIn(['ADMIN']);
     await render();
 
-    expect(linkLabels('mobile-menu-link')).toEqual(['Módulos de formación']);
+    expect(linkLabels('mobile-menu-link')).toEqual(['Módulos de formación', 'Mi historial']);
   });
 
   it('el CAE (ADULT_RESOURCES_COORDINATOR) ve Módulos de formación y Requisitos de formación', async () => {
@@ -185,10 +195,12 @@ describe('MainLayout', () => {
     expect(linkLabels('mobile-menu-link')).toEqual([
       'Módulos de formación',
       'Requisitos de formación',
+      'Mi historial',
     ]);
     expect(linkLabels('sidebar-link')).toEqual([
       'Módulos de formación',
       'Requisitos de formación',
+      'Mi historial',
     ]);
   });
 

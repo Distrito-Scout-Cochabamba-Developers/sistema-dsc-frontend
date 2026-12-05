@@ -1,0 +1,188 @@
+<section class="mx-auto max-w-[90rem] space-y-6 px-4 py-6 md:px-8 md:py-10">
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+    <div>
+      <h1
+        class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop"
+      >
+        Mi historial
+      </h1>
+      <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+        Grupos scout y ramas que lideraste o lideras, con tu cargo y fechas.
+      </p>
+    </div>
+    @if (records().length > 0) {
+      <app-button data-testid="add-record" (clicked)="openDialog('create')"
+        >Agregar registro</app-button
+      >
+    }
+  </header>
+
+  @if (successMessage(); as success) {
+    <aside
+      role="status"
+      aria-live="polite"
+      class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+    >
+      <span>{{ success }}</span>
+      <app-button
+        variant="text"
+        color="success"
+        size="xs"
+        ariaLabel="Cerrar aviso"
+        (clicked)="successMessage.set(null)"
+      >
+        <span aria-hidden="true">&times;</span>
+      </app-button>
+    </aside>
+  }
+
+  @if (errorMessage(); as error) {
+    <aside
+      role="alert"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger"
+    >
+      <span>{{ error }}</span>
+      <app-button variant="outline" color="danger" size="sm" (clicked)="reload()"
+        >Reintentar</app-button
+      >
+    </aside>
+  }
+
+  @if (loading() && !history()) {
+    <div
+      role="status"
+      aria-label="Cargando tu historial"
+      class="h-40 animate-pulse rounded-2xl bg-elevated motion-reduce:animate-none"
+    ></div>
+  } @else if (history()) {
+    @if (records().length === 0) {
+      <section
+        data-testid="empty-state"
+        class="rounded-2xl border border-dashed border-border bg-elevated p-8 text-center"
+      >
+        <h2 class="m-0 text-lg font-bold text-ink">Aún no registras tu rama actual</h2>
+        <p class="mx-auto mt-2 mb-0 max-w-md text-sm text-muted">
+          Registra el grupo scout, la rama y el cargo que tienes hoy para que el distrito conozca tu
+          rama actual.
+        </p>
+        <div class="mt-5 flex justify-center">
+          <app-button (clicked)="openDialog('create')">Registrar mi rama actual</app-button>
+        </div>
+      </section>
+    } @else {
+      <div data-testid="current-branch" class="rounded-2xl border border-dsc/30 bg-dsc-soft/60 p-5">
+        <p class="m-0 text-xs font-semibold tracking-wide text-dsc-dark uppercase">Rama actual</p>
+        @if (currentBranch(); as branch) {
+          <p class="mt-1 mb-0 text-xl font-bold text-ink">{{ branch.name }}</p>
+        } @else {
+          <p class="mt-1 mb-0 text-sm text-muted">No tienes un registro principal vigente.</p>
+        }
+      </div>
+
+      <!-- TODO(#184): migrar a app-data-table. -->
+      <app-card variant="default" padding="none">
+        <table class="block w-full border-collapse text-left text-sm md:table">
+          <caption class="sr-only">
+            Registros de mi historial de rama
+          </caption>
+          <thead
+            class="hidden border-b border-border bg-dsc-soft/60 text-xs tracking-wide text-dsc-dark uppercase md:table-header-group"
+          >
+            <tr>
+              <th scope="col" class="px-4 py-3 font-semibold">Grupo scout</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Rama</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Cargo</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Inicio</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Fin</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Estado</th>
+              <th scope="col" class="px-4 py-3 font-semibold">
+                <span class="sr-only">Acciones</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody class="block md:table-row-group">
+            @for (record of records(); track record.id) {
+              <tr
+                class="block border-b border-border py-2 last:border-b-0 md:table-row md:py-0"
+                [class.bg-dsc-soft]="isCurrentPrimary(record)"
+                [attr.data-current-branch]="isCurrentPrimary(record) ? 'true' : null"
+              >
+                <td
+                  data-label="Grupo scout"
+                  class="block font-medium text-ink md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-muted before:content-[attr(data-label)] md:before:content-none"
+                >
+                  {{ record.scoutGroupName }}
+                </td>
+                <td
+                  data-label="Rama"
+                  class="block md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-muted before:content-[attr(data-label)] md:before:content-none"
+                >
+                  {{ record.branchName }}
+                </td>
+                <td
+                  data-label="Cargo"
+                  class="block md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-muted before:content-[attr(data-label)] md:before:content-none"
+                >
+                  {{ record.positionName }}
+                </td>
+                <td
+                  data-label="Inicio"
+                  class="block whitespace-nowrap md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-muted before:content-[attr(data-label)] md:before:content-none"
+                >
+                  {{ formatIsoDate(record.startDate) }}
+                </td>
+                <td
+                  data-label="Fin"
+                  class="block whitespace-nowrap md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-muted before:content-[attr(data-label)] md:before:content-none"
+                >
+                  {{ record.endDate ? formatIsoDate(record.endDate) : 'Vigente' }}
+                </td>
+                <td
+                  data-label="Estado"
+                  class="block md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-muted before:content-[attr(data-label)] md:before:content-none"
+                >
+                  <!-- TODO(#187): migrar a app-status-badge. -->
+                  <div class="inline-flex flex-wrap gap-1.5">
+                    @if (record.isCurrent) {
+                      <app-badge size="sm" color="success">Actual</app-badge>
+                    }
+                    @if (record.isPrimary) {
+                      <app-badge size="sm" color="primary">Principal</app-badge>
+                    }
+                  </div>
+                </td>
+                <td
+                  class="block px-4 py-1 md:table-cell md:py-3 md:text-right md:whitespace-nowrap"
+                >
+                  <div class="flex flex-nowrap items-center gap-1 md:justify-end">
+                    <app-button variant="text" size="sm" (clicked)="openDialog('edit', record)"
+                      >Editar</app-button
+                    >
+                    @if (record.isCurrent) {
+                      <app-button
+                        variant="text"
+                        color="danger"
+                        size="sm"
+                        (clicked)="openDialog('close', record)"
+                        >Cerrar</app-button
+                      >
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-card>
+    }
+  }
+
+  @if (dialogRequest(); as request) {
+    <app-branch-record-dialog
+      [mode]="request.mode"
+      [record]="request.record ?? null"
+      (saved)="onRecordSaved($event)"
+      (closed)="onDialogClosed(false)"
+    />
+  }
+</section>

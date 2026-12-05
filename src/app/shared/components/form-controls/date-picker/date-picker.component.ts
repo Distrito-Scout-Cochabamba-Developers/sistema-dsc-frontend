@@ -46,6 +46,12 @@ export class DatePickerComponent implements FormValueControl<string> {
   /** Fecha máxima permitida. */
   readonly max = input<string | undefined>(undefined);
 
+  /** Fecha mínima (YYYY-MM-DD) usable junto con `[formField]`, que reserva `min`. */
+  readonly minDate = input<string | undefined>(undefined);
+
+  /** Fecha máxima (YYYY-MM-DD) usable junto con `[formField]`, que reserva `max`. */
+  readonly maxDate = input<string | undefined>(undefined);
+
   /** Indica si el campo es obligatorio. */
   readonly required = input<boolean>(false);
 

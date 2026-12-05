@@ -32,6 +32,32 @@ _Evitar_: Superusuario, Secretaría.
 Rol `DISTRICT_DIRECTOR` que dirige el distrito; administra los requisitos de nivel junto con la Secretaría y el Coordinador de Adultos en el Escultismo.
 _Evitar_: Director (sin calificar), Director de grupo.
 
+## Organización scout
+
+**Dirigente**:
+Persona adulta con cuenta que lidera jóvenes en un grupo scout; mantiene su propio historial de rama. En el sistema es cualquier usuario autenticado con una persona asociada.
+_Evitar_: Scout leader, jefe (sin calificar).
+
+**Grupo Scout**:
+Organización del distrito a la que pertenece un dirigente (por ejemplo La Salle o Tunari). Se identifica por su nombre; solo los activos se ofrecen al registrar el historial.
+_Evitar_: Unidad, tropa.
+
+**Rama**:
+Franja de edad del programa de jóvenes que lidera un dirigente. Hay cuatro, con código estable: `CUBS` (Lobatos), `SCOUTS` (Exploradores), `VENTURERS` (Pioneros) y `ROVERS` (Rovers).
+_Evitar_: Unidad, sección, identificar la rama por su id numérico.
+
+**Cargo**:
+Función del dirigente dentro de su rama, tomada del catálogo con una aclaración obligatoria: Responsable de unidad (`UNIT_LEADER`) o Asistente de unidad (`UNIT_ASSISTANT`), ambos para manada, tropa, unidad y clan. Todo cargo exige rama.
+_Evitar_: Rol (los roles son permisos del sistema), cargo en texto libre.
+
+**Historial de rama**:
+Registros de un dirigente, cada uno con grupo scout, rama, cargo, fecha de inicio y fecha de fin opcional (sin fin = vigente). Ninguna fecha puede ser futura y el fin no es anterior al inicio. Solo el propio dirigente lo registra y corrige; los registros no se eliminan. En el código, cada registro es la entidad `ScoutAffiliation` (tabla `scout_affiliation`).
+_Evitar_: Trayectoria.
+
+**Rama actual**:
+Rama del único registro principal vigente del historial de un dirigente; puede haber otros vigentes no principales. Los registros cerrados son las ramas que lideró.
+_Evitar_: Rama principal (sin vigencia), última rama.
+
 ## Práctica supervisada
 
 **Cuadernillo**:
