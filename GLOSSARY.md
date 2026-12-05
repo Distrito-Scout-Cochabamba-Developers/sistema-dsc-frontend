@@ -127,3 +127,25 @@ _Evitar_: Conversión de cuenta Rover.
 **Propósito de archivo**:
 Uso para el que se sube un archivo (código estable en mayúsculas que registra cada historia). Define los tipos permitidos (extensión, Content-Type y firma binaria deben coincidir) y quién puede descargarlo; por defecto, quien lo subió o un rol privilegiado.
 _Evitar_: Categoría de archivo.
+
+## Historial formativo
+
+**Historial formativo**:
+Niveles de formación vigentes y módulos de un dirigente, cada uno con su origen. Lo consulta el propio dirigente; de otros dirigentes, solo la Secretaría Distrital, el Responsable de Formación Distrital y el Coordinador de Adultos en el Escultismo. Muestra todas las apariciones de un módulo (es historial) y oculta los niveles retirados.
+_Evitar_: Kárdex, historial de rama.
+
+**Nivel otorgado**:
+Nivel de formación registrado en el historial de un dirigente, con fecha de obtención, origen, quién lo otorgó y certificado opcional. Solo puede haber uno vigente por persona y nivel; un nivel retirado conserva motivo, quién y cuándo, y deja de contar.
+_Evitar_: Nivel aprobado, nivel asignado.
+
+**Módulo previo (registro manual)**:
+Módulo aprobado antes del sistema que el Responsable de Formación Distrital registra en el historial de un dirigente con fecha de aprobación y certificado obligatorio. No se repite el mismo módulo con la misma fecha ni el mismo certificado.
+_Evitar_: Módulo externo, convalidación.
+
+**Origen**:
+Procedencia de un módulo o nivel del historial, con código estable: `SYSTEM` (Sistema: módulo evaluado por asistencia), `MANUAL_REGISTRATION` (Registro manual: módulo previo o nivel asignado a mano) y `LEVEL_CONFIRMATION` (Confirmación de nivel).
+_Evitar_: Fuente, tipo de registro.
+
+**Presentable**:
+Estado de un módulo del historial que hoy cumple las condiciones de módulo presentable salvo la de línea, que depende del nivel destino. Se calcula a la fecha actual en Bolivia.
+_Evitar_: Vigente, válido.
