@@ -57,6 +57,13 @@ export const DESIGN_SYSTEM_ROUTES: Routes = [
           import('./pages/indicators/indicators.component')
             .then(m => m.IndicatorsComponent)
       },
+      {
+        path: 'estados-de-vista',
+        title: 'Estados de vista | DSC Design System',
+        loadComponent: () =>
+          import('./pages/view-states/view-states.component')
+            .then(m => m.ViewStatesComponent)
+      },
     ],
   },
 ];
