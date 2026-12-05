@@ -68,6 +68,16 @@ describe('DataTable (provisional #184)', () => {
     expect(root.querySelector('[data-column="score"]')?.getAttribute('data-label')).toBe('Puntaje');
   });
 
+  it('conserva la semántica de tabla aunque en móvil se pinte como tarjetas', () => {
+    const root = render([{ id: 1, name: 'Ana', score: 3 }]);
+
+    expect(root.querySelector('[role="table"]')).not.toBeNull();
+    const row = root.querySelector('[data-testid="data-table-row"]');
+    expect(row?.getAttribute('role')).toBe('row');
+    expect(row?.querySelectorAll('[role="cell"]')).toHaveLength(2);
+    expect(root.querySelectorAll('[role="columnheader"]')).toHaveLength(2);
+  });
+
   it('muestra el estado vacío sin filas', () => {
     const root = render([]);
 
