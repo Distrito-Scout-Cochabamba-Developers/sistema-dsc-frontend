@@ -1,0 +1,98 @@
+<label [for]="inputId()" class="mb-1.5 block text-sm font-medium text-ink">{{ label() }}</label>
+<div class="relative">
+  <div
+    class="flex min-h-12 items-center gap-2.5 rounded-xl border border-border bg-elevated px-3.5 transition-[border-color,box-shadow] duration-150 focus-within:border-dsc-primary focus-within:ring-2 focus-within:ring-dsc-primary/20"
+  >
+    <svg viewBox="0 0 24 24" class="size-5 shrink-0 text-muted" fill="none" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+      <path d="M16 16L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    <input
+      [id]="inputId()"
+      type="search"
+      role="combobox"
+      autocomplete="off"
+      spellcheck="false"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-controls]="listboxId()"
+      [attr.aria-activedescendant]="activeOptionId()"
+      [attr.aria-describedby]="hintId()"
+      [placeholder]="placeholder()"
+      [value]="query()"
+      class="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-base text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+      (input)="onInput($any($event.target).value)"
+      (keydown)="onKeydown($event)"
+      (focus)="open.set(true)"
+      (blur)="close()"
+    />
+    @if (searching()) {
+      <span
+        class="size-4 shrink-0 animate-spin rounded-full border-2 border-dsc-primary/25 border-t-dsc-primary motion-reduce:animate-none"
+        aria-hidden="true"
+      ></span>
+    }
+  </div>
+
+  <p [id]="hintId()" class="m-0 mt-1.5 text-xs text-muted">
+    @if (tooShort()) {
+      <span data-testid="person-search-hint">Escribe al menos {{ minLength() }} caracteres.</span>
+    } @else {
+      Busca por Carnet de Identidad o por nombre y apellidos.
+    }
+  </p>
+
+  @if (searchError()) {
+    <p role="alert" class="m-0 mt-1.5 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+      {{ searchError() }}
+    </p>
+  }
+
+  @if (expanded()) {
+    <div
+      class="absolute inset-x-0 top-[3.25rem] z-20 overflow-hidden rounded-xl border border-border bg-elevated shadow-lg"
+      (mousedown)="$event.preventDefault()"
+    >
+      @if (searching()) {
+        <p data-testid="person-search-searching" role="status" class="m-0 px-4 py-3 text-sm text-muted">
+          Buscando…
+        </p>
+      } @else if (noResults()) {
+        <p data-testid="person-search-no-results" role="status" class="m-0 px-4 py-3 text-sm text-muted">
+          Ninguna persona coincide con «{{ trimmed() }}».
+        </p>
+      }
+      <div
+        [id]="listboxId()"
+        role="listbox"
+        [attr.aria-label]="label()"
+        class="max-h-80 overflow-y-auto p-1"
+        [class.hidden]="searching() || candidates().length === 0"
+      >
+        @if (!searching()) {
+          @for (candidate of candidates(); track candidate.personId; let i = $index) {
+            <button
+              type="button"
+              tabindex="-1"
+              [id]="optionId(i)"
+              role="option"
+              data-testid="person-search-option"
+              [attr.aria-selected]="activeIndex() === i"
+              class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-dsc-soft/50"
+              [class.bg-dsc-soft]="activeIndex() === i"
+              (click)="select(candidate)"
+            >
+              <span class="min-w-0">
+                <span class="block truncate font-medium text-ink">{{ candidate.fullName }}</span>
+                @if (candidate.secondaryText) {
+                  <span class="block truncate text-xs text-muted">{{ candidate.secondaryText }}</span>
+                }
+              </span>
+              <span class="shrink-0 text-sm text-muted tabular-nums">CI {{ candidate.ci }}</span>
+            </button>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>

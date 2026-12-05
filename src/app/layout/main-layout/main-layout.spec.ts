@@ -196,6 +196,7 @@ describe('MainLayout', () => {
       'Inscripción a módulos de formación',
       'Módulos de formación',
       'Requisitos de formación',
+      'Historial formativo de dirigentes',
       'Listas de asistencia',
       'Mi historial',
       'Mi historial formativo',
@@ -223,6 +224,7 @@ describe('MainLayout', () => {
     expect(linkLabels('mobile-menu-link')).toEqual([
       'Módulos de formación',
       'Requisitos de formación',
+      'Historial formativo de dirigentes',
       'Listas de asistencia',
       'Mi historial',
       'Mi historial formativo',
@@ -230,10 +232,31 @@ describe('MainLayout', () => {
     expect(linkLabels('sidebar-link')).toEqual([
       'Módulos de formación',
       'Requisitos de formación',
+      'Historial formativo de dirigentes',
       'Listas de asistencia',
       'Mi historial',
       'Mi historial formativo',
     ]);
+  });
+
+  it('el Responsable de Formación Distrital enlaza a la búsqueda de historiales formativos', async () => {
+    signIn(['DISTRICT_TRAINING_MANAGER']);
+    await render();
+
+    const hrefs = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-testid="sidebar-link"]')).map(
+      (link) => link.getAttribute('href'),
+    );
+    expect(hrefs).toContain('/formacion/dirigentes');
+  });
+
+  it('sin rol lector no enlaza a historiales formativos de otros dirigentes', async () => {
+    signIn(['BRANCH_COMMISSIONER', 'ADMIN']);
+    await render();
+
+    const hrefs = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-testid="mobile-menu-link"]')).map(
+      (link) => link.getAttribute('href'),
+    );
+    expect(hrefs).not.toContain('/formacion/dirigentes');
   });
 
   it('marca el enlace activo por color y con aria-current', async () => {

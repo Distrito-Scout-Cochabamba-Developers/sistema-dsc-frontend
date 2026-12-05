@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,10 +23,10 @@ import {
 import { DscDatePipe } from './provisional/dates/dsc-date.pipe';
 import { StatusBadgeComponent } from './provisional/status-badge/status-badge.component';
 import {
-  TrainingHistoryError,
   TrainingHistoryForbiddenError,
   TrainingLeaderNotFoundError,
   trainingHistoryErrorMessage,
+  unwrapResourceError,
 } from './training-history.errors';
 import type {
   TrainingHistoryDto,
@@ -55,13 +54,6 @@ interface LoadFailure {
  */
 function toPersonId(value: unknown): number | null {
   return value === null || value === undefined || value === '' ? null : numberAttribute(value);
-}
-
-/** `rxResource` envuelve los errores que no son `Error` (como `HttpErrorResponse`) en `cause`. */
-function unwrapResourceError(error: Error): unknown {
-  return !(error instanceof TrainingHistoryError) && error.cause instanceof HttpErrorResponse
-    ? error.cause
-    : error;
 }
 
 function toLoadFailure(error: unknown, ownHistory: boolean): LoadFailure {
@@ -141,6 +133,9 @@ export class TrainingHistoryPage {
   protected readonly data = computed<TrainingHistoryDto | null>(() =>
     this.history.hasValue() ? this.history.value() : null,
   );
+
+  /** Dirigente del historial cargado; `null` mientras carga o si falló. */
+  readonly leader = computed(() => (this.history.error() ? null : (this.data()?.leader ?? null)));
 
   protected readonly failure = computed<LoadFailure | null>(() => {
     const error = this.history.error();

@@ -5,7 +5,8 @@
  * `/admin/modulos` usa `authGuard` + `roleGuard` (ADMIN / DISTRICT_SECRETARY / ADULT_RESOURCES_COORDINATOR).
  * `/perfil/historial` (Mi historial) y `/formacion/asistencia` solo exigen `authGuard`: el
  * Disertante no tiene rol y la API filtra sus sesiones. `/formacion/historial` (Mi historial
- * formativo) también: la API devuelve solo el historial de la sesión.
+ * formativo) también: la API devuelve solo el historial de la sesión. `/formacion/dirigentes`
+ * (historial formativo de otros dirigentes) exige `TRAINING_HISTORY_READER_ROLES`.
  * `/calendario` y `/asistencia` siguen públicos.
  */
 import { isDevMode } from '@angular/core';
@@ -13,7 +14,11 @@ import { Routes } from '@angular/router';
 
 import { authGuard } from '@core/guards/auth.guard';
 import { roleGuard } from '@core/guards/role.guard';
-import { CURRICULUM_CONFIG_ROLES, TRAINING_CATALOG_ROLES } from '@core/models/auth-roles';
+import {
+  CURRICULUM_CONFIG_ROLES,
+  TRAINING_CATALOG_ROLES,
+  TRAINING_HISTORY_READER_ROLES,
+} from '@core/models/auth-roles';
 
 export const routes: Routes = [
   {
@@ -93,6 +98,14 @@ export const routes: Routes = [
         loadChildren: () =>
           import('@features/training-history/training-history.routes').then(
             (m) => m.TRAINING_HISTORY_ROUTES,
+          ),
+      },
+      {
+        path: 'formacion/dirigentes',
+        canActivate: [authGuard, roleGuard(...TRAINING_HISTORY_READER_ROLES)],
+        loadChildren: () =>
+          import('@features/training-history/training-history.routes').then(
+            (m) => m.LEADER_TRAINING_HISTORY_ROUTES,
           ),
       },
       {
