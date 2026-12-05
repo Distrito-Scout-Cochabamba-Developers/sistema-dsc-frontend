@@ -70,7 +70,10 @@ export class MainLayout {
     this.auth.hasAnyRole(...TRAINING_CATALOG_ROLES),
   );
 
-  /** Enlaces de funcionalidades: los de gestión según rol y «Mi historial» para toda sesión. */
+  /**
+   * Enlaces de funcionalidades: los de gestión según rol; «Listas de asistencia» y «Mi historial»
+   * para toda sesión (el Disertante no tiene rol).
+   */
   protected readonly featureLinks = computed<readonly FeatureNavLink[]>(() => {
     const links: FeatureNavLink[] = [];
     if (this.auth.hasRole('DISTRICT_SECRETARY')) {
@@ -82,6 +85,7 @@ export class MainLayout {
     if (this.canManageCurriculum()) {
       links.push({ path: '/admin/requisitos-formacion', label: 'Requisitos de formación' });
     }
+    links.push({ path: '/formacion/asistencia', label: 'Listas de asistencia' });
     links.push({ path: '/perfil/historial', label: 'Mi historial' });
     return links;
   });
