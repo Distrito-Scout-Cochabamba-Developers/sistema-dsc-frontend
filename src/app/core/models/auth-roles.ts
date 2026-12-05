@@ -43,3 +43,17 @@ export const CURRICULUM_CONFIG_ROLES = [
   'DISTRICT_DIRECTOR',
   'DISTRICT_SECRETARY',
 ] as const satisfies readonly AuthRoleCode[];
+
+/**
+ * Roles que anotan la lista de asistencia de cualquier sesión (espejo de
+ * `AttendanceRegistrationRoles` del backend). El Disertante no tiene rol: anota sus propias sesiones.
+ */
+export const ATTENDANCE_REGISTRATION_ROLES = [
+  'DISTRICT_SECRETARY',
+  'ADULT_RESOURCES_COORDINATOR',
+] as const satisfies readonly AuthRoleCode[];
+
+/** Roles que corrigen una lista de asistencia ya anotada (espejo de `AttendanceCorrectionRoles`). */
+export const ATTENDANCE_CORRECTION_ROLES = [
+  'DISTRICT_SECRETARY',
+] as const satisfies readonly AuthRoleCode[];
