@@ -1,13 +1,8 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+import { boliviaDate } from './bolivia-today';
 
-const BOLIVIA_DATE = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/La_Paz',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
  * Formatea fechas del contrato como `dd/MM/yyyy` (es-BO).
@@ -30,7 +25,7 @@ export class DscDatePipe implements PipeTransform {
     if (!value) {
       return '';
     }
-    const match = ISO_DATE.exec(value) ?? ISO_DATE.exec(BOLIVIA_DATE.format(new Date(value)));
+    const match = ISO_DATE.exec(value) ?? ISO_DATE.exec(boliviaDate(new Date(value)));
     if (!match) {
       return value;
     }
