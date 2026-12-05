@@ -71,6 +71,13 @@ export const DESIGN_SYSTEM_ROUTES: Routes = [
           import('./pages/notifications/notifications.component')
             .then(m => m.NotificationsComponent)
       },
+      {
+        path: 'superposiciones',
+        title: 'Superposiciones | DSC Design System',
+        loadComponent: () =>
+          import('./pages/overlays/overlays.component')
+            .then(m => m.OverlaysComponent)
+      },
     ],
   },
 ];
