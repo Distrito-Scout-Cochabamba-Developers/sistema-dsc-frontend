@@ -26,7 +26,6 @@ const SEARCH_RESULTS: readonly LeaderSearchResultDto[] = [
 
 const introduction: TrainingModuleEntryDto = {
   moduleId: 933101,
-  moduleCode: 'US33-PJ-INT',
   moduleName: 'Introducción al Programa de Jóvenes',
   lineCodes: ['PJ'],
   kind: 'MANDATORY',
@@ -48,7 +47,6 @@ const MARTA_HISTORY: TrainingHistoryDto = {
     {
       ...introduction,
       moduleId: 933102,
-      moduleCode: 'US33-PJ-MET',
       moduleName: 'Métodos educativos',
       approvalDate: '2024-06-15',
       presentableToday: false,
@@ -56,7 +54,6 @@ const MARTA_HISTORY: TrainingHistoryDto = {
     {
       ...introduction,
       moduleId: 933104,
-      moduleCode: 'US33-GI-ETI',
       moduleName: 'Ética del dirigente',
       lineCodes: ['GI'],
       kind: 'VOLUNTARY',
