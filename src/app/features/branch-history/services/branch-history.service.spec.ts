@@ -8,6 +8,7 @@ import type {
   WriteBranchRecordDto,
 } from '../branch-history.models';
 import {
+  BranchRecordAlreadyClosedError,
   CurrentPrimaryBranchExistsError,
   BranchRecordForbiddenError,
   InvalidBranchRecordDatesError,
@@ -21,7 +22,7 @@ const RECORD: BranchRecordDto = {
   branchCode: 'SCOUTS',
   branchName: 'Exploradores',
   positionId: 2,
-  positionName: 'Jefe de Tropa',
+  positionName: 'Responsable de unidad',
   startDate: '2024-02-01',
   endDate: null,
   isPrimary: true,
@@ -143,7 +144,9 @@ describe('BranchHistoryService', () => {
   });
 
   it('lista los cargos del catálogo', () => {
-    const positions = [{ id: 2, name: 'Jefe de Tropa' }];
+    const positions = [
+      { id: 2, name: 'Responsable de unidad', description: 'Incluye manada, tropa, unidad y clan' },
+    ];
     let result: unknown;
     service.listScoutPositions().subscribe((items) => (result = items));
 
@@ -183,6 +186,16 @@ describe('BranchHistoryService', () => {
     http.expectOne('/api/v1/me/branch-history/99/close').flush(body, options);
 
     expect(error).toBeInstanceOf(BranchRecordForbiddenError);
+  });
+
+  it('traduce el cierre de un registro ya cerrado a BranchRecordAlreadyClosedError', () => {
+    let error: unknown;
+    service.closeRecord(7, '2025-12-31').subscribe({ error: (e: unknown) => (error = e) });
+
+    const { body, options } = problem(409, 'urn:dsc:branch-history:already-closed');
+    http.expectOne('/api/v1/me/branch-history/7/close').flush(body, options);
+
+    expect(error).toBeInstanceOf(BranchRecordAlreadyClosedError);
   });
 
   it('deja pasar sin traducir los errores sin type del contrato', () => {
