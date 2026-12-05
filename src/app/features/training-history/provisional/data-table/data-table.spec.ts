@@ -1,7 +1,7 @@
 import { Component, TemplateRef, computed, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { DataTableComponent, type DataTableColumn } from './data-table.component';
+import { DataTable, type DataTableColumn } from './data-table';
 
 interface Row {
   readonly id: number;
@@ -10,7 +10,7 @@ interface Row {
 }
 
 @Component({
-  imports: [DataTableComponent],
+  imports: [DataTable],
   template: `
     <app-data-table
       caption="Filas"
@@ -36,7 +36,7 @@ class HostComponent {
   readonly trackById = (row: Row): number => row.id;
 }
 
-describe('DataTableComponent (provisional #184)', () => {
+describe('DataTable (provisional #184)', () => {
   function render(rows: readonly Row[], loading = false): HTMLElement {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.rows.set(rows);

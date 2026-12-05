@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { FileUploadComponent } from './file-upload';
+import { FileUpload } from './file-upload';
 
 const MB = 1024 * 1024;
 
@@ -11,7 +11,7 @@ function makeFile(name: string, type: string, sizeBytes = 1000): File {
 }
 
 function setup(inputs: Record<string, unknown> = {}) {
-  const fixture = TestBed.createComponent(FileUploadComponent);
+  const fixture = TestBed.createComponent(FileUpload);
   fixture.componentRef.setInput('inputId', 'cert');
   fixture.componentRef.setInput('label', 'Certificado');
   fixture.componentRef.setInput('accept', 'application/pdf,image/jpeg,image/png');
@@ -28,7 +28,7 @@ function fileInput(root: HTMLElement): HTMLInputElement {
   return root.querySelector<HTMLInputElement>('input[type="file"]')!;
 }
 
-function pick(fixture: ComponentFixture<FileUploadComponent>, ...files: File[]): void {
+function pick(fixture: ComponentFixture<FileUpload>, ...files: File[]): void {
   const input = fileInput(fixture.nativeElement as HTMLElement);
   Object.defineProperty(input, 'files', { value: files, configurable: true });
   input.dispatchEvent(new Event('change'));
@@ -43,7 +43,7 @@ function alertsOf(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>('[role="alert"]'));
 }
 
-describe('FileUploadComponent (provisional #185)', () => {
+describe('FileUpload (provisional #185)', () => {
   it('el input de archivo está etiquetado y refleja accept y required', () => {
     const { root } = setup({ required: true });
     const input = fileInput(root);

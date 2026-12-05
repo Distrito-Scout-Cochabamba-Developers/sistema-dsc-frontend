@@ -33,7 +33,7 @@ export type { StatusBadgeCode } from './status-badge.map';
     >
   `,
 })
-export class StatusBadgeComponent {
+export class StatusBadge {
   /** Estado de dominio a pintar. */
   readonly status = input.required<StatusBadgeCode>();
 

@@ -10,7 +10,7 @@ export interface DataTableCellContext<T> {
   readonly $implicit: T;
 }
 
-/** Columna de {@link DataTableComponent}. */
+/** Columna de {@link DataTable}. */
 export interface DataTableColumn<T = unknown> {
   /** Clave de la columna; sin plantilla, se pinta `row[key]`. */
   readonly key: string;
@@ -38,9 +38,9 @@ export interface DataTableColumn<T = unknown> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, EmptyStateComponent, SkeletonComponent],
   host: { class: 'block' },
-  templateUrl: './data-table.component.html',
+  templateUrl: './data-table.html',
 })
-export class DataTableComponent<T> {
+export class DataTable<T> {
   /** Columnas en orden de aparición. */
   readonly columns = input.required<readonly DataTableColumn<T>[]>();
 

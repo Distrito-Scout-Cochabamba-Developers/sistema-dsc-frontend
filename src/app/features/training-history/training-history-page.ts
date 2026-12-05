@@ -19,12 +19,12 @@ import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton
 import { StateCard, type StateCardVariant } from '@shared/components/state-card';
 
 import {
-  DataTableComponent,
+  DataTable,
   type DataTableCellContext,
   type DataTableColumn,
-} from './provisional/data-table/data-table.component';
+} from './provisional/data-table/data-table';
 import { DscDatePipe } from './provisional/dates/dsc-date.pipe';
-import { StatusBadgeComponent } from './provisional/status-badge/status-badge.component';
+import { StatusBadge } from './provisional/status-badge/status-badge';
 import {
   TrainingHistoryForbiddenError,
   TrainingLeaderNotFoundError,
@@ -107,13 +107,13 @@ function toLoadFailure(error: unknown, ownHistory: boolean): LoadFailure {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonComponent,
-    DataTableComponent,
+    DataTable,
     DscDatePipe,
     EmptyStateComponent,
     RouterLink,
     SkeletonComponent,
     StateCard,
-    StatusBadgeComponent,
+    StatusBadge,
   ],
   templateUrl: './training-history-page.html',
 })

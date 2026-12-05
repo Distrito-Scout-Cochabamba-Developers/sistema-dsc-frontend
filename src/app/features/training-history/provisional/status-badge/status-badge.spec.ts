@@ -1,18 +1,18 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { StatusBadgeComponent, type StatusBadgeCode } from './status-badge.component';
+import { StatusBadge, type StatusBadgeCode } from './status-badge';
 import { STATUS_BADGE_MAP } from './status-badge.map';
 
 @Component({
-  imports: [StatusBadgeComponent],
+  imports: [StatusBadge],
   template: `<app-status-badge [status]="status()" />`,
 })
 class HostComponent {
   readonly status = signal<StatusBadgeCode>('PRESENTABLE');
 }
 
-describe('StatusBadgeComponent (provisional #187)', () => {
+describe('StatusBadge (provisional #187)', () => {
   function render(status: StatusBadgeCode): HTMLElement {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.status.set(status);

@@ -1,6 +1,6 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { PersonSearchComponent, type PersonSearchOption } from './person-search';
+import { PersonSearch, type PersonSearchOption } from './person-search';
 
 const ANA: PersonSearchOption = {
   personId: 42,
@@ -10,16 +10,16 @@ const ANA: PersonSearchOption = {
 };
 const LUIS: PersonSearchOption = { personId: 7, fullName: 'Luis Paz', ci: '6549876' };
 
-describe('PersonSearchComponent', () => {
-  let fixture: ComponentFixture<PersonSearchComponent>;
+describe('PersonSearch', () => {
+  let fixture: ComponentFixture<PersonSearch>;
   let root: HTMLElement;
   let searches: string[];
   let selections: PersonSearchOption[];
 
   beforeEach(() => {
     vi.useFakeTimers();
-    TestBed.configureTestingModule({ imports: [PersonSearchComponent] });
-    fixture = TestBed.createComponent(PersonSearchComponent);
+    TestBed.configureTestingModule({ imports: [PersonSearch] });
+    fixture = TestBed.createComponent(PersonSearch);
     fixture.componentRef.setInput('inputId', 'leader-search');
     fixture.componentRef.setInput('label', 'Dirigente');
     root = fixture.nativeElement as HTMLElement;

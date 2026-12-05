@@ -11,7 +11,7 @@ import {
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** Persona ofrecida como candidato en {@link PersonSearchComponent}. */
+/** Persona ofrecida como candidato en {@link PersonSearch}. */
 export interface PersonSearchOption {
   /** Identificador de la persona. */
   readonly personId: number;
@@ -40,7 +40,7 @@ export interface PersonSearchOption {
   templateUrl: './person-search.html',
   host: { class: 'block' },
 })
-export class PersonSearchComponent {
+export class PersonSearch {
   /** Identificador del campo; también prefijo de los `id` de la lista. */
   readonly inputId = input.required<string>();
 

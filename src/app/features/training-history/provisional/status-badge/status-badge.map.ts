@@ -1,6 +1,6 @@
 import type { BadgeColor } from '@shared/components/ui-elements/badge/badge.component';
 
-/** Códigos de estado de dominio que pinta {@link StatusBadgeComponent}. */
+/** Códigos de estado de dominio que pinta {@link StatusBadge}. */
 export type StatusBadgeCode =
   | 'APPROVED'
   | 'NOT_APPROVED'

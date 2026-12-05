@@ -26,7 +26,7 @@ const BYTES_PER_MB = 1024 * 1024;
   templateUrl: './file-upload.html',
   host: { class: 'block' },
 })
-export class FileUploadComponent {
+export class FileUpload {
   /** Identificador del `<input type="file">`. */
   readonly inputId = input.required<string>();
 
