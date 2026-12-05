@@ -1,0 +1,51 @@
+@if (loading()) {
+  <app-skeleton [lines]="4" [label]="loadingLabel()" />
+} @else if (sortedEvents().length === 0) {
+  <app-empty-state icon="clipboard" [title]="emptyTitle()" [description]="emptyDescription()" />
+} @else {
+  <ol data-testid="audit-timeline" [attr.aria-label]="label()" class="relative space-y-6 border-l-2 border-border pl-6">
+    @for (event of sortedEvents(); track event.id) {
+      <li data-testid="audit-timeline-item" [attr.data-event-id]="event.id" class="relative">
+        <span
+          aria-hidden="true"
+          class="absolute top-1.5 -left-[1.95rem] h-3 w-3 rounded-full border-2 border-elevated bg-dsc ring-2 ring-dsc-soft"
+        ></span>
+        <p data-testid="audit-timeline-action" class="font-semibold break-words text-ink">{{ event.action }}</p>
+        <p class="mt-0.5 flex flex-wrap gap-x-2 text-sm text-muted">
+          <span data-testid="audit-timeline-actor" class="break-words">{{ event.actor }}</span>
+          <span aria-hidden="true">·</span>
+          <time data-testid="audit-timeline-at" [attr.datetime]="event.at.toISOString()">
+            {{ event.at | date: 'dd/MM/yyyy HH:mm' : '-0400' }}
+          </time>
+        </p>
+
+        @if (event.before || event.after) {
+          <p data-testid="audit-timeline-change" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            @if (event.before) {
+              <span
+                data-testid="audit-timeline-before"
+                class="rounded-md bg-surface px-2 py-0.5 break-words text-muted line-through decoration-1"
+              >
+                <span class="sr-only">Antes: </span>{{ event.before }}
+              </span>
+            }
+            @if (event.before && event.after) {
+              <span aria-hidden="true" class="text-muted">→</span>
+            }
+            @if (event.after) {
+              <span data-testid="audit-timeline-after" class="rounded-md bg-dsc-soft px-2 py-0.5 break-words text-dsc-dark">
+                <span class="sr-only">Después: </span>{{ event.after }}
+              </span>
+            }
+          </p>
+        }
+
+        @if (event.reason) {
+          <p data-testid="audit-timeline-reason" class="mt-2 border-l-2 border-secondary pl-3 text-sm break-words text-ink">
+            <span class="font-medium text-muted">Motivo: </span>{{ event.reason }}
+          </p>
+        }
+      </li>
+    }
+  </ol>
+}
