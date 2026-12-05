@@ -16,6 +16,7 @@ import { ButtonComponent } from '@shared/components/buttons/button/button.compon
 
 import { PriorModuleDialog } from './components/prior-module-dialog/prior-module-dialog';
 import { TrainingHistoryPage } from './training-history-page';
+import type { TrainingHistoryLeaderDto } from './training-history.models';
 
 /**
  * Historial formativo de otro dirigente para los roles lectores (ruta
@@ -31,7 +32,7 @@ import { TrainingHistoryPage } from './training-history-page';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ButtonComponent, PriorModuleDialog, RouterLink, TrainingHistoryPage],
   template: `
-    <app-training-history-page [personId]="personId()">
+    <app-training-history-page [personId]="personId()" (leaderLoaded)="leader.set($event)">
       <div trainingHistoryActions class="flex flex-wrap items-center gap-3">
         <a
           data-testid="back-to-leader-search"
@@ -67,7 +68,7 @@ export class LeaderTrainingHistoryPage {
 
   private readonly historyPage = viewChild(TrainingHistoryPage);
 
-  protected readonly leader = computed(() => this.historyPage()?.leader() ?? null);
+  protected readonly leader = signal<TrainingHistoryLeaderDto | null>(null);
 
   protected readonly canRegisterPriorModule = computed(() =>
     this.auth.hasAnyRole(...PRIOR_MODULE_REGISTRATION_ROLES),
