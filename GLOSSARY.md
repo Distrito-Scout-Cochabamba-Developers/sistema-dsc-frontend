@@ -35,28 +35,28 @@ _Evitar_: Director (sin calificar), Director de grupo.
 ## Organización scout
 
 **Dirigente**:
-Persona adulta que lidera una rama de un grupo scout y mantiene su propio historial de rama; nadie más, ni la Secretaría Distrital, lo corrige.
-_Evitar_: Jefe (sin calificar), Líder.
+Persona adulta con cuenta que lidera jóvenes en un grupo scout; mantiene su propio historial de rama. En el sistema es cualquier usuario autenticado con una persona asociada.
+_Evitar_: Scout leader, jefe (sin calificar).
 
 **Grupo Scout**:
-Unidad local del distrito en la que los dirigentes lideran ramas; se elige del catálogo de grupos scout activos.
-_Evitar_: Grupo (sin calificar), Unidad.
+Organización del distrito a la que pertenece un dirigente (por ejemplo La Salle o Tunari). Se identifica por su nombre; solo los activos se ofrecen al registrar el historial.
+_Evitar_: Unidad, tropa.
 
 **Rama**:
-Sección del grupo scout por edad, con código estable: `CUBS` (Lobatos), `SCOUTS` (Exploradores), `VENTURERS` (Pioneros) y `ROVERS` (Rovers).
-_Evitar_: Sección, Unidad.
+Franja de edad del programa de jóvenes que lidera un dirigente. Hay cuatro, con código estable: `CUBS` (Lobatos), `SCOUTS` (Exploradores), `VENTURERS` (Pioneros) y `ROVERS` (Rovers).
+_Evitar_: Unidad, sección, identificar la rama por su id numérico.
 
 **Cargo**:
-Función del dirigente en la rama de un registro del historial de rama (p. ej. Jefe de Tropa); se elige del catálogo de cargos.
-_Evitar_: Puesto, Rol (ver Rol de acceso y Rol de condición de persona).
+Función del dirigente dentro de su rama, tomada del catálogo con una aclaración obligatoria: Responsable de unidad (`UNIT_LEADER`) o Asistente de unidad (`UNIT_ASSISTANT`), ambos para manada, tropa, unidad y clan. Todo cargo exige rama.
+_Evitar_: Rol (los roles son permisos del sistema), cargo en texto libre.
 
 **Historial de rama**:
-Registros del propio dirigente con grupo scout, rama, cargo, fecha de inicio y fecha de fin opcional (vacía = vigente). El fin no es anterior al inicio y ninguna fecha es futura; solo puede haber un registro principal vigente. Los registros cerrados indican las ramas que lideró.
-_Evitar_: Trayectoria, Afiliación.
+Registros de un dirigente, cada uno con grupo scout, rama, cargo, fecha de inicio y fecha de fin opcional (sin fin = vigente). Ninguna fecha puede ser futura y el fin no es anterior al inicio. Solo el propio dirigente lo registra y corrige; los registros no se eliminan. En el código, cada registro es la entidad `ScoutAffiliation` (tabla `scout_affiliation`).
+_Evitar_: Trayectoria.
 
 **Rama actual**:
-Rama del registro principal vigente del historial de rama de un dirigente; no tiene rama actual si no hay ninguno.
-_Evitar_: Rama principal.
+Rama del único registro principal vigente del historial de un dirigente; puede haber otros vigentes no principales. Los registros cerrados son las ramas que lideró.
+_Evitar_: Rama principal (sin vigencia), última rama.
 
 ## Práctica supervisada
 
