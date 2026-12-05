@@ -8,7 +8,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
-import { CURRICULUM_CONFIG_ROLES, TRAINING_CATALOG_ROLES } from '@core/models/auth-roles';
+import {
+  CURRICULUM_CONFIG_ROLES,
+  TRAINING_CATALOG_ROLES,
+  TRAINING_HISTORY_READER_ROLES,
+} from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -84,6 +88,9 @@ export class MainLayout {
     }
     if (this.canManageCurriculum()) {
       links.push({ path: '/admin/requisitos-formacion', label: 'Requisitos de formación' });
+    }
+    if (this.auth.hasAnyRole(...TRAINING_HISTORY_READER_ROLES)) {
+      links.push({ path: '/formacion/dirigentes', label: 'Historial formativo de dirigentes' });
     }
     links.push({ path: '/formacion/asistencia', label: 'Listas de asistencia' });
     links.push({ path: '/perfil/historial', label: 'Mi historial' });

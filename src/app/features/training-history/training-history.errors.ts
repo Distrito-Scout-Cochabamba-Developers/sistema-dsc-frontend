@@ -143,3 +143,15 @@ export function trainingHistoryErrorMessage(error: unknown, fallback: string): s
     ? error.message
     : problemDetailMessage(error, fallback);
 }
+
+/**
+ * Recupera el error original de un `rxResource`, que envuelve en `cause` los errores que no son
+ * `Error` (como `HttpErrorResponse`).
+ *
+ * @param error - Error expuesto por el recurso.
+ */
+export function unwrapResourceError(error: Error): unknown {
+  return !(error instanceof TrainingHistoryError) && error.cause instanceof HttpErrorResponse
+    ? error.cause
+    : error;
+}

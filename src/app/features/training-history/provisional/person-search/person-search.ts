@@ -1,0 +1,167 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+
+const SEARCH_DEBOUNCE_MS = 300;
+
+/** Persona ofrecida como candidato en {@link PersonSearchComponent}. */
+export interface PersonSearchOption {
+  /** Identificador de la persona. */
+  readonly personId: number;
+  /** Nombre completo. */
+  readonly fullName: string;
+  /** Carnet de Identidad. */
+  readonly ci: string;
+  /** Texto secundario opcional (grupo, rama). */
+  readonly secondaryText?: string;
+}
+
+// PROVISIONAL(#186): reemplazar por `app-person-search` de `shared/` y borrar esta carpeta.
+/**
+ * Campo de búsqueda de persona por Carnet de Identidad o nombre con lista de candidatos
+ * (combobox ARIA navegable por teclado). No hace HTTP: el padre busca al recibir `searchChange`
+ * y entrega los resultados en `candidates`.
+ *
+ * @remarks
+ * Versión provisional con la API del ticket #186. `searchChange` emite el texto sin espacios en
+ * los extremos tras una pausa al escribir, también si es más corto que `minLength` (el padre
+ * descarta resultados viejos); la lista solo se abre desde `minLength` caracteres.
+ */
+@Component({
+  selector: 'app-person-search',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './person-search.html',
+  host: { class: 'block' },
+})
+export class PersonSearchComponent {
+  /** Identificador del campo; también prefijo de los `id` de la lista. */
+  readonly inputId = input.required<string>();
+
+  /** Etiqueta del campo. */
+  readonly label = input.required<string>();
+
+  /** Candidatos de la última búsqueda, provistos por el padre. */
+  readonly candidates = input<readonly PersonSearchOption[]>([]);
+
+  /** Hay una búsqueda en curso. */
+  readonly searching = input(false);
+
+  /** Error de la última búsqueda. */
+  readonly searchError = input('');
+
+  /** Texto de ejemplo del campo. */
+  readonly placeholder = input('Carnet de Identidad o nombre');
+
+  /** Caracteres mínimos para buscar. */
+  readonly minLength = input(3);
+
+  /** Texto a buscar, tras la pausa al escribir. */
+  readonly searchChange = output<string>();
+
+  /** Candidato elegido. */
+  readonly selectionChange = output<PersonSearchOption>();
+
+  protected readonly query = signal('');
+  protected readonly open = signal(false);
+  protected readonly activeIndex = signal(-1);
+
+  /** Último texto emitido en `searchChange`. */
+  private readonly emitted = signal<string | null>(null);
+
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  protected readonly listboxId = computed(() => `${this.inputId()}-listbox`);
+  protected readonly hintId = computed(() => `${this.inputId()}-hint`);
+
+  protected readonly trimmed = computed(() => this.query().trim());
+  protected readonly tooShort = computed(
+    () => this.trimmed().length > 0 && this.trimmed().length < this.minLength(),
+  );
+
+  protected readonly expanded = computed(
+    () => this.open() && this.trimmed().length >= this.minLength() && !this.searchError(),
+  );
+
+  protected readonly noResults = computed(
+    () =>
+      this.emitted() === this.trimmed() && !this.searching() && this.candidates().length === 0,
+  );
+
+  protected readonly activeOptionId = computed(() => {
+    const index = this.activeIndex();
+    return this.expanded() && !this.searching() && index >= 0 && index < this.candidates().length
+      ? this.optionId(index)
+      : null;
+  });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+  }
+
+  protected optionId(index: number): string {
+    return `${this.inputId()}-option-${index}`;
+  }
+
+  protected onInput(value: string): void {
+    this.query.set(value);
+    this.open.set(true);
+    this.activeIndex.set(-1);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      const search = value.trim();
+      this.emitted.set(search);
+      this.searchChange.emit(search);
+    }, SEARCH_DEBOUNCE_MS);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    const count = this.searching() ? 0 : this.candidates().length;
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        this.open.set(true);
+        if (count > 0) {
+          this.activeIndex.update((index) => (index + 1) % count);
+        }
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        if (count > 0) {
+          this.activeIndex.update((index) => (index <= 0 ? count - 1 : index - 1));
+        }
+        break;
+      case 'Enter': {
+        const active = this.activeOptionId() ? this.candidates()[this.activeIndex()] : undefined;
+        if (active) {
+          event.preventDefault();
+          this.select(active);
+        }
+        break;
+      }
+      case 'Escape':
+        if (this.expanded()) {
+          event.preventDefault();
+          event.stopPropagation();
+          this.close();
+        }
+        break;
+    }
+  }
+
+  protected select(option: PersonSearchOption): void {
+    this.close();
+    this.selectionChange.emit(option);
+  }
+
+  protected close(): void {
+    this.open.set(false);
+    this.activeIndex.set(-1);
+  }
+}
