@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { ATTENDANCE_CORRECTION_ROLES } from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import {
@@ -33,8 +32,8 @@ function toTimelineEvent(correction: AttendanceCorrectionDto): AuditTimelineEven
  *
  * @remarks
  * Autocontenido: carga las correcciones con {@link AttendanceListService.listCorrections} al
- * recibir `scheduleId` y muestra carga, vacío y error. Solo lo consulta la Secretaría Distrital
- * (`ATTENDANCE_CORRECTION_ROLES`); para otros usuarios no pide nada ni muestra nada.
+ * recibir `scheduleId` y muestra carga, vacío y error. El servidor autoriza la lectura,
+ * incluyendo al Disertante de la sesión, cuya asignación no está disponible aquí.
  *
  * @example
  * <app-correction-history [scheduleId]="list.scheduleId" />
@@ -45,7 +44,7 @@ function toTimelineEvent(correction: AttendanceCorrectionDto): AuditTimelineEven
   imports: [AuditTimelineComponent, ButtonComponent],
   host: { class: 'block' },
   template: `
-    @if (canView()) {
+    @if (auth.isAuthenticated()) {
       @if (errorMessage(); as message) {
         <div
           data-testid="correction-history-error"
@@ -77,17 +76,13 @@ function toTimelineEvent(correction: AttendanceCorrectionDto): AuditTimelineEven
 })
 export class CorrectionHistoryComponent {
   private readonly service = inject(AttendanceListService);
-  private readonly auth = inject(AuthSessionService);
+  protected readonly auth = inject(AuthSessionService);
 
   /** Sesión (`TrainingModuleSchedule`) cuya lista se consulta. */
   readonly scheduleId = input.required<number>();
 
-  protected readonly canView = computed(() =>
-    this.auth.hasAnyRole(...ATTENDANCE_CORRECTION_ROLES),
-  );
-
   protected readonly corrections = rxResource({
-    params: () => (this.canView() ? this.scheduleId() : undefined),
+    params: () => (this.auth.isAuthenticated() ? this.scheduleId() : undefined),
     stream: ({ params }) => this.service.listCorrections(params),
   });
 

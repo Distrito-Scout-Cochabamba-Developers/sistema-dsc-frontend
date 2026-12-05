@@ -110,7 +110,7 @@ describe('AttendanceListPage: modo corrección', () => {
     fixture.detectChanges();
     http.expectOne(LIST_URL).flush(list);
     fixture.detectChanges();
-    if (list.isRecorded && roles.includes('DISTRICT_SECRETARY')) {
+    if (list.isRecorded) {
       http.expectOne(CORRECTIONS_URL).flush([]);
       await fixture.whenStable();
     }
@@ -182,6 +182,16 @@ describe('AttendanceListPage: modo corrección', () => {
   it('carga el historial de una lista anotada para Secretaría', async () => {
     await load(recordedList);
     expect(root.querySelector('app-correction-history')).not.toBeNull();
+  });
+
+  it.each([
+    { name: 'Coordinador', roles: ['ADULT_RESOURCES_COORDINATOR'] as AuthRoleCode[] },
+    { name: 'Disertante de la sesión', roles: [] as AuthRoleCode[] },
+  ])('carga el historial para $name sin permitir correcciones', async ({ roles }) => {
+    await load({ ...recordedList, canCorrect: false }, roles);
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="empty-state"]')).not.toBeNull();
+    expect(button('attendance-list-correct')).toBeNull();
   });
 
   it('confirma solo los cambios y actualiza la lista y el historial', async () => {

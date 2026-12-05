@@ -189,29 +189,33 @@ describe('CorrectionHistoryComponent', () => {
       expect(items(root)).toHaveLength(2);
     });
   });
-  describe('sin el rol de Secretaría Distrital', () => {
+  describe('autorización delegada al servidor', () => {
     const cases: { name: string; roles: AuthRoleCode[] }[] = [
       { name: 'Coordinador de Adultos en el Escultismo', roles: ['ADULT_RESOURCES_COORDINATOR'] },
-      { name: 'Disertante sin rol', roles: [] },
-      { name: 'Administrador', roles: ['ADMIN'] },
+      { name: 'Disertante de la sesión', roles: [] },
     ];
 
     for (const { name, roles } of cases) {
-      it(`no consulta ni muestra el historial (${name})`, () => {
+      it(`consulta y muestra el historial (${name})`, async () => {
         signIn(roles);
         const root = render();
 
-        http.expectNone(correctionsUrl(SCHEDULE_ID));
-        expect(byTestId(root, 'skeleton')).toBeNull();
-        expect(byTestId(root, 'empty-state')).toBeNull();
-        expect(byTestId(root, 'correction-history-error')).toBeNull();
-        expect(items(root)).toHaveLength(0);
+        http.expectOne(correctionsUrl(SCHEDULE_ID)).flush([MARKED_PRESENT]);
+        await settle();
+        expect(items(root)).toHaveLength(1);
       });
     }
 
-    it('no consulta el historial sin sesión iniciada', () => {
-      render();
-      http.expectNone(correctionsUrl(SCHEDULE_ID));
+    it('muestra el rechazo del servidor para una sesión no autorizada', async () => {
+      signIn([]);
+      const root = render();
+      http.expectOne(correctionsUrl(SCHEDULE_ID)).flush(
+        { type: 'urn:dsc:authorization:forbidden' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+      await settle();
+      expect(byTestId(root, 'correction-history-error')).not.toBeNull();
+      expect(items(root)).toHaveLength(0);
     });
   });
 });
