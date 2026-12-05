@@ -10,8 +10,10 @@ import { filter } from 'rxjs';
 
 import { CURRICULUM_CONFIG_ROLES, TRAINING_CATALOG_ROLES } from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { DscLogoBadge } from '@shared/components/dsc-logo-badge';
+import { ToastContainer } from '@shared/components/feedback/toast-container/toast-container';
 
 /**
  * Enlace de la navegación de funcionalidades (sidebar y menú móvil).
@@ -33,7 +35,7 @@ export interface FeatureNavLink {
 @Component({
   selector: 'app-main-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, DscLogoBadge, NgTemplateOutlet, ButtonComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, DscLogoBadge, NgTemplateOutlet, ButtonComponent, ToastContainer],
   templateUrl: './main-layout.html',
   host: { '(document:keydown.escape)': 'onEscape()' },
 })
@@ -41,6 +43,8 @@ export class MainLayout {
   /** Sesión real hidratada desde JWT (storage + `/me`) o login. */
   protected readonly auth = inject(AuthSessionService);
   protected readonly router = inject(Router);
+  /** Toasts globales que se pintan en `app-toast-container`. */
+  protected readonly toasts = inject(NotificationToastService);
 
   /** Id del panel de navegación móvil (destino de `aria-controls`). */
   protected readonly mobileMenuId = 'menu-movil';
