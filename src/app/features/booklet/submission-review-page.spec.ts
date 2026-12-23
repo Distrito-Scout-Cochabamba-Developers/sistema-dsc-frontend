@@ -268,6 +268,12 @@ describe('SubmissionReviewPage', () => {
   });
 
   describe('reglas de resultado y observaciones', () => {
+    it('admite observaciones de hasta 4000 caracteres, como el backend', async () => {
+      await loadReview(ACCEPTED_REVIEW_ASSIGNMENT, BOOKLET_FIRST_REVIEWING, [FIRST_UNDER_REVIEW]);
+      const textarea = root.querySelector<HTMLTextAreaElement>('textarea')!;
+      expect(textarea.maxLength).toBe(4000);
+    });
+
     it('en el primer envío solo permite OBSERVED y exige al menos una observación', async () => {
       await loadReview(ACCEPTED_REVIEW_ASSIGNMENT, BOOKLET_FIRST_REVIEWING, [FIRST_UNDER_REVIEW]);
 

@@ -51,7 +51,7 @@ import { injectSubmissionDownload } from './submission-download';
 import { SUBMISSION_FILE_KIND_LABELS, submissionTitle } from './submission-guide';
 import type { CanLeaveReview } from './unsaved-review.guard';
 
-const MAX_OBSERVATION_LENGTH = 2000;
+const MAX_OBSERVATION_LENGTH = 4000;
 
 /** Envío cargado con su cuadernillo y las demás versiones. */
 interface ReadyContext {
