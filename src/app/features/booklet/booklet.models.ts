@@ -187,6 +187,8 @@ export interface NewSubmission {
   readonly attachments: readonly File[];
   /** Rama confirmada por el asesor; solo en el primer envío. */
   readonly confirmedBranchCode?: string | undefined;
+  /** Módulos presentables elegidos por el asesor; solo en el tercer envío. */
+  readonly presentedModuleIds?: readonly number[] | undefined;
 }
 
 /** Avance de la subida de un envío. */

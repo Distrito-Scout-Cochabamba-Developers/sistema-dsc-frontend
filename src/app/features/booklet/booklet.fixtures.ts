@@ -5,6 +5,7 @@ import type {
   BookletReviewAssignmentDto,
   BookletTrackingDto,
   KeyDateDto,
+  ModuleCheckDto,
   ReviewAssignmentDto,
   SubmissionDto,
   TrackingItemDto,
@@ -171,6 +172,50 @@ export const SECOND_SUBMISSION: SubmissionDto = {
   submittedAt: '2027-05-20T15:00:00Z',
   isLate: true,
   files: [{ id: 3, fileId: 503, kind: 'BOOKLET', name: 'segundo.pdf', sizeBytes: 1_048_576 }],
+};
+
+/** Módulos presentables que cumplen el requisito del nivel (datos de prueba del contrato). */
+export const PRESENTABLE_CHECK: ModuleCheckDto = {
+  asOf: '2027-11-20',
+  levelCode: 'IM I-II',
+  requirement: { minMandatory: 1, total: 2 },
+  modules: [
+    { moduleId: 10, name: 'Método Scout', kind: 'MANDATORY', approvalDate: '2027-05-10' },
+    { moduleId: 11, name: 'Campismo', kind: 'VOLUNTARY', approvalDate: '2027-06-15' },
+  ],
+  mandatoryCount: 1,
+  totalCount: 2,
+  meetsRequirement: true,
+};
+
+/** Cotejo de un envío al que le falta un módulo voluntario (historia 150, escenario 2). */
+export const INSUFFICIENT_CHECK: ModuleCheckDto = {
+  ...PRESENTABLE_CHECK,
+  modules: PRESENTABLE_CHECK.modules.slice(0, 1),
+  totalCount: 1,
+  meetsRequirement: false,
+};
+
+/** Cuadernillo con el segundo envío aprobado y el tercero habilitado (datos de prueba). */
+export const THIRD_ENABLED_BOOKLET: BookletDto = {
+  ...SUBMITTED_BOOKLET,
+  nextSubmission: { number: 3, version: 1, available: true },
+  submissions: [
+    { number: 1, version: 1, status: 'OBSERVED' },
+    { number: 2, version: 1, status: 'APPROVED' },
+  ],
+};
+
+/** Tercer envío en revisión con su cotejo guardado (datos de prueba del contrato). */
+export const THIRD_SUBMISSION: SubmissionDto = {
+  ...FIRST_SUBMISSION,
+  id: 303,
+  number: 3,
+  status: 'UNDER_REVIEW',
+  submittedAt: '2027-11-20T15:00:00Z',
+  files: [{ id: 4, fileId: 504, kind: 'BOOKLET', name: 'tercero.pdf', sizeBytes: 1_048_576 }],
+  review: null,
+  moduleCheck: PRESENTABLE_CHECK,
 };
 
 /** Asignación de revisor pendiente de aceptación (datos de prueba del contrato). */

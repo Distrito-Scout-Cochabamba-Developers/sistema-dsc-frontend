@@ -11,28 +11,34 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { MAX_FILE_SIZE_MB } from '@core/tokens/max-file-size.token';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { CheckboxComponent } from '@shared/components/form-controls/checkbox/checkbox.component';
 import { FileUpload } from '@shared/components/form-controls/file-upload/file-upload';
 import { ProgressBarComponent } from '@shared/components/indicators/progress-bar/progress-bar.component';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 
-import { bookletErrorMessage, isOutdatedBookletError } from '../../booklet.errors';
+import {
+  ModuleNotPresentableError,
+  bookletErrorMessage,
+  isOutdatedBookletError,
+} from '../../booklet.errors';
 import type { BookletDto, BookletBranchDto, KeyDateDto, NextSubmissionDto } from '../../booklet.models';
 import { SubmissionService } from '../../services/submission.service';
 import { submissionGuide, submissionTitle } from '../../submission-guide';
+import { ModuleSelection, type ModuleToggle } from '../module-selection/module-selection';
 
 const BOOKLET_INPUT_ID = 'submission-booklet';
 const PROGRAM_CYCLE_INPUT_ID = 'submission-program-cycle';
 
 /**
  * Formulario del asesor para hacer el siguiente envío: confirma la rama (solo en el primero),
- * muestra la guía de contenido y sube los archivos.
+ * muestra la guía de contenido, elige los módulos (solo en el tercero) y sube los archivos.
  *
  * @remarks
  * Emite `changed` cuando el padre debe volver a pedir el cuadernillo; mientras lo hace debe pasar
@@ -47,7 +53,9 @@ const PROGRAM_CYCLE_INPUT_ID = 'submission-program-cycle';
     DialogComponent,
     DscDatePipe,
     FileUpload,
+    ModuleSelection,
     ProgressBarComponent,
+    SkeletonComponent,
   ],
   host: { class: 'block' },
   templateUrl: './submission-form.html',
@@ -118,8 +126,45 @@ export class SubmissionForm {
 
   protected readonly deadline = computed<KeyDateDto | null>(() => {
     const { number, version } = this.next();
-    return number === 2 && version === 1 ? (this.booklet().keyDates?.secondSubmission ?? null) : null;
+    const { keyDates } = this.booklet();
+    if (version > 1 || !keyDates) {
+      return null;
+    }
+    return { 2: keyDates.secondSubmission, 3: keyDates.thirdSubmission }[number] ?? null;
   });
+
+  protected readonly presentsModules = computed(() => this.next().number === 3);
+
+  /** Cuadernillo del que se piden módulos; estable aunque el padre actualice sus datos. */
+  private readonly modulesBookletId = computed(() =>
+    this.presentsModules() ? this.booklet().id : undefined,
+  );
+
+  protected readonly modules = rxResource({
+    params: () => this.modulesBookletId(),
+    stream: ({ params: id }) => this.service.getPresentableModules(id),
+  });
+
+  protected readonly modulesError = computed(() => {
+    const error = this.modules.error();
+    return error
+      ? bookletErrorMessage(error, 'No se pudieron cargar los módulos presentables. Inténtalo de nuevo.')
+      : '';
+  });
+
+  /** Módulos que el asesor desmarcó: así los demás siguen elegidos si la lista se recarga. */
+  private readonly deselectedIds = signal<ReadonlySet<number>>(new Set());
+
+  protected readonly selectedModuleIds = computed<ReadonlySet<number>>(() => {
+    const listed = this.modules.hasValue() ? this.modules.value().modules : [];
+    const deselected = this.deselectedIds();
+    return new Set(listed.map(({ moduleId }) => moduleId).filter((id) => !deselected.has(id)));
+  });
+
+  /** Falta la lista vigente de módulos, sin la que no se puede hacer el tercer envío. */
+  protected readonly modulesPending = computed(
+    () => this.presentsModules() && (this.modules.isLoading() || !this.modules.hasValue()),
+  );
 
   protected readonly branchMissing = computed(() => this.branch() !== null && !this.branchConfirmed());
   protected readonly branchError = computed(() => this.attempted() && this.branchMissing());
@@ -130,8 +175,20 @@ export class SubmissionForm {
     this.attempted() && !this.programCycleFile() ? 'Falta el ciclo de programa en Excel.' : '',
   );
 
+  protected toggleModule({ moduleId, selected }: ModuleToggle): void {
+    this.deselectedIds.update((current) => {
+      const next = new Set(current);
+      if (selected) {
+        next.delete(moduleId);
+      } else {
+        next.add(moduleId);
+      }
+      return next;
+    });
+  }
+
   protected send(): void {
-    if (this.busy()) {
+    if (this.busy() || this.modulesPending()) {
       return;
     }
     this.attempted.set(true);
@@ -154,6 +211,7 @@ export class SubmissionForm {
         programCycle,
         attachments: this.attachments(),
         confirmedBranchCode: this.branch()?.code,
+        presentedModuleIds: this.presentsModules() ? [...this.selectedModuleIds()] : undefined,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -174,6 +232,9 @@ export class SubmissionForm {
             this.changed.emit();
           } else {
             this.submitError.set(message);
+            if (error instanceof ModuleNotPresentableError) {
+              this.modules.reload();
+            }
           }
           this.sending.set(false);
         },

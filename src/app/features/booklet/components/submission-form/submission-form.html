@@ -66,6 +66,38 @@
     <p class="mt-2 mb-0">Es una guía: el sistema no revisa el contenido.</p>
   </section>
 
+  @if (presentsModules()) {
+    <fieldset data-testid="module-selection" class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+      <legend class="mb-1 p-0 text-base font-bold text-ink">Módulos que se presentan</legend>
+      @if (modulesError()) {
+        <p
+          data-testid="modules-error"
+          role="alert"
+          class="m-0 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger"
+        >
+          {{ modulesError() }}
+        </p>
+        <app-button
+          data-testid="modules-retry"
+          class="self-start"
+          variant="outline"
+          (clicked)="modules.reload()"
+          >Reintentar</app-button
+        >
+      } @else if (modules.hasValue()) {
+        <app-module-selection
+          [presentable]="modules.value()"
+          [selectedIds]="selectedModuleIds()"
+          [leaderName]="booklet().leader.fullName"
+          [disabled]="busy() || modules.isLoading()"
+          (toggled)="toggleModule($event)"
+        />
+      } @else {
+        <app-skeleton [lines]="4" label="Cargando los módulos presentables" />
+      }
+    </fieldset>
+  }
+
   <div class="flex flex-col gap-5">
     <app-file-upload
       [inputId]="bookletInputId"
@@ -130,7 +162,7 @@
     size="lg"
     [fullWidth]="true"
     [loading]="sending()"
-    [disabled]="busy()"
+    [disabled]="busy() || modulesPending()"
     (clicked)="send()"
     >Enviar a revisión</app-button
   >

@@ -17,19 +17,24 @@ import {
   ACCEPTED_ADVISORY,
   CLOSED_NOT_APPROVED_BOOKLET_DETAIL,
   FIRST_SUBMISSION,
+  INSUFFICIENT_CHECK,
   NEW_BOOKLET,
+  PRESENTABLE_CHECK,
   READY_BOOKLET,
   REJECTED_ADVISORY,
   SECOND_SUBMISSION,
   SUBMITTED_BOOKLET,
   TERMINATED_ADVISORY,
+  THIRD_ENABLED_BOOKLET,
+  THIRD_SUBMISSION,
 } from './booklet.fixtures';
-import type { BookletDto, SubmissionDto } from './booklet.models';
+import type { BookletDto, ModuleCheckDto, SubmissionDto } from './booklet.models';
 import { BOOKLET_ROUTES } from './booklet.routes';
 
 const PAGE = '/formacion/cuadernillo/5/envios';
 const BOOKLET_URL = '/api/v1/booklets/5';
 const SUBMISSIONS_URL = '/api/v1/booklets/5/submissions';
+const MODULES_URL = '/api/v1/booklets/5/presentable-modules';
 const BRANCH_URL = '/api/v1/booklets/5/incorrect-branch';
 const ADVISOR_ID = 7;
 const LEADER_ID = 42;
@@ -56,14 +61,6 @@ const WITHOUT_ADVISOR: BookletDto = {
   status: 'AWAITING_ADVISOR',
   advisory: TERMINATED_ADVISORY,
   nextSubmission: null,
-};
-const THIRD_ENABLED: BookletDto = {
-  ...SUBMITTED_BOOKLET,
-  nextSubmission: { number: 3, version: 1, available: false },
-  submissions: [
-    { number: 1, version: 1, status: 'OBSERVED' },
-    { number: 2, version: 1, status: 'APPROVED' },
-  ],
 };
 
 /** jsdom no implementa `showModal()` ni `close()`. */
@@ -302,7 +299,7 @@ describe('SubmissionsPage', () => {
       expect(button('submission-send').disabled).toBe(false);
     });
 
-    it.each(['out-of-sequence', 'branch-update-pending', 'third-not-available'])(
+    it.each(['out-of-sequence', 'branch-update-pending'])(
       'ante 409 %s avisa y actualiza el estado',
       async (reason) => {
         await load(ADVISOR_ID, READY_BOOKLET);
@@ -532,12 +529,151 @@ describe('SubmissionsPage', () => {
       expect(byTestId('submission-deadline')?.getAttribute('data-overdue')).toBe('true');
       expect(button('submission-send').disabled).toBe(false);
     });
+  });
 
-    it('muestra el tercer envío habilitado, pero no disponible', async () => {
-      await load(ADVISOR_ID, THIRD_ENABLED);
+  describe('tercer envío', () => {
+    async function loadThird(
+      check: ModuleCheckDto = PRESENTABLE_CHECK,
+      booklet: BookletDto = THIRD_ENABLED_BOOKLET,
+    ): Promise<void> {
+      await load(ADVISOR_ID, booklet);
+      http.expectOne({ method: 'GET', url: MODULES_URL }).flush(check);
+      await settle();
+    }
 
-      expect(byTestId('submission-form')).toBeNull();
-      expect(notice()).toBe('third-not-available');
+    function moduleBox(id: number): HTMLInputElement | null {
+      return root.querySelector(`[data-module-id="${id}"] input`);
+    }
+
+    async function toggle(id: number): Promise<void> {
+      moduleBox(id)!.click();
+      await settle();
+    }
+
+    function result(): string | null {
+      return byTestId('module-selection-result')?.getAttribute('data-meets-requirement') ?? null;
+    }
+
+    function sentModules(request: TestRequest): FormDataEntryValue[] {
+      return (request.request.body as FormData).getAll('presentedModuleIds');
+    }
+
+    it('preselecciona todos los módulos presentables y los envía', async () => {
+      await loadThird();
+      expect(moduleBox(10)?.checked).toBe(true);
+      expect(moduleBox(11)?.checked).toBe(true);
+      expect(result()).toBe('true');
+      expect(byTestId('module-selection-warning')).toBeNull();
+      expect(byTestId('submission-deadline')?.textContent).toContain('30/01/2028');
+
+      const request = await fillAndSend();
+      expect((request.request.body as FormData).get('expectedNumber')).toBe('3');
+      expect(sentModules(request)).toEqual(['10', '11']);
+    });
+
+    it('recalcula el cotejo al cambiar la selección; si no cumple avisa y deja enviar', async () => {
+      await loadThird();
+      await toggle(11);
+      expect(result()).toBe('false');
+      expect(byTestId('module-selection-warning')).not.toBeNull();
+      await toggle(11);
+      expect(result()).toBe('true');
+      await toggle(11);
+
+      expect(sentModules(await fillAndSend())).toEqual(['10']);
+    });
+
+    it('sin módulos presentables lo explica y deja enviar', async () => {
+      await loadThird({ ...INSUFFICIENT_CHECK, modules: [], mandatoryCount: 0, totalCount: 0 });
+
+      expect(byTestId('no-presentable-modules')).not.toBeNull();
+      expect(result()).toBe('false');
+      expect(sentModules(await fillAndSend())).toEqual([]);
+    });
+
+    it('sin requisito configurado no dice si cumple ni avisa', async () => {
+      await loadThird({ ...PRESENTABLE_CHECK, requirement: null, meetsRequirement: null });
+
+      expect(result()).toBe('unknown');
+      expect(byTestId('module-selection-warning')).toBeNull();
+      expect(byTestId('requirement-not-configured')).not.toBeNull();
+      expect(button('submission-send').disabled).toBe(false);
+    });
+
+    it('si un módulo dejó de ser presentable recarga la lista y conserva lo demás', async () => {
+      const extra = { ...PRESENTABLE_CHECK.modules[1]!, moduleId: 12, name: 'Fogones' };
+      await loadThird({ ...PRESENTABLE_CHECK, modules: [...PRESENTABLE_CHECK.modules, extra] });
+      await toggle(12);
+      const request = await fillAndSend();
+      request.flush(
+        { type: 'urn:dsc:submission:module-not-presentable' },
+        { status: 400, statusText: 'Bad Request' },
+      );
+      await settle();
+
+      expect(byTestId('submission-error')).not.toBeNull();
+      expect(button('submission-send').disabled).toBe(true);
+      http
+        .expectOne(MODULES_URL)
+        .flush({ ...PRESENTABLE_CHECK, modules: [PRESENTABLE_CHECK.modules[0]!, extra] });
+      await settle();
+      expect(moduleBox(10)?.checked).toBe(true);
+      expect(moduleBox(11)).toBeNull();
+      expect(moduleBox(12)?.checked).toBe(false);
+      expect(root.querySelectorAll('[data-testid="file-upload-item"]')).toHaveLength(2);
+
+      await click('submission-send');
+      const retry = http.expectOne({ method: 'POST', url: SUBMISSIONS_URL });
+      expect(sentModules(retry)).toEqual(['10']);
+    });
+
+    it('no deja enviar hasta cargar los módulos y permite reintentar', async () => {
+      await load(ADVISOR_ID, THIRD_ENABLED_BOOKLET);
+      expect(button('submission-send').disabled).toBe(true);
+      http.expectOne(MODULES_URL).flush(null, { status: 500, statusText: 'Error' });
+      await settle();
+      expect(byTestId('modules-error')).not.toBeNull();
+      expect(button('submission-send').disabled).toBe(true);
+
+      await click('modules-retry');
+      http.expectOne(MODULES_URL).flush(PRESENTABLE_CHECK);
+      await settle();
+      expect(byTestId('modules-error')).toBeNull();
+      expect(button('submission-send').disabled).toBe(false);
+    });
+
+    it('un reenvío vuelve a elegir módulos', async () => {
+      await loadThird(PRESENTABLE_CHECK, {
+        ...THIRD_ENABLED_BOOKLET,
+        nextSubmission: { number: 3, version: 2, available: true },
+      });
+
+      expect(moduleBox(10)?.checked).toBe(true);
+      const request = await fillAndSend();
+      expect((request.request.body as FormData).get('expectedVersion')).toBe('2');
+      expect(sentModules(request)).toEqual(['10', '11']);
+    });
+
+    it('en los demás envíos no pide módulos', async () => {
+      await load(ADVISOR_ID, SUBMITTED_BOOKLET);
+
+      http.expectNone(MODULES_URL);
+      expect(byTestId('module-selection')).toBeNull();
+    });
+
+    it.each([
+      ['asesor', ADVISOR_ID],
+      ['dirigente', LEADER_ID],
+    ])('el %s ve el cotejo guardado con el envío', async (_rol, personId) => {
+      await load(personId, { ...THIRD_ENABLED_BOOKLET, nextSubmission: null }, [
+        { ...THIRD_SUBMISSION, moduleCheck: INSUFFICIENT_CHECK },
+        SECOND_SUBMISSION,
+      ]);
+
+      const check = byTestId('submission-module-check', cards()[0]);
+      expect(check?.getAttribute('data-meets-requirement')).toBe('false');
+      expect(check?.querySelectorAll('[data-testid="presented-module"]')).toHaveLength(1);
+      expect(byTestId('submission-module-check', cards()[1])).toBeNull();
     });
   });
 

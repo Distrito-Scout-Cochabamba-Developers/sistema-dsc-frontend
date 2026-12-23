@@ -49,7 +49,6 @@ interface SubmissionNotice {
     | 'advisor-missing'
     | 'advisor-pending'
     | 'under-review'
-    | 'third-not-available'
     | 'not-enabled'
     | 'branch-pending'
     | 'branch-missing'
@@ -168,19 +167,11 @@ function toNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | null 
     };
   }
   const next = booklet.nextSubmission;
-  if (!next) {
+  if (!next?.available) {
     return {
       id: 'not-enabled',
       title: 'No hay un envío habilitado',
       message: 'Por ahora no corresponde hacer ningún envío de este cuadernillo.',
-    };
-  }
-  if (!next.available) {
-    return {
-      id: 'third-not-available',
-      title: `${submissionTitle(next.number)} habilitado, aún no disponible`,
-      message:
-        'El cuadernillo ya puede pasar a este envío, pero todavía no se puede hacer en el sistema.',
     };
   }
   const branch = branchNotice(booklet, viewer);
