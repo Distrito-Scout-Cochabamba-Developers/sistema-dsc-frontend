@@ -47,6 +47,21 @@ const NOT_FOUND: LoadFailure = {
   ctaLink: '/formacion/seguimiento',
 };
 
+/** Ordena como su historial: la vigente primero y, después, de la más reciente a la más antigua. */
+function currentFirst<T extends { readonly id: number; readonly status: string }>(
+  items: readonly T[],
+  dateOf: (item: T) => string,
+): readonly T[] {
+  const isCurrent = ({ status }: T): boolean =>
+    status === 'PENDING' || status === 'REQUESTED' || status === 'ACCEPTED';
+  return [...items].sort(
+    (a, b) =>
+      Number(isCurrent(b)) - Number(isCurrent(a)) ||
+      Date.parse(dateOf(b)) - Date.parse(dateOf(a)) ||
+      b.id - a.id,
+  );
+}
+
 function parsePositiveId(raw: string | undefined): number | null {
   const value = Number(raw);
   return Number.isInteger(value) && value > 0 ? value : null;
@@ -142,12 +157,22 @@ export class BookletDetailPage {
     return 'Sin Asesor Personal de Formación vigente';
   });
 
+  protected readonly isBookletClosed = isBookletClosed;
+
+  protected readonly advisories = computed(() =>
+    currentFirst(this.detail()?.advisories ?? [], (item) => item.requestedAt),
+  );
+
+  protected readonly reviewAssignments = computed(() =>
+    currentFirst(this.detail()?.reviewAssignments ?? [], (item) => item.assignedAt),
+  );
+
   protected readonly advisoryTimelineEvents = computed<readonly AuditTimelineEvent[]>(() =>
-    advisoriesToTimelineEvents(this.detail()?.advisories ?? []),
+    advisoriesToTimelineEvents(this.advisories()),
   );
 
   protected readonly reviewAssignmentTimelineEvents = computed<readonly AuditTimelineEvent[]>(() =>
-    reviewAssignmentsToTimelineEvents(this.detail()?.reviewAssignments ?? []),
+    reviewAssignmentsToTimelineEvents(this.reviewAssignments()),
   );
 
   protected readonly download = injectSubmissionDownload(this.bookletId);

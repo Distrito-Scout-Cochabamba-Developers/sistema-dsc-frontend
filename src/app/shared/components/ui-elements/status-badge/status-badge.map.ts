@@ -30,6 +30,7 @@ export type StatusBadgeCode =
   // Envíos (Submission.status)
   | 'UNDER_REVIEW'
   | 'OBSERVED'
+  | 'NOT_SUBMITTED'
   // Fechas clave (KeyDate.status)
   | 'UPCOMING'
   | 'DUE_SOON'
@@ -78,6 +79,7 @@ export const STATUS_BADGE_MAP: Readonly<Record<StatusBadgeCode, StatusBadgeAppea
   // Envíos
   UNDER_REVIEW: { label: 'En revisión', color: 'info' },
   OBSERVED: { label: 'Observado', color: 'warning' },
+  NOT_SUBMITTED: { label: 'No realizado', color: 'default' },
 
   // Fechas clave
   UPCOMING: { label: 'Próxima', color: 'default' },

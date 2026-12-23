@@ -26,7 +26,7 @@
       >
     }
   } @else if (data(); as loaded) {
-    <app-submission-stepper [submissions]="loaded.booklet.submissions" />
+    <app-submission-stepper [submissions]="loaded.booklet.submissions" [closed]="isBookletClosed(loaded.booklet.status)" />
 
     @if (notice(); as current) {
       <app-state-card

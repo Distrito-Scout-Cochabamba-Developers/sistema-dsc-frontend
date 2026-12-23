@@ -115,7 +115,7 @@
         >
       </div>
     }
-    <app-submission-stepper [submissions]="booklet().submissions" />
+    <app-submission-stepper [submissions]="booklet().submissions" [closed]="!active()" />
     <div>
       <a
         data-testid="booklet-submissions-link"

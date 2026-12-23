@@ -125,7 +125,7 @@
     <section aria-labelledby="detail-progress-heading" class="flex flex-col gap-3">
       <h2 id="detail-progress-heading" class="m-0 text-xl font-bold text-ink">Avance de envíos</h2>
       <div class="rounded-2xl border border-border bg-elevated p-4 md:p-6">
-        <app-submission-stepper [submissions]="loaded.booklet.submissions" />
+        <app-submission-stepper [submissions]="loaded.booklet.submissions" [closed]="isBookletClosed(loaded.booklet.status)" />
       </div>
     </section>
 
@@ -156,9 +156,9 @@
       <h2 id="detail-advisories-heading" class="m-0 text-xl font-bold text-ink">
         Vínculos de asesoría
       </h2>
-      @if (loaded.advisories.length > 0) {
+      @if (advisories().length > 0) {
         <ul class="m-0 flex list-none flex-col divide-y divide-border rounded-xl border border-border p-0 text-sm">
-          @for (advisory of loaded.advisories; track advisory.id) {
+          @for (advisory of advisories(); track advisory.id) {
             <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div class="min-w-0">
                 <p class="m-0 font-semibold break-words text-ink">{{ advisory.advisor.fullName }}</p>
@@ -186,9 +186,9 @@
       <h2 id="detail-review-assignments-heading" class="m-0 text-xl font-bold text-ink">
         Asignaciones de revisor
       </h2>
-      @if (loaded.reviewAssignments.length > 0) {
+      @if (reviewAssignments().length > 0) {
         <ul class="m-0 flex list-none flex-col divide-y divide-border rounded-xl border border-border p-0 text-sm">
-          @for (assignment of loaded.reviewAssignments; track assignment.id) {
+          @for (assignment of reviewAssignments(); track assignment.id) {
             <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div class="min-w-0">
                 <p class="m-0 font-semibold break-words text-ink">

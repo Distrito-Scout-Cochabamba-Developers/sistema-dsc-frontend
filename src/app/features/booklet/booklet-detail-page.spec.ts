@@ -310,6 +310,31 @@ describe('BookletDetailPage', () => {
     expect(byTestId('booklet-closure-reason', confirmedClosure)).toBeNull();
   });
 
+  it('lista asignaciones y vínculos en el orden de su historial, con el vigente primero', async () => {
+    await load();
+
+    const names = (section: string, item: string): string[] =>
+      Array.from(byTestId(section)!.querySelectorAll(`[data-testid="${item}"]`)).map(
+        (el) => el.getAttribute('data-status')!,
+      );
+    expect(names('detail-review-assignments', 'status-badge')).toEqual(['ACCEPTED', 'REPLACED']);
+    expect(names('detail-advisories', 'status-badge')).toEqual(['ACCEPTED', 'TERMINATED']);
+
+    // El reemplazo del anterior y la asignación del nuevo ocurren en el mismo instante.
+    const events = Array.from(
+      byTestId('detail-review-assignments')!.querySelectorAll('[data-event-id]'),
+    ).map((el) => el.getAttribute('data-event-id')!.split('-')[0]);
+    expect(events).toEqual(['401', '401', '400', '400']);
+  });
+
+  it('en un cuadernillo cerrado ningún envío queda como paso actual o pendiente', async () => {
+    await load(CLOSED_NOT_APPROVED_BOOKLET_DETAIL);
+
+    const stepper = root.querySelector('app-submission-stepper')!;
+    expect(stepper.querySelector('[aria-current="step"]')).toBeNull();
+    expect(stepper.querySelector('[data-status="PENDING"]')).toBeNull();
+  });
+
   it('muestra el cotejo de módulos en un tercer envío cuando está presente', async () => {
     await load({
       ...BOOKLET_DETAIL,

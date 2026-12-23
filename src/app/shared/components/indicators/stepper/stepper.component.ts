@@ -65,8 +65,8 @@ export class StepperComponent {
   /** Lista de etapas que se mostrarán en el indicador. */
   readonly steps = input<StepperStep[]>([]);
 
-  /** Índice de la etapa actual. El primer elemento corresponde al índice cero. */
-  readonly activeStep = input<number>(0);
+  /** Índice de la etapa actual, desde cero; `null` si ninguna lo es. */
+  readonly activeStep = input<number | null>(0);
 
   /** Orientación visual del Stepper. */
   readonly orientation = input<StepperOrientation>('horizontal');
@@ -92,7 +92,7 @@ export class StepperComponent {
 
     return Math.min(
       total - 1,
-      Math.max(0, this.activeStep())
+      Math.max(0, this.activeStep() ?? 0)
     );
   });
 
@@ -114,7 +114,11 @@ export class StepperComponent {
    * @returns `true` cuando coincide con el índice actual y no está completada.
    */
   isActive(index: number): boolean {
-    return !this.isCompleted(index) && index === this.normalizedActiveStep();
+    return (
+      this.activeStep() !== null &&
+      !this.isCompleted(index) &&
+      index === this.normalizedActiveStep()
+    );
   }
 
   /**

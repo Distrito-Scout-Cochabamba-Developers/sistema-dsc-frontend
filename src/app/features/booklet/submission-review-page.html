@@ -73,7 +73,7 @@
       </div>
     </section>
   } @else if (readyContext(); as ready) {
-    <app-submission-stepper [submissions]="ready.booklet.submissions" />
+    <app-submission-stepper [submissions]="ready.booklet.submissions" [closed]="isBookletClosed(ready.booklet.status)" />
 
     @if (ready.submission.moduleCheck; as check) {
       <section aria-labelledby="review-modules-heading" class="flex flex-col gap-3">

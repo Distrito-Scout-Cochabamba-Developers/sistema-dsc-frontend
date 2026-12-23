@@ -36,12 +36,13 @@ import {
   isBookletNotFoundError,
   isMissingLeaderError,
 } from './booklet.errors';
-import type {
-  BookletDto,
-  FileObservationInput,
-  ReviewAssignmentDto,
-  ReviewResult,
-  SubmissionDto,
+import {
+  type BookletDto,
+  type FileObservationInput,
+  type ReviewAssignmentDto,
+  type ReviewResult,
+  type SubmissionDto,
+  isBookletClosed,
 } from './booklet.models';
 import { ModuleCheckSummary } from './components/module-check-summary/module-check-summary';
 import { SubmissionHistory } from './components/submission-history/submission-history';
@@ -193,6 +194,8 @@ function toLoadFailure(error: unknown): LoadFailure {
 export class SubmissionReviewPage implements CanLeaveReview {
   /** Identificador del envío, desde la ruta `:submissionId`. */
   readonly submissionId = input<string>();
+
+  protected readonly isBookletClosed = isBookletClosed;
 
   private readonly reviews = inject(ReviewService);
   private readonly booklets = inject(BookletService);

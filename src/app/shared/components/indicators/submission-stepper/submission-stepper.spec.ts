@@ -150,4 +150,30 @@ describe('SubmissionStepper', () => {
 
     expect(currentSteps(root)).toEqual([false, false, false]);
   });
+
+  it('en un cuadernillo cerrado no deja paso actual ni envíos pendientes', () => {
+    const { root, fixture } = setup([
+      { number: 1, status: 'OBSERVED', version: 1 },
+      { number: 2, status: 'APPROVED', version: 1 },
+    ]);
+    expect(currentSteps(root)).toEqual([false, false, true]);
+
+    fixture.componentRef.setInput('closed', true);
+    fixture.detectChanges();
+
+    expect(currentSteps(root)).toEqual([false, false, false]);
+    expect(badges(root).map((el) => el.getAttribute('data-status'))).toEqual([
+      'OBSERVED',
+      'APPROVED',
+      'NOT_SUBMITTED',
+    ]);
+  });
+
+  it('en un cuadernillo cerrado sin envíos no marca el primero como actual', () => {
+    const { root, fixture } = setup([]);
+    fixture.componentRef.setInput('closed', true);
+    fixture.detectChanges();
+
+    expect(currentSteps(root)).toEqual([false, false, false]);
+  });
 });

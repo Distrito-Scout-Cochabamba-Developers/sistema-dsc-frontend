@@ -212,6 +212,8 @@ export class SubmissionsPage {
   /** Cuadernillo, desde la ruta. */
   readonly id = input<string>();
 
+  protected readonly isBookletClosed = isBookletClosed;
+
   /** Envío a destacar, desde `?envio=id`. */
   readonly envio = input<string>();
 
