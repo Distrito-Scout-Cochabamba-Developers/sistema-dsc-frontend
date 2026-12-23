@@ -82,6 +82,6 @@ export const STATUS_BADGE_MAP: Readonly<Record<StatusBadgeCode, StatusBadgeAppea
   // Fechas clave
   UPCOMING: { label: 'Próxima', color: 'default' },
   DUE_SOON: { label: 'Por vencer', color: 'warning' },
-  OVERDUE: { label: 'Fuera de plazo', color: 'danger' },
+  OVERDUE: { label: 'Vencida', color: 'danger' },
   MET: { label: 'Cumplida', color: 'success' },
 };
