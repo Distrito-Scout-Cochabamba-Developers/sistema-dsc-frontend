@@ -23,16 +23,15 @@ export interface PersonSearchOption {
   readonly secondaryText?: string;
 }
 
-// PROVISIONAL(#186): reemplazar por `app-person-search` de `shared/` y borrar esta carpeta.
 /**
  * Campo de búsqueda de persona por Carnet de Identidad o nombre con lista de candidatos
  * (combobox ARIA navegable por teclado). No hace HTTP: el padre busca al recibir `searchChange`
  * y entrega los resultados en `candidates`.
  *
  * @remarks
- * Versión provisional con la API del ticket #186. `searchChange` emite el texto sin espacios en
- * los extremos tras una pausa al escribir, también si es más corto que `minLength` (el padre
- * descarta resultados viejos); la lista solo se abre desde `minLength` caracteres.
+ * `searchChange` emite el texto sin espacios en los extremos tras una pausa al escribir, también si
+ * es más corto que `minLength` (el padre descarta resultados viejos); la lista solo se abre desde
+ * `minLength` caracteres.
  */
 @Component({
   selector: 'app-person-search',

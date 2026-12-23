@@ -11,13 +11,11 @@ import {
 
 const BYTES_PER_MB = 1024 * 1024;
 
-// PROVISIONAL(#185): reemplazar por `app-file-upload` de `shared/` y borrar esta carpeta.
 /**
  * Selector de archivos con arrastrar y soltar, validación en cliente de tipo y tamaño, lista de
  * archivos elegidos y botón para quitarlos. No hace HTTP: emite los `File` al padre.
  *
  * @remarks
- * Versión provisional con la API del ticket #185, limitada a lo que usa el historial formativo.
  * Con `multiple = false` elegir otro archivo reemplaza al anterior.
  */
 @Component({

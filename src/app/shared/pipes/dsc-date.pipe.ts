@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-import { boliviaDate } from './bolivia-today';
+import { boliviaDate } from '@shared/utils/bolivia-today';
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -8,7 +8,6 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
  * Formatea fechas del contrato como `dd/MM/yyyy` (es-BO).
  *
  * @remarks
- * PROVISIONAL: sustituir por el pipe `dscDate` de `shared/` cuando se cierre #190.
  * Las fechas `yyyy-MM-dd` se formatean sin pasar por `Date` para no desplazarlas;
  * los instantes ISO-8601 se convierten a la zona `America/La_Paz`.
  *

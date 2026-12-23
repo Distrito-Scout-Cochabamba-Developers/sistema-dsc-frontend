@@ -26,10 +26,6 @@ export interface DataTableColumn<T = unknown> {
  * Tabla de datos con columnas configurables, plantillas de celda, carga y estado vacío
  * (presentational). En pantallas pequeñas cada fila se muestra como tarjeta.
  *
- * @remarks
- * PROVISIONAL: sustituir por `app-data-table` de `shared/` cuando se cierre #184.
- * Subconjunto de su API sin ordenación ni selección.
- *
  * @example
  * <app-data-table caption="Módulos" [columns]="columns" [rows]="rows" emptyTitle="Sin módulos" />
  */

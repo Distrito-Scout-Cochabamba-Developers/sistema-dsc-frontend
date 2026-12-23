@@ -36,7 +36,7 @@ class HostComponent {
   readonly trackById = (row: Row): number => row.id;
 }
 
-describe('DataTable (provisional #184)', () => {
+describe('DataTable', () => {
   function render(rows: readonly Row[], loading = false): HTMLElement {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.rows.set(rows);

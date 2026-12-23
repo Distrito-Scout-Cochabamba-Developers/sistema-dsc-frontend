@@ -1,6 +1,6 @@
 import { DscDatePipe } from './dsc-date.pipe';
 
-describe('DscDatePipe (provisional #190)', () => {
+describe('DscDatePipe', () => {
   const pipe = new DscDatePipe();
 
   it('formatea una fecha yyyy-MM-dd como dd/MM/yyyy sin desplazarla por zona horaria', () => {

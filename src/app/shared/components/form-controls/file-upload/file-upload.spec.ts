@@ -43,7 +43,7 @@ function alertsOf(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>('[role="alert"]'));
 }
 
-describe('FileUpload (provisional #185)', () => {
+describe('FileUpload', () => {
   it('el input de archivo está etiquetado y refleja accept y required', () => {
     const { root } = setup({ required: true });
     const input = fileInput(root);

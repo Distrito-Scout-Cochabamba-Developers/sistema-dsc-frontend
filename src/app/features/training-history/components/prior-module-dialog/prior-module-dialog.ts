@@ -26,16 +26,16 @@ import { TrainingModulesService } from '@core/services/training-modules.service'
 import { problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { DatePickerComponent } from '@shared/components/form-controls/date-picker/date-picker.component';
+import { FileUpload } from '@shared/components/form-controls/file-upload/file-upload';
 import {
   SelectComponent,
   type SelectOption,
 } from '@shared/components/form-controls/select/select.component';
 import { TextareaComponent } from '@shared/components/form-controls/textarea/textarea.component';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
+import { boliviaToday } from '@shared/utils/bolivia-today';
+import { notFuture } from '@shared/utils/not-future.validator';
 
-import { boliviaToday } from '../../provisional/dates/bolivia-today';
-import { notFuture } from '../../provisional/dates/not-future.validator';
-import { FileUpload } from '../../provisional/file-upload/file-upload';
 import { TrainingHistoryService } from '../../services/training-history.service';
 import {
   ApprovalDateInFutureError,

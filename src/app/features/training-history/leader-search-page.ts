@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import {
   PersonSearch,
   type PersonSearchOption,
-} from './provisional/person-search/person-search';
+} from '@shared/components/form-controls/person-search/person-search';
 import { TrainingHistoryService } from './services/training-history.service';
 import { trainingHistoryErrorMessage, unwrapResourceError } from './training-history.errors';
 

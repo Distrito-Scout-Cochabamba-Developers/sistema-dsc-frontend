@@ -12,9 +12,6 @@ export type { StatusBadgeCode } from './status-badge.map';
 /**
  * Badge de un estado de dominio con etiqueta y color del mapeo centralizado (presentational).
  *
- * @remarks
- * PROVISIONAL: sustituir por `app-status-badge` de `shared/` cuando se cierre #187.
- *
  * @example
  * <app-status-badge status="PRESENTABLE" />
  */

@@ -8,7 +8,6 @@ export interface NotFutureOptions {
   readonly message?: string;
 }
 
-// PROVISIONAL(#190): reemplazar por el validador compartido y borrar este archivo.
 /**
  * Valida en Signal Forms que una fecha `yyyy-MM-dd` no sea posterior a hoy en Bolivia.
  * El campo vacío es válido: la obligatoriedad se declara aparte con `required`.

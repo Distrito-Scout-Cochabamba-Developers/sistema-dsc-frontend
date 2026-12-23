@@ -1,4 +1,3 @@
-// PROVISIONAL(#190): reemplazar por la utilidad de fecha compartida y borrar este archivo.
 const BOLIVIA_DATE = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/La_Paz',
   year: 'numeric',

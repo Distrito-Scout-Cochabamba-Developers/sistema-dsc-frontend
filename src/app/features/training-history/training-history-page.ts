@@ -17,14 +17,14 @@ import { ButtonComponent } from '@shared/components/buttons/button/button.compon
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { StateCard, type StateCardVariant } from '@shared/components/state-card';
-
 import {
   DataTable,
   type DataTableCellContext,
   type DataTableColumn,
-} from './provisional/data-table/data-table';
-import { DscDatePipe } from './provisional/dates/dsc-date.pipe';
-import { StatusBadge } from './provisional/status-badge/status-badge';
+} from '@shared/components/ui-elements/data-table/data-table';
+import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
+import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
+
 import {
   TrainingHistoryForbiddenError,
   TrainingLeaderNotFoundError,
