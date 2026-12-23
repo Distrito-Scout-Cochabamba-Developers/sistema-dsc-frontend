@@ -34,6 +34,14 @@ const SUBMISSION_SLOTS: readonly { readonly number: 1 | 2 | 3; readonly title: s
 ];
 
 /**
+ * Indica si un envío ya no espera nada más. El primero nunca se reenvía: su revisión termina en
+ * `OBSERVED`; el segundo y el tercero se reenvían hasta quedar `APPROVED`.
+ */
+function isStepCompleted({ number, status }: ResolvedSubmissionStep): boolean {
+  return status === 'APPROVED' || (number === 1 && status === 'OBSERVED');
+}
+
+/**
  * Indicador de avance de los tres envíos de un cuadernillo (Primer, Segundo y Tercer envío),
  * construido sobre {@link StepperComponent} y {@link StatusBadge} (presentational).
  *
@@ -118,12 +126,12 @@ export class SubmissionStepper {
   protected readonly stepperSteps = computed<StepperStep[]>(() =>
     this.resolvedSteps().map((step) => ({
       title: step.title,
-      completed: step.status === 'APPROVED',
+      completed: isStepCompleted(step),
     })),
   );
 
   protected readonly activeStep = computed(() => {
-    const nextIndex = this.resolvedSteps().findIndex((step) => step.status !== 'APPROVED');
+    const nextIndex = this.resolvedSteps().findIndex((step) => !isStepCompleted(step));
     return nextIndex === -1 ? SUBMISSION_SLOTS.length - 1 : nextIndex;
   });
 }

@@ -29,6 +29,11 @@ function badges(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>('[data-testid="status-badge"]'));
 }
 
+/** Indica, por paso, si es el actual. */
+function currentSteps(root: HTMLElement): boolean[] {
+  return listItems(root).map((item) => item.getAttribute('aria-current') === 'step');
+}
+
 describe('SubmissionStepper', () => {
   it('renderiza los tres envíos sobre app-stepper como pendientes cuando no hay envíos', () => {
     const { root } = setup([]);
@@ -107,5 +112,42 @@ describe('SubmissionStepper', () => {
       'APPROVED',
     ]);
     expect(listItems(root).every((item) => item.getAttribute('aria-current') === null)).toBe(true);
+  });
+
+  it('avanza al segundo envío cuando el primero queda observado', () => {
+    const { root } = setup([{ number: 1, status: 'OBSERVED', version: 1 }]);
+
+    expect(currentSteps(root)).toEqual([false, true, false]);
+  });
+
+  it('mantiene activo el primer envío mientras está en revisión', () => {
+    const { root } = setup([{ number: 1, status: 'UNDER_REVIEW', version: 1 }]);
+
+    expect(currentSteps(root)).toEqual([true, false, false]);
+  });
+
+  it('avanza al tercer envío solo cuando el segundo queda aprobado', () => {
+    const { root, fixture } = setup([
+      { number: 1, status: 'OBSERVED', version: 1 },
+      { number: 2, status: 'OBSERVED', version: 1 },
+    ]);
+    expect(currentSteps(root)).toEqual([false, true, false]);
+
+    fixture.componentRef.setInput('submissions', [
+      { number: 1, status: 'OBSERVED', version: 1 },
+      { number: 2, status: 'APPROVED', version: 2 },
+    ]);
+    fixture.detectChanges();
+    expect(currentSteps(root)).toEqual([false, false, true]);
+  });
+
+  it('no deja paso activo con el primero observado y los otros dos aprobados', () => {
+    const { root } = setup([
+      { number: 1, status: 'OBSERVED', version: 1 },
+      { number: 2, status: 'APPROVED', version: 1 },
+      { number: 3, status: 'APPROVED', version: 1 },
+    ]);
+
+    expect(currentSteps(root)).toEqual([false, false, false]);
   });
 });
