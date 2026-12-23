@@ -14,6 +14,10 @@ import { MainLayout } from './main-layout';
 @Component({ template: '' })
 class BlankPage {}
 
+/** Página con datos privados. */
+@Component({ template: '<p data-testid="private-page">Ana Rojas</p>' })
+class PrivatePage {}
+
 describe('MainLayout', () => {
   let fixture: ComponentFixture<MainLayout>;
   let root: HTMLElement;
@@ -371,6 +375,76 @@ describe('MainLayout', () => {
     )!;
     expect(reviewsLink.getAttribute('aria-current')).toBe('page');
     expect(bookletLink.getAttribute('aria-current')).toBeNull();
+  });
+
+  describe('cerrar sesión', () => {
+    let canLeave: boolean;
+
+    async function openPrivatePage(): Promise<void> {
+      canLeave = true;
+      const router = TestBed.inject(Router);
+      router.resetConfig([
+        { path: 'privada', component: PrivatePage, canDeactivate: [() => canLeave] },
+        { path: '**', component: BlankPage },
+      ]);
+      signIn([]);
+      await router.navigateByUrl('/privada');
+      await render();
+    }
+
+    async function logout(): Promise<void> {
+      root.querySelector<HTMLButtonElement>('[data-testid="logout"]')!.click();
+      await fixture.whenStable();
+    }
+
+    const privatePage = () => root.querySelector('[data-testid="private-page"]');
+    const signedIn = () => TestBed.inject(AuthSessionService).isAuthenticated();
+
+    it('desmonta la página privada, cierra los avisos y va al inicio', async () => {
+      await openPrivatePage();
+      expect(privatePage()).not.toBeNull();
+      TestBed.inject(NotificationToastService).success('Avisamos a Ana Rojas', { durationMs: null });
+
+      await logout();
+
+      expect(signedIn()).toBe(false);
+      expect(privatePage()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(root.querySelector('[data-testid="toast"]')).toBeNull();
+    });
+
+    it('si se decide no salir de la página, la sesión sigue', async () => {
+      await openPrivatePage();
+      canLeave = false;
+
+      await logout();
+      expect(privatePage()).not.toBeNull();
+      expect(signedIn()).toBe(true);
+
+      canLeave = true;
+      await logout();
+      expect(signedIn()).toBe(false);
+    });
+
+    it('si el inicio no se puede cargar, igual cierra la sesión', async () => {
+      await openPrivatePage();
+      TestBed.inject(Router).resetConfig([
+        { path: '', pathMatch: 'full', loadComponent: () => Promise.reject(new Error('sin red')) },
+      ]);
+
+      await logout();
+      await vi.waitFor(() => expect(signedIn()).toBe(false));
+    });
+
+    it('en el inicio también cierra la sesión', async () => {
+      signIn([]);
+      await TestBed.inject(Router).navigateByUrl('/');
+      await render();
+
+      await logout();
+
+      expect(signedIn()).toBe(false);
+    });
   });
 
   it('muestra los toasts publicados en el servicio y los cierra a mano', async () => {

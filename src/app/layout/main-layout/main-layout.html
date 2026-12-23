@@ -30,7 +30,7 @@
             </svg>
             Menú
           </app-button>
-          <button type="button" class="rounded-lg bg-dsc-navy px-4 py-2 text-sm font-semibold text-white" (click)="onLogout()">Cerrar sesión</button>
+          <button type="button" data-testid="logout" class="rounded-lg bg-dsc-navy px-4 py-2 text-sm font-semibold text-white" (click)="onLogout()">Cerrar sesión</button>
         } @else {
           <a class="rounded-lg bg-dsc-navy px-4 py-2 text-sm font-semibold text-white" routerLink="/auth/login" [queryParams]="{ returnUrl: router.url }">Iniciar sesión</a>
         }

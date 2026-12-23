@@ -3,7 +3,7 @@
  * Sin lógica de negocio; solo composición estructural.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   type IsActiveMatchOptions,
@@ -61,6 +61,8 @@ export class MainLayout {
   protected readonly router = inject(Router);
   /** Toasts globales que se pintan en `app-toast-container`. */
   protected readonly toasts = inject(NotificationToastService);
+
+  private readonly document = inject(DOCUMENT);
 
   /** Id del panel de navegación móvil (destino de `aria-controls`). */
   protected readonly mobileMenuId = 'menu-movil';
@@ -166,11 +168,29 @@ export class MainLayout {
   }
 
   /**
-   * Cierra la sesión en el cliente (borra el JWT local).
+   * Sale de la página actual y cierra la sesión en el cliente (borra el JWT local).
    * El token sigue válido en el servidor hasta `exp`; no hay logout en la API.
+   *
+   * @remarks
+   * Navega antes de borrar la sesión: así la página privada se desmonta y sus guards
+   * `canDeactivate` pueden cancelar la salida, en cuyo caso la sesión sigue.
    */
-  protected onLogout(): void {
+  protected async onLogout(): Promise<void> {
     this.closeMenu();
+    try {
+      await this.router.navigateByUrl('/');
+    } catch {
+      // Sin red puede faltar el código del inicio: recargar también quita la página privada.
+      this.auth.clearSession();
+      this.document.location.assign('/');
+      return;
+    }
+    // El resultado no distingue una salida cancelada de estar ya en el inicio; la URL sí.
+    if (this.router.url !== '/') {
+      return;
+    }
     this.auth.clearSession();
+    // Un aviso puede nombrar a otras personas.
+    this.toasts.toasts().forEach(({ id }) => this.toasts.dismiss(id));
   }
 }
