@@ -120,6 +120,37 @@ export interface SubmissionReviewDto {
   readonly finishedAt: string;
 }
 
+/** Tipo de módulo formativo en el cotejo del tercer envío. */
+export type TrainingModuleKind = 'MANDATORY' | 'VOLUNTARY';
+
+/** Requisito de módulos de un nivel formativo en la instantánea del tercer envío. */
+export interface ModuleCheckRequirementDto {
+  readonly minMandatory: number;
+  readonly total: number;
+}
+
+/** Módulo aprobado presentado en el tercer envío. */
+export interface PresentedModuleDto {
+  readonly moduleId: number;
+  readonly name: string;
+  readonly kind: TrainingModuleKind;
+  /** Fecha `yyyy-MM-dd` de aprobación del módulo. */
+  readonly approvalDate: string;
+}
+
+/** Resultado del cotejo de módulos presentables para un nivel. */
+export interface ModuleCheckDto {
+  /** Fecha `yyyy-MM-dd` en la que se evaluó el cotejo. */
+  readonly asOf: string;
+  readonly levelCode: string;
+  readonly requirement?: ModuleCheckRequirementDto | null;
+  readonly modules: readonly PresentedModuleDto[];
+  readonly mandatoryCount: number;
+  readonly totalCount: number;
+  /** `null` cuando no hay requisito configurado para el nivel. */
+  readonly meetsRequirement: boolean | null;
+}
+
 /** Versión de un envío, con sus archivos y su revisión. */
 export interface SubmissionDto {
   readonly id: number;
@@ -133,6 +164,8 @@ export interface SubmissionDto {
   readonly isLate: boolean;
   readonly files: readonly SubmissionFileDto[];
   readonly review?: SubmissionReviewDto | null;
+  /** Instantánea del cotejo de módulos; presente solo en el tercer envío. */
+  readonly moduleCheck?: ModuleCheckDto | null;
 }
 
 /** Datos para hacer un envío. */
@@ -159,6 +192,17 @@ export type SubmissionUpload =
     }
   | { readonly kind: 'completed'; readonly submission: SubmissionDto };
 
+/** Estado final con el que se cierra un cuadernillo. */
+export type BookletClosureStatus = 'LEVEL_CONFIRMED' | 'NOT_APPROVED';
+
+/** Registro de cierre de un cuadernillo (nivel confirmado o marcado como no aprobado). */
+export interface BookletClosureDto {
+  readonly status: BookletClosureStatus;
+  readonly reason?: string | null;
+  readonly closedBy: BookletPersonDto;
+  readonly closedAt: string;
+}
+
 /** Cuadernillo de la práctica supervisada. */
 export interface BookletDto {
   readonly id: number;
@@ -177,6 +221,8 @@ export interface BookletDto {
   readonly keyDates?: BookletKeyDatesDto | null;
   readonly nextSubmission?: NextSubmissionDto | null;
   readonly submissions: readonly BookletSubmissionSummaryDto[];
+  /** Presente cuando el cuadernillo está cerrado (`LEVEL_CONFIRMED` o `NOT_APPROVED`). */
+  readonly closure?: BookletClosureDto | null;
 }
 
 /** Motivo por el que el dirigente no puede iniciar un cuadernillo. */
@@ -236,4 +282,95 @@ export interface FileObservationInput {
 export interface FinishReviewRequest {
   readonly result: ReviewResult;
   readonly observations: readonly FileObservationInput[];
+}
+
+/** Alertas operativas de un cuadernillo activo en el panel de seguimiento. */
+export type TrackingAlert =
+  | 'REVIEW_OVERDUE'
+  | 'KEY_DATE_OVERDUE'
+  | 'NO_REVIEWER'
+  | 'NO_ADVISOR';
+
+/** Grupo scout resumido dentro del panel de seguimiento. */
+export interface TrackingScoutGroupDto {
+  readonly id: number;
+  readonly name: string;
+}
+
+/** Envío vigente de un cuadernillo dentro del panel de seguimiento. */
+export interface TrackingCurrentSubmissionDto {
+  readonly id: number;
+  readonly number: number;
+  readonly version: number;
+  readonly status: SubmissionStatus;
+  readonly submittedAt: string;
+  /** Días calendario en Bolivia transcurridos desde la fecha de envío. */
+  readonly daysSinceSubmission: number;
+}
+
+/** Fila del panel de seguimiento de cuadernillos (`GET /api/v1/booklets/tracking`). */
+export interface TrackingItemDto {
+  readonly id: number;
+  readonly leader: BookletPersonDto;
+  readonly levelCode: string;
+  readonly levelName: string;
+  readonly branch?: BookletBranchDto | null;
+  readonly scoutGroup?: TrackingScoutGroupDto | null;
+  readonly advisor?: BookletPersonDto | null;
+  readonly reviewer?: BookletPersonDto | null;
+  readonly status: BookletStatus;
+  readonly startedAt: string;
+  readonly currentSubmission?: TrackingCurrentSubmissionDto | null;
+  readonly keyDates?: BookletKeyDatesDto | null;
+  readonly alerts: readonly TrackingAlert[];
+}
+
+/** Opciones de filtro devueltas por el panel de seguimiento, sin aplicar filtros activos. */
+export interface TrackingOptionsDto {
+  readonly scoutGroups: readonly TrackingScoutGroupDto[];
+  readonly advisors: readonly BookletPersonDto[];
+  readonly reviewers: readonly BookletPersonDto[];
+}
+
+/** Respuesta de `GET /api/v1/booklets/tracking`. */
+export interface BookletTrackingDto {
+  readonly items: readonly TrackingItemDto[];
+  readonly options: TrackingOptionsDto;
+}
+
+/** Filtros opcionales combinables del panel de seguimiento. */
+export interface BookletTrackingFilters {
+  readonly status?: string;
+  readonly levelCode?: string;
+  readonly branchCode?: string;
+  readonly scoutGroupId?: number | string;
+  readonly advisorPersonId?: number | string;
+  readonly reviewerPersonId?: number | string;
+  readonly alert?: string;
+}
+
+/** Cambio de estado en una asignación de revisor del detalle de cuadernillo. */
+export interface ReviewAssignmentChangeDto {
+  readonly status: ReviewAssignmentStatus;
+  /** Ausente cuando el cambio fue automático del sistema. */
+  readonly changedBy?: BookletPersonDto | null;
+  readonly changedAt: string;
+  readonly reason?: string | null;
+}
+
+/** Asignación de revisor con su historial completo dentro del detalle del cuadernillo. */
+export interface BookletReviewAssignmentDto {
+  readonly id: number;
+  readonly reviewer: BookletPersonDto;
+  readonly status: ReviewAssignmentStatus;
+  readonly assignedAt: string;
+  readonly changes: readonly ReviewAssignmentChangeDto[];
+}
+
+/** Detalle completo de un cuadernillo para supervisión (`GET /api/v1/booklets/{id}/detail`). */
+export interface BookletDetailDto {
+  readonly booklet: BookletDto;
+  readonly submissions: readonly SubmissionDto[];
+  readonly advisories: readonly AdvisoryDto[];
+  readonly reviewAssignments: readonly BookletReviewAssignmentDto[];
 }

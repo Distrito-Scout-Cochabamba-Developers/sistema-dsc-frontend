@@ -1,9 +1,14 @@
 import type {
   AdvisoryDto,
+  BookletDetailDto,
   BookletDto,
+  BookletReviewAssignmentDto,
+  BookletTrackingDto,
   KeyDateDto,
   ReviewAssignmentDto,
   SubmissionDto,
+  TrackingItemDto,
+  TrackingOptionsDto,
 } from './booklet.models';
 
 const LEADER = { personId: 42, fullName: 'Ana Rojas' };
@@ -201,4 +206,180 @@ export const REPLACED_REVIEW_ASSIGNMENT: ReviewAssignmentDto = {
   id: 403,
   status: 'REPLACED',
   pendingSubmissionId: null,
+};
+
+/** Fila del panel de seguimiento con revisión vencida (16 días). */
+export const TRACKING_ITEM_REVIEW_OVERDUE: TrackingItemDto = {
+  id: 5,
+  leader: LEADER,
+  levelCode: 'IM I-II',
+  levelName: 'Insignia de Madera I-II',
+  branch: { code: 'CUBS', name: 'Lobatos' },
+  scoutGroup: { id: 10, name: 'La Salle' },
+  advisor: { personId: 7, fullName: 'Luis Paz' },
+  reviewer: { personId: 11, fullName: 'Rita Paz' },
+  status: 'IN_PROGRESS',
+  startedAt: '2026-12-20T14:00:00Z',
+  currentSubmission: {
+    id: 300,
+    number: 1,
+    version: 1,
+    status: 'UNDER_REVIEW',
+    submittedAt: '2027-02-04T15:00:00Z',
+    daysSinceSubmission: 16,
+  },
+  keyDates: {
+    startDate: '2027-01-30',
+    cycleEnd: keyDate('2027-04-17', 'UPCOMING'),
+    secondSubmission: keyDate('2027-05-08', 'DUE_SOON'),
+    thirdSubmission: keyDate('2028-01-30', 'UPCOMING'),
+  },
+  alerts: ['REVIEW_OVERDUE'],
+};
+
+/** Fila del panel de seguimiento de Rovers con fecha clave vencida y sin revisor. */
+export const TRACKING_ITEM_ROVERS: TrackingItemDto = {
+  id: 8,
+  leader: { personId: 60, fullName: 'Marco Díaz' },
+  levelCode: 'IM III',
+  levelName: 'Insignia de Madera III',
+  branch: { code: 'ROVERS', name: 'Rovers' },
+  scoutGroup: { id: 12, name: 'Tunari' },
+  advisor: { personId: 15, fullName: 'Elena Vargas' },
+  reviewer: null,
+  status: 'IN_PROGRESS',
+  startedAt: '2026-11-10T14:00:00Z',
+  currentSubmission: {
+    id: 310,
+    number: 2,
+    version: 2,
+    status: 'OBSERVED',
+    submittedAt: '2027-02-19T12:00:00Z',
+    daysSinceSubmission: 1,
+  },
+  keyDates: {
+    startDate: '2026-11-15',
+    cycleEnd: keyDate('2027-02-01', 'MET'),
+    secondSubmission: keyDate('2027-02-10', 'OVERDUE', true),
+    thirdSubmission: keyDate('2027-11-15', 'UPCOMING'),
+  },
+  alerts: ['KEY_DATE_OVERDUE', 'NO_REVIEWER'],
+};
+
+/** Fila del panel de seguimiento a la espera de Asesor Personal de Formación. */
+export const TRACKING_ITEM_NO_ADVISOR: TrackingItemDto = {
+  id: 9,
+  leader: { personId: 72, fullName: 'Sofía Morales' },
+  levelCode: 'IM I-II',
+  levelName: 'Insignia de Madera I-II',
+  branch: null,
+  scoutGroup: { id: 10, name: 'La Salle' },
+  advisor: null,
+  reviewer: null,
+  status: 'AWAITING_ADVISOR',
+  startedAt: '2027-02-18T14:00:00Z',
+  currentSubmission: null,
+  keyDates: null,
+  alerts: ['NO_ADVISOR'],
+};
+
+/** Opciones del panel de seguimiento sin filtros aplicados. */
+export const TRACKING_OPTIONS: TrackingOptionsDto = {
+  scoutGroups: [
+    { id: 10, name: 'La Salle' },
+    { id: 12, name: 'Tunari' },
+  ],
+  advisors: [
+    { personId: 7, fullName: 'Luis Paz' },
+    { personId: 15, fullName: 'Elena Vargas' },
+  ],
+  reviewers: [{ personId: 11, fullName: 'Rita Paz' }],
+};
+
+/** Respuesta completa de `GET /api/v1/booklets/tracking` para pruebas. */
+export const TRACKING_RESPONSE: BookletTrackingDto = {
+  items: [TRACKING_ITEM_REVIEW_OVERDUE, TRACKING_ITEM_ROVERS, TRACKING_ITEM_NO_ADVISOR],
+  options: TRACKING_OPTIONS,
+};
+
+/** Historial de asignaciones de revisor del cuadernillo 5 para pruebas del detalle. */
+export const DETAIL_REVIEW_ASSIGNMENTS: readonly BookletReviewAssignmentDto[] = [
+  {
+    id: 400,
+    reviewer: { personId: 20, fullName: 'Jorge Salazar' },
+    status: 'REPLACED',
+    assignedAt: '2027-02-20T15:05:00Z',
+    changes: [
+      {
+        status: 'PENDING',
+        changedBy: null,
+        changedAt: '2027-02-20T15:05:00Z',
+      },
+      {
+        status: 'REPLACED',
+        changedBy: { personId: 1, fullName: 'Carlos Méndez' },
+        changedAt: '2027-02-25T11:00:00Z',
+        reason: 'Revisor sin disponibilidad',
+      },
+    ],
+  },
+  {
+    id: 401,
+    reviewer: { personId: 11, fullName: 'Rita Paz' },
+    status: 'ACCEPTED',
+    assignedAt: '2027-02-25T11:00:00Z',
+    changes: [
+      {
+        status: 'PENDING',
+        changedBy: { personId: 1, fullName: 'Carlos Méndez' },
+        changedAt: '2027-02-25T11:00:00Z',
+        reason: 'Reasignación manual',
+      },
+      {
+        status: 'ACCEPTED',
+        changedBy: { personId: 11, fullName: 'Rita Paz' },
+        changedAt: '2027-02-26T09:30:00Z',
+      },
+    ],
+  },
+];
+
+/** Detalle completo de un cuadernillo activo (datos de prueba del contrato). */
+export const BOOKLET_DETAIL: BookletDetailDto = {
+  booklet: SUBMITTED_BOOKLET,
+  submissions: [FIRST_SUBMISSION, SECOND_SUBMISSION],
+  advisories: [TERMINATED_ADVISORY, ACCEPTED_ADVISORY],
+  reviewAssignments: DETAIL_REVIEW_ASSIGNMENTS,
+};
+
+/** Detalle de un cuadernillo cerrado como no aprobado (datos de prueba del contrato). */
+export const CLOSED_NOT_APPROVED_BOOKLET_DETAIL: BookletDetailDto = {
+  ...BOOKLET_DETAIL,
+  booklet: {
+    ...SUBMITTED_BOOKLET,
+    status: 'NOT_APPROVED',
+    reviewer: null,
+    nextSubmission: null,
+    closure: {
+      status: 'NOT_APPROVED',
+      reason: 'Venció el plazo máximo sin concluir la práctica supervisada.',
+      closedBy: { personId: 1, fullName: 'Carlos Méndez' },
+      closedAt: '2028-02-15T18:00:00Z',
+    },
+  },
+};
+
+/** Detalle de un cuadernillo cerrado con nivel confirmado (datos de prueba del contrato). */
+export const CLOSED_CONFIRMED_BOOKLET_DETAIL: BookletDetailDto = {
+  ...BOOKLET_DETAIL,
+  booklet: {
+    ...SUBMITTED_BOOKLET,
+    status: 'LEVEL_CONFIRMED',
+    nextSubmission: null,
+    closure: {
+      status: 'LEVEL_CONFIRMED',
+      closedBy: { personId: 1, fullName: 'Carlos Méndez' },
+      closedAt: '2028-01-20T16:00:00Z',
+    },
+  },
 };

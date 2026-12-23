@@ -5,7 +5,15 @@ import { Observable } from 'rxjs';
 import { apiUrl } from '@core/utils/api-url.utils';
 
 import { bookletDomainErrors } from '../booklet.errors';
-import type { AdvisoryDto, BookletDto, MyBookletsDto, TrainingAdvisorDto } from '../booklet.models';
+import type {
+  AdvisoryDto,
+  BookletDetailDto,
+  BookletDto,
+  BookletTrackingDto,
+  BookletTrackingFilters,
+  MyBookletsDto,
+  TrainingAdvisorDto,
+} from '../booklet.models';
 
 /** Consume la API del cuadernillo y sus vínculos de asesoría. */
 @Injectable({ providedIn: 'root' })
@@ -138,6 +146,52 @@ export class BookletService {
         : new HttpParams();
     return this.http
       .get<readonly AdvisoryDto[]>(apiUrl('/api/v1/advisories'), { params })
+      .pipe(bookletDomainErrors());
+  }
+
+  /**
+   * Consulta el panel de seguimiento de cuadernillos con filtros opcionales combinables y opciones
+   * sin filtrar para supervisión.
+   *
+   * @param filters - Filtros opcionales (`status`, `levelCode`, `branchCode`, `scoutGroupId`,
+   * `advisorPersonId`, `reviewerPersonId`, `alert`).
+   * @returns Observable con las filas filtradas y las opciones disponibles.
+   * @throws {BookletForbiddenError} Si la sesión no tiene rol de supervisión.
+   */
+  getTracking(filters: BookletTrackingFilters = {}): Observable<BookletTrackingDto> {
+    let params = new HttpParams();
+    const entries: readonly [string, string | number | undefined][] = [
+      ['status', filters.status],
+      ['levelCode', filters.levelCode],
+      ['branchCode', filters.branchCode],
+      ['scoutGroupId', filters.scoutGroupId],
+      ['advisorPersonId', filters.advisorPersonId],
+      ['reviewerPersonId', filters.reviewerPersonId],
+      ['alert', filters.alert],
+    ];
+    for (const [key, raw] of entries) {
+      const value = raw === undefined ? '' : String(raw).trim();
+      if (value.length > 0) {
+        params = params.set(key, value);
+      }
+    }
+    return this.http
+      .get<BookletTrackingDto>(apiUrl('/api/v1/booklets/tracking'), { params })
+      .pipe(bookletDomainErrors());
+  }
+
+  /**
+   * Obtiene el detalle completo de un cuadernillo para supervisión: cuadernillo, envíos, vínculos
+   * de asesoría y asignaciones de revisor con su historial.
+   *
+   * @param id - Identificador del cuadernillo.
+   * @returns Observable con el detalle completo del cuadernillo.
+   * @throws {BookletNotFoundError} Si el cuadernillo no existe.
+   * @throws {BookletForbiddenError} Si la sesión no tiene rol de supervisión.
+   */
+  getBookletDetail(id: number): Observable<BookletDetailDto> {
+    return this.http
+      .get<BookletDetailDto>(apiUrl(`/api/v1/booklets/${id}/detail`))
       .pipe(bookletDomainErrors());
   }
 }
