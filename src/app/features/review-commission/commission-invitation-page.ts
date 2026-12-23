@@ -3,7 +3,9 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -49,9 +51,13 @@ const EXPIRED: InvitationResult = {
     'El plazo para responder terminó. Si quieres participar, pide al Responsable de Formación Distrital otra invitación.',
 };
 
+/** `setTimeout` no admite esperas mayores (unos 24 días). */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
 /**
  * Respuesta del dirigente invitado a la Comisión Revisora, a la que llega desde la notificación.
- * Una invitación vencida o ya respondida se explica en lugar de ofrecer acciones que fallarían.
+ * Una invitación vencida o ya respondida se explica en lugar de ofrecer acciones que fallarían,
+ * también si vence con la pantalla abierta.
  */
 @Component({
   selector: 'app-commission-invitation-page',
@@ -87,18 +93,40 @@ export class CommissionInvitationPage {
     () => this.invitation()?.changes[0]?.changedBy?.fullName ?? 'El Responsable de Formación Distrital',
   );
 
-  protected readonly result = computed<InvitationResult | null>(() => {
+  /** Momento con el que se decide si la invitación venció; se actualiza al llegar el plazo. */
+  private readonly now = linkedSignal({ source: this.invitation, computation: () => Date.now() });
+
+  private readonly expired = computed(() => {
     const invitation = this.invitation();
-    return (
-      this.answered() ??
-      (invitation && effectiveStatus(invitation) === 'EXPIRED' ? EXPIRED : null)
-    );
+    return invitation !== null && effectiveStatus(invitation, this.now()) === 'EXPIRED';
   });
+
+  /** Desenlace a mostrar; con una respuesta en curso, decide la API. */
+  protected readonly result = computed<InvitationResult | null>(
+    () => this.answered() ?? (this.expired() && !this.submitting() ? EXPIRED : null),
+  );
 
   protected readonly loadError = computed(() => {
     const error = this.resource.error();
     return error ? problemDetailMessage(error, 'Revisa tu conexión e inténtalo de nuevo.') : '';
   });
+
+  constructor() {
+    effect((onCleanup) => {
+      const invitation = this.invitation();
+      // Al leer `now` se programa otra espera si el plazo no cabía en la anterior.
+      this.now();
+      if (!invitation || this.expired()) {
+        return;
+      }
+      const remaining = Date.parse(invitation.expiresAt) - Date.now();
+      const timer = setTimeout(
+        () => this.now.set(Date.now()),
+        Math.min(remaining, MAX_TIMEOUT_MS),
+      );
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
 
   /** Vuelve a pedir la invitación. */
   protected reload(): void {
@@ -114,6 +142,12 @@ export class CommissionInvitationPage {
   protected respond(answer: 'accept' | 'reject'): void {
     const invitation = this.invitation();
     if (!invitation || this.submitting()) {
+      return;
+    }
+    // El temporizador se atrasa si el equipo estuvo suspendido.
+    this.now.set(Date.now());
+    if (this.expired()) {
+      this.confirmingRejection.set(false);
       return;
     }
     this.submitting.set(answer);

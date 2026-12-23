@@ -65,7 +65,7 @@
 
 <app-dialog
   size="sm"
-  [open]="confirmingRejection()"
+  [open]="confirmingRejection() && result() === null"
   [dismissible]="submitting() === null"
   (closed)="closeRejection()"
 >

@@ -143,6 +143,61 @@ describe('CommissionInvitationPage', () => {
     expect(byTestId('invitation-accept')).toBeNull();
   });
 
+  describe('si vence con la pantalla abierta', () => {
+    const untilExpiry = (invitation: MembershipDto) => Date.parse(invitation.expiresAt) - Date.now();
+
+    async function elapse(ms: number): Promise<void> {
+      await vi.advanceTimersByTimeAsync(ms);
+      fixture.detectChanges();
+    }
+
+    it('quita las respuestas y cierra la confirmación al llegar el vencimiento', async () => {
+      await load([PENDING_INVITATION]);
+      await click('invitation-reject');
+
+      await elapse(untilExpiry(PENDING_INVITATION) - 1000);
+      expect(byTestId('invitation')).not.toBeNull();
+
+      await elapse(1000);
+      expect(result()).toBe('expired');
+      expect(root.querySelector('dialog[open]')).toBeNull();
+    });
+
+    it('espera también un plazo mayor que el máximo de setTimeout', async () => {
+      const invitation: MembershipDto = {
+        ...PENDING_INVITATION,
+        expiresAt: new Date(Date.now() + 40 * 24 * 60 * 60 * 1000).toISOString(),
+      };
+      await load([invitation]);
+      await elapse(2 ** 31);
+      expect(byTestId('invitation')).not.toBeNull();
+
+      await elapse(untilExpiry(invitation));
+      expect(result()).toBe('expired');
+    });
+
+    it('revalida al responder si el temporizador no llegó a correr', async () => {
+      await load([PENDING_INVITATION]);
+      vi.setSystemTime(Date.parse(PENDING_INVITATION.expiresAt) + 1);
+
+      await click('invitation-accept');
+
+      http.expectNone(`${ANSWER_URL}/accept`);
+      expect(result()).toBe('expired');
+    });
+
+    it('no deja temporizadores al salir', async () => {
+      await load([PENDING_INVITATION]);
+      await elapse(1000);
+      expect(vi.getTimerCount()).toBe(1);
+
+      fixture.destroy();
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
   it('sin invitaciones pendientes lo explica', async () => {
     await load([]);
 
