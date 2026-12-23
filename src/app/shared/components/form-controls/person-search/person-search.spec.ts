@@ -10,6 +10,8 @@ const ANA: PersonSearchOption = {
 };
 const LUIS: PersonSearchOption = { personId: 7, fullName: 'Luis Paz', ci: '6549876' };
 
+const SIN_CI: PersonSearchOption = { personId: 9, fullName: 'Eva Mamani' };
+
 describe('PersonSearch', () => {
   let fixture: ComponentFixture<PersonSearch>;
   let root: HTMLElement;
@@ -166,5 +168,27 @@ describe('PersonSearch', () => {
 
     expect(root.querySelector('[role="alert"]')).not.toBeNull();
     expect(byTestId('person-search-no-results')).toBeNull();
+  });
+
+  it('con minLength 0 abre la lista al enfocar, sin escribir', () => {
+    fixture.componentRef.setInput('minLength', 0);
+    showCandidates([ANA, LUIS]);
+
+    combobox().dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+
+    expect(options()).toHaveLength(2);
+  });
+
+  it('muestra el Carnet de Identidad solo si el candidato lo trae', () => {
+    fixture.componentRef.setInput('minLength', 0);
+    showCandidates([ANA, SIN_CI]);
+    combobox().dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+
+    const withCi = options().map(
+      (option) => option.querySelector('[data-testid="person-search-ci"]') !== null,
+    );
+    expect(withCi).toEqual([true, false]);
   });
 });

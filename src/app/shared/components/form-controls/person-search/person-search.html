@@ -38,7 +38,7 @@
     @if (tooShort()) {
       <span data-testid="person-search-hint">Escribe al menos {{ minLength() }} caracteres.</span>
     } @else {
-      Busca por Carnet de Identidad o por nombre y apellidos.
+      {{ hint() }}
     }
   </p>
 
@@ -88,7 +88,9 @@
                   <span class="block truncate text-xs text-muted">{{ candidate.secondaryText }}</span>
                 }
               </span>
-              <span class="shrink-0 text-sm text-muted tabular-nums">CI {{ candidate.ci }}</span>
+              @if (candidate.ci) {
+                <span data-testid="person-search-ci" class="shrink-0 text-sm text-muted tabular-nums">CI {{ candidate.ci }}</span>
+              }
             </button>
           }
         }

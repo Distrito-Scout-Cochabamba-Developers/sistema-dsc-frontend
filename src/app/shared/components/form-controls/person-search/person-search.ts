@@ -17,8 +17,8 @@ export interface PersonSearchOption {
   readonly personId: number;
   /** Nombre completo. */
   readonly fullName: string;
-  /** Carnet de Identidad. */
-  readonly ci: string;
+  /** Carnet de Identidad; se omite si la búsqueda no lo entrega. */
+  readonly ci?: string;
   /** Texto secundario opcional (grupo, rama). */
   readonly secondaryText?: string;
 }
@@ -58,7 +58,10 @@ export class PersonSearch {
   /** Texto de ejemplo del campo. */
   readonly placeholder = input('Carnet de Identidad o nombre');
 
-  /** Caracteres mínimos para buscar. */
+  /** Ayuda bajo el campo: por qué datos se puede buscar. */
+  readonly hint = input('Busca por Carnet de Identidad o por nombre y apellidos.');
+
+  /** Caracteres mínimos para buscar; con `0` la lista se abre al enfocar el campo. */
   readonly minLength = input(3);
 
   /** Texto a buscar, tras la pausa al escribir. */
