@@ -227,6 +227,26 @@ describe('NotificationsService', () => {
       expect(service.unreadCount()).toBe(2);
     });
 
+    it.each([204, 500])(
+      'una respuesta %i que llega tras cambiar de cuenta no toca la nueva sesión',
+      async (status) => {
+        await signInWithCount(2);
+        loadLatest([notification(9)]);
+        service.markAsRead(9);
+        const late = http.expectOne(`${LIST_URL}/9/read`);
+
+        await signIn(2);
+        http.expectOne(COUNT_URL).flush({ unreadCount: 5 });
+        if (!late.cancelled) {
+          late.flush(null, { status, statusText: 'Late' });
+        }
+        await elapse();
+
+        expect(service.unreadCount()).toBe(5);
+        http.expectNone(COUNT_URL);
+      },
+    );
+
     it('una lista pedida antes no devuelve a «sin leer» lo ya leído', async () => {
       await signInWithCount(1);
       loadLatest([notification(9)]);
@@ -278,6 +298,18 @@ describe('NotificationsService', () => {
       expect(ids()).toHaveLength(NOTIFICATIONS_PAGE_SIZE + 1);
       expect(service.loadingOlder()).toBe(false);
       expect(service.hasOlder()).toBe(false);
+    });
+
+    it('no pide las anteriores mientras se cargan las recientes', () => {
+      loadLatest(fullPage(100));
+      service.loadLatest();
+      const latest = listRequest();
+
+      service.loadOlder();
+
+      expect(latest.cancelled).toBe(false);
+      latest.flush(fullPage(101));
+      expect(ids()[0]).toBe(101);
     });
 
     it('informa el fallo, conserva lo cargado y permite reintentar', () => {

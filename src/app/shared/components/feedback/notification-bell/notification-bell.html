@@ -38,9 +38,9 @@
     [id]="panelId"
     data-testid="notification-bell-panel"
     aria-label="Notificaciones"
-    class="fixed inset-x-4 top-16 z-40 overflow-hidden rounded-2xl border border-border bg-elevated shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96"
+    class="fixed inset-x-4 top-16 z-40 flex max-h-[calc(100dvh-5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-elevated shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96"
   >
-    <header class="flex items-center justify-between border-b border-border px-4 py-3">
+    <header class="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
       <h2 class="m-0 text-sm font-semibold text-ink">Notificaciones</h2>
       <button
         type="button"
@@ -63,7 +63,7 @@
       </button>
     </header>
 
-    <div class="max-h-96 overflow-y-auto">
+    <div class="max-h-96 min-h-0 overflow-y-auto">
       @if (loading()) {
         <div class="p-4">
           <app-skeleton [lines]="3" label="Cargando notificaciones" />

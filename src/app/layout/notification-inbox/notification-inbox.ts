@@ -23,7 +23,7 @@ import {
       [loading]="service.loading()"
       [loadFailed]="service.loadFailed()"
       [hasMore]="service.hasOlder()"
-      [loadingMore]="service.loadingOlder()"
+      [loadingMore]="service.pagingBlocked()"
       (panelOpenChange)="onPanelChange($event)"
       (retry)="service.loadLatest()"
       (loadMore)="service.loadOlder()"

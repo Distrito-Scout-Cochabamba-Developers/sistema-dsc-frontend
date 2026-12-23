@@ -8,6 +8,7 @@ import {
   Subject,
   catchError,
   distinctUntilChanged,
+  filter,
   fromEvent,
   map,
   merge,
@@ -68,6 +69,8 @@ export class NotificationsService {
 
   private readonly userId = computed(() => this.auth.currentUser()?.id ?? null);
 
+  private readonly userId$ = toObservable(this.userId);
+
   private readonly state = linkedSignal<number | null, NotificationsState>({
     source: this.userId,
     computation: () => INITIAL_STATE,
@@ -90,6 +93,9 @@ export class NotificationsService {
   /** Se están pidiendo notificaciones anteriores. */
   readonly loadingOlder = computed(() => this.state().pending === 'older');
 
+  /** Hay una carga de la lista en curso: no se pueden pedir las anteriores. */
+  readonly pagingBlocked = computed(() => this.state().pending !== null);
+
   /** Puede haber notificaciones anteriores a las cargadas. */
   readonly hasOlder = computed(() => this.state().hasOlder);
 
@@ -97,7 +103,7 @@ export class NotificationsService {
   readonly loadFailed = computed(() => this.state().loadFailed);
 
   constructor() {
-    toObservable(this.userId)
+    this.userId$
       .pipe(
         switchMap((userId) =>
           userId === null ? EMPTY : merge(this.pollWhileVisible(), this.serveListRequests()),
@@ -113,10 +119,13 @@ export class NotificationsService {
     this.listRequests.next('latest');
   }
 
-  /** Agrega al final las notificaciones anteriores a la última cargada. */
+  /**
+   * Agrega al final las notificaciones anteriores a la última cargada. No hace nada con otra carga
+   * en curso: la cancelaría y se perderían las recientes.
+   */
   loadOlder(): void {
     const last = this.notifications().at(-1);
-    if (!last || this.loadingOlder()) {
+    if (!last || this.pagingBlocked()) {
       return;
     }
     this.patch({ pending: 'older', loadFailed: false });
@@ -125,6 +134,7 @@ export class NotificationsService {
 
   /**
    * Marca una notificación como leída y baja el contador de inmediato; si la API falla, lo revierte.
+   * Si la sesión cambia antes de la respuesta, la descarta.
    *
    * @param id - Notificación cargada; no hace nada si ya estaba leída.
    */
@@ -132,14 +142,18 @@ export class NotificationsService {
     if (!this.notifications().some((item) => item.id === id && !item.isRead)) {
       return;
     }
+    const userId = this.userId();
     this.setRead(id, true);
-    this.http.post<void>(apiUrl(`${NOTIFICATIONS_URL}/${id}/read`), null).subscribe({
-      next: () => this.countRequests.next(),
-      error: () => {
-        this.setRead(id, false);
-        this.countRequests.next();
-      },
-    });
+    this.http
+      .post<void>(apiUrl(`${NOTIFICATIONS_URL}/${id}/read`), null)
+      .pipe(takeUntil(this.userId$.pipe(filter((current) => current !== userId))))
+      .subscribe({
+        next: () => this.countRequests.next(),
+        error: () => {
+          this.setRead(id, false);
+          this.countRequests.next();
+        },
+      });
   }
 
   private pollWhileVisible(): Observable<unknown> {
