@@ -14,6 +14,11 @@ describe('problemDetailMessage', () => {
     );
   });
 
+  it('usa el error HTTP que `rxResource` envuelve en `cause`', () => {
+    const cause = new HttpErrorResponse({ status: 403, error: { detail: 'Sin acceso.' } });
+    expect(problemDetailMessage(new Error('resource', { cause }), 'fallback')).toBe('Sin acceso.');
+  });
+
   it('explica fallos de red', () => {
     const error = new HttpErrorResponse({ status: 0, url: '/api' });
     expect(problemDetailMessage(error, 'fallback')).toContain('conexión');

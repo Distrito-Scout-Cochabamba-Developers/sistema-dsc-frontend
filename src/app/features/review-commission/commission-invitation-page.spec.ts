@@ -1,0 +1,163 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { CommissionInvitationPage } from './commission-invitation-page';
+import { OVERDUE_INVITATION, PENDING_INVITATION } from './review-commission.fixtures';
+import type { MembershipDto } from './review-commission.models';
+
+const MINE_URL = '/api/v1/me/review-commission/invitations';
+const ANSWER_URL = `/api/v1/review-commission/invitations/${PENDING_INVITATION.id}`;
+
+/** jsdom no implementa `showModal()` ni `close()`. */
+function polyfillDialog(): void {
+  const proto = HTMLDialogElement.prototype;
+  proto.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  proto.close ??= function (this: HTMLDialogElement) {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+}
+
+describe('CommissionInvitationPage', () => {
+  let fixture: ComponentFixture<CommissionInvitationPage>;
+  let http: HttpTestingController;
+  let root: HTMLElement;
+
+  beforeAll(polyfillDialog);
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(CommissionInvitationPage);
+    root = fixture.nativeElement as HTMLElement;
+    await settle();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    http.verify();
+  });
+
+  async function settle(): Promise<void> {
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(0);
+    fixture.detectChanges();
+  }
+
+  async function load(invitations: readonly MembershipDto[]): Promise<void> {
+    http.expectOne(MINE_URL).flush(invitations);
+    await settle();
+  }
+
+  function byTestId(testId: string): HTMLElement | null {
+    return root.querySelector(`[data-testid="${testId}"]`);
+  }
+
+  async function click(testId: string): Promise<void> {
+    byTestId(testId)!.querySelector<HTMLButtonElement>('button')!.click();
+    await settle();
+  }
+
+  function result(): string | null {
+    return byTestId('invitation-result')?.getAttribute('data-result') ?? null;
+  }
+
+  it('muestra quién invita y las dos respuestas', async () => {
+    await load([PENDING_INVITATION]);
+
+    expect(byTestId('invitation')!.textContent).toContain('Marta Ríos');
+    expect(byTestId('invitation-accept')).not.toBeNull();
+    expect(byTestId('invitation-reject')).not.toBeNull();
+  });
+
+  it('acepta la invitación', async () => {
+    await load([PENDING_INVITATION]);
+
+    await click('invitation-accept');
+    http
+      .expectOne({ method: 'POST', url: `${ANSWER_URL}/accept` })
+      .flush({ ...PENDING_INVITATION, status: 'ACCEPTED' });
+    await settle();
+
+    expect(result()).toBe('accepted');
+    expect(byTestId('invitation')).toBeNull();
+  });
+
+  it('rechaza solo después de confirmar', async () => {
+    await load([PENDING_INVITATION]);
+
+    await click('invitation-reject');
+    http.expectNone(`${ANSWER_URL}/reject`);
+    expect(root.querySelector('dialog[open]')).not.toBeNull();
+
+    await click('invitation-reject-confirm');
+    http
+      .expectOne({ method: 'POST', url: `${ANSWER_URL}/reject` })
+      .flush({ ...PENDING_INVITATION, status: 'REJECTED' });
+    await settle();
+
+    expect(result()).toBe('rejected');
+    expect(byTestId('invitation')).toBeNull();
+  });
+
+  it.each([404, 409])(
+    'si ya no se puede responder (%i) muestra el motivo de la API y quita las respuestas',
+    async (status) => {
+      await load([PENDING_INVITATION]);
+      await click('invitation-accept');
+
+      http
+        .expectOne(`${ANSWER_URL}/accept`)
+        .flush({ detail: 'Motivo de la API.' }, { status, statusText: 'Rejected' });
+      await settle();
+
+      expect(result()).toBe('unavailable');
+      expect(byTestId('invitation-result')!.textContent).toContain('Motivo de la API.');
+      expect(byTestId('invitation-accept')).toBeNull();
+      expect(root.querySelector('dialog[open]')).toBeNull();
+    },
+  );
+
+  it('ante un fallo pasajero conserva la invitación para reintentar', async () => {
+    await load([PENDING_INVITATION]);
+    await click('invitation-accept');
+
+    http.expectOne(`${ANSWER_URL}/accept`).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+
+    expect(byTestId('invitation-error')).not.toBeNull();
+    expect(byTestId('invitation-accept')!.querySelector('button')!.disabled).toBe(false);
+  });
+
+  it('una invitación con el plazo terminado se muestra vencida, sin respuestas', async () => {
+    await load([OVERDUE_INVITATION]);
+
+    expect(result()).toBe('expired');
+    expect(byTestId('invitation-accept')).toBeNull();
+  });
+
+  it('sin invitaciones pendientes lo explica', async () => {
+    await load([]);
+
+    expect(byTestId('empty-state')).not.toBeNull();
+    expect(byTestId('invitation')).toBeNull();
+  });
+
+  it('si la carga falla permite reintentar', async () => {
+    http.expectOne(MINE_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+    expect(byTestId('state-card')!.getAttribute('data-variant')).toBe('danger');
+
+    await click('invitation-retry');
+    await load([PENDING_INVITATION]);
+
+    expect(byTestId('invitation')).not.toBeNull();
+  });
+});

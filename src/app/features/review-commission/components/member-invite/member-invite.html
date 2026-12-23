@@ -1,0 +1,67 @@
+<section
+  data-testid="member-invite"
+  aria-labelledby="member-invite-heading"
+  class="flex flex-col gap-4 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+>
+  <header>
+    <h2 id="member-invite-heading" class="m-0 text-xl font-bold text-ink">Invitar a un dirigente</h2>
+    <p class="mt-1 mb-0 text-sm text-muted">
+      Solo aparecen los dirigentes con IM III y el nivel Asesor Personal de Formación que no son
+      miembros ni tienen una invitación pendiente.
+    </p>
+  </header>
+
+  @if (noCandidates()) {
+    <p data-testid="no-candidates" role="status" class="m-0 rounded-lg bg-dsc-soft px-4 py-3 text-sm text-dsc-navy">
+      No hay dirigentes elegibles para invitar.
+    </p>
+  } @else {
+    <app-person-search
+      inputId="commission-candidate"
+      label="Dirigente"
+      placeholder="Nombre del dirigente"
+      hint="Toca el campo para ver la lista o escribe un nombre."
+      [minLength]="0"
+      [candidates]="candidates()"
+      [searching]="results.isLoading()"
+      [searchError]="searchError()"
+      (searchChange)="query.set($event)"
+      (selectionChange)="choose($event)"
+    />
+    @if (searchError()) {
+      <app-button data-testid="candidates-retry" variant="outline" (clicked)="results.reload()"
+        >Reintentar</app-button
+      >
+    }
+  }
+</section>
+
+<app-dialog size="sm" [open]="confirming()" [dismissible]="!submitting()" (closed)="close()">
+  <h2 dialog-header class="m-0">Invitar a la Comisión Revisora</h2>
+  <div class="flex flex-col gap-3 text-sm text-muted">
+    <p class="m-0">
+      Se enviará una notificación a
+      <strong data-testid="invite-confirm-name" class="text-ink">{{ selected()?.fullName }}</strong>.
+      Será miembro cuando acepte.
+    </p>
+    @if (selected()?.secondaryText; as group) {
+      <p class="m-0">Grupo scout: {{ group }}</p>
+    }
+    @if (submitError()) {
+      <p data-testid="invite-error" role="alert" class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-danger">
+        {{ submitError() }}
+      </p>
+    }
+  </div>
+  <app-button
+    dialog-footer
+    data-testid="invite-cancel"
+    variant="outline"
+    [disabled]="submitting()"
+    (clicked)="close()"
+    >Cancelar</app-button
+  >
+  <app-button dialog-footer data-testid="invite-confirm" [loading]="submitting()" (clicked)="submit()"
+    >Enviar invitación</app-button
+  >
+</app-dialog>

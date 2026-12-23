@@ -1,7 +1,8 @@
 /**
  * Extrae un mensaje usable de un error HTTP RFC 7807.
  *
- * @param error - Error desconocido (típicamente `HttpErrorResponse`).
+ * @param error - Error desconocido (típicamente `HttpErrorResponse`, o el que lo envuelve en
+ * `cause`, como hace `rxResource`).
  * @param fallback - Mensaje si no hay `detail`.
  */
 import { HttpErrorResponse } from '@angular/common/http';
@@ -9,6 +10,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import type { ProblemDetailsApi } from '@core/models/attendance-api.models';
 
 export function problemDetailMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.cause instanceof HttpErrorResponse) {
+    return problemDetailMessage(error.cause, fallback);
+  }
   if (!(error instanceof HttpErrorResponse)) {
     return fallback;
   }

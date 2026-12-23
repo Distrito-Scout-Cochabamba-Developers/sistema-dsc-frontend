@@ -1,0 +1,92 @@
+<section class="mx-auto max-w-3xl flex flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+      Invitación a la Comisión Revisora
+    </h1>
+  </header>
+
+  @if (loadError(); as message) {
+    <app-state-card title="No se pudo cargar la invitación">{{ message }}</app-state-card>
+    <app-button data-testid="invitation-retry" variant="outline" (clicked)="reload()">Reintentar</app-button>
+  } @else if (result(); as shown) {
+    <app-state-card
+      data-testid="invitation-result"
+      [attr.data-result]="shown.kind"
+      [variant]="shown.variant"
+      [title]="shown.title"
+      >{{ shown.message }}</app-state-card
+    >
+  } @else if (invitation(); as pending) {
+    <article
+      data-testid="invitation"
+      class="flex flex-col gap-4 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+    >
+      <p class="m-0 text-body text-ink">
+        <strong>{{ invitedBy() }}</strong> te invitó a formar parte de la Comisión Revisora.
+      </p>
+      <p class="m-0 text-sm text-muted">
+        Si aceptas, se te podrán asignar cuadernillos de otros dirigentes para revisar sus envíos.
+      </p>
+      <p class="m-0 text-sm text-muted">
+        Invitación del {{ pending.invitedAt | dscDate }}. Puedes responder hasta el
+        <strong class="text-ink">{{ pending.expiresAt | dscDate }}</strong>.
+      </p>
+      @if (submitError()) {
+        <p data-testid="invitation-error" role="alert" class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+          {{ submitError() }}
+        </p>
+      }
+      <div class="flex flex-wrap gap-3">
+        <app-button
+          data-testid="invitation-accept"
+          [loading]="submitting() === 'accept'"
+          [disabled]="submitting() !== null"
+          (clicked)="respond('accept')"
+          >Aceptar invitación</app-button
+        >
+        <app-button
+          data-testid="invitation-reject"
+          variant="outline"
+          [disabled]="submitting() !== null"
+          (clicked)="confirmingRejection.set(true)"
+          >Rechazar</app-button
+        >
+      </div>
+    </article>
+  } @else if (resource.hasValue()) {
+    <app-empty-state
+      title="No tienes invitaciones pendientes"
+      description="Puede que la invitación haya vencido o que ya la hayas respondido."
+    />
+  } @else {
+    <app-skeleton [lines]="4" label="Cargando la invitación" />
+  }
+</section>
+
+<app-dialog
+  size="sm"
+  [open]="confirmingRejection()"
+  [dismissible]="submitting() === null"
+  (closed)="closeRejection()"
+>
+  <h2 dialog-header class="m-0">Rechazar la invitación</h2>
+  <p class="m-0 text-sm text-muted">
+    No formarás parte de la Comisión Revisora. Para participar más adelante necesitarás otra invitación.
+  </p>
+  <app-button
+    dialog-footer
+    data-testid="invitation-reject-cancel"
+    variant="outline"
+    [disabled]="submitting() !== null"
+    (clicked)="closeRejection()"
+    >Cancelar</app-button
+  >
+  <app-button
+    dialog-footer
+    data-testid="invitation-reject-confirm"
+    color="danger"
+    [loading]="submitting() === 'reject'"
+    (clicked)="respond('reject')"
+    >Rechazar invitación</app-button
+  >
+</app-dialog>
