@@ -20,7 +20,11 @@ export interface DataTableColumn<T = unknown> {
   readonly cell?: TemplateRef<DataTableCellContext<T>>;
   /** Alineación del contenido; por defecto `start`. */
   readonly align?: 'start' | 'end';
+  /** Fija la columna a la derecha al desplazar la tabla; solo para la última. */
+  readonly pinned?: boolean;
 }
+
+const PINNED_CLASS = 'md:sticky md:right-0 md:shadow-[-1px_0_0_var(--color-border)]';
 
 /**
  * Tabla de datos con columnas configurables, plantillas de celda, carga y estado vacío
@@ -37,6 +41,9 @@ export interface DataTableColumn<T = unknown> {
   templateUrl: './data-table.html',
 })
 export class DataTable<T> {
+  protected readonly pinnedHeaderClass = `${PINNED_CLASS} md:bg-dsc-soft`;
+  protected readonly pinnedCellClass = `${PINNED_CLASS} md:bg-elevated`;
+
   /** Columnas en orden de aparición. */
   readonly columns = input.required<readonly DataTableColumn<T>[]>();
 

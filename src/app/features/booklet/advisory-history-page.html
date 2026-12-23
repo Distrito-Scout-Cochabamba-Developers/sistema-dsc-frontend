@@ -101,7 +101,7 @@
 </ng-template>
 
 <ng-template #actionsCell let-row>
-  <div class="flex flex-wrap items-center justify-end gap-2">
+  <div class="flex flex-wrap items-center justify-end gap-2 md:whitespace-nowrap">
     <a
       data-testid="advisory-history-submissions-link"
       [routerLink]="['/formacion/cuadernillo', row.bookletId, 'envios']"

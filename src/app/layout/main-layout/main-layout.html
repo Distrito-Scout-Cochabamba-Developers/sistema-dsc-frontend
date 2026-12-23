@@ -43,7 +43,8 @@
       </div>
     }
   </header>
-  <div class="mx-auto flex w-full max-w-[90rem] flex-col md:flex-row">
+  <!-- `min-w-0`: sin él, una tabla ancha estira esta fila de la rejilla y desborda la página. -->
+  <div class="mx-auto flex w-full min-w-0 max-w-[90rem] flex-col md:flex-row">
     @if (auth.isAuthenticated() && featureLinks().length > 0) {
       <aside class="hidden md:block md:w-64 md:shrink-0 md:border-r md:border-border md:px-6 md:py-5">
         <ng-container *ngTemplateOutlet="navigation; context: { $implicit: false }" />

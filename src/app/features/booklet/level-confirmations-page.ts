@@ -197,7 +197,7 @@ export class LevelConfirmationsPage {
       { key: 'advisor', header: 'Asesor Personal de Formación', cell: this.advisorCell() },
       { key: 'approvedAt', header: 'Fecha de aprobación', cell: this.approvedAtCell() },
       { key: 'moduleCheck', header: 'Cotejo', cell: this.moduleCheckCell() },
-      { key: 'decision', header: 'Decisión', cell: this.decisionCell() },
+      { key: 'decision', header: 'Decisión', cell: this.decisionCell(), pinned: true },
     ],
   );
 
