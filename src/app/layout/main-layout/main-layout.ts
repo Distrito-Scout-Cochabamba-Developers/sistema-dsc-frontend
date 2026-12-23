@@ -127,6 +127,7 @@ export class MainLayout {
       links.push({ path: '/formacion/dirigentes', label: 'Historial formativo de dirigentes' });
     }
     if (this.auth.hasAnyRole(...BOOKLET_SUPERVISION_ROLES)) {
+      links.push({ path: '/formacion/seguimiento', label: 'Seguimiento de cuadernillos' });
       links.push({ path: '/formacion/vinculos', label: 'Vínculos de asesoría' });
     }
     links.push({ path: '/formacion/asistencia', label: 'Listas de asistencia' });

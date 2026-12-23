@@ -1,0 +1,347 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  inject,
+  linkedSignal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+
+import { refreshableResource } from '@core/utils/refreshable-resource';
+import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
+import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
+import {
+  FilterBar,
+  type FilterDefinition,
+  type FilterValues,
+} from '@shared/components/form-controls/filter-bar/filter-bar';
+import { StateCard, type StateCardVariant } from '@shared/components/state-card';
+import { BadgeComponent } from '@shared/components/ui-elements/badge/badge.component';
+import {
+  DataTable,
+  type DataTableCellContext,
+  type DataTableColumn,
+} from '@shared/components/ui-elements/data-table/data-table';
+import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
+import { STATUS_BADGE_MAP } from '@shared/components/ui-elements/status-badge/status-badge.map';
+import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
+
+import { bookletErrorMessage, isBookletForbiddenError } from './booklet.errors';
+import type {
+  BookletStatus,
+  BookletTrackingDto,
+  BookletTrackingFilters,
+  KeyDateDto,
+  TrackingAlert,
+  TrackingItemDto,
+  TrackingOptionsDto,
+} from './booklet.models';
+import { BookletService } from './services/booklet.service';
+import { submissionTitle } from './submission-guide';
+import {
+  TRACKING_ALERT_CODES,
+  TRACKING_ALERT_META,
+  type TrackingAlertMeta,
+  formatDaysSinceSubmission,
+} from './tracking-alerts';
+
+type TrackingCell = TemplateRef<DataTableCellContext<TrackingItemDto>>;
+
+/** Error de carga listo para pintar. */
+interface LoadFailure {
+  readonly title: string;
+  readonly message: string;
+  readonly variant: StateCardVariant;
+  readonly retryable: boolean;
+}
+
+const TRACKING_FILTER_KEYS = [
+  'status',
+  'levelCode',
+  'branchCode',
+  'scoutGroupId',
+  'advisorPersonId',
+  'reviewerPersonId',
+  'alert',
+] as const;
+
+const BOOKLET_STATUS_OPTIONS: readonly BookletStatus[] = [
+  'AWAITING_ADVISOR',
+  'IN_PROGRESS',
+  'THIRD_SUBMISSION_APPROVED',
+  'LEVEL_CONFIRMED',
+  'NOT_APPROVED',
+];
+
+const LEVEL_OPTIONS = [
+  { value: 'IM I-II', label: 'Insignia de Madera I-II' },
+  { value: 'IM III', label: 'Insignia de Madera III' },
+] as const;
+
+const BRANCH_OPTIONS = [
+  { value: 'CUBS', label: 'Lobatos' },
+  { value: 'SCOUTS', label: 'Exploradores' },
+  { value: 'VENTURERS', label: 'Pioneros' },
+  { value: 'ROVERS', label: 'Rovers' },
+] as const;
+
+const EMPTY_OPTIONS: TrackingOptionsDto = {
+  scoutGroups: [],
+  advisors: [],
+  reviewers: [],
+};
+
+function toLoadFailure(error: unknown): LoadFailure {
+  return isBookletForbiddenError(error)
+    ? {
+        title: 'No tienes permiso para ver el seguimiento de cuadernillos',
+        message:
+          'Este panel está reservado para el Responsable de Formación Distrital y el Coordinador de Adultos en el Escultismo.',
+        variant: 'info',
+        retryable: false,
+      }
+    : {
+        title: 'No se pudo cargar el seguimiento de cuadernillos',
+        message: bookletErrorMessage(error, 'Revisa tu conexión e inténtalo de nuevo.'),
+        variant: 'danger',
+        retryable: true,
+      };
+}
+
+/**
+ * Panel de seguimiento de cuadernillos (`/formacion/seguimiento`): muestra todos los cuadernillos
+ * del distrito, su avance, plazos, días transcurridos y alertas operativas con filtros combinables
+ * persistidos en la URL para los roles de supervisión.
+ */
+@Component({
+  selector: 'app-booklet-tracking-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    BadgeComponent,
+    ButtonComponent,
+    DataTable,
+    DscDatePipe,
+    EmptyStateComponent,
+    FilterBar,
+    RouterLink,
+    SkeletonComponent,
+    StateCard,
+    StatusBadge,
+  ],
+  templateUrl: './booklet-tracking-page.html',
+})
+export class BookletTrackingPage {
+  private readonly service = inject(BookletService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  private readonly leaderCell = viewChild.required<TrackingCell>('leaderCell');
+  private readonly levelBranchCell = viewChild.required<TrackingCell>('levelBranchCell');
+  private readonly scoutGroupCell = viewChild.required<TrackingCell>('scoutGroupCell');
+  private readonly participantsCell = viewChild.required<TrackingCell>('participantsCell');
+  private readonly statusCell = viewChild.required<TrackingCell>('statusCell');
+  private readonly submissionCell = viewChild.required<TrackingCell>('submissionCell');
+  private readonly keyDatesCell = viewChild.required<TrackingCell>('keyDatesCell');
+  private readonly alertsCell = viewChild.required<TrackingCell>('alertsCell');
+  private readonly actionsCell = viewChild.required<TrackingCell>('actionsCell');
+
+  private readonly queryParams = toSignal(this.route.queryParamMap);
+
+  /** Filtros activos leídos desde los parámetros de consulta de la URL. */
+  protected readonly activeFilters = computed<FilterValues>(() => {
+    const map = this.queryParams();
+    const values: Record<string, string> = {};
+    for (const key of TRACKING_FILTER_KEYS) {
+      values[key] = map?.get(key)?.trim() ?? '';
+    }
+    return values;
+  });
+
+  protected readonly hasActiveFilters = computed(() =>
+    Object.values(this.activeFilters()).some((value) => value.length > 0),
+  );
+
+  private readonly requestFilters = computed<BookletTrackingFilters>(() => {
+    const values = this.activeFilters();
+    return {
+      status: values['status'] ?? '',
+      levelCode: values['levelCode'] ?? '',
+      branchCode: values['branchCode'] ?? '',
+      scoutGroupId: values['scoutGroupId'] ?? '',
+      advisorPersonId: values['advisorPersonId'] ?? '',
+      reviewerPersonId: values['reviewerPersonId'] ?? '',
+      alert: values['alert'] ?? '',
+    };
+  });
+
+  protected readonly resource = refreshableResource({
+    params: () => this.requestFilters(),
+    stream: ({ params }) => this.service.getTracking(params),
+  });
+
+  /** Última respuesta válida; se conserva mientras se recargan filtros. */
+  protected readonly tracking = computed<BookletTrackingDto | null>(() =>
+    this.resource.hasValue() ? this.resource.value() : null,
+  );
+
+  /** Opciones sin filtrar devueltas por el backend, conservadas durante recargas. */
+  private readonly options = linkedSignal<TrackingOptionsDto | undefined, TrackingOptionsDto>({
+    source: () => (this.resource.hasValue() ? this.resource.value().options : undefined),
+    computation: (incoming, previous) => incoming ?? previous?.value ?? EMPTY_OPTIONS,
+  });
+
+  /** Indica si ya hubo al menos una respuesta exitosa para mantener la barra de filtros visible. */
+  protected readonly initialized = linkedSignal<boolean, boolean>({
+    source: () => this.resource.hasValue(),
+    computation: (hasValue, previous) => hasValue || (previous?.value ?? false),
+  });
+
+  protected readonly failure = computed<LoadFailure | null>(() => {
+    const error = this.resource.error();
+    return error ? toLoadFailure(error) : null;
+  });
+
+  protected readonly items = computed<readonly TrackingItemDto[]>(
+    () => this.tracking()?.items ?? [],
+  );
+
+  /** Definición de los filtros combinables conectados a `app-filter-bar`. */
+  protected readonly filters = computed<readonly FilterDefinition[]>(() => {
+    const { scoutGroups, advisors, reviewers } = this.options();
+    return [
+      {
+        key: 'status',
+        label: 'Estado',
+        type: 'select',
+        placeholder: 'Todos los estados',
+        options: BOOKLET_STATUS_OPTIONS.map((code) => ({
+          value: code,
+          label: STATUS_BADGE_MAP[code].label,
+        })),
+      },
+      {
+        key: 'levelCode',
+        label: 'Nivel',
+        type: 'select',
+        placeholder: 'Todos los niveles',
+        options: LEVEL_OPTIONS,
+      },
+      {
+        key: 'branchCode',
+        label: 'Rama',
+        type: 'select',
+        placeholder: 'Todas las ramas',
+        options: BRANCH_OPTIONS,
+      },
+      {
+        key: 'scoutGroupId',
+        label: 'Grupo Scout',
+        type: 'select',
+        placeholder: 'Todos los grupos',
+        options: scoutGroups.map((group) => ({
+          value: String(group.id),
+          label: group.name,
+        })),
+      },
+      {
+        key: 'advisorPersonId',
+        label: 'Asesor Personal de Formación',
+        type: 'select',
+        placeholder: 'Todos los asesores',
+        options: advisors.map((person) => ({
+          value: String(person.personId),
+          label: person.fullName,
+        })),
+      },
+      {
+        key: 'reviewerPersonId',
+        label: 'Revisor',
+        type: 'select',
+        placeholder: 'Todos los revisores',
+        options: reviewers.map((person) => ({
+          value: String(person.personId),
+          label: person.fullName,
+        })),
+      },
+      {
+        key: 'alert',
+        label: 'Alerta',
+        type: 'select',
+        placeholder: 'Todas las alertas',
+        options: TRACKING_ALERT_CODES.map((code) => ({
+          value: code,
+          label: TRACKING_ALERT_META[code].label,
+        })),
+      },
+    ];
+  });
+
+  protected readonly columns = computed<readonly DataTableColumn<TrackingItemDto>[]>(() => [
+    { key: 'leader', header: 'Dirigente', cell: this.leaderCell() },
+    { key: 'levelBranch', header: 'Nivel y rama', cell: this.levelBranchCell() },
+    { key: 'scoutGroup', header: 'Grupo Scout', cell: this.scoutGroupCell() },
+    { key: 'participants', header: 'Asesor y revisor', cell: this.participantsCell() },
+    { key: 'status', header: 'Estado', cell: this.statusCell() },
+    { key: 'submission', header: 'Envío actual', cell: this.submissionCell() },
+    { key: 'keyDates', header: 'Fechas clave', cell: this.keyDatesCell() },
+    { key: 'alerts', header: 'Alertas', cell: this.alertsCell() },
+    { key: 'actions', header: 'Detalle', align: 'end', cell: this.actionsCell() },
+  ]);
+
+  protected readonly submissionTitle = submissionTitle;
+  protected readonly formatDays = formatDaysSinceSubmission;
+
+  protected readonly trackItem = (row: TrackingItemDto): number => row.id;
+
+  /** Devuelve los metadatos visibles y accesibles de una alerta de seguimiento. */
+  protected metaOf(alert: TrackingAlert): TrackingAlertMeta {
+    return TRACKING_ALERT_META[alert];
+  }
+
+  /** Recarga el panel con los filtros vigentes. */
+  protected reload(): void {
+    this.resource.reload();
+  }
+
+  /** Persiste en la URL los filtros combinados emitidos por `app-filter-bar`. */
+  protected onFilterChange(values: FilterValues): void {
+    const queryParams: Record<string, string | null> = {};
+    for (const key of TRACKING_FILTER_KEYS) {
+      const value = values[key]?.trim() ?? '';
+      queryParams[key] = value.length > 0 ? value : null;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** Limpia todos los filtros de la URL. */
+  protected clearFilters(): void {
+    this.onFilterChange({});
+  }
+
+  /** Devuelve la etiqueta legible de una fecha clave cuando requiere atención visual. */
+  protected keyDateStateLabel(keyDate: KeyDateDto): string | null {
+    if (keyDate.overdue || keyDate.status === 'OVERDUE') {
+      return STATUS_BADGE_MAP.OVERDUE.label;
+    }
+    if (keyDate.status === 'DUE_SOON') {
+      return STATUS_BADGE_MAP.DUE_SOON.label;
+    }
+    if (keyDate.status === 'MET') {
+      return STATUS_BADGE_MAP.MET.label;
+    }
+    return null;
+  }
+
+  /** Indica si una fecha clave figura como vencida. */
+  protected isKeyDateOverdue(keyDate: KeyDateDto): boolean {
+    return keyDate.overdue || keyDate.status === 'OVERDUE';
+  }
+}

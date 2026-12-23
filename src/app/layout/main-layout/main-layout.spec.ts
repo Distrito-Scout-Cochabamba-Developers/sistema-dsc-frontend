@@ -246,7 +246,7 @@ describe('MainLayout', () => {
     ]);
   });
 
-  it('el CAE (ADULT_RESOURCES_COORDINATOR) ve Módulos, Requisitos y Vínculos de asesoría', async () => {
+  it('el CAE (ADULT_RESOURCES_COORDINATOR) ve Módulos, Requisitos, Seguimiento y Vínculos de asesoría', async () => {
     signIn(['ADULT_RESOURCES_COORDINATOR']);
     await render();
 
@@ -255,6 +255,7 @@ describe('MainLayout', () => {
       '/admin/requisitos-formacion',
       '/formacion/comision-revisora',
       '/formacion/dirigentes',
+      '/formacion/seguimiento',
       '/formacion/vinculos',
       '/formacion/asistencia',
       '/perfil/historial',
@@ -268,6 +269,7 @@ describe('MainLayout', () => {
       '/admin/requisitos-formacion',
       '/formacion/comision-revisora',
       '/formacion/dirigentes',
+      '/formacion/seguimiento',
       '/formacion/vinculos',
       '/formacion/asistencia',
       '/perfil/historial',
@@ -278,7 +280,7 @@ describe('MainLayout', () => {
     ]);
   });
 
-  it('el Responsable de Formación Distrital enlaza a historiales formativos y a vínculos de asesoría', async () => {
+  it('el Responsable de Formación Distrital enlaza a historiales formativos, seguimiento y vínculos de asesoría', async () => {
     signIn(['DISTRICT_TRAINING_MANAGER']);
     await render();
 
@@ -286,13 +288,16 @@ describe('MainLayout', () => {
       (link) => link.getAttribute('href'),
     );
     expect(hrefs).toContain('/formacion/dirigentes');
+    expect(hrefs).toContain('/formacion/seguimiento');
     expect(hrefs).toContain('/formacion/vinculos');
   });
 
-  it('sin rol de supervisión no enlaza a vínculos de asesoría', async () => {
+  it('sin rol de supervisión no enlaza a seguimiento ni a vínculos de asesoría', async () => {
     signIn(['DISTRICT_SECRETARY', 'ADMIN', 'BRANCH_COMMISSIONER']);
     await render();
 
+    expect(linkHrefs('sidebar-link')).not.toContain('/formacion/seguimiento');
+    expect(linkHrefs('mobile-menu-link')).not.toContain('/formacion/seguimiento');
     expect(linkHrefs('sidebar-link')).not.toContain('/formacion/vinculos');
     expect(linkHrefs('mobile-menu-link')).not.toContain('/formacion/vinculos');
   });
