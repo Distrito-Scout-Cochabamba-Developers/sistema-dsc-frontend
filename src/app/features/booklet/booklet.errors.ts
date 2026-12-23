@@ -225,6 +225,15 @@ export function isBookletForbiddenError(error: unknown): boolean {
 }
 
 /**
+ * Indica si la API rechazó los datos de la petición (`400`).
+ *
+ * @param error - Error del servicio o de un `rxResource`.
+ */
+export function isBookletInvalidRequestError(error: unknown): boolean {
+  return unwrapHttpError(error)?.status === 400;
+}
+
+/**
  * Indica si la sesión no tiene un dirigente asociado; solo aplica a las consultas propias (`/me`).
  *
  * @param error - Error del servicio o de un `rxResource`.

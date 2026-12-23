@@ -122,6 +122,9 @@ describe('LevelConfirmationsPage', () => {
     expect(
       byTestId('confirmation-module-check', firstRow)?.getAttribute('data-meets-requirement'),
     ).toBe('true');
+    const modules = firstRow.querySelectorAll('[data-testid="presented-module"]');
+    expect(modules.length).toBeGreaterThan(0);
+    expect(firstRow.querySelector('details')?.contains(modules[0]!)).toBe(true);
 
     const secondRow = rows()[1]!;
     expect(
@@ -263,22 +266,53 @@ describe('LevelConfirmationsPage', () => {
     expect(decisionRadio(102, 'NOT_YET').checked).toBe(true);
   });
 
-  it('ante error transitorio 500 al enviar avisa con toast y conserva la selección para reintentar', async () => {
-    await load(PENDING_LEVEL_CONFIRMATIONS.slice(0, 2));
+  it('el diálogo aclara qué pasa si el dirigente ya tiene el nivel vigente', async () => {
+    await load();
     await chooseDecision(101, 'CONFIRM');
     await clickButton('confirmations-open-dialog');
-    await clickButton('confirm-dialog-submit');
 
-    http
-      .expectOne({ method: 'POST', url: CONFIRM_URL })
-      .flush(null, { status: 500, statusText: 'Server Error' });
-    await settle();
-
-    expect(toastKinds()).toEqual(['error']);
-    expect(openDialogs()).toHaveLength(1);
-    expect(buttonOf('confirm-dialog-submit').disabled).toBe(false);
-    expect(decisionRadio(101, 'CONFIRM').checked).toBe(true);
+    expect(byTestId('confirm-dialog-existing-level', openDialogs()[0])).not.toBeNull();
   });
+
+  it.each([
+    [400, 'Bad Request'],
+    [500, 'Server Error'],
+    [0, 'Unknown Error'],
+  ])(
+    'ante un error recuperable %i lo anuncia en el diálogo, conserva la selección y lo limpia al reintentar o cancelar',
+    async (status, statusText) => {
+      const failSubmit = async (): Promise<void> => {
+        const request = http.expectOne({ method: 'POST', url: CONFIRM_URL });
+        if (status === 0) {
+          request.error(new ProgressEvent('error'), { status, statusText });
+        } else {
+          request.flush(null, { status, statusText });
+        }
+        await settle();
+      };
+      await load(PENDING_LEVEL_CONFIRMATIONS.slice(0, 2));
+      await chooseDecision(101, 'CONFIRM');
+      await clickButton('confirmations-open-dialog');
+      await clickButton('confirm-dialog-submit');
+      await failSubmit();
+
+      expect(openDialogs()).toHaveLength(1);
+      const alert = openDialogs()[0]!.querySelector('[role="alert"]');
+      expect(alert?.textContent?.trim()).toBeTruthy();
+      expect(toastKinds()).toEqual([]);
+      expect(buttonOf('confirm-dialog-submit').disabled).toBe(false);
+      expect(decisionRadio(101, 'CONFIRM').checked).toBe(true);
+
+      await clickButton('confirm-dialog-submit');
+      expect(root.querySelector('[role="alert"]')).toBeNull();
+      await failSubmit();
+      expect(root.querySelector('[role="alert"]')).not.toBeNull();
+
+      await clickButton('confirm-dialog-cancel');
+      expect(root.querySelector('[role="alert"]')).toBeNull();
+      expect(decisionRadio(101, 'CONFIRM').checked).toBe(true);
+    },
+  );
 
   it('muestra error reintentable ante 500 al cargar y error informativo sin reintento ante 403', async () => {
     await settle();

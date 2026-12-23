@@ -167,11 +167,21 @@ export class AdvisoriesPage {
     ),
   );
 
-  protected readonly closedAdvisories = computed(() => {
-    const closed = (this.advisories() ?? []).filter((item) =>
-      isBookletClosed(item.bookletStatus) && (item.status === 'ACCEPTED' || item.status === 'TERMINATED'),
-    );
-    return [...new Map(closed.map(item => [item.bookletId, item])).values()];
+  /** Un vínculo por cuadernillo cerrado; si hay varios, manda el aceptado, que aún permite leerlo. */
+  protected readonly closedAdvisories = computed<readonly AdvisoryDto[]>(() => {
+    const byBooklet = new Map<number, AdvisoryDto>();
+    for (const item of this.advisories() ?? []) {
+      if (!isBookletClosed(item.bookletStatus)) {
+        continue;
+      }
+      if (
+        item.status === 'ACCEPTED' ||
+        (item.status === 'TERMINATED' && !byBooklet.has(item.bookletId))
+      ) {
+        byBooklet.set(item.bookletId, item);
+      }
+    }
+    return [...byBooklet.values()];
   });
 
   /** Aviso cuando `?solicitud=id` no corresponde a una solicitud pendiente. */

@@ -10,6 +10,7 @@ import {
   TRACKING_ITEM_ROVERS,
   TRACKING_OPTIONS,
   TRACKING_RESPONSE,
+  keyDate,
 } from './booklet.fixtures';
 import type { BookletTrackingDto } from './booklet.models';
 import { BookletTrackingPage } from './booklet-tracking-page';
@@ -152,6 +153,65 @@ describe('BookletTrackingPage', () => {
 
     expect(byTestId('skeleton')).toBeNull();
     expect(rows()).toHaveLength(1);
+  });
+
+  it('muestra el inicio de la práctica entre las fechas clave', async () => {
+    await load();
+
+    expect(byTestId('tracking-start-date', rows()[1]!)?.textContent).toContain('15/11/2026');
+  });
+
+  it('distingue un envío tardío de una fecha vencida pendiente', async () => {
+    await load({
+      items: [
+        {
+          ...TRACKING_ITEM_ROVERS,
+          keyDates: {
+            startDate: '2026-11-15',
+            cycleEnd: keyDate('2027-02-01', 'UPCOMING'),
+            secondSubmission: keyDate('2027-02-10', 'MET', true),
+            thirdSubmission: keyDate('2027-11-15', 'OVERDUE', true),
+          },
+        },
+      ],
+      options: TRACKING_OPTIONS,
+    });
+
+    const dates = Array.from(root.querySelectorAll<HTMLElement>('[data-key-date]'));
+    expect(
+      dates.map((el) => [
+        el.getAttribute('data-key-date'),
+        byTestId('status-badge', el)?.getAttribute('data-status') ?? null,
+        byTestId('met-late', el) !== null,
+      ]),
+    ).toEqual([
+      ['cycleEnd', null, false],
+      ['secondSubmission', 'OVERDUE', true],
+      ['thirdSubmission', 'OVERDUE', false],
+    ]);
+  });
+
+  it('ante filtros inválidos en la carga inicial ofrece limpiarlos en vez de reintentar', async () => {
+    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    queryParams$.next(convertToParamMap({ branchCode: 'INVALID' }));
+    await settle();
+    http
+      .expectOne(`${TRACKING_URL}?branchCode=INVALID`)
+      .flush({ detail: 'La rama no es válida.' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+
+    expect(byTestId('state-card')).not.toBeNull();
+    expect(byTestId('tracking-retry')).toBeNull();
+    byTestId('tracking-clear-filters')!.querySelector<HTMLButtonElement>('button')!.click();
+    expect(navigateSpy).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: expect.objectContaining({ branchCode: null }) }),
+    );
+
+    queryParams$.next(convertToParamMap({}));
+    await load();
+    expect(byTestId('state-card')).toBeNull();
+    expect(rows()).toHaveLength(3);
   });
 
   it('lee filtros combinados de la URL, los envía al backend y sincroniza los cambios del filtro en la URL', async () => {

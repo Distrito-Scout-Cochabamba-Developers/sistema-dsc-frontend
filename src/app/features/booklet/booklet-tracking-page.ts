@@ -30,8 +30,13 @@ import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-
 import { STATUS_BADGE_MAP } from '@shared/components/ui-elements/status-badge/status-badge.map';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 
-import { bookletErrorMessage, isBookletForbiddenError } from './booklet.errors';
+import {
+  bookletErrorMessage,
+  isBookletForbiddenError,
+  isBookletInvalidRequestError,
+} from './booklet.errors';
 import type {
+  BookletKeyDatesDto,
   BookletStatus,
   BookletTrackingDto,
   BookletTrackingFilters,
@@ -40,6 +45,7 @@ import type {
   TrackingItemDto,
   TrackingOptionsDto,
 } from './booklet.models';
+import { KeyDateState } from './components/key-date-state/key-date-state';
 import { BookletService } from './services/booklet.service';
 import { submissionTitle } from './submission-guide';
 import {
@@ -51,12 +57,19 @@ import {
 
 type TrackingCell = TemplateRef<DataTableCellContext<TrackingItemDto>>;
 
+/** Plazo de un cuadernillo dentro de la celda de fechas clave. */
+interface KeyDateRow {
+  readonly key: keyof BookletKeyDatesDto;
+  readonly label: string;
+  readonly keyDate: KeyDateDto;
+}
+
 /** Error de carga listo para pintar. */
 interface LoadFailure {
   readonly title: string;
   readonly message: string;
   readonly variant: StateCardVariant;
-  readonly retryable: boolean;
+  readonly action: 'retry' | 'clear-filters' | null;
 }
 
 const TRACKING_FILTER_KEYS = [
@@ -95,21 +108,30 @@ const EMPTY_OPTIONS: TrackingOptionsDto = {
   reviewers: [],
 };
 
-function toLoadFailure(error: unknown): LoadFailure {
-  return isBookletForbiddenError(error)
-    ? {
-        title: 'No tienes permiso para ver el seguimiento de cuadernillos',
-        message:
-          'Este panel está reservado para el Responsable de Formación Distrital y el Coordinador de Adultos en el Escultismo.',
-        variant: 'info',
-        retryable: false,
-      }
-    : {
-        title: 'No se pudo cargar el seguimiento de cuadernillos',
-        message: bookletErrorMessage(error, 'Revisa tu conexión e inténtalo de nuevo.'),
-        variant: 'danger',
-        retryable: true,
-      };
+function toLoadFailure(error: unknown, hasActiveFilters: boolean): LoadFailure {
+  if (isBookletForbiddenError(error)) {
+    return {
+      title: 'No tienes permiso para ver el seguimiento de cuadernillos',
+      message:
+        'Este panel está reservado para el Responsable de Formación Distrital y el Coordinador de Adultos en el Escultismo.',
+      variant: 'info',
+      action: null,
+    };
+  }
+  if (hasActiveFilters && isBookletInvalidRequestError(error)) {
+    return {
+      title: 'Los filtros elegidos no son válidos',
+      message: bookletErrorMessage(error, 'Limpia los filtros para volver a ver los cuadernillos.'),
+      variant: 'danger',
+      action: 'clear-filters',
+    };
+  }
+  return {
+    title: 'No se pudo cargar el seguimiento de cuadernillos',
+    message: bookletErrorMessage(error, 'Revisa tu conexión e inténtalo de nuevo.'),
+    variant: 'danger',
+    action: 'retry',
+  };
 }
 
 /**
@@ -127,6 +149,7 @@ function toLoadFailure(error: unknown): LoadFailure {
     DscDatePipe,
     EmptyStateComponent,
     FilterBar,
+    KeyDateState,
     RouterLink,
     SkeletonComponent,
     StateCard,
@@ -202,7 +225,7 @@ export class BookletTrackingPage {
 
   protected readonly failure = computed<LoadFailure | null>(() => {
     const error = this.resource.error();
-    return error ? toLoadFailure(error) : null;
+    return error ? toLoadFailure(error, this.hasActiveFilters()) : null;
   });
 
   protected readonly items = computed<readonly TrackingItemDto[]>(
@@ -326,22 +349,12 @@ export class BookletTrackingPage {
     this.onFilterChange({});
   }
 
-  /** Devuelve la etiqueta legible de una fecha clave cuando requiere atención visual. */
-  protected keyDateStateLabel(keyDate: KeyDateDto): string | null {
-    if (keyDate.overdue || keyDate.status === 'OVERDUE') {
-      return STATUS_BADGE_MAP.OVERDUE.label;
-    }
-    if (keyDate.status === 'DUE_SOON') {
-      return STATUS_BADGE_MAP.DUE_SOON.label;
-    }
-    if (keyDate.status === 'MET') {
-      return STATUS_BADGE_MAP.MET.label;
-    }
-    return null;
-  }
-
-  /** Indica si una fecha clave figura como vencida. */
-  protected isKeyDateOverdue(keyDate: KeyDateDto): boolean {
-    return keyDate.overdue || keyDate.status === 'OVERDUE';
+  /** Plazos de un cuadernillo en el orden en que se muestran. */
+  protected keyDateRows(dates: BookletKeyDatesDto): readonly KeyDateRow[] {
+    return [
+      { key: 'cycleEnd', label: 'Ciclo', keyDate: dates.cycleEnd },
+      { key: 'secondSubmission', label: '2.º envío', keyDate: dates.secondSubmission },
+      { key: 'thirdSubmission', label: '3.er envío', keyDate: dates.thirdSubmission },
+    ];
   }
 }

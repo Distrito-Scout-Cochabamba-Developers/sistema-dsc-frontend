@@ -14,6 +14,7 @@ import {
 } from './booklet.fixtures';
 import type { BookletDetailDto } from './booklet.models';
 import { BookletDetailPage } from './booklet-detail-page';
+import { reviewAssignmentsToTimelineEvents } from './review-assignment-timeline.utils';
 
 describe('BookletDetailPage', () => {
   let fixture: ComponentFixture<BookletDetailPage>;
@@ -267,7 +268,11 @@ describe('BookletDetailPage', () => {
     expect(assignmentsSection.textContent).toContain('Jorge Salazar');
     expect(assignmentsSection.textContent).toContain('Rita Paz');
     expect(assignmentsSection.textContent).toContain('Revisor sin disponibilidad');
-    expect(assignmentsSection.textContent).toContain('Sistema');
+    const automaticEvent = reviewAssignmentsToTimelineEvents(BOOKLET_DETAIL.reviewAssignments)[0]!;
+    const automaticItem = assignmentsSection.querySelector(
+      `[data-event-id="${automaticEvent.id}"]`,
+    )!;
+    expect(byTestId('audit-timeline-actor', automaticItem)?.textContent).toBe(automaticEvent.actor);
   });
 
   it('muestra las reglas de plazos antes del primer envío y el estado vacío en envíos y asignaciones', async () => {

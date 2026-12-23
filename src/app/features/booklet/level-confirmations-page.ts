@@ -40,7 +40,6 @@ import type {
   ConfirmLevelsResponseDto,
   LevelConfirmationDecision,
   LevelConfirmationDecisionInput,
-  ModuleCheckDto,
   PendingLevelConfirmationDto,
 } from './booklet.models';
 import { ModuleCheckSummary } from './components/module-check-summary/module-check-summary';
@@ -171,6 +170,9 @@ export class LevelConfirmationsPage {
   /** Controla la apertura del diálogo que resume los niveles por confirmar. */
   protected readonly confirmDialogOpen = signal(false);
 
+  /** Error recuperable del último envío; se muestra en el diálogo, que deja inertes los toasts. */
+  protected readonly submitError = signal<string | null>(null);
+
   /** Petición de confirmación en curso; bloquea doble envío y edición. */
   protected readonly submitting = signal(false);
 
@@ -218,11 +220,6 @@ export class LevelConfirmationsPage {
     });
   }
 
-  /** Atributo estable del resultado de cotejo para pruebas y semántica. */
-  protected meetsRequirementAttr(check: ModuleCheckDto): string {
-    return String(check.meetsRequirement ?? 'unknown');
-  }
-
   /** Recarga la lista de cuadernillos pendientes desde la API. */
   protected reload(): void {
     this.resource.reload();
@@ -239,6 +236,7 @@ export class LevelConfirmationsPage {
   /** Cierra el diálogo de resumen si no hay una petición en curso. */
   protected closeConfirmDialog(): void {
     if (!this.submitting()) {
+      this.submitError.set(null);
       this.confirmDialogOpen.set(false);
     }
   }
@@ -252,6 +250,7 @@ export class LevelConfirmationsPage {
       bookletId: item.bookletId,
       decision: this.decisionOf(item.bookletId),
     }));
+    this.submitError.set(null);
     this.submitting.set(true);
     this.service
       .confirmLevels({ decisions })
@@ -270,19 +269,24 @@ export class LevelConfirmationsPage {
             isBookletConflictError(error) ||
             isBookletForbiddenError(error) ||
             isBookletNotFoundError(error);
+          if (!stale) {
+            this.submitError.set(
+              bookletErrorMessage(
+                error,
+                'No se pudieron confirmar los niveles. Inténtalo de nuevo.',
+              ),
+            );
+            return;
+          }
           this.toasts.error(
             bookletErrorMessage(
               error,
-              stale
-                ? 'Al menos un cuadernillo ya fue confirmado o cambió de estado. Actualizamos la lista.'
-                : 'No se pudieron confirmar los niveles. Inténtalo de nuevo.',
+              'Al menos un cuadernillo ya fue confirmado o cambió de estado. Actualizamos la lista.',
             ),
           );
-          if (stale) {
-            this.confirmDialogOpen.set(false);
-            this.resetDecisions();
-            this.reload();
-          }
+          this.confirmDialogOpen.set(false);
+          this.resetDecisions();
+          this.reload();
         },
       });
   }

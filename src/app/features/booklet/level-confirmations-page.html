@@ -113,34 +113,12 @@
 </ng-template>
 
 <ng-template #moduleCheckCell let-row>
-  @let check = row.moduleCheck;
-  <div
+  <app-module-check-summary
     data-testid="confirmation-module-check"
-    [attr.data-meets-requirement]="meetsRequirementAttr(check)"
-    class="flex flex-col items-end gap-1 md:items-start"
-  >
-    @if (check.meetsRequirement === true) {
-      <app-badge color="success" size="sm">Cumple requisito</app-badge>
-    } @else if (check.meetsRequirement === false) {
-      <app-badge color="warning" size="sm">No cumple requisito</app-badge>
-    } @else {
-      <app-badge color="default" size="sm">Sin requisito</app-badge>
-    }
-    <span class="text-xs text-muted tabular-nums">
-      {{ check.totalCount }} total · {{ check.mandatoryCount }}
-      {{ check.mandatoryCount === 1 ? 'obligatorio' : 'obligatorios' }}
-    </span>
-    <details class="mt-1 w-full max-w-xs text-right md:text-left">
-      <summary
-        class="cursor-pointer text-xs font-medium text-dsc-primary-hover hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
-      >
-        Ver módulos
-      </summary>
-      <div class="mt-2 text-left">
-        <app-module-check-summary [check]="check" />
-      </div>
-    </details>
-  </div>
+    class="max-w-xs text-left"
+    [check]="row.moduleCheck"
+    modules="collapsed"
+  />
 </ng-template>
 
 <ng-template #decisionCell let-row>
@@ -169,10 +147,14 @@
 
   <div class="flex flex-col gap-4">
     <p class="m-0 text-sm text-muted">
-      Se registrará el nivel en el historial formativo con origen
-      <strong class="text-ink">Confirmación de nivel</strong>, los módulos voluntarios presentados
+      Cada nivel nuevo se registrará en el historial formativo con origen
+      <strong class="text-ink">Confirmación de nivel</strong>. Los módulos voluntarios presentados
       quedarán como usados, el cuadernillo se cerrará y se notificará a cada dirigente y a su Asesor
       Personal de Formación.
+    </p>
+    <p data-testid="confirm-dialog-existing-level" class="m-0 text-sm text-muted">
+      Si un dirigente ya tiene el nivel vigente, se conserva con su origen anterior; su cuadernillo
+      se cerrará igualmente como confirmado.
     </p>
 
     <ul
@@ -215,6 +197,16 @@
             ? '1 cuadernillo seguirá pendiente en «Todavía no».'
             : pendingItems().length + ' cuadernillos seguirán pendientes en «Todavía no».'
         }}
+      </p>
+    }
+
+    @if (submitError(); as message) {
+      <p
+        data-testid="confirm-dialog-error"
+        role="alert"
+        class="m-0 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger"
+      >
+        {{ message }}
       </p>
     }
   </div>

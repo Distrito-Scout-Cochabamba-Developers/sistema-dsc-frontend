@@ -11,10 +11,16 @@
 
   @if (failure(); as failed) {
     <app-state-card [title]="failed.title" [variant]="failed.variant">{{ failed.message }}</app-state-card>
-    @if (failed.retryable) {
+    @if (failed.action === 'retry') {
       <div>
         <app-button data-testid="tracking-retry" variant="outline" (clicked)="reload()"
           >Reintentar</app-button
+        >
+      </div>
+    } @else if (failed.action === 'clear-filters') {
+      <div>
+        <app-button data-testid="tracking-clear-filters" (clicked)="clearFilters()"
+          >Limpiar filtros</app-button
         >
       </div>
     }
@@ -121,50 +127,25 @@
   @if (row.keyDates; as dates) {
     <dl data-testid="tracking-key-dates" class="m-0 flex flex-col gap-1 text-xs tabular-nums">
       <div class="flex flex-wrap items-center justify-end gap-x-1.5 md:justify-start">
-        <dt class="text-muted">Ciclo:</dt>
-        <dd class="m-0 flex items-center gap-1 text-ink">
-          <span class="whitespace-nowrap">{{ dates.cycleEnd.date | dscDate }}</span>
-          @if (keyDateStateLabel(dates.cycleEnd); as label) {
-            <span
-              class="font-medium"
-              [class.text-danger]="isKeyDateOverdue(dates.cycleEnd)"
-              [class.text-warning-ink]="!isKeyDateOverdue(dates.cycleEnd) && dates.cycleEnd.status === 'DUE_SOON'"
-              [class.text-dsc-success]="!isKeyDateOverdue(dates.cycleEnd) && dates.cycleEnd.status === 'MET'"
-              >({{ label }})</span
-            >
-          }
+        <dt class="text-muted">Inicio:</dt>
+        <dd data-testid="tracking-start-date" class="m-0 whitespace-nowrap text-ink">
+          {{ dates.startDate | dscDate }}
         </dd>
       </div>
-      <div class="flex flex-wrap items-center justify-end gap-x-1.5 md:justify-start">
-        <dt class="text-muted">2.º envío:</dt>
-        <dd class="m-0 flex items-center gap-1 text-ink">
-          <span class="whitespace-nowrap">{{ dates.secondSubmission.date | dscDate }}</span>
-          @if (keyDateStateLabel(dates.secondSubmission); as label) {
-            <span
-              class="font-medium"
-              [class.text-danger]="isKeyDateOverdue(dates.secondSubmission)"
-              [class.text-warning-ink]="!isKeyDateOverdue(dates.secondSubmission) && dates.secondSubmission.status === 'DUE_SOON'"
-              [class.text-dsc-success]="!isKeyDateOverdue(dates.secondSubmission) && dates.secondSubmission.status === 'MET'"
-              >({{ label }})</span
-            >
-          }
-        </dd>
-      </div>
-      <div class="flex flex-wrap items-center justify-end gap-x-1.5 md:justify-start">
-        <dt class="text-muted">3.er envío:</dt>
-        <dd class="m-0 flex items-center gap-1 text-ink">
-          <span class="whitespace-nowrap">{{ dates.thirdSubmission.date | dscDate }}</span>
-          @if (keyDateStateLabel(dates.thirdSubmission); as label) {
-            <span
-              class="font-medium"
-              [class.text-danger]="isKeyDateOverdue(dates.thirdSubmission)"
-              [class.text-warning-ink]="!isKeyDateOverdue(dates.thirdSubmission) && dates.thirdSubmission.status === 'DUE_SOON'"
-              [class.text-dsc-success]="!isKeyDateOverdue(dates.thirdSubmission) && dates.thirdSubmission.status === 'MET'"
-              >({{ label }})</span
-            >
-          }
-        </dd>
-      </div>
+      @for (deadline of keyDateRows(dates); track deadline.key) {
+        <div
+          [attr.data-key-date]="deadline.key"
+          class="flex flex-wrap items-center justify-end gap-x-1.5 md:justify-start"
+        >
+          <dt class="text-muted">{{ deadline.label }}:</dt>
+          <dd class="m-0 flex flex-wrap items-center justify-end gap-1 text-ink md:justify-start">
+            <span class="whitespace-nowrap">{{ deadline.keyDate.date | dscDate }}</span>
+            @if (deadline.keyDate.status !== 'UPCOMING') {
+              <app-key-date-state [keyDate]="deadline.keyDate" />
+            }
+          </dd>
+        </div>
+      }
     </dl>
   } @else {
     <span class="text-xs text-muted">Pendientes del primer envío</span>
