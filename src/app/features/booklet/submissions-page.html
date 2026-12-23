@@ -63,8 +63,8 @@
       <app-submission-history
         [submissions]="loaded.submissions"
         [highlightedId]="highlightedId()"
-        [downloadingFileId]="downloadingFileId()"
-        (download)="download($event)"
+        [downloadingFileId]="download.fileId()"
+        (download)="download.start($event)"
       />
     </section>
   } @else {

@@ -37,7 +37,7 @@ export class FileUpload {
   readonly accept = input<string>('');
 
   /** Tamaño máximo por archivo, en MB. */
-  readonly maxSizeMb = input<number>(50);
+  readonly maxSizeMb = input.required<number>();
 
   /** Permite elegir varios archivos. */
   readonly multiple = input(false);

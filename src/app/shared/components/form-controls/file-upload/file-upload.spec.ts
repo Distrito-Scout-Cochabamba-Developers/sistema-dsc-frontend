@@ -14,6 +14,7 @@ function setup(inputs: Record<string, unknown> = {}) {
   const fixture = TestBed.createComponent(FileUpload);
   fixture.componentRef.setInput('inputId', 'cert');
   fixture.componentRef.setInput('label', 'Certificado');
+  fixture.componentRef.setInput('maxSizeMb', 50);
   fixture.componentRef.setInput('accept', 'application/pdf,image/jpeg,image/png');
   for (const [key, value] of Object.entries(inputs)) {
     fixture.componentRef.setInput(key, value);

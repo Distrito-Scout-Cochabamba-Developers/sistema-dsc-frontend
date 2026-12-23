@@ -111,9 +111,9 @@
                   class="shrink-0"
                   variant="outline"
                   [ariaLabel]="'Descargar ' + file.name"
-                  [loading]="downloadingFileId() === file.fileId"
-                  [disabled]="downloadingFileId() !== null"
-                  (clicked)="download(file)"
+                  [loading]="download.fileId() === file.fileId"
+                  [disabled]="download.fileId() !== null"
+                  (clicked)="download.start(file)"
                   >Descargar</app-button
                 >
               </div>
@@ -165,9 +165,9 @@
                   class="shrink-0"
                   variant="outline"
                   [ariaLabel]="'Descargar ' + file.name"
-                  [loading]="downloadingFileId() === file.fileId"
-                  [disabled]="downloadingFileId() !== null"
-                  (clicked)="download(file)"
+                  [loading]="download.fileId() === file.fileId"
+                  [disabled]="download.fileId() !== null"
+                  (clicked)="download.start(file)"
                   >Descargar</app-button
                 >
               </div>
@@ -269,8 +269,8 @@
         </h2>
         <app-submission-history
           [submissions]="ready.previousSubmissions"
-          [downloadingFileId]="downloadingFileId()"
-          (download)="download($event)"
+          [downloadingFileId]="download.fileId()"
+          (download)="download.start($event)"
         />
       </section>
     }

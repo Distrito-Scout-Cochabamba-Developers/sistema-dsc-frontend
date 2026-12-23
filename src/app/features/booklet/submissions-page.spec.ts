@@ -10,6 +10,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
+import { MAX_FILE_SIZE_MB } from '@core/tokens/max-file-size.token';
 
 import {
   FIRST_SUBMISSION,
@@ -67,10 +68,12 @@ describe('SubmissionsPage', () => {
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
   let root: HTMLElement;
+  let maxFileSizeMb: number;
 
   beforeAll(polyfillDialog);
 
   beforeEach(() => {
+    maxFileSizeMb = 50;
     TestBed.configureTestingModule({
       providers: [
         provideRouter(
@@ -79,6 +82,7 @@ describe('SubmissionsPage', () => {
         ),
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: MAX_FILE_SIZE_MB, useFactory: () => maxFileSizeMb },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -251,6 +255,15 @@ describe('SubmissionsPage', () => {
       expect(fieldError('submission-program-cycle')).toContain('50');
     });
 
+    it('el límite de todos los archivos sale del valor configurado en la app', async () => {
+      maxFileSizeMb = 7;
+      await load(ADVISOR_ID, READY_BOOKLET);
+
+      for (const id of ['submission-booklet', 'submission-program-cycle', 'submission-attachments']) {
+        expect(root.querySelector(`#${id}-hint`)?.textContent).toContain('7 MB');
+      }
+    });
+
     it('si la API rechaza un archivo muestra el motivo y conserva lo elegido', async () => {
       await load(ADVISOR_ID, READY_BOOKLET);
       await confirmBranch();
@@ -302,9 +315,9 @@ describe('SubmissionsPage', () => {
       await click('incorrect-branch');
       http.expectNone(BRANCH_URL);
       await click('incorrect-branch-confirm');
-      http
-        .expectOne({ method: 'POST', url: BRANCH_URL })
-        .flush(null, { status: 204, statusText: 'No Content' });
+      const request = http.expectOne({ method: 'POST', url: BRANCH_URL });
+      expect(request.request.body).toEqual({ branchCode: 'CUBS' });
+      request.flush(null, { status: 204, statusText: 'No Content' });
       await settle();
 
       expect(toastKinds()).toEqual(['success']);
@@ -312,6 +325,41 @@ describe('SubmissionsPage', () => {
       await settle();
       expect(byTestId('submission-form')).toBeNull();
       expect(notice()).toBe('branch-pending');
+    });
+
+    it('si la rama ya es otra al avisar, lo explica y muestra la rama vigente', async () => {
+      await load(ADVISOR_ID, READY_BOOKLET);
+      await click('incorrect-branch');
+      await click('incorrect-branch-confirm');
+      http
+        .expectOne({ method: 'POST', url: BRANCH_URL })
+        .flush(
+          { type: 'urn:dsc:submission:branch-mismatch' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await settle();
+      flush({ ...READY_BOOKLET, leaderCurrentBranch: { code: 'ROVERS', name: 'Rovers' } }, []);
+      await settle();
+
+      const [toast] = TestBed.inject(NotificationToastService).toasts();
+      expect(toast?.kind).toBe('error');
+      expect(toast?.message).toContain('rama');
+      expect(root.querySelector('dialog[open]')).toBeNull();
+      expect(byTestId('current-branch')?.textContent).toContain('Rovers');
+    });
+
+    it('avisa sobre la rama que vio el asesor aunque cambie con el diálogo abierto', async () => {
+      await load(ADVISOR_ID, READY_BOOKLET);
+      await click('incorrect-branch');
+      await harness.navigateByUrl(`${PAGE}?envio=301`);
+      await settle();
+      flush({ ...READY_BOOKLET, leaderCurrentBranch: { code: 'ROVERS', name: 'Rovers' } }, []);
+      await settle();
+
+      await click('incorrect-branch-confirm');
+
+      const request = http.expectOne({ method: 'POST', url: BRANCH_URL });
+      expect(request.request.body).toEqual({ branchCode: 'CUBS' });
     });
 
     it('sin rama actual del dirigente no se puede enviar', async () => {
@@ -539,6 +587,21 @@ describe('SubmissionsPage', () => {
       expect(toastKinds()).toEqual(['error']);
       vi.restoreAllMocks();
     });
+  });
+
+  it('al cambiar de cuadernillo cancela la descarga en curso y habilita las nuevas', async () => {
+    await load(LEADER_ID, SUBMITTED_BOOKLET, [FIRST_SUBMISSION]);
+    await click('file-download');
+    const pending = http.expectOne('/api/v1/files/501');
+
+    await harness.navigateByUrl('/formacion/cuadernillo/6/envios');
+    await settle();
+    http.expectOne('/api/v1/booklets/6').flush({ ...SUBMITTED_BOOKLET, id: 6 });
+    http.expectOne('/api/v1/booklets/6/submissions').flush([FIRST_SUBMISSION]);
+    await settle();
+
+    expect(pending.cancelled).toBe(true);
+    expect(button('file-download').disabled).toBe(false);
   });
 
   describe('?envio=id', () => {

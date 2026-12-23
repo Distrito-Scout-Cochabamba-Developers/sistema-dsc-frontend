@@ -112,6 +112,17 @@ export class BranchUpdatePendingError extends BookletError {
   }
 }
 
+/** La rama actual ya no es la que vio el asesor (`urn:dsc:submission:branch-mismatch`, 409). */
+export class BranchMismatchError extends BookletError {
+  /** @param cause - Respuesta HTTP 409. */
+  constructor(cause: HttpErrorResponse) {
+    super(
+      'La rama actual del dirigente cambió mientras tenías abierta la pantalla. Ya mostramos la vigente: revísala antes de continuar.',
+      cause,
+    );
+  }
+}
+
 /** El tercer envío no se hace todavía en el sistema (`urn:dsc:submission:third-not-available`, 409). */
 export class ThirdSubmissionNotAvailableError extends BookletError {
   /** @param cause - Respuesta HTTP 409. */
@@ -141,6 +152,7 @@ const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => Book
     ['urn:dsc:advisory:advisor-not-eligible', AdvisorNotEligibleError],
     ['urn:dsc:submission:out-of-sequence', SubmissionOutOfSequenceError],
     ['urn:dsc:submission:branch-update-pending', BranchUpdatePendingError],
+    ['urn:dsc:submission:branch-mismatch', BranchMismatchError],
     ['urn:dsc:submission:third-not-available', ThirdSubmissionNotAvailableError],
   ],
 );

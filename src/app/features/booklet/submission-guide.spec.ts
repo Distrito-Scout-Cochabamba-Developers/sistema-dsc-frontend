@@ -1,22 +1,28 @@
 import { submissionGuide } from './submission-guide';
 
+function ids(levelCode: string, number: number, version = 1): string[] {
+  return submissionGuide(levelCode, number, version).map(({ id }) => id);
+}
+
 describe('submissionGuide', () => {
-  it('distingue el contenido según el nivel y el número de envío', () => {
-    const guides = [
-      submissionGuide('IM I-II', 1, 1),
-      submissionGuide('IM III', 1, 1),
-      submissionGuide('IM I-II', 2, 1),
-      submissionGuide('IM III', 2, 1),
-    ].map((items) => items.join('|'));
-
-    expect(new Set(guides).size).toBe(4);
+  it.each([
+    ['IM I-II', 1, ['training-plan', 'interviews-1-2', 'complete-cycle', 'modules', 'advisor-reports']],
+    ['IM III', 1, ['first-cycle-evaluated', 'second-cycle-planned']],
+    ['IM I-II', 2, ['first-submission-corrections', 'cycle-evaluated', 'interview-3']],
+    [
+      'IM III',
+      2,
+      ['first-submission-corrections', 'second-cycle-evaluated', 'interview-3-after-second-cycle'],
+    ],
+  ])('%s, envío %i: indica el contenido que le corresponde', (levelCode, number, expected) => {
+    expect(ids(levelCode, number)).toEqual(expected);
   });
 
-  it('un reenvío agrega las correcciones a las observaciones de la versión anterior', () => {
-    const first = submissionGuide('IM I-II', 2, 1);
-    const resend = submissionGuide('IM I-II', 2, 3);
-
-    expect(resend).toHaveLength(first.length + 1);
-    expect(resend[0]).toContain('2');
-  });
+  it.each(['IM I-II', 'IM III'])(
+    'un reenvío de %s agrega las correcciones a la versión anterior',
+    (levelCode) => {
+      expect(ids(levelCode, 2, 3)).toEqual(['version-corrections', ...ids(levelCode, 2)]);
+      expect(submissionGuide(levelCode, 2, 3)[0]?.text).toContain('2');
+    },
+  );
 });

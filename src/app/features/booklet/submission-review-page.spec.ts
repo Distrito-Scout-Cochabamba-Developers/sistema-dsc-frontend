@@ -17,6 +17,7 @@ import {
 } from './booklet.fixtures';
 import type { BookletDto, ReviewAssignmentDto, SubmissionDto } from './booklet.models';
 import { REVIEWS_ROUTES } from './booklet.routes';
+import { SubmissionReviewPage } from './submission-review-page';
 
 const ASSIGNMENTS_URL = '/api/v1/me/review-assignments';
 const BOOKLET_URL = '/api/v1/booklets/5';
@@ -99,6 +100,7 @@ describe('SubmissionReviewPage', () => {
           [
             { path: 'formacion/revisiones', children: REVIEWS_ROUTES },
             { path: 'otra', component: OtherPage },
+            { path: 'sin-guard/:submissionId', component: SubmissionReviewPage },
           ],
           withComponentInputBinding(),
         ),
@@ -291,16 +293,9 @@ describe('SubmissionReviewPage', () => {
       await settle();
 
       expect(toastKinds()).toEqual(['success']);
-      http.expectOne({ method: 'GET', url: ASSIGNMENTS_URL }).flush([
-        { ...ACCEPTED_REVIEW_ASSIGNMENT, pendingSubmissionId: null },
-      ]);
-      await settle();
-      http.expectOne({ method: 'GET', url: SUBMISSIONS_URL }).flush([FIRST_SUBMISSION]);
-      await settle();
-      http.expectOne({ method: 'GET', url: BOOKLET_URL }).flush(SUBMITTED_BOOKLET);
-      await settle();
-
+      http.expectNone(() => true);
       expect(byTestId('review-already-finished')).not.toBeNull();
+      expect(byTestId('file-observation')?.textContent).toContain('tercera reunión');
     });
 
     it('en el segundo envío exige elegir resultado; APPROVED no requiere observaciones y OBSERVED sí', async () => {
@@ -326,6 +321,9 @@ describe('SubmissionReviewPage', () => {
       await selectResult('APPROVED');
       await click('review-submit');
       expect(byTestId('review-observations-error')).toBeNull();
+      const stepStates = () =>
+        Array.from(root.querySelectorAll('[data-testid="submission-step"]'), (step) => step.innerHTML);
+      const before = stepStates();
       await click('review-confirm');
 
       const req = http.expectOne({ method: 'POST', url: SECOND_REVIEW_URL });
@@ -343,22 +341,10 @@ describe('SubmissionReviewPage', () => {
       await settle();
 
       expect(toastKinds()).toEqual(['success']);
-      http
-        .expectOne({ method: 'GET', url: ASSIGNMENTS_URL })
-        .flush([{ ...SECOND_ASSIGNMENT, pendingSubmissionId: null }]);
-      await settle();
-      http
-        .expectOne({ method: 'GET', url: SUBMISSIONS_URL })
-        .flush([FIRST_SUBMISSION, approvedSubmission]);
-      await settle();
-      http.expectOne({ method: 'GET', url: BOOKLET_URL }).flush({
-        ...BOOKLET_SECOND_REVIEWING,
-        submissions: [
-          { number: 1, version: 1, status: 'OBSERVED' },
-          { number: 2, version: 1, status: 'APPROVED' },
-        ],
-      });
-      await settle();
+      http.expectNone(() => true);
+      expect(byTestId('review-already-finished')).not.toBeNull();
+      expect(byTestId('previous-submissions-section')).not.toBeNull();
+      expect(stepStates()).not.toEqual(before);
     });
 
     it('evita el doble envío mientras se guarda la revisión', async () => {
@@ -372,14 +358,106 @@ describe('SubmissionReviewPage', () => {
       const req = http.expectOne({ method: 'POST', url: FIRST_REVIEW_URL });
       req.flush(FIRST_SUBMISSION);
       await settle();
-      http
-        .expectOne({ method: 'GET', url: ASSIGNMENTS_URL })
-        .flush([{ ...ACCEPTED_REVIEW_ASSIGNMENT, pendingSubmissionId: null }]);
+    });
+  });
+
+  describe('cambio de revisión con la pantalla abierta', () => {
+    async function flushReview(
+      assignment: ReviewAssignmentDto,
+      booklet: BookletDto,
+      submissions: readonly SubmissionDto[],
+    ): Promise<void> {
       await settle();
-      http.expectOne({ method: 'GET', url: SUBMISSIONS_URL }).flush([FIRST_SUBMISSION]);
+      http.expectOne({ method: 'GET', url: ASSIGNMENTS_URL }).flush([assignment]);
       await settle();
-      http.expectOne({ method: 'GET', url: BOOKLET_URL }).flush(SUBMITTED_BOOKLET);
+      http.expectOne({ method: 'GET', url: BOOKLET_URL }).flush(booklet);
+      http.expectOne({ method: 'GET', url: SUBMISSIONS_URL }).flush(submissions);
       await settle();
+    }
+
+    it('cierra la confirmación abierta y no deja confirmar el otro envío', async () => {
+      await loadReview(
+        SECOND_ASSIGNMENT,
+        BOOKLET_SECOND_REVIEWING,
+        [FIRST_SUBMISSION, SECOND_UNDER_REVIEW],
+        301,
+      );
+      await selectResult('APPROVED');
+      await click('review-submit');
+      expect(root.querySelector('dialog[open]')).not.toBeNull();
+
+      await harness.navigateByUrl('/formacion/revisiones/300');
+      await flushReview(ACCEPTED_REVIEW_ASSIGNMENT, BOOKLET_FIRST_REVIEWING, [FIRST_UNDER_REVIEW]);
+
+      expect(root.querySelector('dialog[open]')).toBeNull();
+      await click('review-confirm');
+      http.expectNone(FIRST_REVIEW_URL);
+    });
+
+    it('no deja salir mientras se guarda la revisión', async () => {
+      await loadReview(ACCEPTED_REVIEW_ASSIGNMENT, BOOKLET_FIRST_REVIEWING, [FIRST_UNDER_REVIEW]);
+      await typeObservation(1, 'Revisar el encabezado.');
+      await click('review-submit');
+      await click('review-confirm');
+      const request = http.expectOne({ method: 'POST', url: FIRST_REVIEW_URL });
+
+      const leaving = TestBed.inject(Router).navigateByUrl('/otra');
+      await settle();
+
+      expect(byTestId('leave-review-dialog')?.querySelector('dialog[open]')).toBeNull();
+      expect(await leaving).toBe(false);
+      expect(toastKinds()).toEqual(['info']);
+      request.flush(FIRST_SUBMISSION);
+      await settle();
+      expect(await TestBed.inject(Router).navigateByUrl('/otra')).toBe(true);
+    });
+
+    it.each([200, 403, 409, 500])(
+      'una respuesta tardía (%i) no toca la revisión actual',
+      async (status) => {
+        await open('/sin-guard/300');
+        await flushReview(ACCEPTED_REVIEW_ASSIGNMENT, BOOKLET_FIRST_REVIEWING, [
+          FIRST_UNDER_REVIEW,
+        ]);
+        await typeObservation(1, 'Del primer envío');
+        await click('review-submit');
+        await click('review-confirm');
+        const late = http.expectOne({ method: 'POST', url: FIRST_REVIEW_URL });
+
+        await harness.navigateByUrl('/sin-guard/301');
+        await flushReview(SECOND_ASSIGNMENT, BOOKLET_SECOND_REVIEWING, [
+          FIRST_SUBMISSION,
+          SECOND_UNDER_REVIEW,
+        ]);
+        await typeObservation(10, 'Del segundo envío');
+        if (status === 200) {
+          late.flush(FIRST_SUBMISSION);
+        } else {
+          late.flush({}, { status, statusText: 'Error' });
+        }
+        await settle();
+
+        expect(root.querySelector<HTMLTextAreaElement>('#observation-file-10')?.value).toBe(
+          'Del segundo envío',
+        );
+        expect(byTestId('review-submit-error')).toBeNull();
+        expect(button('review-submit').disabled).toBe(false);
+      },
+    );
+
+    it('cancela la descarga en curso y habilita las de la nueva revisión', async () => {
+      await loadReview(ACCEPTED_REVIEW_ASSIGNMENT, BOOKLET_FIRST_REVIEWING, [FIRST_UNDER_REVIEW]);
+      await click('review-file-download');
+      const pending = http.expectOne('/api/v1/files/501');
+
+      await harness.navigateByUrl('/formacion/revisiones/301');
+      await flushReview(SECOND_ASSIGNMENT, BOOKLET_SECOND_REVIEWING, [
+        FIRST_SUBMISSION,
+        SECOND_UNDER_REVIEW,
+      ]);
+
+      expect(pending.cancelled).toBe(true);
+      expect(button('review-file-download').disabled).toBe(false);
     });
   });
 
@@ -471,6 +549,32 @@ describe('SubmissionReviewPage', () => {
       expect(root.querySelector<HTMLTextAreaElement>('#observation-file-2')?.value).toBe(
         'Corregir el ciclo de programa',
       );
+    });
+
+    it('un 500 al buscar el envío permite reintentar y no se presenta como falta de permiso', async () => {
+      await open('/formacion/revisiones/300');
+      http
+        .expectOne(ASSIGNMENTS_URL)
+        .flush([{ ...ACCEPTED_REVIEW_ASSIGNMENT, pendingSubmissionId: null }]);
+      await settle();
+      http.expectOne(SUBMISSIONS_URL).flush(null, { status: 500, statusText: 'Error' });
+      await settle();
+
+      expect(byTestId('review-forbidden')).toBeNull();
+      expect(byTestId('review-retry')).not.toBeNull();
+    });
+
+    it.each([403, 404])('un %i al buscar el envío informa que no puede revisarlo', async (status) => {
+      await open('/formacion/revisiones/300');
+      http
+        .expectOne(ASSIGNMENTS_URL)
+        .flush([{ ...ACCEPTED_REVIEW_ASSIGNMENT, pendingSubmissionId: null }]);
+      await settle();
+      http.expectOne(SUBMISSIONS_URL).flush({}, { status, statusText: 'Error' });
+      await settle();
+
+      expect(byTestId('review-forbidden')).not.toBeNull();
+      expect(byTestId('review-retry')).toBeNull();
     });
 
     it('permite reintentar cuando falla la carga inicial', async () => {

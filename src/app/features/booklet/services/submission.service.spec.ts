@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import type { Observable } from 'rxjs';
 
 import {
+  BranchMismatchError,
   BranchUpdatePendingError,
   SubmissionOutOfSequenceError,
   SubmissionTooLargeError,
@@ -113,6 +114,7 @@ describe('SubmissionService', () => {
   it.each([
     ['urn:dsc:submission:out-of-sequence', SubmissionOutOfSequenceError],
     ['urn:dsc:submission:branch-update-pending', BranchUpdatePendingError],
+    ['urn:dsc:submission:branch-mismatch', BranchMismatchError],
     ['urn:dsc:submission:third-not-available', ThirdSubmissionNotAvailableError],
   ])('traduce %s a su error de dominio', (type, expected) => {
     const result = capture(service.submit(5, FIRST));
@@ -136,10 +138,13 @@ describe('SubmissionService', () => {
   });
 
   it('avisa que la rama es incorrecta', () => {
-    const result = capture(service.reportIncorrectBranch(5));
-    http
-      .expectOne({ method: 'POST', url: '/api/v1/booklets/5/incorrect-branch' })
-      .flush(null, { status: 204, statusText: 'No Content' });
+    const result = capture(service.reportIncorrectBranch(5, 'CUBS'));
+    const request = http.expectOne({
+      method: 'POST',
+      url: '/api/v1/booklets/5/incorrect-branch',
+    });
+    expect(request.request.body).toEqual({ branchCode: 'CUBS' });
+    request.flush(null, { status: 204, statusText: 'No Content' });
 
     expect(result.error).toBeUndefined();
     expect(result.values).toHaveLength(1);

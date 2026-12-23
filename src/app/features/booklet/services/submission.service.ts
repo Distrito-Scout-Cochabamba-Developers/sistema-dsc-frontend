@@ -62,6 +62,7 @@ export class SubmissionService {
    * @returns Observable con el avance de la subida y, al final, el envío registrado.
    * @throws {SubmissionOutOfSequenceError} Si ya no es el siguiente envío.
    * @throws {BranchUpdatePendingError} Si el dirigente no actualizó la rama rechazada.
+   * @throws {BranchMismatchError} Si la rama confirmada ya no es la actual.
    * @throws {ThirdSubmissionNotAvailableError} Si corresponde el tercer envío.
    * @throws {SubmissionTooLargeError} Si el servidor rechaza el tamaño.
    */
@@ -79,10 +80,12 @@ export class SubmissionService {
    * Avisa al dirigente que su rama actual no es correcta; bloquea el envío hasta que la cambie.
    *
    * @param bookletId - Identificador del cuadernillo.
+   * @param branchCode - Rama que vio el asesor.
+   * @throws {BranchMismatchError} Si la rama actual del dirigente ya es otra.
    */
-  reportIncorrectBranch(bookletId: number): Observable<void> {
+  reportIncorrectBranch(bookletId: number, branchCode: string): Observable<void> {
     return this.http
-      .post<void>(apiUrl(`/api/v1/booklets/${bookletId}/incorrect-branch`), {})
+      .post<void>(apiUrl(`/api/v1/booklets/${bookletId}/incorrect-branch`), { branchCode })
       .pipe(bookletDomainErrors());
   }
 

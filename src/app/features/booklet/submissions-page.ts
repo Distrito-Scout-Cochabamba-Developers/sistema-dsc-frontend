@@ -1,36 +1,33 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   computed,
   effect,
   inject,
   input,
-  signal,
   untracked,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
-import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { SubmissionStepper } from '@shared/components/indicators/submission-stepper/submission-stepper';
 import { StateCard, type StateCardVariant } from '@shared/components/state-card';
-import { saveBlob } from '@shared/utils/save-blob';
 
 import {
   bookletErrorMessage,
   isBookletForbiddenError,
   isBookletNotFoundError,
 } from './booklet.errors';
-import type { BookletDto, NextSubmissionDto, SubmissionFileDto } from './booklet.models';
+import type { BookletDto, NextSubmissionDto } from './booklet.models';
 import { SubmissionForm } from './components/submission-form/submission-form';
 import { SubmissionHistory } from './components/submission-history/submission-history';
 import { BookletService } from './services/booklet.service';
 import { SubmissionService } from './services/submission.service';
+import { injectSubmissionDownload } from './submission-download';
 import { submissionTitle } from './submission-guide';
 
 /** Error de carga listo para pintar. */
@@ -194,8 +191,6 @@ export class SubmissionsPage {
   private readonly booklets = inject(BookletService);
   private readonly service = inject(SubmissionService);
   private readonly session = inject(AuthSessionService);
-  private readonly toasts = inject(NotificationToastService);
-  private readonly destroyRef = inject(DestroyRef);
 
   private readonly bookletId = computed(() => parsePositiveId(this.id()));
   protected readonly highlightedId = computed(() => parsePositiveId(this.envio()));
@@ -262,7 +257,7 @@ export class SubmissionsPage {
     );
   });
 
-  protected readonly downloadingFileId = signal<number | null>(null);
+  protected readonly download = injectSubmissionDownload(this.bookletId);
 
   constructor() {
     // Una notificación puede abrir un envío posterior a la última carga con la pantalla ya abierta.
@@ -279,27 +274,5 @@ export class SubmissionsPage {
   /** Vuelve a pedir el cuadernillo y sus envíos. */
   protected reload(): void {
     this.resource.reload();
-  }
-
-  protected download(file: SubmissionFileDto): void {
-    if (this.downloadingFileId() !== null) {
-      return;
-    }
-    this.downloadingFileId.set(file.fileId);
-    this.service
-      .downloadFile(file.fileId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (content) => {
-          this.downloadingFileId.set(null);
-          saveBlob(content, file.name);
-        },
-        error: (error: unknown) => {
-          this.downloadingFileId.set(null);
-          this.toasts.error(
-            bookletErrorMessage(error, `No se pudo descargar «${file.name}». Inténtalo de nuevo.`),
-          );
-        },
-      });
   }
 }

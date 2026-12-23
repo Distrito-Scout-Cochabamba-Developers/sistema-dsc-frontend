@@ -14,6 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
+import { MAX_FILE_SIZE_MB } from '@core/tokens/max-file-size.token';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { CheckboxComponent } from '@shared/components/form-controls/checkbox/checkbox.component';
 import { FileUpload } from '@shared/components/form-controls/file-upload/file-upload';
@@ -27,7 +28,7 @@ import {
   isBookletForbiddenError,
   isBookletNotFoundError,
 } from '../../booklet.errors';
-import type { BookletDto, KeyDateDto, NextSubmissionDto } from '../../booklet.models';
+import type { BookletDto, BookletBranchDto, KeyDateDto, NextSubmissionDto } from '../../booklet.models';
 import { SubmissionService } from '../../services/submission.service';
 import { submissionGuide, submissionTitle } from '../../submission-guide';
 
@@ -84,6 +85,7 @@ export class SubmissionForm {
 
   protected readonly bookletInputId = BOOKLET_INPUT_ID;
   protected readonly programCycleInputId = PROGRAM_CYCLE_INPUT_ID;
+  protected readonly maxFileSizeMb = inject(MAX_FILE_SIZE_MB);
 
   protected readonly bookletFile = signal<File | null>(null);
   protected readonly programCycleFile = signal<File | null>(null);
@@ -96,7 +98,8 @@ export class SubmissionForm {
   protected readonly percent = signal<number | null>(0);
   protected readonly submitError = signal('');
 
-  protected readonly confirmingIncorrectBranch = signal(false);
+  /** Rama que vio el asesor al abrir la confirmación; `null` con el diálogo cerrado. */
+  protected readonly incorrectBranch = signal<BookletBranchDto | null>(null);
   protected readonly reportingBranch = signal(false);
 
   protected readonly busy = computed(
@@ -189,22 +192,23 @@ export class SubmissionForm {
 
   protected closeIncorrectBranch(): void {
     if (!this.reportingBranch()) {
-      this.confirmingIncorrectBranch.set(false);
+      this.incorrectBranch.set(null);
     }
   }
 
   protected reportIncorrectBranch(): void {
-    if (this.busy()) {
+    const branch = this.incorrectBranch();
+    if (!branch || this.busy()) {
       return;
     }
     this.reportingBranch.set(true);
     this.service
-      .reportIncorrectBranch(this.booklet().id)
+      .reportIncorrectBranch(this.booklet().id, branch.code)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.toasts.success(`Avisamos a ${this.booklet().leader.fullName} que actualice su rama.`);
-          this.confirmingIncorrectBranch.set(false);
+          this.incorrectBranch.set(null);
           this.changed.emit();
           this.reportingBranch.set(false);
         },
@@ -213,7 +217,7 @@ export class SubmissionForm {
             bookletErrorMessage(error, 'No se pudo avisar al dirigente. Inténtalo de nuevo.'),
           );
           if (isOutdatedError(error)) {
-            this.confirmingIncorrectBranch.set(false);
+            this.incorrectBranch.set(null);
             this.changed.emit();
           }
           this.reportingBranch.set(false);

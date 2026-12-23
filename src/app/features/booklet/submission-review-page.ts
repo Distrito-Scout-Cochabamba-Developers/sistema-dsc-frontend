@@ -27,12 +27,12 @@ import { BadgeComponent } from '@shared/components/ui-elements/badge/badge.compo
 import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 import { formatFileSize } from '@shared/utils/file-size';
-import { saveBlob } from '@shared/utils/save-blob';
 
 import {
   bookletErrorMessage,
   isBookletConflictError,
   isBookletForbiddenError,
+  isBookletNotFoundError,
   isMissingLeaderError,
 } from './booklet.errors';
 import type {
@@ -41,26 +41,29 @@ import type {
   ReviewAssignmentDto,
   ReviewResult,
   SubmissionDto,
-  SubmissionFileDto,
 } from './booklet.models';
 import { SubmissionHistory } from './components/submission-history/submission-history';
 import { BookletService } from './services/booklet.service';
 import { ReviewService } from './services/review.service';
 import { SubmissionService } from './services/submission.service';
+import { injectSubmissionDownload } from './submission-download';
 import { SUBMISSION_FILE_KIND_LABELS, submissionTitle } from './submission-guide';
 import type { CanLeaveReview } from './unsaved-review.guard';
 
 const MAX_OBSERVATION_LENGTH = 2000;
 
+/** Envío cargado con su cuadernillo y las demás versiones. */
+interface ReadyContext {
+  readonly kind: 'ready';
+  readonly assignment: ReviewAssignmentDto;
+  readonly booklet: BookletDto;
+  readonly submission: SubmissionDto;
+  readonly previousSubmissions: readonly SubmissionDto[];
+}
+
 /** Contexto resuelto para la pantalla de revisión a partir de las asignaciones del revisor. */
 type ReviewContext =
-  | {
-      readonly kind: 'ready';
-      readonly assignment: ReviewAssignmentDto;
-      readonly booklet: BookletDto;
-      readonly submission: SubmissionDto;
-      readonly previousSubmissions: readonly SubmissionDto[];
-    }
+  | ReadyContext
   | {
       readonly kind: 'assignment-pending';
       readonly assignment: ReviewAssignmentDto;
@@ -108,6 +111,34 @@ function pickDirectAssignment(
     matching.find((item) => item.status === 'ACCEPTED') ??
     matching.find((item) => item.status === 'PENDING') ??
     matching[0]!
+  );
+}
+
+/** Contexto tras guardar la revisión: el envío que devolvió la API en el cuadernillo ya cargado. */
+function withReviewed(ready: ReadyContext, reviewed: SubmissionDto): ReadyContext {
+  const { number, version, status } = reviewed;
+  return {
+    ...ready,
+    assignment: { ...ready.assignment, pendingSubmissionId: null },
+    submission: reviewed,
+    booklet: {
+      ...ready.booklet,
+      submissions: ready.booklet.submissions.map((item) =>
+        item.number === number && item.version === version ? { ...item, status } : item,
+      ),
+    },
+  };
+}
+
+function submitErrorMessage(error: unknown): string {
+  if (isBookletForbiddenError(error)) {
+    return bookletErrorMessage(error, 'Ya no eres el revisor asignado de este cuadernillo.');
+  }
+  return bookletErrorMessage(
+    error,
+    isBookletConflictError(error)
+      ? 'Este envío ya fue revisado o tu asignación aún no fue aceptada.'
+      : 'No se pudo registrar la revisión. Inténtalo de nuevo.',
   );
 }
 
@@ -228,13 +259,23 @@ export class SubmissionReviewPage implements CanLeaveReview {
     source: () => this.readyContext()?.submission.id,
     computation: () => false,
   });
-  protected readonly confirmingSubmit = signal(false);
-  protected readonly submitting = signal(false);
+
+  /** Confirmación abierta; se cierra si cambia el envío de la ruta. */
+  protected readonly confirmingSubmit = linkedSignal<number | null, boolean>({
+    source: this.parsedId,
+    computation: () => false,
+  });
+
+  /** Se está guardando la revisión del envío de la ruta. */
+  protected readonly submitting = linkedSignal<number | null, boolean>({
+    source: this.parsedId,
+    computation: () => false,
+  });
   protected readonly submitError = linkedSignal<number | undefined, string>({
     source: () => this.readyContext()?.submission.id,
     computation: () => '',
   });
-  protected readonly downloadingFileId = signal<number | null>(null);
+  protected readonly download = injectSubmissionDownload(this.parsedId);
 
   /** Diálogo de confirmación cuando el revisor intenta salir con observaciones sin guardar. */
   protected readonly leaveDialogOpen = signal(false);
@@ -338,10 +379,14 @@ export class SubmissionReviewPage implements CanLeaveReview {
   }
 
   /**
-   * Decide si el usuario puede abandonar la ruta actual sin perder observaciones escritas.
-   * Invocado por {@link unsavedReviewGuard}.
+   * Decide si el usuario puede abandonar la ruta actual sin perder observaciones escritas; mientras
+   * se guarda la revisión no puede. Invocado por {@link unsavedReviewGuard}.
    */
   canLeave(): boolean | Promise<boolean> {
+    if (this.submitting()) {
+      this.toasts.info('Espera a que termine de guardarse la revisión.');
+      return false;
+    }
     if (!this.hasUnsavedChanges()) {
       return true;
     }
@@ -356,7 +401,7 @@ export class SubmissionReviewPage implements CanLeaveReview {
   }
 
   protected onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.hasUnsavedChanges()) {
+    if (this.submitting() || this.hasUnsavedChanges()) {
       event.preventDefault();
     }
   }
@@ -387,38 +432,15 @@ export class SubmissionReviewPage implements CanLeaveReview {
     }
   }
 
-  protected download(file: SubmissionFileDto): void {
-    if (this.downloadingFileId() !== null) {
-      return;
-    }
-    this.downloadingFileId.set(file.fileId);
-    this.submissions
-      .downloadFile(file.fileId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (content) => {
-          this.downloadingFileId.set(null);
-          saveBlob(content, file.name);
-        },
-        error: (error: unknown) => {
-          this.downloadingFileId.set(null);
-          this.toasts.error(
-            bookletErrorMessage(error, `No se pudo descargar «${file.name}». Inténtalo de nuevo.`),
-          );
-        },
-      });
-  }
-
   protected requestSubmit(): void {
-    if (this.submitting() || this.resource.isLoading() || !this.isEditable()) {
+    if (this.submitting()) {
       return;
     }
     this.attempted.set(true);
     this.submitError.set('');
-    if (this.resultError() || this.observationsError()) {
-      return;
+    if (this.canSubmit()) {
+      this.confirmingSubmit.set(true);
     }
-    this.confirmingSubmit.set(true);
   }
 
   protected closeConfirmDialog(): void {
@@ -428,62 +450,72 @@ export class SubmissionReviewPage implements CanLeaveReview {
   }
 
   protected confirmSubmit(): void {
-    const submission = this.readyContext()?.submission;
-    const result = this.effectiveResult();
-    if (!submission || !result || this.submitting() || this.resource.isLoading()) {
+    if (this.submitting()) {
       return;
     }
+    const ready = this.readyContext();
+    const result = this.effectiveResult();
+    if (!ready || !result || !this.confirmingSubmit() || !this.canSubmit()) {
+      this.confirmingSubmit.set(false);
+      return;
+    }
+    const { id } = ready.submission;
+    // Una respuesta tardía no debe tocar el texto ni el estado de otra revisión.
+    const isCurrent = () => this.parsedId() === id;
     this.submitting.set(true);
     this.submitError.set('');
     this.reviews
-      .submitReview(submission.id, {
-        result,
-        observations: this.nonEmptyObservations(),
-      })
+      .submitReview(id, { result, observations: this.nonEmptyObservations() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
-          this.submitting.set(false);
-          this.confirmingSubmit.set(false);
-          this.observationsByFileId.set({});
-          this.attempted.set(false);
+        next: (reviewed) => {
           const outcome = result === 'APPROVED' ? 'aprobado' : 'observado';
           this.toasts.success(
             `Revisión registrada como ${outcome}. Se notificó al Asesor Personal de Formación y al dirigente.`,
           );
-          this.resource.reload();
+          if (isCurrent()) {
+            this.closeSubmission();
+            this.discardObservations();
+            this.resource.set(withReviewed(ready, reviewed));
+          }
         },
         error: (error: unknown) => {
-          this.submitting.set(false);
-          this.confirmingSubmit.set(false);
-          if (isBookletForbiddenError(error)) {
-            const message = bookletErrorMessage(
-              error,
-              'Ya no eres el revisor asignado de este cuadernillo.',
-            );
-            this.toasts.error(message);
-            this.submitForbiddenMessage.set(message);
-            return;
-          }
-          if (isBookletConflictError(error)) {
-            this.toasts.error(
-              bookletErrorMessage(
-                error,
-                'Este envío ya fue revisado o tu asignación aún no fue aceptada.',
-              ),
-            );
-            this.observationsByFileId.set({});
-            this.resource.reload();
-            return;
-          }
-          const message = bookletErrorMessage(
-            error,
-            'No se pudo registrar la revisión. Inténtalo de nuevo.',
-          );
-          this.submitError.set(message);
+          const message = submitErrorMessage(error);
           this.toasts.error(message);
+          if (!isCurrent()) {
+            return;
+          }
+          this.closeSubmission();
+          if (isBookletForbiddenError(error)) {
+            this.submitForbiddenMessage.set(message);
+          } else if (isBookletConflictError(error)) {
+            this.discardObservations();
+            this.resource.reload();
+          } else {
+            this.submitError.set(message);
+          }
         },
       });
+  }
+
+  /** Los datos mostrados están vigentes y cumplen las reglas del resultado. */
+  private canSubmit(): boolean {
+    return (
+      !this.resource.isLoading() &&
+      this.isEditable() &&
+      !this.resultError() &&
+      !this.observationsError()
+    );
+  }
+
+  private closeSubmission(): void {
+    this.submitting.set(false);
+    this.confirmingSubmit.set(false);
+  }
+
+  private discardObservations(): void {
+    this.observationsByFileId.set({});
+    this.attempted.set(false);
   }
 
   private resolveContext(submissionId: number): Observable<ReviewContext> {
@@ -563,16 +595,13 @@ export class SubmissionReviewPage implements CanLeaveReview {
     return forkJoin(
       candidates.map((assignment) =>
         this.submissions.getSubmissions(assignment.booklet.id).pipe(
-          map((submissions) => ({ assignment, submissions })),
-          catchError(() => of(null)),
+          map((submissions) => ({ assignment, submissions, error: null })),
+          catchError((error: unknown) => of({ assignment, submissions: [], error })),
         ),
       ),
     ).pipe(
       switchMap((results) => {
         for (const entry of results) {
-          if (!entry) {
-            continue;
-          }
           const submission = entry.submissions.find((item) => item.id === submissionId);
           if (submission) {
             return this.booklets.getBooklet(entry.assignment.booklet.id).pipe(
@@ -598,6 +627,14 @@ export class SubmissionReviewPage implements CanLeaveReview {
               ),
             );
           }
+        }
+        // Sin poder leer todos los historiales no se sabe si el envío le corresponde.
+        const failed = results.find(
+          ({ error }) =>
+            error !== null && !isBookletForbiddenError(error) && !isBookletNotFoundError(error),
+        );
+        if (failed) {
+          return throwError(() => failed.error);
         }
         return of<ReviewContext>({
           kind: 'forbidden',

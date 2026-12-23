@@ -24,17 +24,45 @@ export function submissionTitle(number: number): string {
 
 const IM_III = 'IM III';
 
-const FIRST_SUBMISSION_GUIDE: readonly string[] = [
-  'Plan personal de formación.',
-  'Entrevistas 1 y 2.',
-  'Ciclo de programa completo.',
-  'Módulos de formación cursados.',
-  'Informes del Asesor Personal de Formación.',
+/** Contenido esperado en un envío. */
+export interface SubmissionGuideItem {
+  /** Clave estable, única dentro de una guía. */
+  readonly id: string;
+  /** Texto visible. */
+  readonly text: string;
+}
+
+const FIRST_SUBMISSION_GUIDE: readonly SubmissionGuideItem[] = [
+  { id: 'training-plan', text: 'Plan personal de formación.' },
+  { id: 'interviews-1-2', text: 'Entrevistas 1 y 2.' },
+  { id: 'complete-cycle', text: 'Ciclo de programa completo.' },
+  { id: 'modules', text: 'Módulos de formación cursados.' },
+  { id: 'advisor-reports', text: 'Informes del Asesor Personal de Formación.' },
 ];
 
-const FIRST_SUBMISSION_GUIDE_IM_III: readonly string[] = [
-  'Primer ciclo de programa evaluado.',
-  'Segundo ciclo de programa planificado.',
+const FIRST_SUBMISSION_GUIDE_IM_III: readonly SubmissionGuideItem[] = [
+  { id: 'first-cycle-evaluated', text: 'Primer ciclo de programa evaluado.' },
+  { id: 'second-cycle-planned', text: 'Segundo ciclo de programa planificado.' },
+];
+
+const FIRST_SUBMISSION_CORRECTIONS: SubmissionGuideItem = {
+  id: 'first-submission-corrections',
+  text: 'Correcciones del primer envío.',
+};
+
+const SECOND_SUBMISSION_GUIDE: readonly SubmissionGuideItem[] = [
+  FIRST_SUBMISSION_CORRECTIONS,
+  { id: 'cycle-evaluated', text: 'Ciclo de programa evaluado, con sus anexos.' },
+  { id: 'interview-3', text: 'Entrevista 3.' },
+];
+
+const SECOND_SUBMISSION_GUIDE_IM_III: readonly SubmissionGuideItem[] = [
+  FIRST_SUBMISSION_CORRECTIONS,
+  { id: 'second-cycle-evaluated', text: 'Segundo ciclo de programa evaluado, con sus anexos.' },
+  {
+    id: 'interview-3-after-second-cycle',
+    text: 'Entrevista 3, hecha después del segundo ciclo.',
+  },
 ];
 
 /**
@@ -49,17 +77,18 @@ export function submissionGuide(
   levelCode: string,
   number: number,
   version: number,
-): readonly string[] {
+): readonly SubmissionGuideItem[] {
   if (number === 1) {
     return levelCode === IM_III ? FIRST_SUBMISSION_GUIDE_IM_III : FIRST_SUBMISSION_GUIDE;
   }
-  const guide = [
-    'Correcciones del primer envío.',
-    ...(levelCode === IM_III
-      ? ['Segundo ciclo de programa evaluado, con sus anexos.', 'Entrevista 3, hecha después del segundo ciclo.']
-      : ['Ciclo de programa evaluado, con sus anexos.', 'Entrevista 3.']),
-  ];
+  const guide = levelCode === IM_III ? SECOND_SUBMISSION_GUIDE_IM_III : SECOND_SUBMISSION_GUIDE;
   return version > 1
-    ? [`Correcciones a las observaciones de la versión ${version - 1}.`, ...guide]
+    ? [
+        {
+          id: 'version-corrections',
+          text: `Correcciones a las observaciones de la versión ${version - 1}.`,
+        },
+        ...guide,
+      ]
     : guide;
 }
