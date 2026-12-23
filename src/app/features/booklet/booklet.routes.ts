@@ -63,3 +63,13 @@ export const BOOKLET_TRACKING_ROUTES: Routes = [
     loadComponent: () => import('./booklet-detail-page').then((m) => m.BookletDetailPage),
   },
 ];
+
+/** Rutas de «Confirmación de niveles» (`/formacion/confirmacion-niveles`). */
+export const LEVEL_CONFIRMATIONS_ROUTES: Routes = [
+  {
+    path: '',
+    title: 'Confirmación de niveles | DSC',
+    loadComponent: () =>
+      import('./level-confirmations-page').then((m) => m.LevelConfirmationsPage),
+  },
+];

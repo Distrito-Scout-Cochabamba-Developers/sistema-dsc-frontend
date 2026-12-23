@@ -38,7 +38,10 @@ export class RadioGroupComponent implements FormValueControl<string> {
   readonly name = input.required<string>();
 
   /** Opciones disponibles para seleccionar. */
-  readonly options = input.required<RadioOption[]>();
+  readonly options = input.required<readonly RadioOption[]>();
+
+  /** Disposición de las opciones: en columna (`vertical`) o en línea (`horizontal`). */
+  readonly orientation = input<'vertical' | 'horizontal'>('vertical');
 
   /** Valor seleccionado. */
   readonly value = model<string>('');

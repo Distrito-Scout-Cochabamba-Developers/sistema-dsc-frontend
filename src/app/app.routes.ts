@@ -10,6 +10,7 @@
  * `/formacion/revisiones` (Mis revisiones) solo exigen `authGuard`: todo dirigente puede tener un
  * cuadernillo, ser Asesor Personal de Formación o ser Revisor sin tener un rol de acceso.
  * `/formacion/vinculos` y `/formacion/seguimiento` (panel y detalle) exigen `BOOKLET_SUPERVISION_ROLES`.
+ * `/formacion/confirmacion-niveles` exige `LEVEL_CONFIRMATION_ROLES` (`DISTRICT_TRAINING_MANAGER`).
  * `/formacion/dirigentes` (historial formativo de otros dirigentes) exige `TRAINING_HISTORY_READER_ROLES`.
  * `/calendario` y `/asistencia` siguen públicos.
  */
@@ -21,6 +22,7 @@ import { roleGuard } from '@core/guards/role.guard';
 import {
   BOOKLET_SUPERVISION_ROLES,
   CURRICULUM_CONFIG_ROLES,
+  LEVEL_CONFIRMATION_ROLES,
   TRAINING_CATALOG_ROLES,
   TRAINING_HISTORY_READER_ROLES,
 } from '@core/models/auth-roles';
@@ -134,6 +136,12 @@ export const routes: Routes = [
         canActivate: [authGuard, roleGuard(...BOOKLET_SUPERVISION_ROLES)],
         loadChildren: () =>
           import('@features/booklet/booklet.routes').then((m) => m.ADVISORY_HISTORY_ROUTES),
+      },
+      {
+        path: 'formacion/confirmacion-niveles',
+        canActivate: [authGuard, roleGuard(...LEVEL_CONFIRMATION_ROLES)],
+        loadChildren: () =>
+          import('@features/booklet/booklet.routes').then((m) => m.LEVEL_CONFIRMATIONS_ROUTES),
       },
       {
         path: 'formacion/dirigentes',

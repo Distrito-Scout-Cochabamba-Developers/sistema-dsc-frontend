@@ -397,3 +397,36 @@ export interface BookletDetailDto {
   readonly advisories: readonly AdvisoryDto[];
   readonly reviewAssignments: readonly BookletReviewAssignmentDto[];
 }
+
+/** Decisión por fila en la confirmación de niveles por lotes. */
+export type LevelConfirmationDecision = 'CONFIRM' | 'NOT_YET';
+
+/** Cuadernillo con tercer envío aprobado pendiente de confirmación (`GET /api/v1/level-confirmations/pending`). */
+export interface PendingLevelConfirmationDto {
+  readonly bookletId: number;
+  readonly leader: BookletPersonDto;
+  readonly levelCode: string;
+  readonly levelName: string;
+  readonly branch?: BookletBranchDto | null;
+  readonly scoutGroup?: string | null;
+  readonly advisor?: BookletPersonDto | null;
+  readonly approvedAt: string;
+  readonly moduleCheck: ModuleCheckDto;
+}
+
+/** Decisión individual enviada en un lote de confirmación de niveles. */
+export interface LevelConfirmationDecisionInput {
+  readonly bookletId: number;
+  readonly decision: LevelConfirmationDecision;
+}
+
+/** Solicitud para confirmar niveles por lotes (`POST /api/v1/level-confirmations`). */
+export interface ConfirmLevelsRequest {
+  readonly decisions: readonly LevelConfirmationDecisionInput[];
+}
+
+/** Respuesta de `POST /api/v1/level-confirmations`. */
+export interface ConfirmLevelsResponseDto {
+  readonly confirmedBookletIds: readonly number[];
+  readonly pendingBookletIds: readonly number[];
+}

@@ -107,6 +107,7 @@ describe('volver a abrir la ruta actual', { timeout: 20_000 }, () => {
     ['/formacion/revisiones?asignacion=401', ASSIGNMENTS_URL],
     ['/formacion/revisiones/300', SUBMISSIONS_URL],
     ['/formacion/vinculos', '/api/v1/advisories'],
+    ['/formacion/confirmacion-niveles', '/api/v1/level-confirmations/pending'],
     ['/formacion/comision-revisora', '/api/v1/review-commission/members'],
     ['/formacion/comision-revisora/invitacion', MY_INVITATIONS_URL],
     ['/formacion/historial', '/api/v1/me/training-history'],

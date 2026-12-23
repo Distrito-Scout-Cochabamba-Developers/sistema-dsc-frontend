@@ -280,16 +280,30 @@ describe('MainLayout', () => {
     ]);
   });
 
-  it('el Responsable de Formación Distrital enlaza a historiales formativos, seguimiento y vínculos de asesoría', async () => {
+  it('el Responsable de Formación Distrital enlaza a historiales formativos, seguimiento, vínculos y confirmación de niveles', async () => {
     signIn(['DISTRICT_TRAINING_MANAGER']);
     await render();
 
-    const hrefs = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-testid="sidebar-link"]')).map(
-      (link) => link.getAttribute('href'),
-    );
-    expect(hrefs).toContain('/formacion/dirigentes');
-    expect(hrefs).toContain('/formacion/seguimiento');
-    expect(hrefs).toContain('/formacion/vinculos');
+    const sidebarHrefs = linkHrefs('sidebar-link');
+    const mobileHrefs = linkHrefs('mobile-menu-link');
+    expect(sidebarHrefs).toContain('/formacion/dirigentes');
+    expect(sidebarHrefs).toContain('/formacion/seguimiento');
+    expect(sidebarHrefs).toContain('/formacion/vinculos');
+    expect(sidebarHrefs).toContain('/formacion/confirmacion-niveles');
+    expect(mobileHrefs).toContain('/formacion/confirmacion-niveles');
+  });
+
+  it.each([
+    ['ADULT_RESOURCES_COORDINATOR'],
+    ['DISTRICT_SECRETARY'],
+    ['ADMIN'],
+    ['BRANCH_COMMISSIONER'],
+  ])('el rol %s no enlaza a confirmación de niveles', async (role) => {
+    signIn([role]);
+    await render();
+
+    expect(linkHrefs('sidebar-link')).not.toContain('/formacion/confirmacion-niveles');
+    expect(linkHrefs('mobile-menu-link')).not.toContain('/formacion/confirmacion-niveles');
   });
 
   it('sin rol de supervisión no enlaza a seguimiento ni a vínculos de asesoría', async () => {

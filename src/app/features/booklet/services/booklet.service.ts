@@ -11,7 +11,10 @@ import type {
   BookletDto,
   BookletTrackingDto,
   BookletTrackingFilters,
+  ConfirmLevelsRequest,
+  ConfirmLevelsResponseDto,
   MyBookletsDto,
+  PendingLevelConfirmationDto,
   ReassignReviewerRequest,
   ReviewerCandidateDto,
   TrainingAdvisorDto,
@@ -215,6 +218,33 @@ export class BookletService {
   getBookletDetail(id: number): Observable<BookletDetailDto> {
     return this.http
       .get<BookletDetailDto>(apiUrl(`/api/v1/booklets/${id}/detail`))
+      .pipe(bookletDomainErrors());
+  }
+
+  /**
+   * Lista los cuadernillos con tercer envío aprobado pendientes de confirmación de nivel.
+   * Solo el Responsable de Formación Distrital tiene acceso.
+   *
+   * @returns Observable con los cuadernillos pendientes y su cotejo guardado.
+   * @throws {BookletForbiddenError} Si la sesión no tiene rol `DISTRICT_TRAINING_MANAGER`.
+   */
+  getPendingLevelConfirmations(): Observable<readonly PendingLevelConfirmationDto[]> {
+    return this.http
+      .get<readonly PendingLevelConfirmationDto[]>(apiUrl('/api/v1/level-confirmations/pending'))
+      .pipe(bookletDomainErrors());
+  }
+
+  /**
+   * Confirma niveles por lotes de forma atómica; los cuadernillos en `NOT_YET` siguen pendientes.
+   *
+   * @param request - Decisiones por cuadernillo (`CONFIRM` o `NOT_YET`).
+   * @returns Observable con los identificadores confirmados y los que siguen pendientes.
+   * @throws {LevelConfirmationNotPendingError} Si algún cuadernillo dejó de estar pendiente (409).
+   * @throws {BookletForbiddenError} Si la sesión no tiene rol `DISTRICT_TRAINING_MANAGER`.
+   */
+  confirmLevels(request: ConfirmLevelsRequest): Observable<ConfirmLevelsResponseDto> {
+    return this.http
+      .post<ConfirmLevelsResponseDto>(apiUrl('/api/v1/level-confirmations'), request)
       .pipe(bookletDomainErrors());
   }
 }

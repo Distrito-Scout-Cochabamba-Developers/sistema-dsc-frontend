@@ -141,6 +141,17 @@ export class ReviewerNotEligibleError extends BookletError {
   }
 }
 
+/** Al menos un cuadernillo del lote ya fue confirmado o cambió de estado (`urn:dsc:level-confirmation:not-pending`, 409). */
+export class LevelConfirmationNotPendingError extends BookletError {
+  /** @param cause - Respuesta HTTP 409. */
+  constructor(cause: HttpErrorResponse) {
+    super(
+      'Al menos un cuadernillo ya fue confirmado o cambió de estado. Actualizamos la lista con los pendientes vigentes.',
+      cause,
+    );
+  }
+}
+
 /** Los archivos superan el límite del servidor (413). */
 export class SubmissionTooLargeError extends BookletError {
   /** @param cause - Respuesta HTTP 413. */
@@ -165,6 +176,7 @@ const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => Book
     ['urn:dsc:submission:branch-update-pending', BranchUpdatePendingError],
     ['urn:dsc:submission:branch-mismatch', BranchMismatchError],
     ['urn:dsc:submission:module-not-presentable', ModuleNotPresentableError],
+    ['urn:dsc:level-confirmation:not-pending', LevelConfirmationNotPendingError],
   ],
 );
 

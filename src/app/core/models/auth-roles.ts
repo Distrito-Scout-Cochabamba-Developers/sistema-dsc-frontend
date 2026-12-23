@@ -87,3 +87,11 @@ export const BOOKLET_SUPERVISION_ROLES = [
 export const REVIEW_COMMISSION_MANAGER_ROLES = [
   'DISTRICT_TRAINING_MANAGER',
 ] as const satisfies readonly AuthRoleCode[];
+
+/**
+ * Roles que listan y confirman niveles por lotes (espejo de
+ * `TrainingLevelConfirmationRoles` del backend).
+ */
+export const LEVEL_CONFIRMATION_ROLES = [
+  'DISTRICT_TRAINING_MANAGER',
+] as const satisfies readonly AuthRoleCode[];

@@ -11,6 +11,7 @@ import {
   BookletLevelCompletedError,
   BookletNotFoundError,
   BookletStartBlockedError,
+  LevelConfirmationNotPendingError,
   SelfAdvisoryError,
   ThirdSubmissionRequiredError,
   bookletErrorMessage,
@@ -21,6 +22,7 @@ import {
   ACCEPTED_ADVISORY,
   BOOKLET_DETAIL,
   NEW_BOOKLET,
+  PENDING_LEVEL_CONFIRMATIONS,
   REJECTED_ADVISORY,
   REQUESTED_ADVISORY,
   TERMINATED_ADVISORY,
@@ -245,5 +247,48 @@ describe('BookletService', () => {
       .expectOne({ method: 'GET', url: '/api/v1/booklets/999/detail' })
       .flush({ type: 'urn:dsc:booklet:not-found' }, { status: 404, statusText: 'Not Found' });
     expect(missing.error).toBeInstanceOf(BookletNotFoundError);
+  });
+
+  it('lista pendientes de confirmación y confirma niveles por lotes', () => {
+    const pending = capture(service.getPendingLevelConfirmations());
+    http
+      .expectOne({ method: 'GET', url: '/api/v1/level-confirmations/pending' })
+      .flush(PENDING_LEVEL_CONFIRMATIONS);
+    expect(pending.value).toEqual(PENDING_LEVEL_CONFIRMATIONS);
+
+    const batch = capture(
+      service.confirmLevels({
+        decisions: [
+          { bookletId: 101, decision: 'CONFIRM' },
+          { bookletId: 102, decision: 'NOT_YET' },
+        ],
+      }),
+    );
+    const req = http.expectOne({ method: 'POST', url: '/api/v1/level-confirmations' });
+    expect(req.request.body).toEqual({
+      decisions: [
+        { bookletId: 101, decision: 'CONFIRM' },
+        { bookletId: 102, decision: 'NOT_YET' },
+      ],
+    });
+    req.flush({ confirmedBookletIds: [101], pendingBookletIds: [102] });
+    expect(batch.value).toEqual({ confirmedBookletIds: [101], pendingBookletIds: [102] });
+  });
+
+  it('traduce urn:dsc:level-confirmation:not-pending a LevelConfirmationNotPendingError', () => {
+    const result = capture(
+      service.confirmLevels({
+        decisions: [{ bookletId: 101, decision: 'CONFIRM' }],
+      }),
+    );
+    http
+      .expectOne({ method: 'POST', url: '/api/v1/level-confirmations' })
+      .flush(
+        { type: 'urn:dsc:level-confirmation:not-pending' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+    expect(result.error).toBeInstanceOf(LevelConfirmationNotPendingError);
+    expect(isBookletConflictError(result.error)).toBe(true);
   });
 });
