@@ -41,7 +41,7 @@
           <span
             aria-hidden="true"
             [class]="orientation() === 'horizontal'
-              ? 'absolute left-1/2 top-1/2 h-0.5 w-full -translate-y-1/2'
+              ? 'hidden sm:block absolute left-1/2 top-1/2 h-0.5 w-full -translate-y-1/2'
               : 'absolute left-1/2 top-9 h-full w-0.5 -translate-x-1/2'"
             [class.bg-dsc-primary]="isCompleted($index)"
             [class.bg-slate-200]="!isCompleted($index)"
@@ -68,6 +68,12 @@
           <p class="mt-1 text-xs text-slate-500">
             {{ step.description }}
           </p>
+        }
+
+        @if (stepContent(); as content) {
+          <div class="mt-2">
+            <ng-container *ngTemplateOutlet="content; context: { $implicit: step, index: $index }" />
+          </div>
         }
       </div>
     </div>
