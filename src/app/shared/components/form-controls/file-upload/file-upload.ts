@@ -9,6 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { formatFileSize } from '@shared/utils/file-size';
+
 const BYTES_PER_MB = 1024 * 1024;
 
 /**
@@ -97,11 +99,7 @@ export class FileUpload {
     this.fileInput().nativeElement.focus();
   }
 
-  protected formatSize(bytes: number): string {
-    return bytes >= BYTES_PER_MB
-      ? `${(bytes / BYTES_PER_MB).toFixed(1)} MB`
-      : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  }
+  protected readonly formatSize = formatFileSize;
 
   private add(selected: readonly File[]): void {
     if (selected.length === 0) {

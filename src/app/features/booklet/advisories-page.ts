@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -91,6 +91,7 @@ function toLoadFailure(error: unknown): LoadFailure {
     DialogComponent,
     DscDatePipe,
     ReasonDialogComponent,
+    RouterLink,
     SkeletonComponent,
     StateCard,
     StatusBadge,

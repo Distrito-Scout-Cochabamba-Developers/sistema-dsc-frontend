@@ -139,6 +139,13 @@
 
 <ng-template #activeActionsCell let-row>
   <div class="flex flex-wrap items-center justify-end gap-2">
+    <a
+      data-testid="advisory-submissions-link"
+      [routerLink]="['/formacion/cuadernillo', row.bookletId, 'envios']"
+      [attr.aria-label]="'Envíos de ' + row.leader.fullName"
+      class="inline-flex min-h-8 items-center justify-center rounded-lg border border-dsc-primary px-3 py-1.5 text-sm font-medium text-dsc-primary-hover no-underline hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+      >Envíos</a
+    >
     <app-button
       data-testid="terminate-advisory-action"
       [attr.data-advisory-id]="row.id"

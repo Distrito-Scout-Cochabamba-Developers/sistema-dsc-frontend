@@ -1,12 +1,17 @@
 /** Rutas diferidas (lazy loaded) del dominio de cuadernillo y vínculos de asesoría. */
 import { Routes } from '@angular/router';
 
-/** Rutas de «Mi cuadernillo» (`/formacion/cuadernillo`). */
+/** Rutas de «Mi cuadernillo» (`/formacion/cuadernillo`) y de los envíos de cada cuadernillo. */
 export const BOOKLET_ROUTES: Routes = [
   {
     path: '',
     title: 'Mi cuadernillo | DSC',
     loadComponent: () => import('./my-booklet-page').then((m) => m.MyBookletPage),
+  },
+  {
+    path: ':id/envios',
+    title: 'Envíos del cuadernillo | DSC',
+    loadComponent: () => import('./submissions-page').then((m) => m.SubmissionsPage),
   },
 ];
 

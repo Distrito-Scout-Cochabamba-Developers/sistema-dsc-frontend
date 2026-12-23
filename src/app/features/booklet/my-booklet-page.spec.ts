@@ -173,6 +173,22 @@ describe('MyBookletPage', () => {
       expect(current?.getAttribute('data-submission-number')).toBe('2');
     });
 
+    it('enlaza cada cuadernillo con sus envíos y avisa si hay que actualizar la rama', async () => {
+      await load({
+        ...STARTED,
+        booklets: [SUBMITTED_BOOKLET, { ...NEW_BOOKLET, id: 6, branchUpdatePending: true }],
+      });
+
+      const [first, second] = cards();
+      expect(byTestId('booklet-submissions-link', first)?.getAttribute('href')).toBe(
+        '/formacion/cuadernillo/5/envios',
+      );
+      expect(byTestId('branch-update-pending', first)).toBeNull();
+      expect(
+        byTestId('branch-update-pending', second)?.querySelector('a')?.getAttribute('href'),
+      ).toBe('/perfil/historial');
+    });
+
     it('muestra dos cuadernillos activos', async () => {
       const second: BookletDto = { ...NEW_BOOKLET, id: 6, levelCode: 'IM III', levelName: 'IM III' };
       await load({

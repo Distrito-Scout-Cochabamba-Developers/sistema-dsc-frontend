@@ -135,6 +135,14 @@ describe('AdvisoriesPage', () => {
       expect(rowsOf('active-advisories-table')[0]!.textContent).toContain('Sofía Paredes');
     });
 
+    it('enlaza cada dirigente en vías de aprobación con los envíos de su cuadernillo', async () => {
+      await load([ACTIVE_ADVISORY]);
+
+      expect(byTestId('advisory-submissions-link')?.getAttribute('href')).toBe(
+        '/formacion/cuadernillo/8/envios',
+      );
+    });
+
     it('muestra estados vacíos cuando no tiene solicitudes ni dirigentes activos', async () => {
       await load([]);
 

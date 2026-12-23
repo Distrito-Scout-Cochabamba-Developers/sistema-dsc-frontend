@@ -1,0 +1,161 @@
+<section
+  data-testid="submission-form"
+  aria-labelledby="submission-form-heading"
+  class="flex flex-col gap-6 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+>
+  <header>
+    <h2 id="submission-form-heading" class="m-0 text-xl font-bold text-ink">
+      Hacer el {{ title().toLowerCase() }}
+    </h2>
+    @if (deadline(); as limit) {
+      <p
+        data-testid="submission-deadline"
+        [attr.data-overdue]="limit.overdue"
+        class="mt-1 mb-0 text-sm text-muted"
+      >
+        Fecha límite: <span class="font-semibold text-ink tabular-nums">{{ limit.date | dscDate }}</span>.
+        @if (limit.overdue) {
+          Ya pasó: puedes enviar igual y quedará marcado como fuera de plazo.
+        }
+      </p>
+    }
+  </header>
+
+  @if (branch(); as current) {
+    <fieldset class="m-0 flex flex-col gap-3 border-0 p-0">
+      <legend class="mb-1 p-0 text-base font-bold text-ink">Rama</legend>
+      <p class="m-0 text-sm text-muted">
+        Rama actual de {{ booklet().leader.fullName }}:
+        <strong data-testid="current-branch" class="text-ink">{{ current.name }}</strong>. Quedará fija
+        en el cuadernillo.
+      </p>
+      <app-checkbox
+        data-testid="branch-confirm"
+        [label]="'Confirmo que la rama es ' + current.name"
+        [required]="true"
+        [disabled]="busy()"
+        [(checked)]="branchConfirmed"
+      />
+      @if (branchError()) {
+        <p data-testid="branch-error" role="alert" class="m-0 text-sm text-danger">
+          Confirma la rama para poder enviar.
+        </p>
+      }
+      <app-button
+        data-testid="incorrect-branch"
+        variant="outline"
+        [disabled]="busy()"
+        (clicked)="confirmingIncorrectBranch.set(true)"
+        >La rama no es correcta</app-button
+      >
+    </fieldset>
+  }
+
+  <section
+    data-testid="submission-guide"
+    aria-labelledby="submission-guide-heading"
+    class="rounded-xl bg-dsc-soft px-4 py-3 text-sm text-dsc-navy"
+  >
+    <h3 id="submission-guide-heading" class="m-0 text-sm font-bold">Qué debe incluir</h3>
+    <ul class="mt-2 mb-0 list-disc space-y-1 pl-5">
+      @for (item of guide(); track item) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+    <p class="mt-2 mb-0">Es una guía: el sistema no revisa el contenido.</p>
+  </section>
+
+  <div class="flex flex-col gap-5">
+    <app-file-upload
+      [inputId]="bookletInputId"
+      label="Cuadernillo"
+      accept=".pdf"
+      [required]="true"
+      [disabled]="busy()"
+      [errorMessage]="bookletError()"
+      (filesChange)="bookletFile.set($event[0] ?? null)"
+    />
+    <app-file-upload
+      [inputId]="programCycleInputId"
+      label="Ciclo de programa"
+      accept=".xlsx"
+      [required]="true"
+      [disabled]="busy()"
+      [errorMessage]="programCycleError()"
+      (filesChange)="programCycleFile.set($event[0] ?? null)"
+    />
+    <app-file-upload
+      inputId="submission-attachments"
+      label="Anexos (opcional)"
+      accept=".pdf,.docx"
+      [multiple]="true"
+      [disabled]="busy()"
+      (filesChange)="attachments.set($event)"
+    />
+  </div>
+
+  @if (submitError()) {
+    <p
+      data-testid="submission-error"
+      role="alert"
+      class="m-0 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger"
+    >
+      {{ submitError() }}
+    </p>
+  }
+
+  @if (sending()) {
+    <div data-testid="submission-progress" class="flex flex-col gap-2">
+      <p role="status" class="m-0 text-sm text-muted">
+        @if (percent() === 100) {
+          Archivos subidos. Registrando el envío…
+        } @else {
+          Subiendo los archivos. No cierres esta pantalla.
+        }
+      </p>
+      <app-progress-bar
+        [value]="percent() ?? 0"
+        [indeterminate]="percent() === null"
+        [showLabel]="true"
+      />
+    </div>
+  }
+
+  <app-button
+    data-testid="submission-send"
+    size="lg"
+    [fullWidth]="true"
+    [loading]="sending()"
+    [disabled]="busy()"
+    (clicked)="send()"
+    >Enviar a revisión</app-button
+  >
+</section>
+
+<app-dialog
+  size="sm"
+  [open]="confirmingIncorrectBranch()"
+  [dismissible]="!reportingBranch()"
+  (closed)="closeIncorrectBranch()"
+>
+  <h2 dialog-header class="m-0">La rama no es correcta</h2>
+  <p class="m-0 text-sm text-muted">
+    Avisaremos a <strong class="text-ink">{{ booklet().leader.fullName }}</strong> que actualice su
+    rama actual. No podrás hacer el envío hasta que la cambie.
+  </p>
+  <app-button
+    dialog-footer
+    data-testid="incorrect-branch-cancel"
+    variant="outline"
+    [disabled]="reportingBranch()"
+    (clicked)="closeIncorrectBranch()"
+    >Cancelar</app-button
+  >
+  <app-button
+    dialog-footer
+    data-testid="incorrect-branch-confirm"
+    [loading]="reportingBranch()"
+    (clicked)="reportIncorrectBranch()"
+    >Avisar al dirigente</app-button
+  >
+</app-dialog>

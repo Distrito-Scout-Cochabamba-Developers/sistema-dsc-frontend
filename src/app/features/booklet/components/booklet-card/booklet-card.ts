@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SubmissionStepper } from '@shared/components/indicators/submission-stepper/submission-stepper';
@@ -12,7 +13,14 @@ import { BookletKeyDates } from '../booklet-key-dates/booklet-key-dates';
 @Component({
   selector: 'app-booklet-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BookletKeyDates, ButtonComponent, DscDatePipe, StatusBadge, SubmissionStepper],
+  imports: [
+    BookletKeyDates,
+    ButtonComponent,
+    DscDatePipe,
+    RouterLink,
+    StatusBadge,
+    SubmissionStepper,
+  ],
   host: { class: 'block' },
   templateUrl: './booklet-card.html',
 })

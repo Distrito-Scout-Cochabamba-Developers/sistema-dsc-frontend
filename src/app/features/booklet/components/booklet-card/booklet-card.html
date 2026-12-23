@@ -92,7 +92,32 @@
 
   <section class="flex flex-col gap-3" [attr.aria-labelledby]="headingId() + '-submissions'">
     <h3 [id]="headingId() + '-submissions'" class="m-0 text-base font-bold text-ink">Envíos</h3>
+    @if (active() && booklet().branchUpdatePending) {
+      <div
+        data-testid="branch-update-pending"
+        class="rounded-xl border border-secondary bg-warning-bg/60 p-4 text-sm text-ink"
+      >
+        <p class="m-0 font-semibold">Actualiza tu rama actual</p>
+        <p class="mt-1 mb-0">
+          Tu Asesor Personal de Formación avisó que no es correcta. No podrá hacer el envío hasta que
+          la cambies.
+        </p>
+        <a
+          routerLink="/perfil/historial"
+          class="mt-2 inline-flex min-h-10 items-center font-semibold text-dsc-primary-hover"
+          >Ir a Mi historial</a
+        >
+      </div>
+    }
     <app-submission-stepper [submissions]="booklet().submissions" />
+    <div>
+      <a
+        data-testid="booklet-submissions-link"
+        [routerLink]="['/formacion/cuadernillo', booklet().id, 'envios']"
+        class="inline-flex min-h-10 items-center justify-center rounded-lg border border-dsc-primary px-4 py-2 text-sm font-medium text-dsc-primary-hover no-underline hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+        >Ver envíos</a
+      >
+    </div>
   </section>
 
   <section class="flex flex-col gap-3" [attr.aria-labelledby]="headingId() + '-dates'">
