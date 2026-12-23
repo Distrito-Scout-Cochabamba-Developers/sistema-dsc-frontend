@@ -1,13 +1,27 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
+import { ReasonDialogComponent } from '@shared/components/overlays/reason-dialog/reason-dialog';
 import { StateCard, type StateCardVariant } from '@shared/components/state-card';
 
-import { BookletForbiddenError, bookletErrorMessage } from './booklet.errors';
-import type { BookletStartBlockedReason } from './booklet.models';
+import {
+  BookletForbiddenError,
+  bookletErrorMessage,
+  isBookletConflictError,
+  isBookletForbiddenError,
+} from './booklet.errors';
+import type { AdvisoryDto, BookletDto, BookletStartBlockedReason } from './booklet.models';
 import { AdvisorPicker } from './components/advisor-picker/advisor-picker';
 import { BookletCard } from './components/booklet-card/booklet-card';
 import { BookletService } from './services/booklet.service';
@@ -70,6 +84,7 @@ function toLoadFailure(error: unknown): LoadFailure {
     BookletCard,
     ButtonComponent,
     EmptyStateComponent,
+    ReasonDialogComponent,
     SkeletonComponent,
     StateCard,
   ],
@@ -77,11 +92,22 @@ function toLoadFailure(error: unknown): LoadFailure {
 })
 export class MyBookletPage {
   private readonly service = inject(BookletService);
+  private readonly toasts = inject(NotificationToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly resource = rxResource({ stream: () => this.service.getMyBooklets() });
 
-  /** El dirigente está eligiendo asesor. */
+  /** El dirigente está eligiendo asesor para iniciar un cuadernillo nuevo. */
   protected readonly choosingAdvisor = signal(false);
+
+  /** Cuadernillo existente para el que el dirigente está eligiendo otro asesor. */
+  protected readonly reassigningBooklet = signal<BookletDto | null>(null);
+
+  /** Vínculo activo que el dirigente pidió terminar (abre el diálogo de motivo opcional). */
+  protected readonly terminatingAdvisory = signal<AdvisoryDto | null>(null);
+
+  /** Envío en curso de la acción de terminar vínculo. */
+  protected readonly terminating = signal(false);
 
   /** Datos cargados; se conservan durante una recarga. */
   protected readonly data = computed(() =>
@@ -109,8 +135,58 @@ export class MyBookletPage {
     this.resource.reload();
   }
 
+  protected openStartPicker(): void {
+    this.reassigningBooklet.set(null);
+    this.choosingAdvisor.set(true);
+  }
+
+  protected openReassignPicker(booklet: BookletDto): void {
+    this.choosingAdvisor.set(false);
+    this.reassigningBooklet.set(booklet);
+  }
+
   protected onStartChanged(): void {
     this.choosingAdvisor.set(false);
+    this.reassigningBooklet.set(null);
     this.reload();
+  }
+
+  protected requestTerminate(advisory: AdvisoryDto): void {
+    this.terminatingAdvisory.set(advisory);
+  }
+
+  protected closeTerminateDialog(): void {
+    if (!this.terminating()) {
+      this.terminatingAdvisory.set(null);
+    }
+  }
+
+  protected confirmTerminate(reason: string): void {
+    const advisory = this.terminatingAdvisory();
+    if (!advisory || this.terminating()) {
+      return;
+    }
+    this.terminating.set(true);
+    this.service
+      .terminateAdvisory(advisory.id, reason)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.terminating.set(false);
+          this.terminatingAdvisory.set(null);
+          this.toasts.success(`Vínculo con ${advisory.advisor.fullName} terminado.`);
+          this.reload();
+        },
+        error: (error: unknown) => {
+          this.terminating.set(false);
+          this.toasts.error(
+            bookletErrorMessage(error, 'No se pudo terminar el vínculo. Inténtalo de nuevo.'),
+          );
+          if (isBookletConflictError(error) || isBookletForbiddenError(error)) {
+            this.terminatingAdvisory.set(null);
+            this.reload();
+          }
+        },
+      });
   }
 }

@@ -15,7 +15,20 @@
     }
   } @else if (data(); as loaded) {
     @for (booklet of loaded.booklets; track booklet.id) {
-      <app-booklet-card [booklet]="booklet" />
+      <app-booklet-card
+        [booklet]="booklet"
+        [choosingAnotherAdvisor]="reassigningBooklet()?.id === booklet.id"
+        (terminateAdvisory)="requestTerminate($event)"
+        (chooseAdvisor)="openReassignPicker($event)"
+      />
+      @if (reassigningBooklet()?.id === booklet.id) {
+        <app-advisor-picker
+          [bookletId]="booklet.id"
+          [levelName]="booklet.levelName"
+          (startChanged)="onStartChanged()"
+          (cancelled)="reassigningBooklet.set(null)"
+        />
+      }
     }
 
     @if (startLevel(); as level) {
@@ -31,7 +44,7 @@
           [title]="'Te corresponde el cuadernillo ' + level"
           description="Para iniciarlo, elige a tu Asesor Personal de Formación. El cuadernillo se redacta fuera del sistema y se sube en los envíos."
           actionLabel="Iniciar cuadernillo"
-          (action)="choosingAdvisor.set(true)"
+          (action)="openStartPicker()"
         />
       } @else {
         <section
@@ -42,7 +55,7 @@
           <h2 id="start-booklet-heading" class="m-0 text-lg font-bold text-ink">
             Ya puedes iniciar el cuadernillo {{ level }}
           </h2>
-          <app-button data-testid="start-booklet-action" (clicked)="choosingAdvisor.set(true)"
+          <app-button data-testid="start-booklet-action" (clicked)="openStartPicker()"
             >Iniciar cuadernillo</app-button
           >
         </section>
@@ -60,3 +73,24 @@
     <app-skeleton [lines]="6" label="Cargando tu cuadernillo" />
   }
 </section>
+
+<app-reason-dialog
+  [open]="terminatingAdvisory() !== null"
+  title="Terminar vínculo de asesoría"
+  [reasonRequired]="false"
+  reasonPlaceholder="Ej. Cambio de disponibilidad o acuerdo mutuo"
+  confirmLabel="Terminar vínculo"
+  confirmColor="danger"
+  [busy]="terminating()"
+  (confirmed)="confirmTerminate($event)"
+  (cancelled)="closeTerminateDialog()"
+>
+  @if (terminatingAdvisory(); as advisory) {
+    <p class="m-0">
+      Se terminará el vínculo con
+      <strong class="text-ink">{{ advisory.advisor.fullName }}</strong>. No se podrán hacer envíos
+      hasta que elijas otro Asesor Personal de Formación y acepte la solicitud. Los envíos y
+      revisiones anteriores se conservan.
+    </p>
+  }
+</app-reason-dialog>

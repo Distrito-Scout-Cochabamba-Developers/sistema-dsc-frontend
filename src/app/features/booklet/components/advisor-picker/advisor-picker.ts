@@ -13,6 +13,8 @@ import {
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { Observable } from 'rxjs';
+
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import {
@@ -21,12 +23,13 @@ import {
 } from '@shared/components/form-controls/person-search/person-search';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 
-import { BookletStartBlockedError, bookletErrorMessage } from '../../booklet.errors';
+import { bookletErrorMessage, isBookletConflictError } from '../../booklet.errors';
 import { BookletService } from '../../services/booklet.service';
 
 /**
- * Elección del Asesor Personal de Formación con la que se inicia un cuadernillo: lista de
- * elegibles con búsqueda, confirmación y envío de la solicitud.
+ * Elección del Asesor Personal de Formación: lista de elegibles con búsqueda, confirmación y
+ * envío de la solicitud. Sirve tanto para iniciar un cuadernillo como para elegir otro asesor en
+ * un cuadernillo existente (cuando se pasa `bookletId`).
  */
 @Component({
   selector: 'app-advisor-picker',
@@ -43,7 +46,10 @@ export class AdvisorPicker {
   /** Nombre del nivel que corresponde al dirigente. */
   readonly levelName = input.required<string>();
 
-  /** El estado del dirigente cambió (se inició el cuadernillo o ya no puede): hay que recargar. */
+  /** Identificador de un cuadernillo existente; si falta, inicia uno nuevo. */
+  readonly bookletId = input<number | null>(null);
+
+  /** El estado del dirigente cambió (se envió la solicitud o ya no aplica): hay que recargar. */
   readonly startChanged = output<void>();
 
   /** El dirigente desistió de elegir. */
@@ -106,8 +112,12 @@ export class AdvisorPicker {
     }
     this.submitting.set(true);
     this.submitError.set('');
-    this.service
-      .startBooklet(advisor.personId)
+    const existingBookletId = this.bookletId();
+    const request$: Observable<unknown> =
+      existingBookletId !== null
+        ? this.service.chooseAdvisor(existingBookletId, advisor.personId)
+        : this.service.startBooklet(advisor.personId);
+    request$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -120,7 +130,7 @@ export class AdvisorPicker {
 
   private onError(error: unknown): void {
     const message = bookletErrorMessage(error, 'No se pudo enviar la solicitud. Inténtalo de nuevo.');
-    if (error instanceof BookletStartBlockedError) {
+    if (isBookletConflictError(error)) {
       this.toasts.error(message);
       this.finish();
       return;

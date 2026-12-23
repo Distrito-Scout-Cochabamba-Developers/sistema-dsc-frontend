@@ -1,0 +1,221 @@
+<section class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+      Mis asesorías
+    </h1>
+    <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+      Solicitudes pendientes y dirigentes en vías de aprobación que acompañas como Asesor Personal
+      de Formación.
+    </p>
+  </header>
+
+  @if (failure(); as failed) {
+    <app-state-card [title]="failed.title" [variant]="failed.variant">{{ failed.message }}</app-state-card>
+    @if (failed.retryable) {
+      <app-button data-testid="advisories-retry" variant="outline" (clicked)="reload()"
+        >Reintentar</app-button
+      >
+    }
+  } @else if (advisories() !== null) {
+    @if (highlightedNotice(); as notice) {
+      <app-state-card
+        data-testid="highlighted-request-notice"
+        title="Solicitud seleccionada"
+        variant="info"
+      >
+        {{ notice }}
+      </app-state-card>
+    }
+
+    <section
+      data-testid="advisory-requests-section"
+      aria-labelledby="advisory-requests-heading"
+      class="flex flex-col gap-3"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="advisory-requests-heading" class="m-0 text-xl font-bold text-ink">
+          Solicitudes pendientes
+        </h2>
+        <app-badge [color]="pendingRequests().length > 0 ? 'warning' : 'default'">
+          {{ pendingRequests().length }}
+        </app-badge>
+      </div>
+
+      <app-data-table
+        data-testid="pending-requests-table"
+        caption="Solicitudes de asesoría pendientes"
+        [columns]="requestColumns()"
+        [rows]="pendingRequests()"
+        [trackBy]="trackAdvisory"
+        emptyTitle="No tienes solicitudes pendientes"
+        emptyDescription="Cuando un dirigente te elija como Asesor Personal de Formación, su solicitud aparecerá aquí."
+      />
+    </section>
+
+    <section
+      data-testid="active-advisories-section"
+      aria-labelledby="active-advisories-heading"
+      class="flex flex-col gap-3"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="active-advisories-heading" class="m-0 text-xl font-bold text-ink">
+          Dirigentes en vías de aprobación
+        </h2>
+        <app-badge [color]="activeAdvisories().length > 0 ? 'info' : 'default'">
+          {{ activeAdvisories().length }}
+        </app-badge>
+      </div>
+
+      <app-data-table
+        data-testid="active-advisories-table"
+        caption="Dirigentes en vías de aprobación que acompañas"
+        [columns]="activeColumns()"
+        [rows]="activeAdvisories()"
+        [trackBy]="trackAdvisory"
+        emptyTitle="No tienes dirigentes en vías de aprobación"
+        emptyDescription="Cuando aceptes una solicitud de asesoría, el dirigente aparecerá en esta lista."
+      />
+    </section>
+  } @else {
+    <app-skeleton [lines]="6" label="Cargando tus asesorías" />
+  }
+</section>
+
+<ng-template #requestLeaderCell let-row>
+  <div
+    class="flex flex-wrap items-center justify-end gap-2 md:justify-start"
+    [attr.data-advisory-id]="row.id"
+    [attr.data-highlighted]="isHighlighted(row) ? 'true' : null"
+    [class.rounded-lg]="isHighlighted(row)"
+    [class.bg-dsc-soft]="isHighlighted(row)"
+    [class.px-2]="isHighlighted(row)"
+    [class.py-1]="isHighlighted(row)"
+  >
+    <span class="font-semibold text-ink">{{ row.leader.fullName }}</span>
+    @if (isHighlighted(row)) {
+      <app-badge data-testid="highlighted-request-badge" color="primary" size="sm"
+        >Seleccionada</app-badge
+      >
+    }
+  </div>
+</ng-template>
+
+<ng-template #requestDateCell let-row>
+  <span class="whitespace-nowrap tabular-nums">{{ row.requestedAt | dscDate }}</span>
+</ng-template>
+
+<ng-template #requestActionsCell let-row>
+  <div class="flex flex-wrap items-center justify-end gap-2">
+    <app-button
+      data-testid="accept-request-action"
+      [attr.data-advisory-id]="row.id"
+      size="sm"
+      (clicked)="askDecision(row, 'accept')"
+      >Aceptar</app-button
+    >
+    <app-button
+      data-testid="reject-request-action"
+      [attr.data-advisory-id]="row.id"
+      variant="outline"
+      color="danger"
+      size="sm"
+      (clicked)="askDecision(row, 'reject')"
+      >Rechazar</app-button
+    >
+  </div>
+</ng-template>
+
+<ng-template #activeLeaderCell let-row>
+  <span class="font-semibold text-ink">{{ row.leader.fullName }}</span>
+</ng-template>
+
+<ng-template #activeStatusCell let-row>
+  <app-status-badge [status]="row.status" />
+</ng-template>
+
+<ng-template #activeSinceCell let-row>
+  <span class="whitespace-nowrap tabular-nums">{{ acceptedAtOf(row) | dscDate }}</span>
+</ng-template>
+
+<ng-template #activeActionsCell let-row>
+  <div class="flex flex-wrap items-center justify-end gap-2">
+    <app-button
+      data-testid="terminate-advisory-action"
+      [attr.data-advisory-id]="row.id"
+      variant="outline"
+      color="danger"
+      size="sm"
+      (clicked)="requestTerminate(row)"
+      >Terminar vínculo</app-button
+    >
+  </div>
+</ng-template>
+
+<app-dialog
+  size="sm"
+  [open]="pendingDecision() !== null"
+  [dismissible]="!submittingDecision()"
+  (closed)="closeDecisionDialog()"
+>
+  <h2 dialog-header class="m-0">
+    {{
+      pendingDecision()?.kind === 'reject'
+        ? 'Rechazar solicitud de asesoría'
+        : 'Aceptar solicitud de asesoría'
+    }}
+  </h2>
+  @if (pendingDecision(); as decision) {
+    <p class="m-0 text-sm text-muted">
+      @if (decision.kind === 'accept') {
+        Confirmas que acompañarás a
+        <strong class="text-ink">{{ decision.advisory.leader.fullName }}</strong> en su cuadernillo
+        <strong class="text-ink">{{ decision.advisory.levelCode }}</strong> como Asesor Personal de
+        Formación. El vínculo quedará activo y se notificará al dirigente.
+      } @else {
+        Se rechazará la solicitud de
+        <strong class="text-ink">{{ decision.advisory.leader.fullName }}</strong> para el cuadernillo
+        <strong class="text-ink">{{ decision.advisory.levelCode }}</strong>. Se notificará al
+        dirigente para que elija otro Asesor Personal de Formación.
+      }
+    </p>
+  }
+  <app-button
+    dialog-footer
+    data-testid="advisory-decision-cancel"
+    variant="outline"
+    [disabled]="submittingDecision()"
+    (clicked)="closeDecisionDialog()"
+    >Cancelar</app-button
+  >
+  <app-button
+    dialog-footer
+    data-testid="advisory-decision-confirm"
+    [color]="pendingDecision()?.kind === 'reject' ? 'danger' : 'primary'"
+    [loading]="submittingDecision()"
+    (clicked)="confirmDecision()"
+    >{{
+      pendingDecision()?.kind === 'reject' ? 'Rechazar solicitud' : 'Aceptar solicitud'
+    }}</app-button
+  >
+</app-dialog>
+
+<app-reason-dialog
+  [open]="terminatingAdvisory() !== null"
+  title="Terminar vínculo de asesoría"
+  [reasonRequired]="false"
+  reasonPlaceholder="Ej. Cambio de disponibilidad o acuerdo mutuo"
+  confirmLabel="Terminar vínculo"
+  confirmColor="danger"
+  [busy]="terminating()"
+  (confirmed)="confirmTerminate($event)"
+  (cancelled)="closeTerminateDialog()"
+>
+  @if (terminatingAdvisory(); as advisory) {
+    <p class="m-0">
+      Se terminará tu vínculo como Asesor Personal de Formación de
+      <strong class="text-ink">{{ advisory.leader.fullName }}</strong> ({{ advisory.levelCode }}).
+      Se notificará al dirigente para que elija otro asesor; los envíos y revisiones anteriores se
+      conservan.
+    </p>
+  }
+</app-reason-dialog>

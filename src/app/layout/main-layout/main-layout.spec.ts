@@ -153,8 +153,20 @@ describe('MainLayout', () => {
     signIn(['BRANCH_COMMISSIONER']);
     await render();
 
-    expect(linkHrefs('mobile-menu-link')).toEqual(['/formacion/asistencia', '/perfil/historial', '/formacion/historial', '/formacion/cuadernillo']);
-    expect(linkHrefs('sidebar-link')).toEqual(['/formacion/asistencia', '/perfil/historial', '/formacion/historial', '/formacion/cuadernillo']);
+    expect(linkHrefs('mobile-menu-link')).toEqual([
+      '/formacion/asistencia',
+      '/perfil/historial',
+      '/formacion/historial',
+      '/formacion/cuadernillo',
+      '/formacion/asesorias',
+    ]);
+    expect(linkHrefs('sidebar-link')).toEqual([
+      '/formacion/asistencia',
+      '/perfil/historial',
+      '/formacion/historial',
+      '/formacion/cuadernillo',
+      '/formacion/asesorias',
+    ]);
     expect(root.querySelector('aside')).not.toBeNull();
   });
 
@@ -198,6 +210,7 @@ describe('MainLayout', () => {
       '/perfil/historial',
       '/formacion/historial',
       '/formacion/cuadernillo',
+      '/formacion/asesorias',
     ];
     expect(linkHrefs('mobile-menu-link')).toEqual(expected);
     expect(linkHrefs('sidebar-link')).toEqual(expected);
@@ -213,10 +226,11 @@ describe('MainLayout', () => {
       '/perfil/historial',
       '/formacion/historial',
       '/formacion/cuadernillo',
+      '/formacion/asesorias',
     ]);
   });
 
-  it('el CAE (ADULT_RESOURCES_COORDINATOR) ve Módulos de formación y Requisitos de formación', async () => {
+  it('el CAE (ADULT_RESOURCES_COORDINATOR) ve Módulos, Requisitos y Vínculos de asesoría', async () => {
     signIn(['ADULT_RESOURCES_COORDINATOR']);
     await render();
 
@@ -225,24 +239,28 @@ describe('MainLayout', () => {
       '/admin/requisitos-formacion',
       '/formacion/comision-revisora',
       '/formacion/dirigentes',
+      '/formacion/vinculos',
       '/formacion/asistencia',
       '/perfil/historial',
       '/formacion/historial',
       '/formacion/cuadernillo',
+      '/formacion/asesorias',
     ]);
     expect(linkHrefs('sidebar-link')).toEqual([
       '/admin/modulos',
       '/admin/requisitos-formacion',
       '/formacion/comision-revisora',
       '/formacion/dirigentes',
+      '/formacion/vinculos',
       '/formacion/asistencia',
       '/perfil/historial',
       '/formacion/historial',
       '/formacion/cuadernillo',
+      '/formacion/asesorias',
     ]);
   });
 
-  it('el Responsable de Formación Distrital enlaza a la búsqueda de historiales formativos', async () => {
+  it('el Responsable de Formación Distrital enlaza a historiales formativos y a vínculos de asesoría', async () => {
     signIn(['DISTRICT_TRAINING_MANAGER']);
     await render();
 
@@ -250,6 +268,15 @@ describe('MainLayout', () => {
       (link) => link.getAttribute('href'),
     );
     expect(hrefs).toContain('/formacion/dirigentes');
+    expect(hrefs).toContain('/formacion/vinculos');
+  });
+
+  it('sin rol de supervisión no enlaza a vínculos de asesoría', async () => {
+    signIn(['DISTRICT_SECRETARY', 'ADMIN', 'BRANCH_COMMISSIONER']);
+    await render();
+
+    expect(linkHrefs('sidebar-link')).not.toContain('/formacion/vinculos');
+    expect(linkHrefs('mobile-menu-link')).not.toContain('/formacion/vinculos');
   });
 
   it('sin rol lector no enlaza a historiales formativos de otros dirigentes', async () => {

@@ -1,0 +1,147 @@
+<section class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+      Vínculos de asesoría
+    </h1>
+    <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+      Seguimiento de todos los vínculos entre dirigentes en vías de aprobación y sus Asesores
+      Personales de Formación, con el historial de cada cambio.
+    </p>
+  </header>
+
+  @if (failure(); as failed) {
+    <app-state-card [title]="failed.title" [variant]="failed.variant">{{ failed.message }}</app-state-card>
+    @if (failed.retryable) {
+      <app-button data-testid="advisory-history-retry" variant="outline" (clicked)="reload()"
+        >Reintentar</app-button
+      >
+    }
+  } @else if (advisories() !== null) {
+    @if (bookletIdFilter(); as filteredId) {
+      <section
+        data-testid="booklet-filter-banner"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dsc/40 bg-dsc-soft/60 px-4 py-3 text-sm"
+      >
+        <p class="m-0 text-dsc-navy">
+          Mostrando los vínculos del cuadernillo <strong>#{{ filteredId }}</strong>.
+        </p>
+        <app-button
+          data-testid="clear-booklet-filter"
+          variant="outline"
+          size="sm"
+          (clicked)="clearBookletFilter()"
+          >Ver todos los vínculos</app-button
+        >
+      </section>
+    }
+
+    <app-filter-bar
+      ariaLabel="Filtrar vínculos de asesoría"
+      [filters]="filters"
+      (filterChange)="onFilterChange($event)"
+    />
+
+    <app-data-table
+      data-testid="advisory-history-table"
+      caption="Vínculos de asesoría registrados"
+      [columns]="columns()"
+      [rows]="filteredAdvisories()"
+      [trackBy]="trackAdvisory"
+      emptyTitle="Sin vínculos de asesoría"
+      emptyDescription="No se encontraron vínculos que coincidan con los criterios actuales."
+    />
+
+    @if (bookletIdFilter() !== null) {
+      <section
+        data-testid="booklet-timeline-section"
+        aria-labelledby="booklet-timeline-heading"
+        class="flex flex-col gap-4 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+      >
+        <h2 id="booklet-timeline-heading" class="m-0 text-xl font-bold text-ink">
+          Línea de tiempo del cuadernillo
+        </h2>
+        <app-audit-timeline
+          [events]="filteredBookletTimelineEvents()"
+          label="Historial de vínculos del cuadernillo"
+          emptyTitle="Sin cambios registrados"
+        />
+      </section>
+    }
+  } @else {
+    <app-skeleton [lines]="6" label="Cargando vínculos de asesoría" />
+  }
+</section>
+
+<ng-template #leaderCell let-row>
+  <span class="font-semibold text-ink">{{ row.leader.fullName }}</span>
+</ng-template>
+
+<ng-template #advisorCell let-row>
+  <span class="text-ink">{{ row.advisor.fullName }}</span>
+</ng-template>
+
+<ng-template #statusCell let-row>
+  <app-status-badge [status]="row.status" />
+</ng-template>
+
+<ng-template #requestedAtCell let-row>
+  <span class="whitespace-nowrap tabular-nums">{{ row.requestedAt | dscDate }}</span>
+</ng-template>
+
+<ng-template #lastChangeCell let-row>
+  @if (latestChangeOf(row); as latest) {
+    <div class="flex flex-col">
+      <span class="text-ink">{{ latest.changedBy.fullName }}</span>
+      <span class="text-xs text-muted tabular-nums">{{ latest.changedAt | dscDate }}</span>
+    </div>
+  } @else {
+    <span class="text-muted">—</span>
+  }
+</ng-template>
+
+<ng-template #actionsCell let-row>
+  <app-button
+    data-testid="view-advisory-history-action"
+    [attr.data-advisory-id]="row.id"
+    [attr.data-booklet-id]="row.bookletId"
+    variant="outline"
+    size="sm"
+    (clicked)="openHistory(row.bookletId)"
+    >Ver historial</app-button
+  >
+</ng-template>
+
+<app-dialog
+  data-testid="advisory-history-dialog"
+  size="lg"
+  [open]="selectedBookletId() !== null"
+  (closed)="closeHistory()"
+>
+  <h2 dialog-header class="m-0">
+    @if (selectedBookletSummary(); as summary) {
+      Historial de vínculos · {{ summary.leaderName }}
+    } @else {
+      Historial de vínculos
+    }
+  </h2>
+  @if (selectedBookletSummary(); as summary) {
+    <div class="flex flex-col gap-4">
+      <p class="m-0 text-sm text-muted">
+        Cuadernillo <strong class="text-ink">{{ summary.levelCode }}</strong> ·
+        {{ summary.advisoryCount === 1 ? '1 vínculo registrado' : summary.advisoryCount + ' vínculos registrados' }}.
+      </p>
+      <app-audit-timeline
+        [events]="selectedTimelineEvents()"
+        label="Historial de vínculos del cuadernillo"
+        emptyTitle="Sin cambios registrados"
+      />
+    </div>
+  }
+  <app-button
+    dialog-footer
+    data-testid="advisory-history-dialog-close"
+    variant="outline"
+    (clicked)="closeHistory()"
+    >Cerrar</app-button
+  >
+</app-dialog>

@@ -5,7 +5,13 @@ import { provideRouter } from '@angular/router';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
 
-import { NEW_BOOKLET, SUBMITTED_BOOKLET } from './booklet.fixtures';
+import {
+  NEW_BOOKLET,
+  REJECTED_ADVISORY,
+  REQUESTED_ADVISORY,
+  SUBMITTED_BOOKLET,
+  TERMINATED_ADVISORY,
+} from './booklet.fixtures';
 import type { BookletDto, MyBookletsDto, TrainingAdvisorDto } from './booklet.models';
 import { MyBookletPage } from './my-booklet-page';
 
@@ -309,6 +315,191 @@ describe('MyBookletPage', () => {
       await settle();
       expect(byTestId('advisor-picker')).toBeNull();
       expect(cards()).toHaveLength(1);
+    });
+  });
+
+  describe('terminar vínculo y elegir otro asesor', () => {
+    const ACTIVE_BOOKLETS: MyBookletsDto = {
+      start: { canStart: false, blockedReason: 'BOOKLET_ACTIVE' },
+      booklets: [SUBMITTED_BOOKLET],
+    };
+
+    const REJECTED_BOOKLET: BookletDto = {
+      ...NEW_BOOKLET,
+      status: 'AWAITING_ADVISOR',
+      advisory: REJECTED_ADVISORY,
+    };
+
+    const TERMINATED_BOOKLET: BookletDto = {
+      ...SUBMITTED_BOOKLET,
+      status: 'AWAITING_ADVISOR',
+      advisory: TERMINATED_ADVISORY,
+    };
+
+    it('ofrece terminar vínculo solo cuando está aceptado en un cuadernillo activo', async () => {
+      await load(ACTIVE_BOOKLETS);
+      expect(byTestId('terminate-advisory-action')).not.toBeNull();
+      expect(byTestId('choose-another-advisor-action')).toBeNull();
+    });
+
+    it('no ofrece terminar vínculo ni cambiar asesor mientras la solicitud está pendiente o el cuadernillo cerró', async () => {
+      await load({
+        start: { canStart: false, blockedReason: 'LEVEL_COMPLETED' },
+        booklets: [
+          NEW_BOOKLET,
+          { ...SUBMITTED_BOOKLET, id: 8, status: 'LEVEL_CONFIRMED' },
+        ],
+      });
+
+      expect(byTestId('terminate-advisory-action')).toBeNull();
+      expect(byTestId('choose-another-advisor-action')).toBeNull();
+    });
+
+    it('termina el vínculo sin motivo, avisa con un toast y recarga el cuadernillo', async () => {
+      await load(ACTIVE_BOOKLETS);
+      await click('terminate-advisory-action');
+
+      expect(dialogOpen()).toBe(true);
+      await click('reason-dialog-confirm');
+
+      const request = http.expectOne({
+        method: 'POST',
+        url: `/api/v1/advisories/${SUBMITTED_BOOKLET.advisory!.id}/terminate`,
+      });
+      expect(request.request.body).toEqual({});
+      request.flush(TERMINATED_ADVISORY);
+      await settle();
+
+      expect(toastKinds()).toEqual(['success']);
+      http.expectOne({ method: 'GET', url: MINE_URL }).flush({
+        start: { canStart: false, blockedReason: 'BOOKLET_ACTIVE' },
+        booklets: [TERMINATED_BOOKLET],
+      });
+      await settle();
+
+      expect(dialogOpen()).toBe(false);
+      expect(byTestId('choose-another-advisor-action')).not.toBeNull();
+    });
+
+    it('termina el vínculo enviando el motivo opcional escrito', async () => {
+      await load(ACTIVE_BOOKLETS);
+      await click('terminate-advisory-action');
+
+      const textarea = root.querySelector<HTMLTextAreaElement>('dialog textarea')!;
+      textarea.value = 'Cambio de grupo';
+      textarea.dispatchEvent(new Event('input'));
+      await settle();
+
+      await click('reason-dialog-confirm');
+      const request = http.expectOne({
+        method: 'POST',
+        url: `/api/v1/advisories/${SUBMITTED_BOOKLET.advisory!.id}/terminate`,
+      });
+      expect(request.request.body).toEqual({ reason: 'Cambio de grupo' });
+      request.flush(TERMINATED_ADVISORY);
+      await settle();
+
+      expect(toastKinds()).toEqual(['success']);
+      http.expectOne({ method: 'GET', url: MINE_URL }).flush({
+        start: { canStart: false, blockedReason: 'BOOKLET_ACTIVE' },
+        booklets: [TERMINATED_BOOKLET],
+      });
+      await settle();
+    });
+
+    it('cancelar el diálogo de término no llama a la API', async () => {
+      await load(ACTIVE_BOOKLETS);
+      await click('terminate-advisory-action');
+      await click('reason-dialog-cancel');
+
+      expect(dialogOpen()).toBe(false);
+      http.expectNone({
+        method: 'POST',
+        url: `/api/v1/advisories/${SUBMITTED_BOOKLET.advisory!.id}/terminate`,
+      });
+    });
+
+    it('muestra un toast de error si falla terminar el vínculo y recarga ante conflicto 409', async () => {
+      await load(ACTIVE_BOOKLETS);
+      await click('terminate-advisory-action');
+      await click('reason-dialog-confirm');
+
+      http
+        .expectOne({
+          method: 'POST',
+          url: `/api/v1/advisories/${SUBMITTED_BOOKLET.advisory!.id}/terminate`,
+        })
+        .flush({ detail: 'El vínculo ya estaba terminado.' }, { status: 409, statusText: 'Conflict' });
+      await settle();
+
+      expect(toastKinds()).toEqual(['error']);
+      http.expectOne({ method: 'GET', url: MINE_URL }).flush({
+        start: { canStart: false, blockedReason: 'BOOKLET_ACTIVE' },
+        booklets: [TERMINATED_BOOKLET],
+      });
+      await settle();
+      expect(dialogOpen()).toBe(false);
+    });
+
+    it.each([
+      ['rechazo', REJECTED_BOOKLET],
+      ['término', TERMINATED_BOOKLET],
+    ])('tras un %s permite elegir otro asesor y envía POST /booklets/:id/advisories', async (_caso, booklet) => {
+      await load({
+        start: { canStart: false, blockedReason: 'BOOKLET_ACTIVE' },
+        booklets: [booklet],
+      });
+
+      await click('choose-another-advisor-action');
+      http.expectOne(ADVISORS_URL).flush([LUIS, RITA]);
+      await settle();
+
+      combobox().dispatchEvent(new Event('focus'));
+      await settle();
+      options()[1]!.click();
+      await settle();
+      expect(dialogOpen()).toBe(true);
+      expect(byTestId('advisor-confirm-name')?.textContent).toContain('Rita Paz');
+
+      await click('advisor-confirm');
+      const request = http.expectOne({
+        method: 'POST',
+        url: `/api/v1/booklets/${booklet.id}/advisories`,
+      });
+      expect(request.request.body).toEqual({ advisorPersonId: 11 });
+      request.flush({ ...REQUESTED_ADVISORY, advisor: { personId: 11, fullName: 'Rita Paz' } }, { status: 201, statusText: 'Created' });
+      await settle();
+
+      expect(toastKinds()).toEqual(['success']);
+      http.expectOne({ method: 'GET', url: MINE_URL }).flush(STARTED);
+      await settle();
+      expect(byTestId('advisor-picker')).toBeNull();
+    });
+
+    it('si elegir otro asesor recibe 409 muestra toast de error y recarga', async () => {
+      await load({
+        start: { canStart: false, blockedReason: 'BOOKLET_ACTIVE' },
+        booklets: [REJECTED_BOOKLET],
+      });
+
+      await click('choose-another-advisor-action');
+      http.expectOne(ADVISORS_URL).flush([RITA]);
+      await settle();
+      combobox().dispatchEvent(new Event('focus'));
+      await settle();
+      options()[0]!.click();
+      await settle();
+
+      await click('advisor-confirm');
+      http
+        .expectOne({ method: 'POST', url: `/api/v1/booklets/${REJECTED_BOOKLET.id}/advisories` })
+        .flush({ detail: 'Ya existe una solicitud pendiente.' }, { status: 409, statusText: 'Conflict' });
+      await settle();
+
+      expect(toastKinds()).toEqual(['error']);
+      http.expectOne({ method: 'GET', url: MINE_URL }).flush(STARTED);
+      await settle();
+      expect(byTestId('advisor-picker')).toBeNull();
     });
   });
 });

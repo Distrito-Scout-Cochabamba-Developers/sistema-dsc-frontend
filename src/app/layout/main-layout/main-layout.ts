@@ -79,7 +79,8 @@ export class MainLayout {
 
   /**
    * Enlaces de funcionalidades: los de gestión según rol; «Listas de asistencia», «Mi historial»,
-   * «Mi historial formativo» y «Mi cuadernillo» para toda sesión (el Disertante no tiene rol).
+   * «Mi historial formativo», «Mi cuadernillo» y «Mis asesorías» para toda sesión (ni el Disertante
+   * ni el Asesor Personal de Formación tienen rol de acceso).
    */
   protected readonly featureLinks = computed<readonly FeatureNavLink[]>(() => {
     const links: FeatureNavLink[] = [];
@@ -98,10 +99,14 @@ export class MainLayout {
     if (this.auth.hasAnyRole(...TRAINING_HISTORY_READER_ROLES)) {
       links.push({ path: '/formacion/dirigentes', label: 'Historial formativo de dirigentes' });
     }
+    if (this.auth.hasAnyRole(...BOOKLET_SUPERVISION_ROLES)) {
+      links.push({ path: '/formacion/vinculos', label: 'Vínculos de asesoría' });
+    }
     links.push({ path: '/formacion/asistencia', label: 'Listas de asistencia' });
     links.push({ path: '/perfil/historial', label: 'Mi historial' });
     links.push({ path: '/formacion/historial', label: 'Mi historial formativo' });
     links.push({ path: '/formacion/cuadernillo', label: 'Mi cuadernillo' });
+    links.push({ path: '/formacion/asesorias', label: 'Mis asesorías' });
     return links;
   });
 
