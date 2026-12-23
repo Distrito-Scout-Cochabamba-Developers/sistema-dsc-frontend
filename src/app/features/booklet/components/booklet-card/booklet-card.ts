@@ -6,7 +6,7 @@ import { SubmissionStepper } from '@shared/components/indicators/submission-step
 import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 
-import type { AdvisoryDto, BookletDto } from '../../booklet.models';
+import { type AdvisoryDto, type BookletDto, isBookletClosed } from '../../booklet.models';
 import { BookletKeyDates } from '../booklet-key-dates/booklet-key-dates';
 
 /** Estado de un cuadernillo: nivel, asesor, revisor, avance de los envíos y plazos (presentational). */
@@ -41,7 +41,7 @@ export class BookletCard {
 
   /** El cuadernillo sigue abierto: su dirigente está en vías de aprobación. */
   protected readonly active = computed(
-    () => !['LEVEL_CONFIRMED', 'NOT_APPROVED'].includes(this.booklet().status),
+    () => !isBookletClosed(this.booklet().status),
   );
 
   /** Vínculo activo que el dirigente puede terminar. */

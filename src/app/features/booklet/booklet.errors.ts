@@ -131,6 +131,13 @@ export class ThirdSubmissionNotAvailableError extends BookletError {
   }
 }
 
+/** El candidato dejó de ser elegible desde la consulta. */
+export class ReviewerNotEligibleError extends BookletError {
+  constructor(cause: HttpErrorResponse) {
+    super('La persona seleccionada ya no puede revisar este cuadernillo. Elige otra.', cause);
+  }
+}
+
 /** Los archivos superan el límite del servidor (413). */
 export class SubmissionTooLargeError extends BookletError {
   /** @param cause - Respuesta HTTP 413. */
@@ -142,6 +149,7 @@ export class SubmissionTooLargeError extends BookletError {
 const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => BookletError> = new Map(
   [
     ['urn:dsc:authorization:forbidden', BookletForbiddenError],
+    ['urn:dsc:review-assignment:reviewer-not-eligible', ReviewerNotEligibleError],
     ['urn:dsc:training-history:leader-not-found', BookletLeaderNotFoundError],
     ['urn:dsc:advisory:self-not-allowed', SelfAdvisoryError],
     ['urn:dsc:booklet:level-completed', BookletLevelCompletedError],

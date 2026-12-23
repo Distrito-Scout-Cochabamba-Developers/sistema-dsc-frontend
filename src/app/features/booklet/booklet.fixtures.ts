@@ -17,6 +17,7 @@ const LEADER = { personId: 42, fullName: 'Ana Rojas' };
 export const REQUESTED_ADVISORY: AdvisoryDto = {
   id: 90,
   bookletId: 5,
+  bookletStatus: 'AWAITING_ADVISOR',
   leader: LEADER,
   advisor: { personId: 7, fullName: 'Luis Paz' },
   levelCode: 'IM I-II',
@@ -28,6 +29,7 @@ export const REQUESTED_ADVISORY: AdvisoryDto = {
 /** Vínculo de asesoría aceptado (datos de prueba del contrato). */
 export const ACCEPTED_ADVISORY: AdvisoryDto = {
   ...REQUESTED_ADVISORY,
+  bookletStatus: 'IN_PROGRESS',
   status: 'ACCEPTED',
   changes: [
     ...REQUESTED_ADVISORY.changes,

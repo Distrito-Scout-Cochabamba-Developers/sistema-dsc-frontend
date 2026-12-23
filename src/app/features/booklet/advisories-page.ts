@@ -34,7 +34,7 @@ import {
   isBookletForbiddenError,
   isMissingLeaderError,
 } from './booklet.errors';
-import type { AdvisoryDto } from './booklet.models';
+import { type AdvisoryDto, isBookletClosed } from './booklet.models';
 import { BookletService } from './services/booklet.service';
 
 type AdvisoryCell = TemplateRef<DataTableCellContext<AdvisoryDto>>;
@@ -150,7 +150,9 @@ export class AdvisoriesPage {
 
   /** Solicitudes pendientes; la destacada por `?solicitud=id` se ubica primero. */
   protected readonly pendingRequests = computed<readonly AdvisoryDto[]>(() => {
-    const list = (this.advisories() ?? []).filter((item) => item.status === 'REQUESTED');
+    const list = (this.advisories() ?? []).filter(
+      (item) => item.status === 'REQUESTED' && !isBookletClosed(item.bookletStatus),
+    );
     const targetId = this.highlightedId();
     if (targetId === null) {
       return list;
@@ -160,8 +162,17 @@ export class AdvisoriesPage {
 
   /** Vínculos aceptados (dirigentes en vías de aprobación que acompaña el asesor). */
   protected readonly activeAdvisories = computed<readonly AdvisoryDto[]>(() =>
-    (this.advisories() ?? []).filter((item) => item.status === 'ACCEPTED'),
+    (this.advisories() ?? []).filter(
+      (item) => item.status === 'ACCEPTED' && !isBookletClosed(item.bookletStatus),
+    ),
   );
+
+  protected readonly closedAdvisories = computed(() => {
+    const closed = (this.advisories() ?? []).filter((item) =>
+      isBookletClosed(item.bookletStatus) && (item.status === 'ACCEPTED' || item.status === 'TERMINATED'),
+    );
+    return [...new Map(closed.map(item => [item.bookletId, item])).values()];
+  });
 
   /** Aviso cuando `?solicitud=id` no corresponde a una solicitud pendiente. */
   protected readonly highlightedNotice = computed<string | null>(() => {
@@ -173,6 +184,9 @@ export class AdvisoriesPage {
     const found = loaded.find((item) => item.id === targetId);
     if (!found) {
       return 'La solicitud enlazada ya no está disponible en tu bandeja.';
+    }
+    if (isBookletClosed(found.bookletStatus)) {
+      return 'El cuadernillo de esta solicitud ya se cerró.';
     }
     if (found.status === 'REQUESTED') {
       return null;

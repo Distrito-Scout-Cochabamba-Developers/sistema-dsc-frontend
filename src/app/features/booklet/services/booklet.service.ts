@@ -12,6 +12,8 @@ import type {
   BookletTrackingDto,
   BookletTrackingFilters,
   MyBookletsDto,
+  ReassignReviewerRequest,
+  ReviewerCandidateDto,
   TrainingAdvisorDto,
 } from '../booklet.models';
 
@@ -19,6 +21,27 @@ import type {
 @Injectable({ providedIn: 'root' })
 export class BookletService {
   private readonly http = inject(HttpClient);
+
+  /** Consulta los revisores elegibles según la API. */
+  getReviewerCandidates(id: number): Observable<readonly ReviewerCandidateDto[]> {
+    return this.http
+      .get<readonly ReviewerCandidateDto[]>(apiUrl(`/api/v1/booklets/${id}/reviewer-candidates`))
+      .pipe(bookletDomainErrors());
+  }
+
+  /** Solicita una asignación manual con comprobación de concurrencia. */
+  reassignReviewer(id: number, request: ReassignReviewerRequest): Observable<BookletDto> {
+    return this.http
+      .post<BookletDto>(apiUrl(`/api/v1/booklets/${id}/reviewer`), request)
+      .pipe(bookletDomainErrors());
+  }
+
+  /** Cierra el cuadernillo y registra el motivo obligatorio. */
+  markNotApproved(id: number, reason: string): Observable<BookletDto> {
+    return this.http
+      .post<BookletDto>(apiUrl(`/api/v1/booklets/${id}/not-approved`), { reason })
+      .pipe(bookletDomainErrors());
+  }
 
   /**
    * Obtiene los cuadernillos del dirigente autenticado y si puede iniciar otro.

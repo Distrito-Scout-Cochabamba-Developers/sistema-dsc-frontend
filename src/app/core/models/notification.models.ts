@@ -1,9 +1,13 @@
+/** Avisos de supervisión y cierre; el enlace depende del destinatario. */
+export type BookletNotificationType =
+  'REVIEWER_REPLACED' | 'BOOKLET_NOT_APPROVED' | 'LEVEL_GRANTED' | 'REVIEW_ASSIGNED';
+
 /** Notificación del usuario autenticado (`GET /api/v1/me/notifications`). */
 export interface UserNotification {
   /** Identificador; también cursor (`beforeId`) para pedir las anteriores. */
   readonly id: number;
   /** Código del evento (p. ej. `ADVISORY_REQUESTED`). */
-  readonly type: string;
+  readonly type: BookletNotificationType | (string & Record<never, never>);
   /** Texto ya redactado por la API. */
   readonly text: string;
   /** Ruta del elemento al que enlaza; puede llevar query params. */

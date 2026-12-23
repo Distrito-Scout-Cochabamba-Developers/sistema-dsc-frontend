@@ -18,6 +18,11 @@ export type BookletStatus =
   | 'LEVEL_CONFIRMED'
   | 'NOT_APPROVED';
 
+/** Los cuadernillos cerrados no admiten cambios ni decisiones de asesoría. */
+export function isBookletClosed(status: BookletStatus): boolean {
+  return status === 'LEVEL_CONFIRMED' || status === 'NOT_APPROVED';
+}
+
 /** Estado de un vínculo de asesoría. */
 export type AdvisoryStatus = 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED';
 
@@ -33,6 +38,7 @@ export interface AdvisoryChangeDto {
 export interface AdvisoryDto {
   readonly id: number;
   readonly bookletId: number;
+  readonly bookletStatus: BookletStatus;
   readonly leader: BookletPersonDto;
   readonly advisor: BookletPersonDto;
   readonly levelCode: string;
@@ -248,6 +254,21 @@ export interface MyBookletsDto {
 /** Asesor Personal de Formación elegible. */
 export interface TrainingAdvisorDto extends BookletPersonDto {
   readonly scoutGroup?: string | null;
+}
+
+/** Miembro elegible de la Comisión Revisora para este cuadernillo. */
+export interface ReviewerCandidateDto extends BookletPersonDto {
+  readonly scoutGroup?: string | null;
+  readonly activeReviews: number;
+  readonly sameScoutGroup: boolean;
+  readonly ledBranch: boolean;
+}
+
+/** Asignación manual condicionada al estado visto al abrir el detalle. */
+export interface ReassignReviewerRequest {
+  readonly reviewerPersonId: number;
+  readonly expectedAssignmentId: number | null;
+  readonly reason: string;
 }
 
 /** Estado de una asignación de revisor. */

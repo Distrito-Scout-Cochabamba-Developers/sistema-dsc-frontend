@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { AuthSessionService } from '@core/services/auth-session.service';
 import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
@@ -19,7 +20,8 @@ import {
   isBookletForbiddenError,
   isBookletNotFoundError,
 } from './booklet.errors';
-import type { BookletDetailDto } from './booklet.models';
+import { type BookletDetailDto, isBookletClosed } from './booklet.models';
+import { BookletActions } from './components/booklet-actions/booklet-actions';
 import { BookletKeyDates } from './components/booklet-key-dates/booklet-key-dates';
 import { SubmissionHistory } from './components/submission-history/submission-history';
 import { reviewAssignmentsToTimelineEvents } from './review-assignment-timeline.utils';
@@ -74,16 +76,13 @@ function toLoadFailure(error: unknown): LoadFailure {
  * Detalle del cuadernillo (`/formacion/seguimiento/:id`) para los roles de supervisión: muestra
  * avance de envíos, fechas clave, versiones enviadas con descargas y observaciones, vínculos de
  * asesoría, asignaciones de revisor con su historial y cierre si corresponde.
- *
- * @remarks
- * La cabecera reserva `[data-testid="booklet-detail-actions"]` para las acciones administrativas
- * de G4 (reasignar revisor y marcar cuadernillo como no aprobado).
  */
 @Component({
   selector: 'app-booklet-detail-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AuditTimelineComponent,
+    BookletActions,
     BookletKeyDates,
     ButtonComponent,
     DscDatePipe,
@@ -101,6 +100,13 @@ export class BookletDetailPage {
   readonly id = input<string>();
 
   private readonly service = inject(BookletService);
+  private readonly session = inject(AuthSessionService);
+
+  protected readonly actionableDetail = computed(() => {
+    const detail = this.detail();
+    return detail && !this.resource.isLoading() && !isBookletClosed(detail.booklet.status) &&
+      this.session.hasRole('DISTRICT_TRAINING_MANAGER') ? detail : null;
+  });
 
   private readonly bookletId = computed(() => parsePositiveId(this.id()));
 

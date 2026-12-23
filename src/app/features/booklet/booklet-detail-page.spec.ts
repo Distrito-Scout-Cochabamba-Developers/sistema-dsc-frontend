@@ -3,6 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { AuthSessionService } from '@core/services/auth-session.service';
+import { NotificationToastService } from '@core/services/notification-toast.service';
+
 import {
   BOOKLET_DETAIL,
   CLOSED_CONFIRMED_BOOKLET_DETAIL,
@@ -16,6 +19,161 @@ describe('BookletDetailPage', () => {
   let fixture: ComponentFixture<BookletDetailPage>;
   let http: HttpTestingController;
   let root: HTMLElement;
+
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal ??= function () {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close ??= function () {
+      this.removeAttribute('open');
+    };
+  });
+
+  function login(
+    role: 'DISTRICT_TRAINING_MANAGER' | 'ADULT_RESOURCES_COORDINATOR' = 'DISTRICT_TRAINING_MANAGER',
+  ): void {
+    TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+      id: 1,
+      personId: 1,
+      username: 'x',
+      email: 'x@example.com',
+      roles: [role],
+      displayName: 'x',
+    });
+  }
+
+  function button(id: string): HTMLButtonElement {
+    return byTestId(id)!.querySelector('button')!;
+  }
+
+  async function reason(value: string): Promise<void> {
+    const field = root.querySelector('dialog[open] textarea') as HTMLTextAreaElement;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    await settle();
+  }
+
+  it('solo el Responsable puede cerrar con motivo, sin duplicar el envío', async () => {
+    login('ADULT_RESOURCES_COORDINATOR');
+    await load();
+    expect(byTestId('not-approved')).toBeNull();
+    expect(byTestId('reassign')).toBeNull();
+    login();
+    await settle();
+    button('not-approved').click();
+    await settle();
+    await reason('   ');
+    expect(button('reason-dialog-confirm').disabled).toBe(true);
+    await reason('  Plazo vencido  ');
+    button('reason-dialog-confirm').click();
+    button('reason-dialog-confirm').click();
+    const request = http.expectOne({ method: 'POST', url: '/api/v1/booklets/5/not-approved' });
+    expect(request.request.body).toEqual({ reason: 'Plazo vencido' });
+    request.flush(CLOSED_NOT_APPROVED_BOOKLET_DETAIL.booklet);
+    await load(CLOSED_NOT_APPROVED_BOOKLET_DETAIL);
+    expect(TestBed.inject(NotificationToastService).toasts().at(-1)?.kind).toBe('success');
+    expect(byTestId('not-approved')).toBeNull();
+    expect(byTestId('reassign')).toBeNull();
+  });
+
+  const candidate = {
+    personId: 35,
+    fullName: 'Eva Ríos',
+    activeReviews: 13,
+    scoutGroup: 'Tunari',
+    sameScoutGroup: true,
+    ledBranch: true,
+  };
+
+  async function openCandidates(items = [candidate]): Promise<void> {
+    button('reassign').click();
+    await settle();
+    http.expectOne({ method: 'GET', url: '/api/v1/booklets/5/reviewer-candidates' }).flush(items);
+    await settle();
+  }
+
+  it.each([401, null])(
+    'reasigna con candidato, motivo y asignación esperada %s',
+    async (expectedAssignmentId) => {
+      login();
+      await load(
+        expectedAssignmentId ? BOOKLET_DETAIL : { ...BOOKLET_DETAIL, reviewAssignments: [] },
+      );
+      await openCandidates();
+      const list = byTestId('candidates')!;
+      expect(list.textContent).toContain(candidate.scoutGroup);
+      expect(list.textContent).toContain(candidate.fullName);
+      expect(list.textContent).toContain('13');
+      await reason('   ');
+      list.querySelector<HTMLInputElement>('input[type=radio]')!.click();
+      await settle();
+      expect(button('confirm-reassign').disabled).toBe(true);
+      await reason('  Redistribución  ');
+      button('confirm-reassign').click();
+      button('confirm-reassign').click();
+      const request = http.expectOne({ method: 'POST', url: '/api/v1/booklets/5/reviewer' });
+      expect(request.request.body).toEqual({
+        reviewerPersonId: 35,
+        expectedAssignmentId,
+        reason: 'Redistribución',
+      });
+      request.flush({ ...BOOKLET_DETAIL.booklet, reviewer: candidate });
+      await load();
+      expect(TestBed.inject(NotificationToastService).toasts().at(-1)?.kind).toBe('success');
+    },
+  );
+
+  it('sin candidatos no ofrece confirmar', async () => {
+    login();
+    await load();
+    await openCandidates([]);
+    expect(byTestId('no-candidates')).not.toBeNull();
+    expect(byTestId('confirm-reassign')).toBeNull();
+  });
+
+  it('antes del primer envío y tras aprobar el tercero solo admite cerrar', async () => {
+    login();
+    await load({ ...BOOKLET_DETAIL, booklet: NEW_BOOKLET, submissions: [] });
+    expect(byTestId('reassign')).toBeNull();
+    expect(byTestId('not-approved')).not.toBeNull();
+    fixture.componentRef.setInput('id', '6');
+    await load(
+      {
+        ...BOOKLET_DETAIL,
+        booklet: { ...BOOKLET_DETAIL.booklet, id: 6, status: 'THIRD_SUBMISSION_APPROVED' },
+      },
+      6,
+    );
+    expect(byTestId('reassign')).toBeNull();
+    expect(byTestId('not-approved')).not.toBeNull();
+  });
+
+  it.each([400, 403, 409])('trata el rechazo de la reasignación (%s)', async (status) => {
+    login();
+    await load();
+    await openCandidates();
+    await reason('Cambio de carga');
+    expect(button('confirm-reassign').disabled).toBe(true);
+    byTestId('candidates')!.querySelector<HTMLInputElement>('input')!.click();
+    await settle();
+    button('confirm-reassign').click();
+    const type =
+      status === 409
+        ? 'urn:dsc:review-assignment:changed'
+        : status === 400
+          ? 'urn:dsc:review-assignment:reviewer-not-eligible'
+          : 'urn:dsc:authorization:forbidden';
+    http.expectOne('/api/v1/booklets/5/reviewer').flush({ type }, { status, statusText: 'Error' });
+    await settle();
+    if (status === 400) {
+      expect(root.querySelector('dialog[open] [role=alert]')).not.toBeNull();
+      expect(byTestId('confirm-reassign')).toBeNull();
+    } else {
+      await load();
+      expect(root.querySelector('dialog[open]')).toBeNull();
+      expect(TestBed.inject(NotificationToastService).toasts().at(-1)?.kind).toBe('error');
+    }
+  });
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -103,9 +261,9 @@ describe('BookletDetailPage', () => {
     // Asignaciones de revisor con app-audit-timeline
     const assignmentsSection = byTestId('detail-review-assignments')!;
     expect(assignmentsSection).not.toBeNull();
-    expect(
-      assignmentsSection.querySelectorAll('[data-testid="audit-timeline-item"]'),
-    ).toHaveLength(4);
+    expect(assignmentsSection.querySelectorAll('[data-testid="audit-timeline-item"]')).toHaveLength(
+      4,
+    );
     expect(assignmentsSection.textContent).toContain('Jorge Salazar');
     expect(assignmentsSection.textContent).toContain('Rita Paz');
     expect(assignmentsSection.textContent).toContain('Revisor sin disponibilidad');

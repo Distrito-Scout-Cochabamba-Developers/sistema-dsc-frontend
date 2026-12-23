@@ -15,6 +15,7 @@ import { MAX_FILE_SIZE_MB } from '@core/tokens/max-file-size.token';
 
 import {
   ACCEPTED_ADVISORY,
+  CLOSED_NOT_APPROVED_BOOKLET_DETAIL,
   FIRST_SUBMISSION,
   NEW_BOOKLET,
   READY_BOOKLET,
@@ -84,6 +85,12 @@ describe('SubmissionsPage', () => {
   let maxFileSizeMb: number;
 
   beforeAll(polyfillDialog);
+
+  it('el asesor consulta el motivo del cierre en los envíos', async () => {
+    const { booklet } = CLOSED_NOT_APPROVED_BOOKLET_DETAIL;
+    await load(ADVISOR_ID, booklet);
+    expect(byTestId('submission-notice')?.textContent).toContain(booklet.closure!.reason);
+  });
 
   beforeEach(() => {
     maxFileSizeMb = 50;

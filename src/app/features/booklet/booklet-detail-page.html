@@ -24,12 +24,13 @@
       }
     </div>
 
-    <!-- Espacio reservado en cabecera para las acciones administrativas de G4 (reasignar revisor y marcar no aprobado). -->
     <div
       data-testid="booklet-detail-actions"
-      class="flex flex-wrap items-center gap-2 empty:hidden sm:shrink-0 sm:pt-10"
+      class="flex flex-wrap items-center gap-2 empty:hidden sm:max-w-1/2 sm:justify-end sm:pt-10"
     >
-      <ng-content select="[booklet-detail-actions]" />
+      @if (actionableDetail(); as current) {
+        <app-booklet-actions [detail]="current" (refresh)="reload()" />
+      }
     </div>
   </header>
 

@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 
 import {
+  CLOSED_NOT_APPROVED_BOOKLET_DETAIL,
   NEW_BOOKLET,
   REJECTED_ADVISORY,
   REQUESTED_ADVISORY,
@@ -50,6 +51,13 @@ describe('MyBookletPage', () => {
   let root: HTMLElement;
 
   beforeAll(polyfillDialog);
+
+  it('muestra al dirigente el motivo de cierre sin ofrecer terminar la asesoría', async () => {
+    const { booklet } = CLOSED_NOT_APPROVED_BOOKLET_DETAIL;
+    await load({ ...CAN_START, booklets: [booklet] });
+    expect(byTestId('booklet-closure-reason')?.textContent).toContain(booklet.closure!.reason);
+    expect(byTestId('terminate-advisory-action')).toBeNull();
+  });
 
   beforeEach(() => {
     vi.useFakeTimers();

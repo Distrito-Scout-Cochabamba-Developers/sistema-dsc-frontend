@@ -54,6 +54,18 @@ describe('AdvisoriesPage', () => {
 
   beforeAll(polyfillDialog);
 
+  it('los vínculos cerrados solo permiten consultar el cuadernillo asesorado', async () => {
+    const closed = [
+      { ...ACTIVE_ADVISORY, bookletStatus: 'NOT_APPROVED' },
+      { ...REQUESTED_ADVISORY, bookletStatus: 'LEVEL_CONFIRMED' },
+    ] as const;
+    await load(closed);
+    expect(byTestId('accept-request-action')).toBeNull();
+    expect(byTestId('reject-request-action')).toBeNull();
+    expect(byTestId('terminate-advisory-action')).toBeNull();
+    expect(byTestId('advisory-submissions-link')?.getAttribute('href')).toBe('/formacion/cuadernillo/8/envios');
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
     queryParams$ = new BehaviorSubject(convertToParamMap({}));
