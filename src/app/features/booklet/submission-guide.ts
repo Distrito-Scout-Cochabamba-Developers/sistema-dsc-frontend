@@ -1,3 +1,12 @@
+import type { SubmissionFileKind } from './booklet.models';
+
+/** Etiquetas visibles para cada tipo de archivo de un envío. */
+export const SUBMISSION_FILE_KIND_LABELS: Readonly<Record<SubmissionFileKind, string>> = {
+  BOOKLET: 'Cuadernillo',
+  PROGRAM_CYCLE: 'Ciclo de programa',
+  ATTACHMENT: 'Anexo',
+};
+
 const SUBMISSION_TITLES: Readonly<Record<number, string>> = {
   1: 'Primer envío',
   2: 'Segundo envío',

@@ -1,0 +1,351 @@
+<section class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-border pb-5">
+    <a
+      data-testid="review-back"
+      routerLink="/formacion/revisiones"
+      class="mb-2 inline-flex min-h-10 items-center text-sm font-semibold text-dsc-primary-hover"
+      >Volver a Mis revisiones</a
+    >
+    @if (readyContext(); as ready) {
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+            Revisión: {{ title(ready.submission.number) }}, versión {{ ready.submission.version }}
+          </h1>
+          <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+            Cuadernillo {{ ready.booklet.levelName }} de {{ ready.booklet.leader.fullName }}
+            @if (ready.booklet.branch; as branch) {
+              · Rama {{ branch.name }}
+            }
+          </p>
+          <p class="mt-1 mb-0 text-sm text-muted">
+            Enviado el <span class="tabular-nums">{{ ready.submission.submittedAt | dscDate }}</span>
+            por {{ ready.submission.submittedBy.fullName }}
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          @if (ready.submission.isLate) {
+            <app-badge color="warning" size="sm">Fuera de plazo</app-badge>
+          }
+          <app-status-badge [status]="ready.submission.status" size="md" />
+        </div>
+      </div>
+    } @else {
+      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+        Revisión del envío
+      </h1>
+    }
+  </header>
+
+  @if (forbiddenMessage(); as forbidden) {
+    <app-state-card
+      data-testid="review-forbidden"
+      variant="info"
+      title="No puedes revisar este envío"
+      ctaLabel="Volver a Mis revisiones"
+      ctaLink="/formacion/revisiones"
+      >{{ forbidden }}</app-state-card
+    >
+  } @else if (failure(); as failed) {
+    <app-state-card [title]="failed.title" [variant]="failed.variant">{{ failed.message }}</app-state-card>
+    @if (failed.retryable) {
+      <div>
+        <app-button data-testid="review-retry" variant="outline" (clicked)="reload()"
+          >Reintentar</app-button
+        >
+      </div>
+    }
+  } @else if (pendingAssignment(); as assignment) {
+    <section data-testid="review-assignment-pending" class="flex flex-col gap-4">
+      <app-state-card variant="info" title="Acepta primero la asignación">
+        Tienes asignado el cuadernillo {{ assignment.booklet.levelCode }} de
+        {{ assignment.booklet.leader.fullName }}, pero aún no aceptaste la asignación. Acéptala en
+        tu bandeja antes de registrar la revisión.
+      </app-state-card>
+      <div>
+        <a
+          data-testid="review-go-to-assignment"
+          routerLink="/formacion/revisiones"
+          [queryParams]="{ asignacion: assignment.id }"
+          class="inline-flex min-h-10 items-center justify-center rounded-lg bg-dsc-primary px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-dsc-primary-hover focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+          >Ir a aceptar la asignación</a
+        >
+      </div>
+    </section>
+  } @else if (readyContext(); as ready) {
+    <app-submission-stepper [submissions]="ready.booklet.submissions" />
+
+    @if (!isEditable()) {
+      <app-state-card
+        data-testid="review-already-finished"
+        variant="info"
+        title="Esta revisión ya terminó"
+      >
+        @if (ready.submission.review; as review) {
+          Revisado el {{ review.finishedAt | dscDate }} por {{ review.reviewer.fullName }}.
+        } @else {
+          Este envío ya no admite nuevas observaciones.
+        }
+      </app-state-card>
+
+      <section aria-labelledby="reviewed-files-heading" class="flex flex-col gap-3">
+        <h2 id="reviewed-files-heading" class="m-0 text-xl font-bold text-ink">
+          Archivos y observaciones registradas
+        </h2>
+        <ul class="m-0 flex list-none flex-col gap-4 p-0">
+          @for (file of ready.submission.files; track file.id) {
+            <li
+              data-testid="review-file-item"
+              [attr.data-file-id]="file.id"
+              class="rounded-2xl border border-border bg-elevated p-4 md:p-5"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="m-0 text-xs text-muted">
+                    {{ kindLabels[file.kind] }}, {{ formatSize(file.sizeBytes) }}
+                  </p>
+                  <p class="m-0 text-sm font-semibold wrap-anywhere text-ink">{{ file.name }}</p>
+                </div>
+                <app-button
+                  data-testid="review-file-download"
+                  class="shrink-0"
+                  variant="outline"
+                  [ariaLabel]="'Descargar ' + file.name"
+                  [loading]="downloadingFileId() === file.fileId"
+                  [disabled]="downloadingFileId() !== null"
+                  (clicked)="download(file)"
+                  >Descargar</app-button
+                >
+              </div>
+              @if (file.observation?.trim(); as obs) {
+                <div
+                  data-testid="file-observation"
+                  class="mt-3 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning-ink"
+                >
+                  <p class="m-0 font-semibold">Observación</p>
+                  <p class="mt-1 mb-0 whitespace-pre-line wrap-anywhere">{{ obs }}</p>
+                </div>
+              } @else {
+                <p data-testid="file-no-observation" class="mt-3 mb-0 text-xs text-muted">
+                  Sin observaciones en este archivo.
+                </p>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @else {
+      <section aria-labelledby="review-files-heading" class="flex flex-col gap-4">
+        <div>
+          <h2 id="review-files-heading" class="m-0 text-xl font-bold text-ink">
+            Archivos y observaciones
+          </h2>
+          <p class="mt-1 mb-0 text-sm text-muted">
+            Descarga los archivos del envío y registra tus observaciones en cada uno según
+            corresponda.
+          </p>
+        </div>
+
+        <ul class="m-0 flex list-none flex-col gap-4 p-0">
+          @for (file of ready.submission.files; track file.id) {
+            <li
+              data-testid="review-file-item"
+              [attr.data-file-id]="file.id"
+              class="flex flex-col gap-4 rounded-2xl border border-border bg-elevated p-4 md:p-5"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="m-0 text-xs text-muted">
+                    {{ kindLabels[file.kind] }}, {{ formatSize(file.sizeBytes) }}
+                  </p>
+                  <p class="m-0 text-sm font-semibold wrap-anywhere text-ink">{{ file.name }}</p>
+                </div>
+                <app-button
+                  data-testid="review-file-download"
+                  class="shrink-0"
+                  variant="outline"
+                  [ariaLabel]="'Descargar ' + file.name"
+                  [loading]="downloadingFileId() === file.fileId"
+                  [disabled]="downloadingFileId() !== null"
+                  (clicked)="download(file)"
+                  >Descargar</app-button
+                >
+              </div>
+
+              <app-textarea
+                [inputId]="'observation-file-' + file.id"
+                [label]="'Observación sobre ' + file.name"
+                [value]="observationOf(file.id)"
+                (valueChange)="setObservation(file.id, $event)"
+                [maxLength]="maxObservationLength"
+                [rows]="3"
+                placeholder="Escribe tus observaciones sobre este archivo (opcional si no tiene correcciones)..."
+                [disabled]="submitting()"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section
+        aria-labelledby="review-result-heading"
+        class="flex flex-col gap-4 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+      >
+        <h2 id="review-result-heading" class="m-0 text-xl font-bold text-ink">
+          Resultado de la revisión
+        </h2>
+
+        @if (isFirstSubmission()) {
+          <div
+            data-testid="first-submission-result-note"
+            class="flex flex-wrap items-center gap-3 rounded-xl bg-dsc-soft/60 p-4 text-sm text-ink"
+          >
+            <app-status-badge status="OBSERVED" size="md" />
+            <p class="m-0 flex-1">
+              El primer envío siempre concluye como <strong>Observado</strong> para habilitar el
+              segundo envío. Debes incluir al menos una observación en alguno de los archivos.
+            </p>
+          </div>
+        } @else {
+          <app-radio-group
+            data-testid="review-result-group"
+            name="review-result"
+            [options]="resultOptions()"
+            [value]="selectedResult()"
+            (valueChange)="setResult($event)"
+            [disabled]="submitting()"
+          />
+          @if (resultError(); as err) {
+            <p
+              data-testid="review-result-error"
+              role="alert"
+              class="m-0 text-sm font-medium text-danger"
+            >
+              {{ err }}
+            </p>
+          }
+        }
+
+        @if (observationsError(); as obsErr) {
+          <p
+            data-testid="review-observations-error"
+            role="alert"
+            class="m-0 rounded-lg bg-danger-bg px-3 py-2 text-sm font-medium text-danger"
+          >
+            {{ obsErr }}
+          </p>
+        }
+
+        @if (submitError(); as apiErr) {
+          <p
+            data-testid="review-submit-error"
+            role="alert"
+            class="m-0 rounded-lg bg-danger-bg px-3 py-2 text-sm font-medium text-danger"
+          >
+            {{ apiErr }}
+          </p>
+        }
+
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+          <app-button
+            data-testid="review-submit"
+            [loading]="submitting()"
+            [disabled]="submitting()"
+            (clicked)="requestSubmit()"
+            >Terminar revisión</app-button
+          >
+        </div>
+      </section>
+    }
+
+    @if (ready.previousSubmissions.length > 0) {
+      <section
+        data-testid="previous-submissions-section"
+        aria-labelledby="previous-submissions-heading"
+        class="flex flex-col gap-3"
+      >
+        <h2 id="previous-submissions-heading" class="m-0 text-xl font-bold text-ink">
+          Versiones anteriores
+        </h2>
+        <app-submission-history
+          [submissions]="ready.previousSubmissions"
+          [downloadingFileId]="downloadingFileId()"
+          (download)="download($event)"
+        />
+      </section>
+    }
+  } @else {
+    <app-skeleton [lines]="6" label="Cargando el envío para revisión" />
+  }
+</section>
+
+<app-dialog
+  data-testid="review-confirm-dialog"
+  size="sm"
+  [open]="confirmingSubmit()"
+  [dismissible]="!submitting()"
+  (closed)="closeConfirmDialog()"
+>
+  <h2 dialog-header class="m-0">Terminar revisión</h2>
+  @if (readyContext(); as ready) {
+    <p class="m-0 text-sm text-muted">
+      Se registrará el resultado
+      <strong class="text-ink">{{
+        effectiveResult() === 'APPROVED' ? 'Aprobado' : 'Observado'
+      }}</strong>
+      para {{ title(ready.submission.number).toLowerCase() }} (versión
+      {{ ready.submission.version }}) de
+      <strong class="text-ink">{{ ready.booklet.leader.fullName }}</strong>
+      @if (nonEmptyObservations().length === 1) {
+        con <strong class="text-ink">1 observación</strong>.
+      } @else if (nonEmptyObservations().length > 1) {
+        con <strong class="text-ink">{{ nonEmptyObservations().length }} observaciones</strong>.
+      } @else {
+        sin observaciones adicionales.
+      }
+      Esta acción no se puede deshacer y notificará al Asesor Personal de Formación y al dirigente.
+    </p>
+  }
+  <app-button
+    dialog-footer
+    data-testid="review-cancel-confirm"
+    variant="outline"
+    [disabled]="submitting()"
+    (clicked)="closeConfirmDialog()"
+    >Cancelar</app-button
+  >
+  <app-button
+    dialog-footer
+    data-testid="review-confirm"
+    [loading]="submitting()"
+    [disabled]="submitting()"
+    (clicked)="confirmSubmit()"
+    >Confirmar revisión</app-button
+  >
+</app-dialog>
+
+<app-dialog
+  data-testid="leave-review-dialog"
+  size="sm"
+  [open]="leaveDialogOpen()"
+  (closed)="resolveLeave(false)"
+>
+  <h2 dialog-header class="m-0">¿Salir sin guardar las observaciones?</h2>
+  <p class="m-0 text-sm text-muted">
+    Tienes observaciones escritas que todavía no enviaste. Si sales ahora, el texto se perderá.
+  </p>
+  <app-button
+    dialog-footer
+    data-testid="leave-review-stay"
+    variant="outline"
+    (clicked)="resolveLeave(false)"
+    >Seguir revisando</app-button
+  >
+  <app-button
+    dialog-footer
+    data-testid="leave-review-confirm"
+    color="danger"
+    (clicked)="resolveLeave(true)"
+    >Salir sin guardar</app-button
+  >
+</app-dialog>

@@ -6,9 +6,10 @@
  * `/perfil/historial` (Mi historial) y `/formacion/asistencia` solo exigen `authGuard`: el
  * Disertante no tiene rol y la API filtra sus sesiones. `/formacion/historial` (Mi historial
  * formativo) también: la API devuelve solo el historial de la sesión. `/formacion/cuadernillo`
- * `/formacion/cuadernillo` (Mi cuadernillo) y `/formacion/asesorias` (Mis asesorías) solo exigen
- * `authGuard`: todo dirigente puede tener un cuadernillo y ser Asesor Personal de Formación sin
- * tener un rol de acceso. `/formacion/vinculos` exige `BOOKLET_SUPERVISION_ROLES`.
+ * `/formacion/cuadernillo` (Mi cuadernillo), `/formacion/asesorias` (Mis asesorías) y
+ * `/formacion/revisiones` (Mis revisiones) solo exigen `authGuard`: todo dirigente puede tener un
+ * cuadernillo, ser Asesor Personal de Formación o ser Revisor sin tener un rol de acceso.
+ * `/formacion/vinculos` exige `BOOKLET_SUPERVISION_ROLES`.
  * `/formacion/dirigentes` (historial formativo de otros dirigentes) exige `TRAINING_HISTORY_READER_ROLES`.
  * `/calendario` y `/asistencia` siguen públicos.
  */
@@ -115,6 +116,12 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadChildren: () =>
           import('@features/booklet/booklet.routes').then((m) => m.ADVISORIES_ROUTES),
+      },
+      {
+        path: 'formacion/revisiones',
+        canActivate: [authGuard],
+        loadChildren: () =>
+          import('@features/booklet/booklet.routes').then((m) => m.REVIEWS_ROUTES),
       },
       {
         path: 'formacion/vinculos',

@@ -1,6 +1,8 @@
 /** Rutas diferidas (lazy loaded) del dominio de cuadernillo y vínculos de asesoría. */
 import { Routes } from '@angular/router';
 
+import { unsavedReviewGuard } from './unsaved-review.guard';
+
 /** Rutas de «Mi cuadernillo» (`/formacion/cuadernillo`) y de los envíos de cada cuadernillo. */
 export const BOOKLET_ROUTES: Routes = [
   {
@@ -30,5 +32,20 @@ export const ADVISORY_HISTORY_ROUTES: Routes = [
     path: '',
     title: 'Vínculos de asesoría | DSC',
     loadComponent: () => import('./advisory-history-page').then((m) => m.AdvisoryHistoryPage),
+  },
+];
+
+/** Rutas de «Mis revisiones» (`/formacion/revisiones` y `/formacion/revisiones/:submissionId`). */
+export const REVIEWS_ROUTES: Routes = [
+  {
+    path: '',
+    title: 'Mis revisiones | DSC',
+    loadComponent: () => import('./review-assignments-page').then((m) => m.ReviewAssignmentsPage),
+  },
+  {
+    path: ':submissionId',
+    title: 'Revisión del envío | DSC',
+    canDeactivate: [unsavedReviewGuard],
+    loadComponent: () => import('./submission-review-page').then((m) => m.SubmissionReviewPage),
   },
 ];
