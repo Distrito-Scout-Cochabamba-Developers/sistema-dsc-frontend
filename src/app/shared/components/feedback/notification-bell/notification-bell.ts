@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
@@ -50,7 +51,7 @@ export interface NotificationBellItem {
 @Component({
   selector: 'app-notification-bell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DscDatePipe, EmptyStateComponent, SkeletonComponent],
+  imports: [ButtonComponent, DscDatePipe, EmptyStateComponent, SkeletonComponent],
   templateUrl: './notification-bell.html',
   host: {
     class: 'relative inline-block',
@@ -69,6 +70,21 @@ export class NotificationBell {
 
   /** Muestra un marcador de carga dentro de la bandeja. */
   readonly loading = input<boolean>(false);
+
+  /** La última carga falló: avisa en la bandeja en vez de decir que está vacía. */
+  readonly loadFailed = input<boolean>(false);
+
+  /** Hay notificaciones anteriores: muestra el botón para pedirlas. */
+  readonly hasMore = input<boolean>(false);
+
+  /** Se están cargando las anteriores. */
+  readonly loadingMore = input<boolean>(false);
+
+  /** Pide las notificaciones anteriores a las mostradas. */
+  readonly loadMore = output<void>();
+
+  /** Pide repetir la carga inicial que falló. */
+  readonly retry = output<void>();
 
   /** Emite el identificador de la notificación marcada como leída. */
   readonly markRead = output<number>();

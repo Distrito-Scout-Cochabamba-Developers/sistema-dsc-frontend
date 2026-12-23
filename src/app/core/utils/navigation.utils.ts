@@ -10,7 +10,7 @@ export function safeInternalUrl(raw: string | null | undefined, fallback = '/'):
   }
 
   const trimmed = raw.trim();
-  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || /[\\\t\n\r]/.test(trimmed)) {
     return fallback;
   }
 

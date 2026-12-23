@@ -9,6 +9,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 
 import {
+  BOOKLET_SUPERVISION_ROLES,
   CURRICULUM_CONFIG_ROLES,
   TRAINING_CATALOG_ROLES,
   TRAINING_HISTORY_READER_ROLES,
@@ -18,6 +19,8 @@ import { NotificationToastService } from '@core/services/notification-toast.serv
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { DscLogoBadge } from '@shared/components/dsc-logo-badge';
 import { ToastContainer } from '@shared/components/feedback/toast-container/toast-container';
+
+import { NotificationInbox } from '../notification-inbox/notification-inbox';
 
 /**
  * Enlace de la navegación de funcionalidades (sidebar y menú móvil).
@@ -39,7 +42,7 @@ export interface FeatureNavLink {
 @Component({
   selector: 'app-main-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, DscLogoBadge, NgTemplateOutlet, ButtonComponent, ToastContainer],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, DscLogoBadge, NgTemplateOutlet, ButtonComponent, ToastContainer, NotificationInbox],
   templateUrl: './main-layout.html',
   host: { '(document:keydown.escape)': 'onEscape()' },
 })
@@ -88,6 +91,9 @@ export class MainLayout {
     }
     if (this.canManageCurriculum()) {
       links.push({ path: '/admin/requisitos-formacion', label: 'Requisitos de formación' });
+    }
+    if (this.auth.hasAnyRole(...BOOKLET_SUPERVISION_ROLES)) {
+      links.push({ path: '/formacion/comision-revisora', label: 'Comisión Revisora' });
     }
     if (this.auth.hasAnyRole(...TRAINING_HISTORY_READER_ROLES)) {
       links.push({ path: '/formacion/dirigentes', label: 'Historial formativo de dirigentes' });

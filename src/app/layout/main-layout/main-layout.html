@@ -10,6 +10,7 @@
       </nav>
       <div class="flex items-center gap-2">
         @if (auth.isAuthenticated()) {
+          <app-notification-inbox />
           <app-button
             #menuButton
             class="md:hidden"
