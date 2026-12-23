@@ -111,8 +111,11 @@ export interface SubmissionFileDto {
 }
 
 /** Resultado de la revisión de un envío. */
+export type ReviewResult = Exclude<SubmissionStatus, 'UNDER_REVIEW'>;
+
+/** Revisión terminada de un envío. */
 export interface SubmissionReviewDto {
-  readonly result: Exclude<SubmissionStatus, 'UNDER_REVIEW'>;
+  readonly result: ReviewResult;
   readonly reviewer: BookletPersonDto;
   readonly finishedAt: string;
 }
@@ -199,4 +202,38 @@ export interface MyBookletsDto {
 /** Asesor Personal de Formación elegible. */
 export interface TrainingAdvisorDto extends BookletPersonDto {
   readonly scoutGroup?: string | null;
+}
+
+/** Estado de una asignación de revisor. */
+export type ReviewAssignmentStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'REPLACED';
+
+/** Resumen del cuadernillo incluido en una asignación de revisor. */
+export interface ReviewAssignmentBookletDto {
+  readonly id: number;
+  readonly leader: BookletPersonDto;
+  readonly levelCode: string;
+  readonly branch?: BookletBranchDto | null;
+}
+
+/** Asignación de un miembro de la Comisión Revisora a un cuadernillo. */
+export interface ReviewAssignmentDto {
+  readonly id: number;
+  readonly booklet: ReviewAssignmentBookletDto;
+  readonly status: ReviewAssignmentStatus;
+  readonly assignedAt: string;
+  /** Identificador del envío pendiente de revisión, si hay uno `UNDER_REVIEW`. */
+  readonly pendingSubmissionId?: number | null;
+}
+
+/** Observación de texto sobre un archivo concreto de un envío. */
+export interface FileObservationInput {
+  /** Identificador del archivo dentro del envío (`SubmissionFileDto.id`). */
+  readonly submissionFileId: number;
+  readonly text: string;
+}
+
+/** Solicitud para terminar la revisión de un envío (`POST /api/v1/submissions/{id}/review`). */
+export interface FinishReviewRequest {
+  readonly result: ReviewResult;
+  readonly observations: readonly FileObservationInput[];
 }

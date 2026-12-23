@@ -159,6 +159,7 @@ describe('MainLayout', () => {
       '/formacion/historial',
       '/formacion/cuadernillo',
       '/formacion/asesorias',
+      '/formacion/revisiones',
     ]);
     expect(linkHrefs('sidebar-link')).toEqual([
       '/formacion/asistencia',
@@ -166,8 +167,17 @@ describe('MainLayout', () => {
       '/formacion/historial',
       '/formacion/cuadernillo',
       '/formacion/asesorias',
+      '/formacion/revisiones',
     ]);
     expect(root.querySelector('aside')).not.toBeNull();
+  });
+
+  it('toda sesión, también sin roles de acceso, enlaza a Mis revisiones en /formacion/revisiones', async () => {
+    signIn([]);
+    await render();
+
+    expect(linkHrefs('sidebar-link')).toContain('/formacion/revisiones');
+    expect(linkHrefs('mobile-menu-link')).toContain('/formacion/revisiones');
   });
 
   it('Mi historial apunta a /perfil/historial', async () => {
@@ -211,6 +221,7 @@ describe('MainLayout', () => {
       '/formacion/historial',
       '/formacion/cuadernillo',
       '/formacion/asesorias',
+      '/formacion/revisiones',
     ];
     expect(linkHrefs('mobile-menu-link')).toEqual(expected);
     expect(linkHrefs('sidebar-link')).toEqual(expected);
@@ -227,6 +238,7 @@ describe('MainLayout', () => {
       '/formacion/historial',
       '/formacion/cuadernillo',
       '/formacion/asesorias',
+      '/formacion/revisiones',
     ]);
   });
 
@@ -245,6 +257,7 @@ describe('MainLayout', () => {
       '/formacion/historial',
       '/formacion/cuadernillo',
       '/formacion/asesorias',
+      '/formacion/revisiones',
     ]);
     expect(linkHrefs('sidebar-link')).toEqual([
       '/admin/modulos',
@@ -257,6 +270,7 @@ describe('MainLayout', () => {
       '/formacion/historial',
       '/formacion/cuadernillo',
       '/formacion/asesorias',
+      '/formacion/revisiones',
     ]);
   });
 
@@ -321,6 +335,42 @@ describe('MainLayout', () => {
     expect(link.classList).toContain('text-dsc-dark');
     expect(link.getAttribute('aria-current')).toBe('page');
     expect(link.textContent).not.toContain('Seleccionado');
+  });
+
+  it('no marca Mi cuadernillo cuando se abren los envíos de un cuadernillo', async () => {
+    signIn([]);
+    await TestBed.inject(Router).navigateByUrl('/formacion/cuadernillo/5/envios');
+    await render();
+
+    const bookletLinks = Array.from(
+      root.querySelectorAll<HTMLAnchorElement>('a[href="/formacion/cuadernillo"]'),
+    );
+    expect(bookletLinks.length).toBeGreaterThan(0);
+    for (const link of bookletLinks) {
+      expect(link.getAttribute('aria-current')).toBeNull();
+      expect(link.classList).not.toContain('text-dsc-dark');
+    }
+  });
+
+  it('marca Mi cuadernillo solo en /formacion/cuadernillo y Mis revisiones también en sus subrutas', async () => {
+    signIn([]);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/formacion/cuadernillo');
+    await render();
+
+    const bookletLink = root.querySelector<HTMLAnchorElement>(
+      '[data-testid="sidebar-link"][href="/formacion/cuadernillo"]',
+    )!;
+    expect(bookletLink.getAttribute('aria-current')).toBe('page');
+
+    await router.navigateByUrl('/formacion/revisiones/300');
+    await fixture.whenStable();
+
+    const reviewsLink = root.querySelector<HTMLAnchorElement>(
+      '[data-testid="sidebar-link"][href="/formacion/revisiones"]',
+    )!;
+    expect(reviewsLink.getAttribute('aria-current')).toBe('page');
+    expect(bookletLink.getAttribute('aria-current')).toBeNull();
   });
 
   it('muestra los toasts publicados en el servicio y los cierra a mano', async () => {

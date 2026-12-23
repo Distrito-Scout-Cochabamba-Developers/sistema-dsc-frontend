@@ -5,7 +5,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  type IsActiveMatchOptions,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { filter } from 'rxjs';
 
 import {
@@ -30,6 +37,8 @@ export interface FeatureNavLink {
   readonly path: string;
   /** Texto visible, según el vocabulario de `GLOSSARY.md`. */
   readonly label: string;
+  /** Si es `true`, solo se marca activo en la ruta exacta (no en sus subrutas). */
+  readonly exact?: boolean;
 }
 
 /**
@@ -56,6 +65,22 @@ export class MainLayout {
   /** Id del panel de navegación móvil (destino de `aria-controls`). */
   protected readonly mobileMenuId = 'menu-movil';
 
+  /** Coincidencia exacta de ruta (ignorando query params) para evitar falsos activos en subrutas compartidas. */
+  protected readonly exactPathMatch: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    fragment: 'ignored',
+    matrixParams: 'ignored',
+  };
+
+  /** Coincidencia por prefijo de ruta (comportamiento habitual del menú). */
+  protected readonly subsetPathMatch: IsActiveMatchOptions = {
+    paths: 'subset',
+    queryParams: 'ignored',
+    fragment: 'ignored',
+    matrixParams: 'ignored',
+  };
+
   /** Enlaces públicos del encabezado; en móvil con sesión se listan dentro del menú. */
   protected readonly primaryLinks: readonly FeatureNavLink[] = [
     { path: '/calendario', label: 'Calendario' },
@@ -79,8 +104,8 @@ export class MainLayout {
 
   /**
    * Enlaces de funcionalidades: los de gestión según rol; «Listas de asistencia», «Mi historial»,
-   * «Mi historial formativo», «Mi cuadernillo» y «Mis asesorías» para toda sesión (ni el Disertante
-   * ni el Asesor Personal de Formación tienen rol de acceso).
+   * «Mi historial formativo», «Mi cuadernillo», «Mis asesorías» y «Mis revisiones» para toda sesión
+   * (ni el Disertante, ni el Asesor Personal de Formación, ni el Revisor tienen rol de acceso).
    */
   protected readonly featureLinks = computed<readonly FeatureNavLink[]>(() => {
     const links: FeatureNavLink[] = [];
@@ -105,8 +130,10 @@ export class MainLayout {
     links.push({ path: '/formacion/asistencia', label: 'Listas de asistencia' });
     links.push({ path: '/perfil/historial', label: 'Mi historial' });
     links.push({ path: '/formacion/historial', label: 'Mi historial formativo' });
-    links.push({ path: '/formacion/cuadernillo', label: 'Mi cuadernillo' });
+    // `/formacion/cuadernillo/:id/envios` también la abren el asesor y el revisor.
+    links.push({ path: '/formacion/cuadernillo', label: 'Mi cuadernillo', exact: true });
     links.push({ path: '/formacion/asesorias', label: 'Mis asesorías' });
+    links.push({ path: '/formacion/revisiones', label: 'Mis revisiones' });
     return links;
   });
 

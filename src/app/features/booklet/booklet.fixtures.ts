@@ -1,4 +1,10 @@
-import type { AdvisoryDto, BookletDto, KeyDateDto, SubmissionDto } from './booklet.models';
+import type {
+  AdvisoryDto,
+  BookletDto,
+  KeyDateDto,
+  ReviewAssignmentDto,
+  SubmissionDto,
+} from './booklet.models';
 
 const LEADER = { personId: 42, fullName: 'Ana Rojas' };
 
@@ -158,4 +164,41 @@ export const SECOND_SUBMISSION: SubmissionDto = {
   submittedAt: '2027-05-20T15:00:00Z',
   isLate: true,
   files: [{ id: 3, fileId: 503, kind: 'BOOKLET', name: 'segundo.pdf', sizeBytes: 1_048_576 }],
+};
+
+/** Asignación de revisor pendiente de aceptación (datos de prueba del contrato). */
+export const PENDING_REVIEW_ASSIGNMENT: ReviewAssignmentDto = {
+  id: 400,
+  booklet: {
+    id: 5,
+    leader: LEADER,
+    levelCode: 'IM I-II',
+    branch: { code: 'CUBS', name: 'Lobatos' },
+  },
+  status: 'PENDING',
+  assignedAt: '2027-02-20T15:05:00Z',
+  pendingSubmissionId: 300,
+};
+
+/** Asignación de revisor aceptada con un envío pendiente (datos de prueba del contrato). */
+export const ACCEPTED_REVIEW_ASSIGNMENT: ReviewAssignmentDto = {
+  ...PENDING_REVIEW_ASSIGNMENT,
+  id: 401,
+  status: 'ACCEPTED',
+};
+
+/** Asignación de revisor rechazada (datos de prueba del contrato). */
+export const REJECTED_REVIEW_ASSIGNMENT: ReviewAssignmentDto = {
+  ...PENDING_REVIEW_ASSIGNMENT,
+  id: 402,
+  status: 'REJECTED',
+  pendingSubmissionId: null,
+};
+
+/** Asignación de revisor reemplazada (datos de prueba del contrato). */
+export const REPLACED_REVIEW_ASSIGNMENT: ReviewAssignmentDto = {
+  ...PENDING_REVIEW_ASSIGNMENT,
+  id: 403,
+  status: 'REPLACED',
+  pendingSubmissionId: null,
 };
