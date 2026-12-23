@@ -6,12 +6,12 @@ import type { Observable } from 'rxjs';
 import {
   BranchMismatchError,
   BranchUpdatePendingError,
+  ModuleNotPresentableError,
   SubmissionOutOfSequenceError,
   SubmissionTooLargeError,
-  ThirdSubmissionNotAvailableError,
   bookletErrorMessage,
 } from '../booklet.errors';
-import { FIRST_SUBMISSION } from '../booklet.fixtures';
+import { FIRST_SUBMISSION, PRESENTABLE_CHECK } from '../booklet.fixtures';
 import type { NewSubmission } from '../booklet.models';
 import { SubmissionService } from './submission.service';
 
@@ -92,8 +92,38 @@ describe('SubmissionService', () => {
 
     expect(form.has('confirmedBranchCode')).toBe(false);
     expect(form.has('attachments')).toBe(false);
+    expect(form.has('presentedModuleIds')).toBe(false);
     expect(form.get('expectedVersion')).toBe('3');
     request.flush(FIRST_SUBMISSION);
+  });
+
+  it('repite el campo de módulos presentados por cada módulo elegido', () => {
+    capture(service.submit(5, { ...FIRST, expectedNumber: 3, presentedModuleIds: [10, 11] }));
+    const request = http.expectOne(SUBMISSIONS_URL);
+
+    expect((request.request.body as FormData).getAll('presentedModuleIds')).toEqual(['10', '11']);
+    request.flush(FIRST_SUBMISSION);
+  });
+
+  it('traduce el 400 de un módulo que dejó de ser presentable', () => {
+    const result = capture(service.submit(5, FIRST));
+    http
+      .expectOne(SUBMISSIONS_URL)
+      .flush(
+        { type: 'urn:dsc:submission:module-not-presentable' },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+    expect(result.error).toBeInstanceOf(ModuleNotPresentableError);
+  });
+
+  it('consulta los módulos presentables del cuadernillo', () => {
+    const result = capture(service.getPresentableModules(5));
+    http
+      .expectOne({ method: 'GET', url: '/api/v1/booklets/5/presentable-modules' })
+      .flush(PRESENTABLE_CHECK);
+
+    expect(result.values).toEqual([PRESENTABLE_CHECK]);
   });
 
   it('informa el avance de la subida y termina con el envío registrado', () => {
@@ -115,7 +145,6 @@ describe('SubmissionService', () => {
     ['urn:dsc:submission:out-of-sequence', SubmissionOutOfSequenceError],
     ['urn:dsc:submission:branch-update-pending', BranchUpdatePendingError],
     ['urn:dsc:submission:branch-mismatch', BranchMismatchError],
-    ['urn:dsc:submission:third-not-available', ThirdSubmissionNotAvailableError],
   ])('traduce %s a su error de dominio', (type, expected) => {
     const result = capture(service.submit(5, FIRST));
     http.expectOne(SUBMISSIONS_URL).flush({ type }, { status: 409, statusText: 'Conflict' });

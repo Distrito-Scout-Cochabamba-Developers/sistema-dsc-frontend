@@ -123,11 +123,14 @@ export class BranchMismatchError extends BookletError {
   }
 }
 
-/** El tercer envío no se hace todavía en el sistema (`urn:dsc:submission:third-not-available`, 409). */
-export class ThirdSubmissionNotAvailableError extends BookletError {
-  /** @param cause - Respuesta HTTP 409. */
+/** Un módulo elegido ya no se puede presentar (`urn:dsc:submission:module-not-presentable`, 400). */
+export class ModuleNotPresentableError extends BookletError {
+  /** @param cause - Respuesta HTTP 400. */
   constructor(cause: HttpErrorResponse) {
-    super('El tercer envío todavía no está disponible en el sistema.', cause);
+    super(
+      'Uno de los módulos elegidos ya no se puede presentar. Revisa la lista vigente y vuelve a enviar.',
+      cause,
+    );
   }
 }
 
@@ -153,7 +156,7 @@ const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => Book
     ['urn:dsc:submission:out-of-sequence', SubmissionOutOfSequenceError],
     ['urn:dsc:submission:branch-update-pending', BranchUpdatePendingError],
     ['urn:dsc:submission:branch-mismatch', BranchMismatchError],
-    ['urn:dsc:submission:third-not-available', ThirdSubmissionNotAvailableError],
+    ['urn:dsc:submission:module-not-presentable', ModuleNotPresentableError],
   ],
 );
 

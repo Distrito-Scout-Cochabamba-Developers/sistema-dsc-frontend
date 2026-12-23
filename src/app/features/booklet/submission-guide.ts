@@ -65,11 +65,25 @@ const SECOND_SUBMISSION_GUIDE_IM_III: readonly SubmissionGuideItem[] = [
   },
 ];
 
+const THIRD_SUBMISSION_GUIDE: readonly SubmissionGuideItem[] = [
+  { id: 'course-certificates', text: 'Certificados del curso.' },
+  { id: 'modules', text: 'Certificados de los módulos.' },
+  { id: 'priority-projects', text: 'Proyectos prioritarios.' },
+  { id: 'district-activities', text: 'Actividades distritales.' },
+];
+
+function resubmittableGuide(levelCode: string, number: number): readonly SubmissionGuideItem[] {
+  if (number === 3) {
+    return THIRD_SUBMISSION_GUIDE;
+  }
+  return levelCode === IM_III ? SECOND_SUBMISSION_GUIDE_IM_III : SECOND_SUBMISSION_GUIDE;
+}
+
 /**
  * Contenido esperado de un envío según el procedimiento. Es orientativo: el sistema no lo valida.
  *
  * @param levelCode - Nivel del cuadernillo (`IM I-II` o `IM III`).
- * @param number - Número del envío (1 o 2).
+ * @param number - Número del envío (1 a 3).
  * @param version - Versión; desde la 2 es un reenvío con correcciones.
  * @returns Lista de contenidos, en orden.
  */
@@ -81,7 +95,7 @@ export function submissionGuide(
   if (number === 1) {
     return levelCode === IM_III ? FIRST_SUBMISSION_GUIDE_IM_III : FIRST_SUBMISSION_GUIDE;
   }
-  const guide = levelCode === IM_III ? SECOND_SUBMISSION_GUIDE_IM_III : SECOND_SUBMISSION_GUIDE;
+  const guide = resubmittableGuide(levelCode, number);
   return version > 1
     ? [
         {
