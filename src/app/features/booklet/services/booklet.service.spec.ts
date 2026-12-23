@@ -11,8 +11,16 @@ import {
   SelfAdvisoryError,
   ThirdSubmissionRequiredError,
   bookletErrorMessage,
+  isBookletConflictError,
+  isBookletForbiddenError,
 } from '../booklet.errors';
-import { NEW_BOOKLET } from '../booklet.fixtures';
+import {
+  ACCEPTED_ADVISORY,
+  NEW_BOOKLET,
+  REJECTED_ADVISORY,
+  REQUESTED_ADVISORY,
+  TERMINATED_ADVISORY,
+} from '../booklet.fixtures';
 import type { MyBookletsDto, TrainingAdvisorDto } from '../booklet.models';
 import { BookletService } from './booklet.service';
 
@@ -106,5 +114,86 @@ describe('BookletService', () => {
     expect(result.error).toBeInstanceOf(HttpErrorResponse);
     expect(bookletErrorMessage(result.error, 'otro')).toBe(detail);
     expect(bookletErrorMessage(new Error('x', { cause: result.error }), 'otro')).toBe(detail);
+  });
+
+  it('elige otro asesor para un cuadernillo existente', () => {
+    const result = capture(service.chooseAdvisor(5, 11));
+    const request = http.expectOne({ method: 'POST', url: '/api/v1/booklets/5/advisories' });
+    expect(request.request.body).toEqual({ advisorPersonId: 11 });
+    request.flush(REQUESTED_ADVISORY, { status: 201, statusText: 'Created' });
+
+    expect(result.value).toEqual(REQUESTED_ADVISORY);
+  });
+
+  it('obtiene las solicitudes y asesorías del asesor autenticado', () => {
+    const advisories = [REQUESTED_ADVISORY, ACCEPTED_ADVISORY];
+    const result = capture(service.getMyAdvisories());
+    http.expectOne({ method: 'GET', url: '/api/v1/me/advisories' }).flush(advisories);
+
+    expect(result.value).toEqual(advisories);
+  });
+
+  it('acepta y rechaza una solicitud de asesoría', () => {
+    const accepted = capture(service.acceptAdvisory(90));
+    const acceptReq = http.expectOne({ method: 'POST', url: '/api/v1/advisories/90/accept' });
+    expect(acceptReq.request.body).toEqual({});
+    acceptReq.flush(ACCEPTED_ADVISORY);
+    expect(accepted.value).toEqual(ACCEPTED_ADVISORY);
+
+    const rejected = capture(service.rejectAdvisory(91));
+    const rejectReq = http.expectOne({ method: 'POST', url: '/api/v1/advisories/91/reject' });
+    expect(rejectReq.request.body).toEqual({});
+    rejectReq.flush(REJECTED_ADVISORY);
+    expect(rejected.value).toEqual(REJECTED_ADVISORY);
+  });
+
+  it('termina un vínculo con motivo opcional', () => {
+    const withReason = capture(service.terminateAdvisory(92, '  Cambio de disponibilidad  '));
+    const reqWithReason = http.expectOne({
+      method: 'POST',
+      url: '/api/v1/advisories/92/terminate',
+    });
+    expect(reqWithReason.request.body).toEqual({ reason: 'Cambio de disponibilidad' });
+    reqWithReason.flush(TERMINATED_ADVISORY);
+    expect(withReason.value).toEqual(TERMINATED_ADVISORY);
+
+    const withoutReason = capture(service.terminateAdvisory(92, '   '));
+    const reqWithoutReason = http.expectOne({
+      method: 'POST',
+      url: '/api/v1/advisories/92/terminate',
+    });
+    expect(reqWithoutReason.request.body).toEqual({});
+    reqWithoutReason.flush(TERMINATED_ADVISORY);
+    expect(withoutReason.value).toEqual(TERMINATED_ADVISORY);
+  });
+
+  it('consulta los vínculos de supervisión con o sin filtro de cuadernillo', () => {
+    const allResult = capture(service.getAdvisories());
+    const allReq = http.expectOne((req) => req.url === '/api/v1/advisories');
+    expect(allReq.request.params.has('bookletId')).toBe(false);
+    allReq.flush([TERMINATED_ADVISORY]);
+    expect(allResult.value).toEqual([TERMINATED_ADVISORY]);
+
+    const filteredResult = capture(service.getAdvisories(5));
+    const filteredReq = http.expectOne((req) => req.url === '/api/v1/advisories');
+    expect(filteredReq.request.params.get('bookletId')).toBe('5');
+    filteredReq.flush([TERMINATED_ADVISORY]);
+    expect(filteredResult.value).toEqual([TERMINATED_ADVISORY]);
+  });
+
+  it('reconoce errores de conflicto (409) y autorización (403)', () => {
+    const conflict = capture(service.acceptAdvisory(90));
+    http
+      .expectOne('/api/v1/advisories/90/accept')
+      .flush({ detail: 'Ya respondida.' }, { status: 409, statusText: 'Conflict' });
+    expect(isBookletConflictError(conflict.error)).toBe(true);
+    expect(isBookletForbiddenError(conflict.error)).toBe(false);
+
+    const forbidden = capture(service.acceptAdvisory(90));
+    http
+      .expectOne('/api/v1/advisories/90/accept')
+      .flush({ type: 'urn:dsc:authorization:forbidden' }, { status: 403, statusText: 'Forbidden' });
+    expect(isBookletForbiddenError(forbidden.error)).toBe(true);
+    expect(isBookletConflictError(forbidden.error)).toBe(false);
   });
 });

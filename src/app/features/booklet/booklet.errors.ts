@@ -89,6 +89,36 @@ export function toBookletError(error: unknown): unknown {
 }
 
 /**
+ * Indica si el error corresponde a un conflicto de estado (`409`) o de inicio bloqueado.
+ *
+ * @param error - Error del servicio o de un `rxResource`.
+ */
+export function isBookletConflictError(error: unknown): boolean {
+  const http = unwrapHttpError(error);
+  return error instanceof BookletStartBlockedError || http?.status === 409;
+}
+
+/**
+ * Indica si el error corresponde a falta de autorización (`403`).
+ *
+ * @param error - Error del servicio o de un `rxResource`.
+ */
+export function isBookletForbiddenError(error: unknown): boolean {
+  const http = unwrapHttpError(error);
+  return error instanceof BookletForbiddenError || http?.status === 403;
+}
+
+function unwrapHttpError(error: unknown): HttpErrorResponse | null {
+  if (error instanceof HttpErrorResponse) {
+    return error;
+  }
+  if (error instanceof Error && error.cause instanceof HttpErrorResponse) {
+    return error.cause;
+  }
+  return null;
+}
+
+/**
  * Mensaje para el usuario de un error del cuadernillo.
  *
  * @param error - Error del servicio o de un `rxResource`, que envuelve en `cause` los errores HTTP.
@@ -98,7 +128,6 @@ export function bookletErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof BookletError) {
     return error.message;
   }
-  const source =
-    error instanceof Error && error.cause instanceof HttpErrorResponse ? error.cause : error;
+  const source = unwrapHttpError(error) ?? error;
   return problemDetailMessage(source, fallback);
 }

@@ -26,6 +26,18 @@
           {{ advisory.advisor.fullName }}
           <app-status-badge [status]="advisory.status" />
         </dd>
+        @if (activeAdvisory(); as currentAdvisory) {
+          <div class="mt-2">
+            <app-button
+              data-testid="terminate-advisory-action"
+              variant="outline"
+              color="danger"
+              size="sm"
+              (clicked)="terminateAdvisory.emit(currentAdvisory)"
+              >Terminar vínculo</app-button
+            >
+          </div>
+        }
       </div>
     }
     @if (booklet().reviewer; as reviewer) {
@@ -45,6 +57,38 @@
       <dd class="m-0 mt-1 font-semibold text-ink tabular-nums">{{ booklet().startedAt | dscDate }}</dd>
     </div>
   </dl>
+
+  @if (needsNewAdvisor()) {
+    <section
+      data-testid="booklet-needs-advisor"
+      class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary bg-warning-bg/60 p-4 text-sm"
+    >
+      <div class="min-w-0 flex-1 space-y-1">
+        <p class="m-0 font-semibold text-ink">
+          @if (booklet().advisory?.status === 'REJECTED') {
+            Tu solicitud anterior fue rechazada. Elige otro Asesor Personal de Formación.
+          } @else if (booklet().advisory?.status === 'TERMINATED') {
+            El vínculo anterior terminó. Elige otro Asesor Personal de Formación para continuar con los envíos.
+          } @else {
+            Elige un Asesor Personal de Formación para continuar con tu cuadernillo.
+          }
+        </p>
+        @if (terminationReason(); as reason) {
+          <p data-testid="advisory-termination-reason" class="m-0 text-muted">
+            Motivo registrado: {{ reason }}
+          </p>
+        }
+      </div>
+      @if (!choosingAnotherAdvisor()) {
+        <app-button
+          data-testid="choose-another-advisor-action"
+          size="sm"
+          (clicked)="chooseAdvisor.emit(booklet())"
+          >Elegir otro asesor</app-button
+        >
+      }
+    </section>
+  }
 
   <section class="flex flex-col gap-3" [attr.aria-labelledby]="headingId() + '-submissions'">
     <h3 [id]="headingId() + '-submissions'" class="m-0 text-base font-bold text-ink">Envíos</h3>

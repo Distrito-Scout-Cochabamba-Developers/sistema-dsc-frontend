@@ -14,6 +14,51 @@ export const REQUESTED_ADVISORY: AdvisoryDto = {
   changes: [{ status: 'REQUESTED', changedBy: LEADER, changedAt: '2026-12-20T14:00:00Z' }],
 };
 
+/** Vínculo de asesoría aceptado (datos de prueba del contrato). */
+export const ACCEPTED_ADVISORY: AdvisoryDto = {
+  ...REQUESTED_ADVISORY,
+  status: 'ACCEPTED',
+  changes: [
+    ...REQUESTED_ADVISORY.changes,
+    {
+      status: 'ACCEPTED',
+      changedBy: REQUESTED_ADVISORY.advisor,
+      changedAt: '2026-12-21T16:30:00Z',
+    },
+  ],
+};
+
+/** Solicitud de asesoría rechazada por el asesor (datos de prueba del contrato). */
+export const REJECTED_ADVISORY: AdvisoryDto = {
+  ...REQUESTED_ADVISORY,
+  id: 91,
+  status: 'REJECTED',
+  changes: [
+    ...REQUESTED_ADVISORY.changes,
+    {
+      status: 'REJECTED',
+      changedBy: REQUESTED_ADVISORY.advisor,
+      changedAt: '2026-12-21T18:00:00Z',
+    },
+  ],
+};
+
+/** Vínculo de asesoría terminado con motivo (datos de prueba del contrato). */
+export const TERMINATED_ADVISORY: AdvisoryDto = {
+  ...ACCEPTED_ADVISORY,
+  id: 92,
+  status: 'TERMINATED',
+  changes: [
+    ...ACCEPTED_ADVISORY.changes,
+    {
+      status: 'TERMINATED',
+      changedBy: LEADER,
+      changedAt: '2026-12-22T15:00:00Z',
+      reason: 'Cambio de disponibilidad',
+    },
+  ],
+};
+
 /** Cuadernillo IM I-II recién iniciado, sin rama ni envíos (datos de prueba del contrato). */
 export const NEW_BOOKLET: BookletDto = {
   id: 5,
