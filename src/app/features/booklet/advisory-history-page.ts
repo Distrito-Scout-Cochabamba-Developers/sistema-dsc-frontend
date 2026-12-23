@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { refreshableResource } from '@core/utils/refreshable-resource';
 
@@ -106,6 +106,7 @@ function toLoadFailure(error: unknown): LoadFailure {
     DialogComponent,
     DscDatePipe,
     FilterBar,
+    RouterLink,
     SkeletonComponent,
     StateCard,
     StatusBadge,
@@ -240,7 +241,7 @@ export class AdvisoryHistoryPage {
     { key: 'status', header: 'Estado', cell: this.statusCell() },
     { key: 'requestedAt', header: 'Solicitado el', cell: this.requestedAtCell() },
     { key: 'lastChange', header: 'Último cambio', cell: this.lastChangeCell() },
-    { key: 'actions', header: 'Historial', align: 'end', cell: this.actionsCell() },
+    { key: 'actions', header: 'Acciones', align: 'end', cell: this.actionsCell() },
   ]);
 
   protected readonly trackAdvisory = (row: AdvisoryDto): number => row.id;

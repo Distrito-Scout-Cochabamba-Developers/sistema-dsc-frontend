@@ -212,6 +212,14 @@ describe('AdvisoryHistoryPage', () => {
     expect(dialogOpen()).toBe(false);
   });
 
+  it('enlaza cada vínculo con los envíos de su cuadernillo', async () => {
+    await load([TERMINATED_ADVISORY, OTHER_BOOKLET_ADVISORY]);
+
+    expect(
+      rows().map((row) => byTestId('advisory-history-submissions-link', row)?.getAttribute('href')),
+    ).toEqual(['/formacion/cuadernillo/5/envios', '/formacion/cuadernillo/8/envios']);
+  });
+
   it('con ?bookletId=5 consulta filtrado al backend, muestra la línea de tiempo en línea y permite ver todos', async () => {
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
