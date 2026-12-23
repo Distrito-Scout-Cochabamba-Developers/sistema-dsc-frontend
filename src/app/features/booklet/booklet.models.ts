@@ -94,6 +94,68 @@ export interface NextSubmissionDto {
   readonly available: boolean;
 }
 
+/** Tipo de archivo de un envío. */
+export type SubmissionFileKind = 'BOOKLET' | 'PROGRAM_CYCLE' | 'ATTACHMENT';
+
+/** Archivo de un envío. */
+export interface SubmissionFileDto {
+  /** Identificador del archivo dentro del envío. */
+  readonly id: number;
+  /** Identificador para descargarlo con `GET /files/{fileId}`. */
+  readonly fileId: number;
+  readonly kind: SubmissionFileKind;
+  readonly name: string;
+  readonly sizeBytes: number;
+  /** Observación del revisor sobre este archivo. */
+  readonly observation?: string | null;
+}
+
+/** Resultado de la revisión de un envío. */
+export interface SubmissionReviewDto {
+  readonly result: Exclude<SubmissionStatus, 'UNDER_REVIEW'>;
+  readonly reviewer: BookletPersonDto;
+  readonly finishedAt: string;
+}
+
+/** Versión de un envío, con sus archivos y su revisión. */
+export interface SubmissionDto {
+  readonly id: number;
+  readonly bookletId: number;
+  readonly number: number;
+  readonly version: number;
+  readonly status: SubmissionStatus;
+  readonly submittedAt: string;
+  readonly submittedBy: BookletPersonDto;
+  /** Se hizo después de la fecha límite. */
+  readonly isLate: boolean;
+  readonly files: readonly SubmissionFileDto[];
+  readonly review?: SubmissionReviewDto | null;
+}
+
+/** Datos para hacer un envío. */
+export interface NewSubmission {
+  /** Número de envío que la pantalla mostraba; si ya no es el siguiente, la API lo rechaza. */
+  readonly expectedNumber: number;
+  /** Versión que la pantalla mostraba. */
+  readonly expectedVersion: number;
+  /** Cuadernillo en PDF. */
+  readonly booklet: File;
+  /** Ciclo de programa en Excel. */
+  readonly programCycle: File;
+  readonly attachments: readonly File[];
+  /** Rama confirmada por el asesor; solo en el primer envío. */
+  readonly confirmedBranchCode?: string | undefined;
+}
+
+/** Avance de la subida de un envío. */
+export type SubmissionUpload =
+  | {
+      readonly kind: 'uploading';
+      /** Porcentaje subido; `null` si se desconoce el total. */
+      readonly percent: number | null;
+    }
+  | { readonly kind: 'completed'; readonly submission: SubmissionDto };
+
 /** Cuadernillo de la práctica supervisada. */
 export interface BookletDto {
   readonly id: number;

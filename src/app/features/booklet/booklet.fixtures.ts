@@ -1,4 +1,4 @@
-import type { AdvisoryDto, BookletDto, KeyDateDto } from './booklet.models';
+import type { AdvisoryDto, BookletDto, KeyDateDto, SubmissionDto } from './booklet.models';
 
 const LEADER = { personId: 42, fullName: 'Ana Rojas' };
 
@@ -111,4 +111,51 @@ export const SUBMITTED_BOOKLET: BookletDto = {
   },
   nextSubmission: { number: 2, version: 1, available: true },
   submissions: [{ number: 1, version: 1, status: 'OBSERVED' }],
+};
+
+/** Cuadernillo listo para el primer envío: vínculo aceptado y rama actual (datos de prueba). */
+export const READY_BOOKLET: BookletDto = {
+  ...NEW_BOOKLET,
+  status: 'IN_PROGRESS',
+  advisory: ACCEPTED_ADVISORY,
+  leaderCurrentBranch: { code: 'CUBS', name: 'Lobatos' },
+  nextSubmission: { number: 1, version: 1, available: true },
+};
+
+/** Primer envío observado, con una observación en el Excel (datos de prueba del contrato). */
+export const FIRST_SUBMISSION: SubmissionDto = {
+  id: 300,
+  bookletId: 5,
+  number: 1,
+  version: 1,
+  status: 'OBSERVED',
+  submittedAt: '2027-02-20T15:00:00Z',
+  submittedBy: ACCEPTED_ADVISORY.advisor,
+  isLate: false,
+  files: [
+    { id: 1, fileId: 501, kind: 'BOOKLET', name: 'cuadernillo.pdf', sizeBytes: 2_097_152 },
+    {
+      id: 2,
+      fileId: 502,
+      kind: 'PROGRAM_CYCLE',
+      name: 'ciclo.xlsx',
+      sizeBytes: 40_960,
+      observation: 'Falta la evaluación de la tercera reunión.',
+    },
+  ],
+  review: {
+    result: 'OBSERVED',
+    reviewer: { personId: 11, fullName: 'Rita Paz' },
+    finishedAt: '2027-03-01T15:00:00Z',
+  },
+};
+
+/** Segundo envío observado y fuera de plazo (datos de prueba del contrato). */
+export const SECOND_SUBMISSION: SubmissionDto = {
+  ...FIRST_SUBMISSION,
+  id: 301,
+  number: 2,
+  submittedAt: '2027-05-20T15:00:00Z',
+  isLate: true,
+  files: [{ id: 3, fileId: 503, kind: 'BOOKLET', name: 'segundo.pdf', sizeBytes: 1_048_576 }],
 };

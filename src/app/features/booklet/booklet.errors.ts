@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { type OperatorFunction, catchError, throwError } from 'rxjs';
 
 import { problemDetailMessage } from '@core/utils/http-error.utils';
 
@@ -71,6 +72,62 @@ export class BookletAlreadyActiveError extends BookletStartBlockedError {
   }
 }
 
+/** El cuadernillo no existe (`urn:dsc:booklet:not-found`, 404). */
+export class BookletNotFoundError extends BookletError {
+  /** @param cause - Respuesta HTTP 404. */
+  constructor(cause: HttpErrorResponse) {
+    super('No encontramos este cuadernillo.', cause);
+  }
+}
+
+/** El vínculo no existe (`urn:dsc:advisory:not-found`, 404). */
+export class AdvisoryNotFoundError extends BookletError {
+  /** @param cause - Respuesta HTTP 404. */
+  constructor(cause: HttpErrorResponse) {
+    super('No encontramos este vínculo de asesoría.', cause);
+  }
+}
+
+/** La persona elegida no puede ser asesora (`urn:dsc:advisory:advisor-not-eligible`, 400). */
+export class AdvisorNotEligibleError extends BookletError {
+  /** @param cause - Respuesta HTTP 400. */
+  constructor(cause: HttpErrorResponse) {
+    super('La persona elegida ya no puede ser Asesor Personal de Formación. Elige otra.', cause);
+  }
+}
+
+/** El envío ya no es el siguiente (`urn:dsc:submission:out-of-sequence`, 409). */
+export class SubmissionOutOfSequenceError extends BookletError {
+  /** @param cause - Respuesta HTTP 409. */
+  constructor(cause: HttpErrorResponse) {
+    super('Este envío ya no es el que corresponde. Actualizamos la pantalla con el estado vigente.', cause);
+  }
+}
+
+/** La rama rechazada sigue vigente (`urn:dsc:submission:branch-update-pending`, 409). */
+export class BranchUpdatePendingError extends BookletError {
+  /** @param cause - Respuesta HTTP 409. */
+  constructor(cause: HttpErrorResponse) {
+    super('No se puede enviar hasta que el dirigente actualice su rama actual.', cause);
+  }
+}
+
+/** El tercer envío no se hace todavía en el sistema (`urn:dsc:submission:third-not-available`, 409). */
+export class ThirdSubmissionNotAvailableError extends BookletError {
+  /** @param cause - Respuesta HTTP 409. */
+  constructor(cause: HttpErrorResponse) {
+    super('El tercer envío todavía no está disponible en el sistema.', cause);
+  }
+}
+
+/** Los archivos superan el límite del servidor (413). */
+export class SubmissionTooLargeError extends BookletError {
+  /** @param cause - Respuesta HTTP 413. */
+  constructor(cause: HttpErrorResponse) {
+    super('Los archivos superan el tamaño máximo permitido. Reduce su tamaño e inténtalo de nuevo.', cause);
+  }
+}
+
 const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => BookletError> = new Map(
   [
     ['urn:dsc:authorization:forbidden', BookletForbiddenError],
@@ -79,6 +136,12 @@ const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => Book
     ['urn:dsc:booklet:level-completed', BookletLevelCompletedError],
     ['urn:dsc:booklet:third-submission-required', ThirdSubmissionRequiredError],
     ['urn:dsc:booklet:already-active', BookletAlreadyActiveError],
+    ['urn:dsc:booklet:not-found', BookletNotFoundError],
+    ['urn:dsc:advisory:not-found', AdvisoryNotFoundError],
+    ['urn:dsc:advisory:advisor-not-eligible', AdvisorNotEligibleError],
+    ['urn:dsc:submission:out-of-sequence', SubmissionOutOfSequenceError],
+    ['urn:dsc:submission:branch-update-pending', BranchUpdatePendingError],
+    ['urn:dsc:submission:third-not-available', ThirdSubmissionNotAvailableError],
   ],
 );
 
@@ -93,8 +156,17 @@ export function toBookletError(error: unknown): unknown {
     return error;
   }
   const type: unknown = error.error?.type;
+  // El proxy responde 413 con HTML; el detalle de la API, si llega, indica el límite.
+  if (error.status === 413 && typeof error.error?.detail !== 'string') {
+    return new SubmissionTooLargeError(error);
+  }
   const DomainError = typeof type === 'string' ? ERRORS_BY_TYPE.get(type) : undefined;
   return DomainError ? new DomainError(error) : error;
+}
+
+/** Relanza los errores HTTP del contrato como errores de dominio del cuadernillo. */
+export function bookletDomainErrors<T>(): OperatorFunction<T, T> {
+  return catchError((error: unknown) => throwError(() => toBookletError(error)));
 }
 
 /**
@@ -124,6 +196,15 @@ export function isBookletForbiddenError(error: unknown): boolean {
  */
 export function isMissingLeaderError(error: unknown): boolean {
   return error instanceof BookletLeaderNotFoundError || isBookletForbiddenError(error);
+}
+
+/**
+ * Indica si el recurso no existe (`404`).
+ *
+ * @param error - Error del servicio o de un `rxResource`.
+ */
+export function isBookletNotFoundError(error: unknown): boolean {
+  return unwrapHttpError(error)?.status === 404;
 }
 
 function unwrapHttpError(error: unknown): HttpErrorResponse | null {

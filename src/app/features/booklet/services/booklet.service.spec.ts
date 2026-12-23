@@ -4,9 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import type { Observable } from 'rxjs';
 
 import {
+  AdvisorNotEligibleError,
+  AdvisoryNotFoundError,
   BookletAlreadyActiveError,
   BookletForbiddenError,
   BookletLevelCompletedError,
+  BookletNotFoundError,
   BookletStartBlockedError,
   SelfAdvisoryError,
   ThirdSubmissionRequiredError,
@@ -98,6 +101,9 @@ describe('BookletService', () => {
     ['urn:dsc:booklet:already-active', 409, BookletAlreadyActiveError],
     ['urn:dsc:advisory:self-not-allowed', 400, SelfAdvisoryError],
     ['urn:dsc:authorization:forbidden', 403, BookletForbiddenError],
+    ['urn:dsc:advisory:advisor-not-eligible', 400, AdvisorNotEligibleError],
+    ['urn:dsc:advisory:not-found', 404, AdvisoryNotFoundError],
+    ['urn:dsc:booklet:not-found', 404, BookletNotFoundError],
   ])('traduce %s a su error de dominio', (type, status, expected) => {
     const result = capture(service.startBooklet(7));
     http.expectOne(MINE_URL).flush({ type }, { status, statusText: 'Error' });

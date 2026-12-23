@@ -1,16 +1,11 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, OperatorFunction, catchError, throwError } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { apiUrl } from '@core/utils/api-url.utils';
 
-import { toBookletError } from '../booklet.errors';
+import { bookletDomainErrors } from '../booklet.errors';
 import type { AdvisoryDto, BookletDto, MyBookletsDto, TrainingAdvisorDto } from '../booklet.models';
-
-/** Relanza los errores HTTP del contrato como errores de dominio del cuadernillo. */
-function domainErrors<T>(): OperatorFunction<T, T> {
-  return catchError((error: unknown) => throwError(() => toBookletError(error)));
-}
 
 /** Consume la API del cuadernillo y sus vínculos de asesoría. */
 @Injectable({ providedIn: 'root' })
@@ -24,7 +19,7 @@ export class BookletService {
    * @throws {BookletForbiddenError} Si la sesión no tiene un dirigente asociado.
    */
   getMyBooklets(): Observable<MyBookletsDto> {
-    return this.http.get<MyBookletsDto>(apiUrl('/api/v1/me/booklets')).pipe(domainErrors());
+    return this.http.get<MyBookletsDto>(apiUrl('/api/v1/me/booklets')).pipe(bookletDomainErrors());
   }
 
   /**
@@ -35,7 +30,7 @@ export class BookletService {
    * @throws {BookletForbiddenError} Si la sesión no puede verlo.
    */
   getBooklet(id: number): Observable<BookletDto> {
-    return this.http.get<BookletDto>(apiUrl(`/api/v1/booklets/${id}`)).pipe(domainErrors());
+    return this.http.get<BookletDto>(apiUrl(`/api/v1/booklets/${id}`)).pipe(bookletDomainErrors());
   }
 
   /**
@@ -50,7 +45,7 @@ export class BookletService {
     const params = text ? new HttpParams().set('search', text) : new HttpParams();
     return this.http
       .get<readonly TrainingAdvisorDto[]>(apiUrl('/api/v1/training-advisors'), { params })
-      .pipe(domainErrors());
+      .pipe(bookletDomainErrors());
   }
 
   /**
@@ -64,7 +59,7 @@ export class BookletService {
   startBooklet(advisorPersonId: number): Observable<BookletDto> {
     return this.http
       .post<BookletDto>(apiUrl('/api/v1/me/booklets'), { advisorPersonId })
-      .pipe(domainErrors());
+      .pipe(bookletDomainErrors());
   }
 
   /**
@@ -77,7 +72,7 @@ export class BookletService {
   chooseAdvisor(bookletId: number, advisorPersonId: number): Observable<AdvisoryDto> {
     return this.http
       .post<AdvisoryDto>(apiUrl(`/api/v1/booklets/${bookletId}/advisories`), { advisorPersonId })
-      .pipe(domainErrors());
+      .pipe(bookletDomainErrors());
   }
 
   /**
@@ -88,7 +83,7 @@ export class BookletService {
   getMyAdvisories(): Observable<readonly AdvisoryDto[]> {
     return this.http
       .get<readonly AdvisoryDto[]>(apiUrl('/api/v1/me/advisories'))
-      .pipe(domainErrors());
+      .pipe(bookletDomainErrors());
   }
 
   /**
@@ -100,7 +95,7 @@ export class BookletService {
   acceptAdvisory(advisoryId: number): Observable<AdvisoryDto> {
     return this.http
       .post<AdvisoryDto>(apiUrl(`/api/v1/advisories/${advisoryId}/accept`), {})
-      .pipe(domainErrors());
+      .pipe(bookletDomainErrors());
   }
 
   /**
@@ -112,7 +107,7 @@ export class BookletService {
   rejectAdvisory(advisoryId: number): Observable<AdvisoryDto> {
     return this.http
       .post<AdvisoryDto>(apiUrl(`/api/v1/advisories/${advisoryId}/reject`), {})
-      .pipe(domainErrors());
+      .pipe(bookletDomainErrors());
   }
 
   /**
@@ -127,7 +122,7 @@ export class BookletService {
     const body = trimmed ? { reason: trimmed } : {};
     return this.http
       .post<AdvisoryDto>(apiUrl(`/api/v1/advisories/${advisoryId}/terminate`), body)
-      .pipe(domainErrors());
+      .pipe(bookletDomainErrors());
   }
 
   /**
@@ -143,6 +138,6 @@ export class BookletService {
         : new HttpParams();
     return this.http
       .get<readonly AdvisoryDto[]>(apiUrl('/api/v1/advisories'), { params })
-      .pipe(domainErrors());
+      .pipe(bookletDomainErrors());
   }
 }
