@@ -9,9 +9,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { outputFromObservable, rxResource, toObservable } from '@angular/core/rxjs-interop';
+import { outputFromObservable, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { distinctUntilChanged, filter, throwError } from 'rxjs';
+
+import { refreshableResource } from '@core/utils/refreshable-resource';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
@@ -126,7 +128,7 @@ export class TrainingHistoryPage {
   /** Indica si se muestra el historial propio. */
   protected readonly ownHistory = computed(() => this.personId() === null);
 
-  protected readonly history = rxResource({
+  protected readonly history = refreshableResource({
     params: () => ({ personId: this.personId() }),
     stream: ({ params }) => {
       if (params.personId === null) return this.service.getMyHistory();

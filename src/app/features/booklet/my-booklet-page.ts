@@ -6,9 +6,10 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
+import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
@@ -95,7 +96,7 @@ export class MyBookletPage {
   private readonly toasts = inject(NotificationToastService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly resource = rxResource({ stream: () => this.service.getMyBooklets() });
+  protected readonly resource = refreshableResource({ stream: () => this.service.getMyBooklets() });
 
   /** El dirigente está eligiendo asesor para iniciar un cuadernillo nuevo. */
   protected readonly choosingAdvisor = signal(false);

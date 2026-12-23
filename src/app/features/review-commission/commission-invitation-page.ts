@@ -8,9 +8,10 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
+import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
@@ -76,18 +77,23 @@ export class CommissionInvitationPage {
   private readonly service = inject(ReviewCommissionService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly resource = rxResource({ stream: () => this.service.getMyInvitations() });
+  protected readonly resource = refreshableResource({ stream: () => this.service.getMyInvitations() });
 
   /** Respuesta que se está enviando. */
   protected readonly submitting = signal<'accept' | 'reject' | null>(null);
   protected readonly confirmingRejection = signal(false);
   protected readonly submitError = signal('');
-  private readonly answered = signal<InvitationResult | null>(null);
-
   /** Invitación pendiente: la API admite como máximo una abierta por persona. */
   protected readonly invitation = computed(() =>
     this.resource.hasValue() ? (this.resource.value()[0] ?? null) : null,
   );
+
+  /** Respuesta dada; se conserva al actualizar, salvo que llegue otra invitación. */
+  private readonly answered = linkedSignal<number | null, InvitationResult | null>({
+    source: () => this.invitation()?.id ?? null,
+    computation: (id, previous) =>
+      previous && (id === null || id === previous.source) ? previous.value : null,
+  });
 
   protected readonly invitedBy = computed(
     () => this.invitation()?.changes[0]?.changedBy?.fullName ?? 'El Responsable de Formación Distrital',

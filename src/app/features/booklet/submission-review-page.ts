@@ -8,11 +8,12 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { type Observable, catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
+import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import {
@@ -198,7 +199,7 @@ export class SubmissionReviewPage implements CanLeaveReview {
 
   private readonly parsedId = computed(() => parsePositiveId(this.submissionId()));
 
-  protected readonly resource = rxResource({
+  protected readonly resource = refreshableResource({
     params: () => this.parsedId() ?? undefined,
     stream: ({ params: id }) => this.resolveContext(id),
   });
@@ -219,7 +220,7 @@ export class SubmissionReviewPage implements CanLeaveReview {
 
   /** Mensaje de bloqueo cuando el servidor responde 403 al enviar la revisión. */
   protected readonly submitForbiddenMessage = linkedSignal<number | null, string | null>({
-    source: () => this.parsedId(),
+    source: this.parsedId,
     computation: () => null,
   });
 
@@ -240,23 +241,26 @@ export class SubmissionReviewPage implements CanLeaveReview {
     return error ? toLoadFailure(error) : null;
   });
 
+  /** Como `computed`, no cambia al actualizar el mismo envío: el texto escrito se conserva. */
+  private readonly loadedSubmissionId = computed(() => this.readyContext()?.submission.id);
+
   /** Texto de observación por `SubmissionFileDto.id`; se reinicia si cambia el envío cargado. */
   protected readonly observationsByFileId = linkedSignal<
     number | undefined,
     Readonly<Record<number, string>>
   >({
-    source: () => this.readyContext()?.submission.id,
+    source: this.loadedSubmissionId,
     computation: () => ({}),
   });
 
   /** Resultado elegido en envíos 2 o 3; se reinicia si cambia el envío cargado. */
   protected readonly selectedResult = linkedSignal<number | undefined, ReviewResult | ''>({
-    source: () => this.readyContext()?.submission.id,
+    source: this.loadedSubmissionId,
     computation: () => '',
   });
 
   private readonly attempted = linkedSignal<number | undefined, boolean>({
-    source: () => this.readyContext()?.submission.id,
+    source: this.loadedSubmissionId,
     computation: () => false,
   });
 
@@ -272,7 +276,7 @@ export class SubmissionReviewPage implements CanLeaveReview {
     computation: () => false,
   });
   protected readonly submitError = linkedSignal<number | undefined, string>({
-    source: () => this.readyContext()?.submission.id,
+    source: this.loadedSubmissionId,
     computation: () => '',
   });
   protected readonly download = injectSubmissionDownload(this.parsedId);

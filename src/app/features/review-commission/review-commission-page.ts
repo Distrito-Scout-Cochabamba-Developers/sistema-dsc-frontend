@@ -8,12 +8,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { REVIEW_COMMISSION_MANAGER_ROLES } from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
+import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { ReasonDialogComponent } from '@shared/components/overlays/reason-dialog/reason-dialog';
@@ -98,7 +99,7 @@ export class ReviewCommissionPage {
   private readonly outcomeCell = viewChild.required<RowTemplate>('outcomeCell');
   private readonly actionsCell = viewChild.required<RowTemplate>('actionsCell');
 
-  protected readonly resource = rxResource({ stream: () => this.service.getMembers() });
+  protected readonly resource = refreshableResource({ stream: () => this.service.getMembers() });
 
   /** Miembro que se está dando de baja. */
   protected readonly removing = signal<MembershipRow | null>(null);

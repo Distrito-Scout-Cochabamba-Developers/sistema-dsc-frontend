@@ -120,9 +120,11 @@ export class SubmissionForm {
     this.next().number === 1 ? (this.booklet().leaderCurrentBranch ?? null) : null,
   );
 
+  private readonly branchCode = computed(() => this.branch()?.code);
+
   /** Confirmación de la rama; se pierde si la rama cambia. */
   protected readonly branchConfirmed = linkedSignal<string | undefined, boolean>({
-    source: () => this.branch()?.code,
+    source: this.branchCode,
     computation: () => false,
   });
 

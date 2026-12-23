@@ -8,8 +8,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+
+import { refreshableResource } from '@core/utils/refreshable-resource';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
@@ -129,7 +131,7 @@ export class AdvisoryHistoryPage {
     parsePositiveId(this.queryParams()?.get('bookletId') ?? null),
   );
 
-  protected readonly resource = rxResource({
+  protected readonly resource = refreshableResource({
     params: () => ({ bookletId: this.bookletIdFilter() }),
     stream: ({ params }) => this.service.getAdvisories(params.bookletId ?? undefined),
   });

@@ -8,10 +8,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
+import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
@@ -119,7 +120,7 @@ export class AdvisoriesPage {
     parsePositiveId(this.queryParams()?.get('solicitud') ?? null),
   );
 
-  protected readonly resource = rxResource({
+  protected readonly resource = refreshableResource({
     // Una notificación puede enlazar una solicitud posterior a la última carga.
     params: () => ({ requestId: this.highlightedId() }),
     stream: () => this.service.getMyAdvisories(),

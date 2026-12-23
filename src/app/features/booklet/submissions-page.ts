@@ -7,11 +7,11 @@ import {
   input,
   untracked,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { SubmissionStepper } from '@shared/components/indicators/submission-stepper/submission-stepper';
@@ -195,7 +195,7 @@ export class SubmissionsPage {
   private readonly bookletId = computed(() => parsePositiveId(this.id()));
   protected readonly highlightedId = computed(() => parsePositiveId(this.envio()));
 
-  protected readonly resource = rxResource({
+  protected readonly resource = refreshableResource({
     params: () => this.bookletId() ?? undefined,
     stream: ({ params: id }) =>
       forkJoin({

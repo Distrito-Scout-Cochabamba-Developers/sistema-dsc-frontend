@@ -8,10 +8,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
+import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
@@ -120,7 +121,7 @@ export class ReviewAssignmentsPage {
     parsePositiveId(this.queryParams()?.get('asignacion') ?? null),
   );
 
-  protected readonly resource = rxResource({
+  protected readonly resource = refreshableResource({
     // Una notificación puede enlazar una asignación nueva con la pantalla ya abierta.
     params: () => ({ assignmentId: this.highlightedId() }),
     stream: () => this.service.getMyAssignments(),
