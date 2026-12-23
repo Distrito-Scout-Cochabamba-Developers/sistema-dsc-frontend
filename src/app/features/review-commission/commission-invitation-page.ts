@@ -1,0 +1,151 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
+import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
+import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
+import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
+import { StateCard, type StateCardVariant } from '@shared/components/state-card';
+import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
+
+import { effectiveStatus } from './review-commission.models';
+import { ReviewCommissionService } from './services/review-commission.service';
+
+/** Desenlace de la invitación, listo para pintar. */
+interface InvitationResult {
+  readonly kind: 'accepted' | 'rejected' | 'expired' | 'unavailable';
+  readonly variant: StateCardVariant;
+  readonly title: string;
+  readonly message: string;
+}
+
+const ACCEPTED: InvitationResult = {
+  kind: 'accepted',
+  variant: 'success',
+  title: 'Ya eres miembro de la Comisión Revisora',
+  message: 'Recibirás una notificación cuando se te asigne un cuadernillo para revisar.',
+};
+
+const REJECTED: InvitationResult = {
+  kind: 'rejected',
+  variant: 'info',
+  title: 'Rechazaste la invitación',
+  message: 'Si cambias de opinión, pide al Responsable de Formación Distrital otra invitación.',
+};
+
+const EXPIRED: InvitationResult = {
+  kind: 'expired',
+  variant: 'info',
+  title: 'La invitación venció',
+  message:
+    'El plazo para responder terminó. Si quieres participar, pide al Responsable de Formación Distrital otra invitación.',
+};
+
+/**
+ * Respuesta del dirigente invitado a la Comisión Revisora, a la que llega desde la notificación.
+ * Una invitación vencida o ya respondida se explica en lugar de ofrecer acciones que fallarían.
+ */
+@Component({
+  selector: 'app-commission-invitation-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ButtonComponent,
+    DialogComponent,
+    DscDatePipe,
+    EmptyStateComponent,
+    SkeletonComponent,
+    StateCard,
+  ],
+  templateUrl: './commission-invitation-page.html',
+})
+export class CommissionInvitationPage {
+  private readonly service = inject(ReviewCommissionService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly resource = rxResource({ stream: () => this.service.getMyInvitations() });
+
+  /** Respuesta que se está enviando. */
+  protected readonly submitting = signal<'accept' | 'reject' | null>(null);
+  protected readonly confirmingRejection = signal(false);
+  protected readonly submitError = signal('');
+  private readonly answered = signal<InvitationResult | null>(null);
+
+  /** Invitación pendiente: la API admite como máximo una abierta por persona. */
+  protected readonly invitation = computed(() =>
+    this.resource.hasValue() ? (this.resource.value()[0] ?? null) : null,
+  );
+
+  protected readonly invitedBy = computed(
+    () => this.invitation()?.changes[0]?.changedBy?.fullName ?? 'El Responsable de Formación Distrital',
+  );
+
+  protected readonly result = computed<InvitationResult | null>(() => {
+    const invitation = this.invitation();
+    return (
+      this.answered() ??
+      (invitation && effectiveStatus(invitation) === 'EXPIRED' ? EXPIRED : null)
+    );
+  });
+
+  protected readonly loadError = computed(() => {
+    const error = this.resource.error();
+    return error ? problemDetailMessage(error, 'Revisa tu conexión e inténtalo de nuevo.') : '';
+  });
+
+  /** Vuelve a pedir la invitación. */
+  protected reload(): void {
+    this.resource.reload();
+  }
+
+  protected closeRejection(): void {
+    if (!this.submitting()) {
+      this.confirmingRejection.set(false);
+    }
+  }
+
+  protected respond(answer: 'accept' | 'reject'): void {
+    const invitation = this.invitation();
+    if (!invitation || this.submitting()) {
+      return;
+    }
+    this.submitting.set(answer);
+    this.submitError.set('');
+    this.service
+      .respond(invitation.id, answer)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.finish(answer === 'accept' ? ACCEPTED : REJECTED),
+        error: (error: unknown) => this.onError(error),
+      });
+  }
+
+  private onError(error: unknown): void {
+    if (isRetryableHttpError(error)) {
+      this.finish(null);
+      this.submitError.set(
+        problemDetailMessage(error, 'No se pudo enviar tu respuesta. Inténtalo de nuevo.'),
+      );
+      return;
+    }
+    this.finish({
+      kind: 'unavailable',
+      variant: 'info',
+      title: 'Ya no puedes responder esta invitación',
+      message: problemDetailMessage(error, 'La invitación venció o ya fue respondida.'),
+    });
+  }
+
+  private finish(result: InvitationResult | null): void {
+    this.submitting.set(null);
+    this.confirmingRejection.set(false);
+    this.answered.set(result);
+  }
+}

@@ -170,4 +170,39 @@ describe('NotificationBell', () => {
     expect(root.querySelector('[data-testid="skeleton"]')).not.toBeNull();
     expect(root.querySelector('[data-testid="empty-state"]')).toBeNull();
   });
+
+  it('ofrece cargar anteriores solo si las hay y mantiene la bandeja abierta', () => {
+    const { fixture, root } = setup({ notifications: [UNREAD] });
+    let requests = 0;
+    fixture.componentInstance.loadMore.subscribe(() => requests++);
+    const loadMore = () =>
+      root.querySelector<HTMLButtonElement>('[data-testid="notification-bell-load-more"] button');
+    trigger(root).click();
+    fixture.detectChanges();
+    expect(loadMore()).toBeNull();
+
+    fixture.componentRef.setInput('hasMore', true);
+    fixture.detectChanges();
+    loadMore()!.click();
+    expect(requests).toBe(1);
+    expect(panel(root)).not.toBeNull();
+
+    fixture.componentRef.setInput('loadingMore', true);
+    fixture.detectChanges();
+    expect(loadMore()!.disabled).toBe(true);
+  });
+
+  it('si la carga falla no dice que está vacía y permite reintentar', () => {
+    const { fixture, root } = setup();
+    let retries = 0;
+    fixture.componentInstance.retry.subscribe(() => retries++);
+    fixture.componentRef.setInput('loadFailed', true);
+    trigger(root).click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('[data-testid="empty-state"]')).toBeNull();
+    expect(root.querySelector('[data-testid="notification-bell-error"]')).not.toBeNull();
+    root.querySelector<HTMLButtonElement>('[data-testid="notification-bell-retry"] button')!.click();
+    expect(retries).toBe(1);
+  });
 });

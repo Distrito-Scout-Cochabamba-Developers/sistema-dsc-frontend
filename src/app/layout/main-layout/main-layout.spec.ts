@@ -1,8 +1,8 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
@@ -59,8 +59,8 @@ describe('MainLayout', () => {
       imports: [MainLayout],
       providers: [
         provideRouter([{ path: '**', component: BlankPage }]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
+        // La campana consulta su contador al iniciar sesión; `whenStable` espera la respuesta.
+        provideHttpClient(withInterceptors([() => of(new HttpResponse({ body: { unreadCount: 0 } }))])),
       ],
     });
   });
@@ -237,6 +237,7 @@ describe('MainLayout', () => {
     expect(linkHrefs('mobile-menu-link')).toEqual([
       '/admin/modulos',
       '/admin/requisitos-formacion',
+      '/formacion/comision-revisora',
       '/formacion/dirigentes',
       '/formacion/vinculos',
       '/formacion/asistencia',
@@ -248,6 +249,7 @@ describe('MainLayout', () => {
     expect(linkHrefs('sidebar-link')).toEqual([
       '/admin/modulos',
       '/admin/requisitos-formacion',
+      '/formacion/comision-revisora',
       '/formacion/dirigentes',
       '/formacion/vinculos',
       '/formacion/asistencia',
@@ -285,6 +287,29 @@ describe('MainLayout', () => {
       (link) => link.getAttribute('href'),
     );
     expect(hrefs).not.toContain('/formacion/dirigentes');
+  });
+
+  it.each([
+    ['DISTRICT_TRAINING_MANAGER', true],
+    ['ADULT_RESOURCES_COORDINATOR', true],
+    ['ADMIN', false],
+    ['DISTRICT_SECRETARY', false],
+  ])('con rol %s el enlace a la Comisión Revisora se muestra: %s', async (role, visible) => {
+    signIn([role]);
+    await render();
+
+    expect(linkHrefs('sidebar-link').includes('/formacion/comision-revisora')).toBe(visible);
+  });
+
+  it('muestra la campana de notificaciones solo con sesión', async () => {
+    await render();
+    const bell = () => root.querySelector('[data-testid="notification-bell-trigger"]');
+    expect(bell()).toBeNull();
+
+    signIn([]);
+    await fixture.whenStable();
+
+    expect(bell()).not.toBeNull();
   });
 
   it('marca el enlace activo por color y con aria-current', async () => {

@@ -82,3 +82,8 @@ export const BOOKLET_SUPERVISION_ROLES = [
   'DISTRICT_TRAINING_MANAGER',
   'ADULT_RESOURCES_COORDINATOR',
 ] as const satisfies readonly AuthRoleCode[];
+
+/** Roles que invitan y dan de baja en la Comisión Revisora; los demás de supervisión solo consultan. */
+export const REVIEW_COMMISSION_MANAGER_ROLES = [
+  'DISTRICT_TRAINING_MANAGER',
+] as const satisfies readonly AuthRoleCode[];

@@ -131,6 +131,15 @@ export const routes: Routes = [
           ),
       },
       {
+        // La lista exige rol de supervisión en sus propias rutas; la invitación, solo sesión.
+        path: 'formacion/comision-revisora',
+        canActivate: [authGuard],
+        loadChildren: () =>
+          import('@features/review-commission/review-commission.routes').then(
+            (m) => m.REVIEW_COMMISSION_ROUTES,
+          ),
+      },
+      {
         path: 'asistencia',
         loadChildren: () =>
           import('@features/attendance/attendance.routes').then((m) => m.ATTENDANCE_ROUTES),

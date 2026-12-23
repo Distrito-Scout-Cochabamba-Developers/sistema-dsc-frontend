@@ -68,7 +68,7 @@
         <div class="p-4">
           <app-skeleton [lines]="3" label="Cargando notificaciones" />
         </div>
-      } @else if (notifications().length === 0) {
+      } @else if (notifications().length === 0 && !loadFailed()) {
         <div class="p-4">
           <app-empty-state title="Sin notificaciones" />
         </div>
@@ -140,6 +140,26 @@
             </li>
           }
         </ul>
+        @if (loadFailed()) {
+          <p data-testid="notification-bell-error" role="alert" class="m-0 bg-danger-soft px-4 py-3 text-sm text-danger">
+            No se pudieron cargar las notificaciones.
+          </p>
+        }
+        @if (notifications().length === 0) {
+          <div class="p-3 text-center">
+            <app-button data-testid="notification-bell-retry" variant="outline" (clicked)="retry.emit()">Reintentar</app-button>
+          </div>
+        } @else if (hasMore()) {
+          <div class="border-t border-border p-2 text-center">
+            <app-button
+              data-testid="notification-bell-load-more"
+              variant="text"
+              [loading]="loadingMore()"
+              (clicked)="loadMore.emit()"
+              >Ver anteriores</app-button
+            >
+          </div>
+        }
       }
     </div>
   </section>

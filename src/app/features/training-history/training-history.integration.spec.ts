@@ -168,7 +168,8 @@ describe('Historial formativo (integración de rutas)', () => {
     root()
       .querySelector<HTMLElement>('[role="option"]')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    const history = await vi.waitFor(() => http.expectOne(MARTA_HISTORY_URL));
+    // La página se importa de forma diferida: con la máquina cargada supera el segundo por defecto.
+    const history = await vi.waitFor(() => http.expectOne(MARTA_HISTORY_URL), { timeout: 4000 });
     history.flush(MARTA_HISTORY);
     await vi.waitFor(() => {
       harness.detectChanges();
