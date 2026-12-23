@@ -23,7 +23,7 @@ export interface SubmissionStepInput {
 interface ResolvedSubmissionStep {
   readonly number: 1 | 2 | 3;
   readonly title: string;
-  readonly status: SubmissionStepStatus;
+  readonly status: SubmissionStepStatus | 'NOT_SUBMITTED';
   readonly version: number | null;
 }
 
@@ -47,7 +47,8 @@ function isStepCompleted({ number, status }: ResolvedSubmissionStep): boolean {
  *
  * @remarks
  * Si `submissions` incluye varias versiones del mismo número de envío, muestra el estado y la
- * versión más reciente. Los envíos aún no realizados se muestran como `PENDING`.
+ * versión más reciente. Los envíos aún no realizados se muestran como `PENDING`; con `closed`, como
+ * `NOT_SUBMITTED` y sin paso actual, porque el cuadernillo ya no espera ninguno.
  *
  * @example
  * <app-submission-stepper [submissions]="booklet().submissions" />
@@ -94,6 +95,9 @@ export class SubmissionStepper {
   /** Envíos del cuadernillo con número, estado y versión opcional. */
   readonly submissions = input<readonly SubmissionStepInput[]>([]);
 
+  /** El cuadernillo está cerrado. */
+  readonly closed = input(false);
+
   /** Orientación del stepper; por defecto horizontal (apilado en móvil). */
   readonly orientation = input<StepperOrientation>('horizontal');
 
@@ -117,7 +121,7 @@ export class SubmissionStepper {
       return {
         number,
         title,
-        status: match?.status ?? 'PENDING',
+        status: match?.status ?? (this.closed() ? 'NOT_SUBMITTED' : 'PENDING'),
         version,
       };
     });
@@ -130,7 +134,10 @@ export class SubmissionStepper {
     })),
   );
 
-  protected readonly activeStep = computed(() => {
+  protected readonly activeStep = computed<number | null>(() => {
+    if (this.closed()) {
+      return null;
+    }
     const nextIndex = this.resolvedSteps().findIndex((step) => !isStepCompleted(step));
     return nextIndex === -1 ? SUBMISSION_SLOTS.length - 1 : nextIndex;
   });

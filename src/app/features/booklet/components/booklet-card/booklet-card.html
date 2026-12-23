@@ -18,6 +18,12 @@
     <app-status-badge data-testid="booklet-status" size="md" [status]="booklet().status" />
   </header>
 
+  @if (booklet().closure?.reason; as reason) {
+    <p data-testid="booklet-closure-reason" class="m-0 rounded-xl bg-danger-soft p-4 text-sm break-words text-ink">
+      <strong>Motivo del cierre:</strong> {{ reason }}
+    </p>
+  }
+
   <dl class="m-0 grid gap-4 text-sm sm:grid-cols-2">
     @if (booklet().advisory; as advisory) {
       <div data-testid="booklet-advisor">
@@ -109,7 +115,7 @@
         >
       </div>
     }
-    <app-submission-stepper [submissions]="booklet().submissions" />
+    <app-submission-stepper [submissions]="booklet().submissions" [closed]="!active()" />
     <div>
       <a
         data-testid="booklet-submissions-link"

@@ -18,6 +18,7 @@ import { filter } from 'rxjs';
 import {
   BOOKLET_SUPERVISION_ROLES,
   CURRICULUM_CONFIG_ROLES,
+  LEVEL_CONFIRMATION_ROLES,
   TRAINING_CATALOG_ROLES,
   TRAINING_HISTORY_READER_ROLES,
 } from '@core/models/auth-roles';
@@ -127,7 +128,11 @@ export class MainLayout {
       links.push({ path: '/formacion/dirigentes', label: 'Historial formativo de dirigentes' });
     }
     if (this.auth.hasAnyRole(...BOOKLET_SUPERVISION_ROLES)) {
+      links.push({ path: '/formacion/seguimiento', label: 'Seguimiento de cuadernillos' });
       links.push({ path: '/formacion/vinculos', label: 'Vínculos de asesoría' });
+    }
+    if (this.auth.hasAnyRole(...LEVEL_CONFIRMATION_ROLES)) {
+      links.push({ path: '/formacion/confirmacion-niveles', label: 'Confirmación de niveles' });
     }
     links.push({ path: '/formacion/asistencia', label: 'Listas de asistencia' });
     links.push({ path: '/perfil/historial', label: 'Mi historial' });

@@ -73,7 +73,23 @@
       </div>
     </section>
   } @else if (readyContext(); as ready) {
-    <app-submission-stepper [submissions]="ready.booklet.submissions" />
+    <app-submission-stepper [submissions]="ready.booklet.submissions" [closed]="isBookletClosed(ready.booklet.status)" />
+
+    @if (ready.submission.moduleCheck; as check) {
+      <section aria-labelledby="review-modules-heading" class="flex flex-col gap-3">
+        <h2 id="review-modules-heading" class="m-0 text-xl font-bold text-ink">Módulos</h2>
+        @if (check.meetsRequirement === false) {
+          <p
+            data-testid="insufficient-modules-warning"
+            role="status"
+            class="m-0 rounded-lg bg-warning-bg px-4 py-3 text-sm font-medium text-warning-ink"
+          >
+            Este dirigente en vías de aprobación no tiene la cantidad de módulos que corresponde.
+          </p>
+        }
+        <app-module-check-summary data-testid="review-module-check" [check]="check" />
+      </section>
+    }
 
     @if (!isEditable()) {
       <app-state-card

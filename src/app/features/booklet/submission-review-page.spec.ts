@@ -11,10 +11,13 @@ import {
   ACCEPTED_ADVISORY,
   ACCEPTED_REVIEW_ASSIGNMENT,
   FIRST_SUBMISSION,
+  INSUFFICIENT_CHECK,
   PENDING_REVIEW_ASSIGNMENT,
   REPLACED_REVIEW_ASSIGNMENT,
   SECOND_SUBMISSION,
   SUBMITTED_BOOKLET,
+  THIRD_ENABLED_BOOKLET,
+  THIRD_SUBMISSION,
 } from './booklet.fixtures';
 import type { BookletDto, ReviewAssignmentDto, SubmissionDto } from './booklet.models';
 import { REVIEWS_ROUTES } from './booklet.routes';
@@ -175,6 +178,51 @@ describe('SubmissionReviewPage', () => {
       .toasts()
       .map((toast) => toast.kind);
   }
+
+  describe('módulos presentados en el tercer envío', () => {
+    async function loadThird(submission: SubmissionDto): Promise<void> {
+      await loadReview(
+        { ...ACCEPTED_REVIEW_ASSIGNMENT, pendingSubmissionId: submission.id },
+        THIRD_ENABLED_BOOKLET,
+        [submission],
+      );
+    }
+
+    it('si cumple muestra el cotejo con la lista y sin aviso', async () => {
+      await loadThird(THIRD_SUBMISSION);
+
+      const check = byTestId('review-module-check');
+      expect(check?.getAttribute('data-meets-requirement')).toBe('true');
+      expect(check?.querySelectorAll('[data-testid="presented-module"]')).toHaveLength(2);
+      expect(byTestId('insufficient-modules-warning')).toBeNull();
+    });
+
+    it('si no cumple avisa y no bloquea la revisión', async () => {
+      await loadThird({ ...THIRD_SUBMISSION, moduleCheck: INSUFFICIENT_CHECK });
+
+      expect(byTestId('review-module-check')?.getAttribute('data-meets-requirement')).toBe('false');
+      expect(byTestId('insufficient-modules-warning')).not.toBeNull();
+      await selectResult('APPROVED');
+      await click('review-submit');
+      expect(root.querySelector('dialog[open]')).not.toBeNull();
+    });
+
+    it('sin requisito configurado muestra los módulos sin aviso', async () => {
+      await loadThird({
+        ...THIRD_SUBMISSION,
+        moduleCheck: { ...INSUFFICIENT_CHECK, requirement: null, meetsRequirement: null },
+      });
+
+      expect(byTestId('review-module-check')?.getAttribute('data-meets-requirement')).toBe('unknown');
+      expect(byTestId('insufficient-modules-warning')).toBeNull();
+    });
+
+    it('en los demás envíos no muestra cotejo', async () => {
+      await loadReview(ACCEPTED_REVIEW_ASSIGNMENT, BOOKLET_FIRST_REVIEWING, [FIRST_UNDER_REVIEW]);
+
+      expect(byTestId('review-module-check')).toBeNull();
+    });
+  });
 
   describe('carga y descarga de archivos', () => {
     it('muestra el avance del cuadernillo, los archivos y descarga cada archivo con su nombre', async () => {

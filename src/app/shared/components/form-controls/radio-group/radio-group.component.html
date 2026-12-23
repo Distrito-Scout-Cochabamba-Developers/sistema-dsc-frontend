@@ -1,11 +1,16 @@
 <div
-  class="space-y-4"
+  data-testid="radio-group-list"
+  [attr.data-orientation]="orientation()"
+  [class]="orientation() === 'horizontal' ? 'flex flex-wrap items-center gap-x-4 gap-y-2' : 'space-y-4'"
   (focusout)="onFocusOut($event)"
 >
 
   @for (option of options(); track option.value) {
     <label
       class="group flex cursor-pointer items-start gap-3"
+      [class.min-h-11]="orientation() === 'horizontal'"
+      [class.items-center]="orientation() === 'horizontal'"
+      [class.gap-2]="orientation() === 'horizontal'"
       [class.cursor-not-allowed]="disabled()"
       [class.opacity-50]="disabled()"
     >

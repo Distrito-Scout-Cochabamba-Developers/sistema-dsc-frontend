@@ -123,11 +123,32 @@ export class BranchMismatchError extends BookletError {
   }
 }
 
-/** El tercer envío no se hace todavía en el sistema (`urn:dsc:submission:third-not-available`, 409). */
-export class ThirdSubmissionNotAvailableError extends BookletError {
+/** Un módulo elegido ya no se puede presentar (`urn:dsc:submission:module-not-presentable`, 400). */
+export class ModuleNotPresentableError extends BookletError {
+  /** @param cause - Respuesta HTTP 400. */
+  constructor(cause: HttpErrorResponse) {
+    super(
+      'Uno de los módulos elegidos ya no se puede presentar. Revisa la lista vigente y vuelve a enviar.',
+      cause,
+    );
+  }
+}
+
+/** El candidato dejó de ser elegible desde la consulta. */
+export class ReviewerNotEligibleError extends BookletError {
+  constructor(cause: HttpErrorResponse) {
+    super('La persona seleccionada ya no puede revisar este cuadernillo. Elige otra.', cause);
+  }
+}
+
+/** Al menos un cuadernillo del lote ya fue confirmado o cambió de estado (`urn:dsc:level-confirmation:not-pending`, 409). */
+export class LevelConfirmationNotPendingError extends BookletError {
   /** @param cause - Respuesta HTTP 409. */
   constructor(cause: HttpErrorResponse) {
-    super('El tercer envío todavía no está disponible en el sistema.', cause);
+    super(
+      'Al menos un cuadernillo ya fue confirmado o cambió de estado. Actualizamos la lista con los pendientes vigentes.',
+      cause,
+    );
   }
 }
 
@@ -142,6 +163,7 @@ export class SubmissionTooLargeError extends BookletError {
 const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => BookletError> = new Map(
   [
     ['urn:dsc:authorization:forbidden', BookletForbiddenError],
+    ['urn:dsc:review-assignment:reviewer-not-eligible', ReviewerNotEligibleError],
     ['urn:dsc:training-history:leader-not-found', BookletLeaderNotFoundError],
     ['urn:dsc:advisory:self-not-allowed', SelfAdvisoryError],
     ['urn:dsc:booklet:level-completed', BookletLevelCompletedError],
@@ -153,7 +175,8 @@ const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => Book
     ['urn:dsc:submission:out-of-sequence', SubmissionOutOfSequenceError],
     ['urn:dsc:submission:branch-update-pending', BranchUpdatePendingError],
     ['urn:dsc:submission:branch-mismatch', BranchMismatchError],
-    ['urn:dsc:submission:third-not-available', ThirdSubmissionNotAvailableError],
+    ['urn:dsc:submission:module-not-presentable', ModuleNotPresentableError],
+    ['urn:dsc:level-confirmation:not-pending', LevelConfirmationNotPendingError],
   ],
 );
 
@@ -199,6 +222,15 @@ export function isBookletConflictError(error: unknown): boolean {
 export function isBookletForbiddenError(error: unknown): boolean {
   const http = unwrapHttpError(error);
   return error instanceof BookletForbiddenError || http?.status === 403;
+}
+
+/**
+ * Indica si la API rechazó los datos de la petición (`400`).
+ *
+ * @param error - Error del servicio o de un `rxResource`.
+ */
+export function isBookletInvalidRequestError(error: unknown): boolean {
+  return unwrapHttpError(error)?.status === 400;
 }
 
 /**

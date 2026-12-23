@@ -22,7 +22,7 @@ import {
   isBookletForbiddenError,
   isBookletNotFoundError,
 } from './booklet.errors';
-import type { BookletDto, NextSubmissionDto } from './booklet.models';
+import { type BookletDto, type NextSubmissionDto, isBookletClosed } from './booklet.models';
 import { BranchReportWithdrawal } from './components/branch-report-withdrawal/branch-report-withdrawal';
 import { SubmissionForm } from './components/submission-form/submission-form';
 import { SubmissionHistory } from './components/submission-history/submission-history';
@@ -49,7 +49,6 @@ interface SubmissionNotice {
     | 'advisor-missing'
     | 'advisor-pending'
     | 'under-review'
-    | 'third-not-available'
     | 'not-enabled'
     | 'branch-pending'
     | 'branch-missing'
@@ -149,11 +148,11 @@ function advisorNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice {
 }
 
 function toNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | null {
-  if (booklet.status === 'LEVEL_CONFIRMED' || booklet.status === 'NOT_APPROVED') {
+  if (isBookletClosed(booklet.status)) {
     return {
       id: 'closed',
-      title: 'Este cuadernillo ya terminó',
-      message: 'No admite más envíos. Puedes consultar los anteriores.',
+      title: booklet.status === 'NOT_APPROVED' ? 'Cuadernillo no aprobado' : 'Nivel confirmado',
+      message: booklet.closure?.reason ? `Motivo del cierre: ${booklet.closure.reason}` : 'No admite más envíos. Puedes consultar los anteriores.',
     };
   }
   if (booklet.status === 'AWAITING_ADVISOR') {
@@ -168,19 +167,11 @@ function toNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | null 
     };
   }
   const next = booklet.nextSubmission;
-  if (!next) {
+  if (!next?.available) {
     return {
       id: 'not-enabled',
       title: 'No hay un envío habilitado',
       message: 'Por ahora no corresponde hacer ningún envío de este cuadernillo.',
-    };
-  }
-  if (!next.available) {
-    return {
-      id: 'third-not-available',
-      title: `${submissionTitle(next.number)} habilitado, aún no disponible`,
-      message:
-        'El cuadernillo ya puede pasar a este envío, pero todavía no se puede hacer en el sistema.',
     };
   }
   const branch = branchNotice(booklet, viewer);
@@ -220,6 +211,8 @@ function toNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | null 
 export class SubmissionsPage {
   /** Cuadernillo, desde la ruta. */
   readonly id = input<string>();
+
+  protected readonly isBookletClosed = isBookletClosed;
 
   /** Envío a destacar, desde `?envio=id`. */
   readonly envio = input<string>();

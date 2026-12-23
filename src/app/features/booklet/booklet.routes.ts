@@ -49,3 +49,27 @@ export const REVIEWS_ROUTES: Routes = [
     loadComponent: () => import('./submission-review-page').then((m) => m.SubmissionReviewPage),
   },
 ];
+
+/** Rutas del panel de seguimiento y detalle del cuadernillo (`/formacion/seguimiento` y `/formacion/seguimiento/:id`). */
+export const BOOKLET_TRACKING_ROUTES: Routes = [
+  {
+    path: '',
+    title: 'Seguimiento de cuadernillos | DSC',
+    loadComponent: () => import('./booklet-tracking-page').then((m) => m.BookletTrackingPage),
+  },
+  {
+    path: ':id',
+    title: 'Detalle del cuadernillo | DSC',
+    loadComponent: () => import('./booklet-detail-page').then((m) => m.BookletDetailPage),
+  },
+];
+
+/** Rutas de «Confirmación de niveles» (`/formacion/confirmacion-niveles`). */
+export const LEVEL_CONFIRMATIONS_ROUTES: Routes = [
+  {
+    path: '',
+    title: 'Confirmación de niveles | DSC',
+    loadComponent: () =>
+      import('./level-confirmations-page').then((m) => m.LevelConfirmationsPage),
+  },
+];

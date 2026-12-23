@@ -1,0 +1,84 @@
+@if (reassignable()) {
+  <app-button data-testid="reassign" (clicked)="assigning.set(true)">Reasignar revisor</app-button>
+}
+<app-dialog [open]="assigning()" [dismissible]="!busy()" (closed)="close()">
+  <h2 dialog-header class="m-0">Reasignar revisor</h2>
+  <div class="space-y-4">
+    @if (candidates.error()) {
+      <p role="alert" class="text-danger">{{ loadError() }}</p>
+      <app-button variant="outline" (clicked)="candidates.reload()">Reintentar</app-button>
+    } @else if (candidates.isLoading()) {
+      <p role="status">Consultando la Comisión Revisora…</p>
+    } @else if (options().length) {
+      <fieldset class="min-w-0 border-0 p-0">
+        <legend class="mb-3 text-sm font-semibold text-ink">
+          Elige un revisor para {{ detail().booklet.leader.fullName }}
+        </legend>
+        <app-radio-group
+          data-testid="candidates"
+          class="max-h-60 overflow-auto p-1 break-words"
+          name="reviewer"
+          [options]="options()"
+          [disabled]="busy()"
+          [required]="true"
+          [(value)]="reviewer"
+        />
+      </fieldset>
+      <app-textarea
+        inputId="reassignment-reason"
+        label="Motivo"
+        [maxLength]="255"
+        [required]="true"
+        [disabled]="busy()"
+        [(value)]="reason"
+      />
+    } @else {
+      <p data-testid="no-candidates" role="status">
+        No hay miembros elegibles en la Comisión Revisora para este cuadernillo.
+      </p>
+    }
+    @if (error()) {
+      <p role="alert" class="text-danger">{{ error() }}</p>
+    }
+  </div>
+  <app-button dialog-footer variant="outline" [disabled]="busy()" (clicked)="close()"
+    >Cancelar</app-button
+  >
+  @if (options().length) {
+    <app-button
+      dialog-footer
+      data-testid="confirm-reassign"
+      [loading]="busy()"
+      [disabled]="!canConfirm()"
+      (clicked)="reassign()"
+      >Reasignar</app-button
+    >
+  }
+</app-dialog>
+<app-button
+  data-testid="not-approved"
+  variant="outline"
+  color="danger"
+  (clicked)="closing.set(true)"
+>
+  Marcar no aprobado
+</app-button>
+<app-reason-dialog
+  [open]="closing()"
+  title="Marcar cuadernillo como no aprobado"
+  [maxLength]="500"
+  confirmLabel="Cerrar cuadernillo"
+  confirmColor="danger"
+  [busy]="busy()"
+  (confirmed)="markNotApproved($event)"
+  (cancelled)="close()"
+>
+  <p class="m-0">
+    Se cerrará el cuadernillo {{ detail().booklet.levelCode }} de
+    <strong>{{ detail().booklet.leader.fullName }}</strong
+    >. No admitirá más envíos. Se notificará al dirigente y a su asesor, si corresponde.
+  </p>
+  @if (error()) {
+    <p role="alert" class="text-danger">{{ error() }}</p>
+  }
+</app-reason-dialog>

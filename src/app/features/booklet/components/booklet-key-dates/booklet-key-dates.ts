@@ -12,35 +12,19 @@ import {
   type DataTableCellContext,
   type DataTableColumn,
 } from '@shared/components/ui-elements/data-table/data-table';
-import {
-  StatusBadge,
-  type StatusBadgeCode,
-} from '@shared/components/ui-elements/status-badge/status-badge';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 
 import type { BookletKeyDatesDto, DeadlineRulesDto, KeyDateDto } from '../../booklet.models';
 import { deadlineRuleTexts } from '../../deadline-rules';
+import { KeyDateState } from '../key-date-state/key-date-state';
 
 /** Fila de la tabla de fechas clave. */
 interface KeyDateRow {
   readonly label: string;
-  readonly date: string;
-  readonly status: StatusBadgeCode;
-  /** Se cumplió, pero después de la fecha. */
-  readonly metLate: boolean;
+  readonly keyDate: KeyDateDto;
 }
 
 type KeyDateCell = TemplateRef<DataTableCellContext<KeyDateRow>>;
-
-function toRow(label: string, { date, status, overdue }: KeyDateDto): KeyDateRow {
-  return {
-    label,
-    date,
-    // Una fecha vencida figura como vencida aunque el envío se haya hecho después (69, escenario 5).
-    status: overdue ? 'OVERDUE' : status,
-    metLate: overdue && status === 'MET',
-  };
-}
 
 /**
  * Plazos de un cuadernillo (presentational): las reglas en texto antes del primer envío y las
@@ -49,7 +33,7 @@ function toRow(label: string, { date, status, overdue }: KeyDateDto): KeyDateRow
 @Component({
   selector: 'app-booklet-key-dates',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DataTable, DscDatePipe, StatusBadge],
+  imports: [DataTable, DscDatePipe, KeyDateState],
   host: { class: 'block' },
   template: `
     @if (keyDates(); as dates) {
@@ -85,13 +69,10 @@ function toRow(label: string, { date, status, overdue }: KeyDateDto): KeyDateRow
     }
 
     <ng-template #dateCell let-row>
-      <span class="whitespace-nowrap tabular-nums">{{ row.date | dscDate }}</span>
+      <span class="whitespace-nowrap tabular-nums">{{ row.keyDate.date | dscDate }}</span>
     </ng-template>
     <ng-template #statusCell let-row>
-      <app-status-badge [status]="row.status" />
-      @if (row.metLate) {
-        <span data-testid="met-late" class="mt-1 block text-xs text-muted">Envío hecho después de la fecha</span>
-      }
+      <app-key-date-state [keyDate]="row.keyDate" />
     </ng-template>
   `,
 })
@@ -117,9 +98,12 @@ export class BookletKeyDates {
     const dates = this.keyDates();
     return dates
       ? [
-          toRow(this.rules().cycles > 1 ? 'Fin del último ciclo' : 'Fin del ciclo', dates.cycleEnd),
-          toRow('Límite del segundo envío', dates.secondSubmission),
-          toRow('Límite del tercer envío', dates.thirdSubmission),
+          {
+            label: this.rules().cycles > 1 ? 'Fin del último ciclo' : 'Fin del ciclo',
+            keyDate: dates.cycleEnd,
+          },
+          { label: 'Límite del segundo envío', keyDate: dates.secondSubmission },
+          { label: 'Límite del tercer envío', keyDate: dates.thirdSubmission },
         ]
       : [];
   });

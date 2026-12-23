@@ -36,13 +36,15 @@ import {
   isBookletNotFoundError,
   isMissingLeaderError,
 } from './booklet.errors';
-import type {
-  BookletDto,
-  FileObservationInput,
-  ReviewAssignmentDto,
-  ReviewResult,
-  SubmissionDto,
+import {
+  type BookletDto,
+  type FileObservationInput,
+  type ReviewAssignmentDto,
+  type ReviewResult,
+  type SubmissionDto,
+  isBookletClosed,
 } from './booklet.models';
+import { ModuleCheckSummary } from './components/module-check-summary/module-check-summary';
 import { SubmissionHistory } from './components/submission-history/submission-history';
 import { BookletService } from './services/booklet.service';
 import { ReviewService } from './services/review.service';
@@ -163,7 +165,8 @@ function toLoadFailure(error: unknown): LoadFailure {
  * Pantalla de revisión del revisor (`/formacion/revisiones/:submissionId`): permite descargar los
  * archivos del envío, escribir observaciones por archivo y registrar el resultado (`OBSERVED` o
  * `APPROVED`). En el primer envío solo se permite `OBSERVED`, y `OBSERVED` exige al menos una
- * observación. Avisa antes de salir si hay texto sin guardar.
+ * observación. En el tercero muestra los módulos presentados y si cumplen el requisito. Avisa antes
+ * de salir si hay texto sin guardar.
  */
 @Component({
   selector: 'app-submission-review-page',
@@ -173,6 +176,7 @@ function toLoadFailure(error: unknown): LoadFailure {
     ButtonComponent,
     DialogComponent,
     DscDatePipe,
+    ModuleCheckSummary,
     RadioGroupComponent,
     RouterLink,
     SkeletonComponent,
@@ -190,6 +194,8 @@ function toLoadFailure(error: unknown): LoadFailure {
 export class SubmissionReviewPage implements CanLeaveReview {
   /** Identificador del envío, desde la ruta `:submissionId`. */
   readonly submissionId = input<string>();
+
+  protected readonly isBookletClosed = isBookletClosed;
 
   private readonly reviews = inject(ReviewService);
   private readonly booklets = inject(BookletService);

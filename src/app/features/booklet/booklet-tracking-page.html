@@ -1,0 +1,188 @@
+<section class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+      Seguimiento de cuadernillos
+    </h1>
+    <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+      Supervisión de los cuadernillos de práctica supervisada del distrito, su avance, plazos y
+      alertas operativas.
+    </p>
+  </header>
+
+  @if (failure(); as failed) {
+    <app-state-card [title]="failed.title" [variant]="failed.variant">{{ failed.message }}</app-state-card>
+    @if (failed.action === 'retry') {
+      <div>
+        <app-button data-testid="tracking-retry" variant="outline" (clicked)="reload()"
+          >Reintentar</app-button
+        >
+      </div>
+    } @else if (failed.action === 'clear-filters') {
+      <div>
+        <app-button data-testid="tracking-clear-filters" (clicked)="clearFilters()"
+          >Limpiar filtros</app-button
+        >
+      </div>
+    }
+  } @else if (initialized()) {
+    <app-filter-bar
+      ariaLabel="Filtrar cuadernillos en seguimiento"
+      [filters]="filters()"
+      [initialValues]="activeFilters()"
+      (filterChange)="onFilterChange($event)"
+    />
+
+    @if (!resource.isLoading() && items().length === 0) {
+      @if (hasActiveFilters()) {
+        <app-empty-state
+          data-testid="tracking-no-results"
+          icon="search"
+          title="Sin resultados para estos filtros"
+          description="No encontramos cuadernillos que coincidan con la combinación elegida. Prueba limpiando o ajustando los filtros."
+          actionLabel="Limpiar filtros"
+          (action)="clearFilters()"
+        />
+      } @else {
+        <app-empty-state
+          data-testid="tracking-empty"
+          icon="inbox"
+          title="Todavía no hay cuadernillos registrados"
+          description="Cuando un dirigente inicie su cuadernillo de práctica supervisada aparecerá aquí."
+        />
+      }
+    } @else {
+      <app-data-table
+        data-testid="tracking-table"
+        caption="Cuadernillos en seguimiento"
+        [loading]="resource.isLoading()"
+        [columns]="columns()"
+        [rows]="items()"
+        [trackBy]="trackItem"
+      />
+    }
+  } @else {
+    <app-skeleton [lines]="6" label="Cargando el seguimiento de cuadernillos" />
+  }
+</section>
+
+<ng-template #leaderCell let-row>
+  <span class="font-semibold break-words text-ink">{{ row.leader.fullName }}</span>
+</ng-template>
+
+<ng-template #levelBranchCell let-row>
+  <div class="flex flex-col gap-0.5">
+    <span class="font-medium whitespace-nowrap text-ink">{{ row.levelCode }}</span>
+    <span class="text-xs text-muted">{{ row.branch?.name ?? 'Sin confirmar' }}</span>
+  </div>
+</ng-template>
+
+<ng-template #scoutGroupCell let-row>
+  @if (row.scoutGroup; as group) {
+    <span class="break-words text-ink">{{ group.name }}</span>
+  } @else {
+    <span class="text-muted">—</span>
+  }
+</ng-template>
+
+<ng-template #participantsCell let-row>
+  <dl class="m-0 flex flex-col gap-1 text-xs">
+    <div class="flex flex-wrap justify-end gap-x-1 md:justify-start">
+      <dt class="font-medium text-muted">Asesor:</dt>
+      <dd class="m-0 break-words text-ink">
+        {{ row.advisor?.fullName ?? 'Sin Asesor Personal de Formación' }}
+      </dd>
+    </div>
+    <div class="flex flex-wrap justify-end gap-x-1 md:justify-start">
+      <dt class="font-medium text-muted">Revisor:</dt>
+      <dd class="m-0 break-words text-ink">{{ row.reviewer?.fullName ?? 'Sin revisor' }}</dd>
+    </div>
+  </dl>
+</ng-template>
+
+<ng-template #statusCell let-row>
+  <app-status-badge [status]="row.status" />
+</ng-template>
+
+<ng-template #submissionCell let-row>
+  @if (row.currentSubmission; as sub) {
+    <div class="flex flex-col items-end gap-1 md:items-start">
+      <span class="text-xs font-medium whitespace-nowrap text-ink">
+        {{ submissionTitle(sub.number) }} · v{{ sub.version }}
+      </span>
+      <app-status-badge [status]="sub.status" size="sm" />
+      <span
+        data-testid="tracking-days-since-submission"
+        [attr.data-days]="sub.daysSinceSubmission"
+        class="text-xs text-muted tabular-nums"
+      >
+        {{ formatDays(sub.daysSinceSubmission) }}
+      </span>
+    </div>
+  } @else {
+    <span class="text-xs text-muted">Sin envíos</span>
+  }
+</ng-template>
+
+<ng-template #keyDatesCell let-row>
+  @if (row.keyDates; as dates) {
+    <dl data-testid="tracking-key-dates" class="m-0 flex flex-col gap-1 text-xs tabular-nums">
+      <div class="flex flex-wrap items-center justify-end gap-x-1.5 md:justify-start">
+        <dt class="text-muted">Inicio:</dt>
+        <dd data-testid="tracking-start-date" class="m-0 whitespace-nowrap text-ink">
+          {{ dates.startDate | dscDate }}
+        </dd>
+      </div>
+      @for (deadline of keyDateRows(dates); track deadline.key) {
+        <div
+          [attr.data-key-date]="deadline.key"
+          class="flex flex-wrap items-center justify-end gap-x-1.5 md:justify-start"
+        >
+          <dt class="text-muted">{{ deadline.label }}:</dt>
+          <dd class="m-0 flex flex-wrap items-center justify-end gap-1 text-ink md:justify-start">
+            <span class="whitespace-nowrap">{{ deadline.keyDate.date | dscDate }}</span>
+            @if (deadline.keyDate.status !== 'UPCOMING') {
+              <app-key-date-state [keyDate]="deadline.keyDate" />
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  } @else {
+    <span class="text-xs text-muted">Pendientes del primer envío</span>
+  }
+</ng-template>
+
+<ng-template #alertsCell let-row>
+  @if (row.alerts.length > 0) {
+    <ul
+      class="m-0 flex list-none flex-wrap justify-end gap-1.5 p-0 md:justify-start"
+      aria-label="Alertas del cuadernillo"
+    >
+      @for (alert of row.alerts; track alert) {
+        @let meta = metaOf(alert);
+        <li
+          data-testid="tracking-alert"
+          [attr.data-alert]="alert"
+          [attr.aria-label]="'Alerta: ' + meta.description"
+        >
+          <app-badge [color]="meta.color" [dot]="true" size="sm">
+            {{ meta.label }}
+          </app-badge>
+        </li>
+      }
+    </ul>
+  } @else {
+    <span class="text-xs text-muted">Sin alertas</span>
+  }
+</ng-template>
+
+<ng-template #actionsCell let-row>
+  <a
+    data-testid="tracking-detail-link"
+    [attr.data-booklet-id]="row.id"
+    [routerLink]="['/formacion/seguimiento', row.id]"
+    [attr.aria-label]="'Ver detalle del cuadernillo de ' + row.leader.fullName"
+    class="inline-flex min-h-9 items-center justify-center rounded-lg border border-dsc-primary px-3 py-1.5 text-sm font-medium whitespace-nowrap text-dsc-primary-hover no-underline hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+    >Ver detalle</a
+  >
+</ng-template>

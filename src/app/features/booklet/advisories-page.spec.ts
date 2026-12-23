@@ -54,6 +54,48 @@ describe('AdvisoriesPage', () => {
 
   beforeAll(polyfillDialog);
 
+  it('los vínculos cerrados solo permiten consultar el cuadernillo asesorado', async () => {
+    const closed = [
+      { ...ACTIVE_ADVISORY, bookletStatus: 'NOT_APPROVED' },
+      { ...REQUESTED_ADVISORY, bookletStatus: 'LEVEL_CONFIRMED' },
+    ] as const;
+    await load(closed);
+    expect(byTestId('accept-request-action')).toBeNull();
+    expect(byTestId('reject-request-action')).toBeNull();
+    expect(byTestId('terminate-advisory-action')).toBeNull();
+    expect(byTestId('advisory-submissions-link')?.getAttribute('href')).toBe('/formacion/cuadernillo/8/envios');
+  });
+
+  it('un exasesor ve el estado del cierre sin enlace al cuadernillo', async () => {
+    await load([{ ...TERMINATED_ADVISORY, bookletId: 8, bookletStatus: 'NOT_APPROVED' }]);
+
+    const closed = byTestId('closed-advisory')!;
+    expect(byTestId('status-badge', closed)?.getAttribute('data-status')).toBe('NOT_APPROVED');
+    expect(byTestId('advisory-submissions-link', closed)).toBeNull();
+  });
+
+  it.each([
+    ['primero', ['ACCEPTED', 'TERMINATED']],
+    ['después', ['TERMINATED', 'ACCEPTED']],
+  ] as const)(
+    'con un vínculo aceptado y otro terminado del mismo cuadernillo manda el aceptado si llega %s',
+    async (_, statuses) => {
+      await load(
+        statuses.map((status, index) => ({
+          ...ACTIVE_ADVISORY,
+          id: 200 + index,
+          status,
+          bookletStatus: 'LEVEL_CONFIRMED' as const,
+        })),
+      );
+
+      expect(root.querySelectorAll('[data-testid="closed-advisory"]')).toHaveLength(1);
+      expect(byTestId('advisory-submissions-link')?.getAttribute('href')).toBe(
+        '/formacion/cuadernillo/8/envios',
+      );
+    },
+  );
+
   beforeEach(() => {
     vi.useFakeTimers();
     queryParams$ = new BehaviorSubject(convertToParamMap({}));

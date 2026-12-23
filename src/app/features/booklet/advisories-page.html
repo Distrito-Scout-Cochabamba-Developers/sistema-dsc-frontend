@@ -76,6 +76,29 @@
         emptyDescription="Cuando aceptes una solicitud de asesoría, el dirigente aparecerá en esta lista."
       />
     </section>
+    @if (closedAdvisories().length) {
+      <section class="flex flex-col gap-3">
+        <h2 class="m-0 text-xl font-bold text-ink">Cuadernillos cerrados</h2>
+        @for (row of closedAdvisories(); track row.bookletId) {
+          <div
+            data-testid="closed-advisory"
+            class="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4 text-sm"
+          >
+            <span class="font-semibold text-ink">{{ row.leader.fullName }} · {{ row.levelCode }}</span>
+            <app-status-badge [status]="row.bookletStatus" />
+            @if (row.status === 'ACCEPTED') {
+              <a
+                data-testid="advisory-submissions-link"
+                class="inline-flex min-h-10 items-center font-semibold text-dsc-primary-hover"
+                [routerLink]="['/formacion/cuadernillo', row.bookletId, 'envios']"
+                [attr.aria-label]="'Ver cierre y envíos de ' + row.leader.fullName"
+                >Ver cierre y envíos</a
+              >
+            }
+          </div>
+        }
+      </section>
+    }
   } @else {
     <app-skeleton [lines]="6" label="Cargando tus asesorías" />
   }

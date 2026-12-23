@@ -104,6 +104,14 @@
               </li>
             }
           </ul>
+
+          @if (submission.moduleCheck; as check) {
+            <app-module-check-summary
+              data-testid="submission-module-check"
+              class="mt-4"
+              [check]="check"
+            />
+          }
         </article>
       </li>
     }

@@ -160,4 +160,18 @@ describe('NotificationInbox', () => {
     expect(links()).toHaveLength(NOTIFICATIONS_PAGE_SIZE + 1);
     expect(byTestId('notification-bell-load-more')).toBeNull();
   });
+
+  it.each([
+    ['/formacion/cuadernillo', 'dirigente'],
+    ['/formacion/asesorias', 'asesor'],
+  ])('abre notificaciones LEVEL_GRANTED y navega a %s (%s)', async (link) => {
+    await openPanel([notification(20, { type: 'LEVEL_GRANTED', link })]);
+
+    await click(links()[0]!);
+
+    http.expectOne({ method: 'POST', url: `${LIST_URL}/20/read` }).flush(null);
+    await settle();
+    http.expectOne(COUNT_URL).flush({ unreadCount: 1 });
+    expect(TestBed.inject(Router).url).toBe(link);
+  });
 });

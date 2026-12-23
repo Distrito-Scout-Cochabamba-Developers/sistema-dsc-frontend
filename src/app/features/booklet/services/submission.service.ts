@@ -5,7 +5,12 @@ import { EMPTY, type Observable, concatMap, of } from 'rxjs';
 import { apiUrl } from '@core/utils/api-url.utils';
 
 import { bookletDomainErrors } from '../booklet.errors';
-import type { NewSubmission, SubmissionDto, SubmissionUpload } from '../booklet.models';
+import type {
+  ModuleCheckDto,
+  NewSubmission,
+  SubmissionDto,
+  SubmissionUpload,
+} from '../booklet.models';
 
 function toFormData(submission: NewSubmission): FormData {
   const form = new FormData();
@@ -18,6 +23,9 @@ function toFormData(submission: NewSubmission): FormData {
   form.append('programCycle', submission.programCycle);
   for (const file of submission.attachments) {
     form.append('attachments', file);
+  }
+  for (const moduleId of submission.presentedModuleIds ?? []) {
+    form.append('presentedModuleIds', String(moduleId));
   }
   return form;
 }
@@ -55,15 +63,28 @@ export class SubmissionService {
   }
 
   /**
+   * Consulta los módulos que el dirigente puede presentar hoy y si cumplen el requisito del nivel.
+   *
+   * @param bookletId - Identificador del cuadernillo.
+   * @returns Observable con el cotejo de todos los módulos presentables.
+   * @throws {BookletForbiddenError} Si la sesión no es la del asesor vigente ni supervisa.
+   */
+  getPresentableModules(bookletId: number): Observable<ModuleCheckDto> {
+    return this.http
+      .get<ModuleCheckDto>(apiUrl(`/api/v1/booklets/${bookletId}/presentable-modules`))
+      .pipe(bookletDomainErrors());
+  }
+
+  /**
    * Hace un envío o un reenvío. Cancelar la suscripción cancela la subida.
    *
    * @param bookletId - Identificador del cuadernillo.
-   * @param submission - Archivos, secuencia esperada y rama confirmada.
+   * @param submission - Archivos, secuencia esperada, rama confirmada y módulos presentados.
    * @returns Observable con el avance de la subida y, al final, el envío registrado.
    * @throws {SubmissionOutOfSequenceError} Si ya no es el siguiente envío.
    * @throws {BranchUpdatePendingError} Si el dirigente no actualizó la rama rechazada.
    * @throws {BranchMismatchError} Si la rama confirmada ya no es la actual.
-   * @throws {ThirdSubmissionNotAvailableError} Si corresponde el tercer envío.
+   * @throws {ModuleNotPresentableError} Si un módulo elegido ya no se puede presentar.
    * @throws {SubmissionTooLargeError} Si el servidor rechaza el tamaño.
    */
   submit(bookletId: number, submission: NewSubmission): Observable<SubmissionUpload> {

@@ -18,12 +18,20 @@ import { formatFileSize } from '@shared/utils/file-size';
 
 import type { SubmissionDto, SubmissionFileDto } from '../../booklet.models';
 import { SUBMISSION_FILE_KIND_LABELS, submissionTitle } from '../../submission-guide';
+import { ModuleCheckSummary } from '../module-check-summary/module-check-summary';
 
 /** Versiones de los envíos, de la más reciente a la más antigua, con archivos y observaciones (presentational). */
 @Component({
   selector: 'app-submission-history',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BadgeComponent, ButtonComponent, DscDatePipe, EmptyStateComponent, StatusBadge],
+  imports: [
+    BadgeComponent,
+    ButtonComponent,
+    DscDatePipe,
+    EmptyStateComponent,
+    ModuleCheckSummary,
+    StatusBadge,
+  ],
   host: { class: 'block' },
   templateUrl: './submission-history.html',
 })
