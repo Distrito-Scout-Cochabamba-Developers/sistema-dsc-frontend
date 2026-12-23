@@ -32,6 +32,14 @@ _Evitar_: Superusuario, Secretaría.
 Rol `DISTRICT_DIRECTOR` que dirige el distrito; administra los requisitos de nivel junto con la Secretaría y el Coordinador de Adultos en el Escultismo.
 _Evitar_: Director (sin calificar), Director de grupo.
 
+**Invitación de cuenta**:
+Correo con un enlace de un solo uso (vence en 24 horas) para que una persona creada por la inscripción asistida elija su contraseña y active su cuenta. Queda PENDING si el envío falla y solo se reintenta manualmente; nunca duplica la inscripción.
+_Evitar_: Invitación (sin calificar), recuperación de contraseña, invitación a la programación, invitación a la Comisión Revisora.
+
+**Notificación**:
+Aviso dentro del sistema para una persona sobre un hecho o un plazo, con un enlace a lo que debe atender y la marca de leída. Solo la ve su destinatario y el mismo hecho no se le avisa dos veces.
+_Evitar_: Correo, mensaje.
+
 ## Organización scout
 
 **Dirigente**:
@@ -72,9 +80,17 @@ _Evitar_: Postulante, Asesorado, Aspirante, Investigador.
 Dirigente con el nivel de formación Asesor Personal de Formación y el nivel IM III que acompaña la práctica supervisada de otro dirigente de la línea Programa de Jóvenes.
 _Evitar_: APF, asesor.
 
+**Vínculo de asesoría**:
+Relación entre un cuadernillo y el Asesor Personal de Formación que eligió el dirigente. Puede estar solicitado, aceptado, rechazado o terminado, y conserva quién hizo cada cambio y cuándo. Un cuadernillo tiene como máximo un vínculo aceptado a la vez; solo ese asesor hace los envíos.
+_Evitar_: Asesoría asignada, tutoría.
+
 **Comisión Revisora**:
 Conjunto de dirigentes que aceptaron la invitación del Responsable de Formación Distrital para revisar cuadernillos; solo puede invitarse a quien tiene IM III y el nivel Asesor Personal de Formación.
 _Evitar_: Comisión de revisores, panel.
+
+**Invitación a la Comisión Revisora**:
+Propuesta del Responsable de Formación Distrital a un dirigente para que integre la Comisión Revisora. Llega como notificación, no por correo; el invitado la acepta o la rechaza dentro del sistema, y vence a los 7 días si no responde.
+_Evitar_: Invitación (sin calificar), invitación de cuenta.
 
 **Coordinador de Adultos en el Escultismo**:
 Rol que coordina la línea Adultos en el Escultismo del distrito; el Responsable de Formación Distrital depende de él.
@@ -85,12 +101,32 @@ Rol que dirige la formación de dirigentes del distrito, por debajo del Coordina
 _Evitar_: Encargado de formación, APF, comisión.
 
 **Revisor**:
-Miembro de la Comisión Revisora asignado a un cuadernillo; no es su Asesor Personal de Formación y, de preferencia, es de otro grupo scout y dirige o dirigió la rama del cuadernillo. Revisa los tres envíos del mismo cuadernillo.
+Miembro de la Comisión Revisora asignado a un cuadernillo; no es su Asesor Personal de Formación ni hizo ninguno de sus envíos y, de preferencia, es de otro grupo scout y dirige o dirigió la rama del cuadernillo. Revisa los tres envíos del mismo cuadernillo.
 _Evitar_: Comisión Revisora (es el conjunto, no la persona), evaluador.
+
+**Asignación de revisor**:
+Designación de un miembro de la Comisión Revisora como revisor de un cuadernillo, que el sistema hace con el primer envío. El revisor la acepta o la rechaza; pasa a otro miembro si la rechaza, si es dado de baja o si se convierte en el asesor del cuadernillo.
+_Evitar_: Vínculo de asesoría, invitación a revisar.
+
+**Revisión activa**:
+Cuadernillo asignado a un revisor, aunque todavía no haya aceptado, que no tiene el nivel confirmado ni está marcado como no aprobado. Su cantidad mide la carga de cada revisor al elegir al siguiente.
+_Evitar_: Envío en revisión (un cuadernillo puede ser una revisión activa sin tener un envío pendiente).
 
 **Envío**:
 Entrega de un cuadernillo a revisión que hace el Asesor Personal de Formación en nombre de uno de sus dirigentes en vías de aprobación. Hay tres envíos (primer, segundo y tercer envío); cada uno incluye el cuadernillo en PDF, el ciclo de programa en Excel y anexos opcionales.
 _Evitar_: Entrega, remisión, presentación.
+
+**Ciclo de programa**:
+Período de la práctica supervisada en el que el dirigente planifica, aplica y evalúa el programa con su rama; se estima en 12 reuniones, una por semana. IM I-II exige un ciclo e IM III, dos. También nombra al archivo Excel que lo documenta en cada envío.
+_Evitar_: Ciclo (sin calificar), cronograma.
+
+**Rama confirmada**:
+Rama del cuadernillo, que el asesor confirma en el primer envío a partir de la rama actual del dirigente. No cambia aunque el dirigente cambie después de rama.
+_Evitar_: Rama actual (es la del dirigente y puede cambiar).
+
+**Fecha clave**:
+Fecha estimada de la práctica supervisada: fin de ciclo, segundo envío o tercer envío. Se calcula con el primer envío y solo informa y genera recordatorios; nunca bloquea un envío.
+_Evitar_: Fecha límite obligatoria, plazo de revisión.
 
 **Observación**:
 Anotación de texto que el revisor hace sobre un archivo de un envío.
