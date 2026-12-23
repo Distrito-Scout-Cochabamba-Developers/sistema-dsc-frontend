@@ -1,0 +1,62 @@
+<section class="mx-auto max-w-4xl flex flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+      Mi cuadernillo
+    </h1>
+    <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+      El avance de tu práctica supervisada y sus plazos.
+    </p>
+  </header>
+
+  @if (failure(); as failed) {
+    <app-state-card [title]="failed.title" [variant]="failed.variant">{{ failed.message }}</app-state-card>
+    @if (failed.retryable) {
+      <app-button data-testid="booklet-retry" variant="outline" (clicked)="reload()">Reintentar</app-button>
+    }
+  } @else if (data(); as loaded) {
+    @for (booklet of loaded.booklets; track booklet.id) {
+      <app-booklet-card [booklet]="booklet" />
+    }
+
+    @if (startLevel(); as level) {
+      @if (choosingAdvisor()) {
+        <app-advisor-picker
+          [levelName]="level"
+          (startChanged)="onStartChanged()"
+          (cancelled)="choosingAdvisor.set(false)"
+        />
+      } @else if (loaded.booklets.length === 0) {
+        <app-empty-state
+          icon="clipboard"
+          [title]="'Te corresponde el cuadernillo ' + level"
+          description="Para iniciarlo, elige a tu Asesor Personal de Formación. El cuadernillo se redacta fuera del sistema y se sube en los envíos."
+          actionLabel="Iniciar cuadernillo"
+          (action)="choosingAdvisor.set(true)"
+        />
+      } @else {
+        <section
+          data-testid="start-booklet"
+          aria-labelledby="start-booklet-heading"
+          class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+        >
+          <h2 id="start-booklet-heading" class="m-0 text-lg font-bold text-ink">
+            Ya puedes iniciar el cuadernillo {{ level }}
+          </h2>
+          <app-button data-testid="start-booklet-action" (clicked)="choosingAdvisor.set(true)"
+            >Iniciar cuadernillo</app-button
+          >
+        </section>
+      }
+    } @else if (blocked(); as reason) {
+      <app-state-card
+        data-testid="start-blocked"
+        variant="info"
+        [attr.data-reason]="reason.reason"
+        [title]="reason.title"
+        >{{ reason.message }}</app-state-card
+      >
+    }
+  } @else {
+    <app-skeleton [lines]="6" label="Cargando tu cuadernillo" />
+  }
+</section>

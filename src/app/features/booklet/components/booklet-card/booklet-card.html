@@ -1,0 +1,58 @@
+<article
+  data-testid="booklet-card"
+  [attr.data-booklet-id]="booklet().id"
+  [attr.aria-labelledby]="headingId()"
+  class="flex flex-col gap-6 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+>
+  <header class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h2 [id]="headingId()" class="m-0 text-xl font-bold text-ink">
+        Cuadernillo {{ booklet().levelName }}
+      </h2>
+      @if (active()) {
+        <p class="mt-1 mb-0 text-sm text-muted">
+          Dirigente en vías de aprobación de {{ booklet().levelName }}
+        </p>
+      }
+    </div>
+    <app-status-badge data-testid="booklet-status" size="md" [status]="booklet().status" />
+  </header>
+
+  <dl class="m-0 grid gap-4 text-sm sm:grid-cols-2">
+    @if (booklet().advisory; as advisory) {
+      <div data-testid="booklet-advisor">
+        <dt class="text-muted">Asesor Personal de Formación</dt>
+        <dd class="m-0 mt-1 flex flex-wrap items-center gap-2 font-semibold text-ink">
+          {{ advisory.advisor.fullName }}
+          <app-status-badge [status]="advisory.status" />
+        </dd>
+      </div>
+    }
+    @if (booklet().reviewer; as reviewer) {
+      <div data-testid="booklet-reviewer">
+        <dt class="text-muted">Revisor</dt>
+        <dd class="m-0 mt-1 font-semibold text-ink">{{ reviewer.fullName }}</dd>
+      </div>
+    }
+    @if (booklet().branch; as branch) {
+      <div data-testid="booklet-branch">
+        <dt class="text-muted">Rama</dt>
+        <dd class="m-0 mt-1 font-semibold text-ink">{{ branch.name }}</dd>
+      </div>
+    }
+    <div>
+      <dt class="text-muted">Iniciado el</dt>
+      <dd class="m-0 mt-1 font-semibold text-ink tabular-nums">{{ booklet().startedAt | dscDate }}</dd>
+    </div>
+  </dl>
+
+  <section class="flex flex-col gap-3" [attr.aria-labelledby]="headingId() + '-submissions'">
+    <h3 [id]="headingId() + '-submissions'" class="m-0 text-base font-bold text-ink">Envíos</h3>
+    <app-submission-stepper [submissions]="booklet().submissions" />
+  </section>
+
+  <section class="flex flex-col gap-3" [attr.aria-labelledby]="headingId() + '-dates'">
+    <h3 [id]="headingId() + '-dates'" class="m-0 text-base font-bold text-ink">Fechas clave</h3>
+    <app-booklet-key-dates [rules]="booklet().deadlineRules" [keyDates]="booklet().keyDates" />
+  </section>
+</article>

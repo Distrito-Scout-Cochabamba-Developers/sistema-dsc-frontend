@@ -61,6 +61,15 @@ describe('App', () => {
     expect(BRANCH_HISTORY_ROUTES[0]?.title).toBe('Mi historial | DSC');
   });
 
+  it('expone Mi cuadernillo en /formacion/cuadernillo con carga diferida y solo authGuard', async () => {
+    const children = routes.find((route) => route.path === '')?.children ?? [];
+    const route = children.find((route) => route.path === 'formacion/cuadernillo');
+    expect(route?.canActivate).toHaveLength(1);
+    expect(route?.loadChildren).toBeTypeOf('function');
+    const { BOOKLET_ROUTES } = await import('./features/booklet/booklet.routes');
+    expect(BOOKLET_ROUTES[0]?.title).toBe('Mi cuadernillo | DSC');
+  });
+
   it('muestra la nueva ruta en el menú solo para los roles autorizados', () => {
     const fixture = TestBed.createComponent(MainLayout);
     fixture.detectChanges();

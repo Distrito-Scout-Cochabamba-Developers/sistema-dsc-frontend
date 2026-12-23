@@ -5,7 +5,8 @@
  * `/admin/modulos` usa `authGuard` + `roleGuard` (ADMIN / DISTRICT_SECRETARY / ADULT_RESOURCES_COORDINATOR).
  * `/perfil/historial` (Mi historial) y `/formacion/asistencia` solo exigen `authGuard`: el
  * Disertante no tiene rol y la API filtra sus sesiones. `/formacion/historial` (Mi historial
- * formativo) también: la API devuelve solo el historial de la sesión. `/formacion/dirigentes`
+ * formativo) también: la API devuelve solo el historial de la sesión. `/formacion/cuadernillo`
+ * (Mi cuadernillo) solo exige `authGuard`: todo dirigente puede tener uno. `/formacion/dirigentes`
  * (historial formativo de otros dirigentes) exige `TRAINING_HISTORY_READER_ROLES`.
  * `/calendario` y `/asistencia` siguen públicos.
  */
@@ -99,6 +100,12 @@ export const routes: Routes = [
           import('@features/training-history/training-history.routes').then(
             (m) => m.TRAINING_HISTORY_ROUTES,
           ),
+      },
+      {
+        path: 'formacion/cuadernillo',
+        canActivate: [authGuard],
+        loadChildren: () =>
+          import('@features/booklet/booklet.routes').then((m) => m.BOOKLET_ROUTES),
       },
       {
         path: 'formacion/dirigentes',

@@ -153,8 +153,8 @@ describe('MainLayout', () => {
     signIn(['BRANCH_COMMISSIONER']);
     await render();
 
-    expect(linkHrefs('mobile-menu-link')).toEqual(['/formacion/asistencia', '/perfil/historial', '/formacion/historial']);
-    expect(linkHrefs('sidebar-link')).toEqual(['/formacion/asistencia', '/perfil/historial', '/formacion/historial']);
+    expect(linkHrefs('mobile-menu-link')).toEqual(['/formacion/asistencia', '/perfil/historial', '/formacion/historial', '/formacion/cuadernillo']);
+    expect(linkHrefs('sidebar-link')).toEqual(['/formacion/asistencia', '/perfil/historial', '/formacion/historial', '/formacion/cuadernillo']);
     expect(root.querySelector('aside')).not.toBeNull();
   });
 
@@ -197,6 +197,7 @@ describe('MainLayout', () => {
       '/formacion/asistencia',
       '/perfil/historial',
       '/formacion/historial',
+      '/formacion/cuadernillo',
     ];
     expect(linkHrefs('mobile-menu-link')).toEqual(expected);
     expect(linkHrefs('sidebar-link')).toEqual(expected);
@@ -211,6 +212,7 @@ describe('MainLayout', () => {
       '/formacion/asistencia',
       '/perfil/historial',
       '/formacion/historial',
+      '/formacion/cuadernillo',
     ]);
   });
 
@@ -225,6 +227,7 @@ describe('MainLayout', () => {
       '/formacion/asistencia',
       '/perfil/historial',
       '/formacion/historial',
+      '/formacion/cuadernillo',
     ]);
     expect(linkHrefs('sidebar-link')).toEqual([
       '/admin/modulos',
@@ -233,6 +236,7 @@ describe('MainLayout', () => {
       '/formacion/asistencia',
       '/perfil/historial',
       '/formacion/historial',
+      '/formacion/cuadernillo',
     ]);
   });
 
