@@ -1,0 +1,80 @@
+<section class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-border pb-5">
+    @if (viewer() !== 'reader') {
+      <a
+        data-testid="submissions-back"
+        [routerLink]="viewer() === 'advisor' ? '/formacion/asesorias' : '/formacion/cuadernillo'"
+        class="mb-2 inline-flex min-h-10 items-center text-sm font-semibold text-dsc-primary-hover"
+        >{{ viewer() === 'advisor' ? 'Volver a Mis asesorías' : 'Volver a Mi cuadernillo' }}</a
+      >
+    }
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+      Envíos
+    </h1>
+    @if (data()?.booklet; as booklet) {
+      <p data-testid="submissions-booklet" class="mt-2 mb-0 max-w-2xl text-body text-muted">
+        Cuadernillo {{ booklet.levelName }} de {{ booklet.leader.fullName }}
+      </p>
+    }
+  </header>
+
+  @if (failure(); as failed) {
+    <app-state-card [title]="failed.title" [variant]="failed.variant">{{ failed.message }}</app-state-card>
+    @if (failed.retryable) {
+      <app-button data-testid="submissions-retry" variant="outline" (clicked)="reload()"
+        >Reintentar</app-button
+      >
+    }
+  } @else if (data(); as loaded) {
+    <app-submission-stepper [submissions]="loaded.booklet.submissions" />
+
+    @if (notice(); as current) {
+      <app-state-card
+        data-testid="submission-notice"
+        variant="info"
+        [attr.data-notice]="current.id"
+        [title]="current.title"
+        [ctaLabel]="current.cta?.label"
+        [ctaLink]="current.cta?.link ?? '/'"
+        >{{ current.message }}</app-state-card
+      >
+    }
+    @if (canWithdrawBranchReport()) {
+      <app-branch-report-withdrawal
+        [booklet]="loaded.booklet"
+        [refreshing]="resource.isLoading()"
+        (changed)="reload()"
+      />
+    }
+
+    @for (next of submittable(); track trackSubmission(next)) {
+      <app-submission-form
+        [booklet]="loaded.booklet"
+        [next]="next"
+        [refreshing]="resource.isLoading()"
+        (changed)="reload()"
+      />
+    }
+
+    <section aria-labelledby="submission-history-heading" class="flex flex-col gap-3">
+      <h2 id="submission-history-heading" class="m-0 text-xl font-bold text-ink">Versiones enviadas</h2>
+      @if (highlightNotFound()) {
+        <p
+          data-testid="submission-not-found"
+          role="status"
+          class="m-0 rounded-lg bg-dsc-soft px-4 py-3 text-sm text-dsc-navy"
+        >
+          El envío enlazado no está en este cuadernillo.
+        </p>
+      }
+      <app-submission-history
+        [submissions]="loaded.submissions"
+        [highlightedId]="highlightedId()"
+        [downloadingFileId]="download.fileId()"
+        (download)="download.start($event)"
+      />
+    </section>
+  } @else {
+    <app-skeleton [lines]="6" label="Cargando los envíos" />
+  }
+</section>

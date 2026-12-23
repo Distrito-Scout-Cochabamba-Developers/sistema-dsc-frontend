@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { type CanActivateFn, Router, provideRouter } from '@angular/router';
+import { firstValueFrom, isObservable } from 'rxjs';
 
 import { authInterceptor } from '@core/interceptors/auth.interceptor';
 import { AuthSessionService } from '@core/services/auth-session.service';
@@ -59,6 +60,69 @@ describe('App', () => {
     const { BRANCH_HISTORY_ROUTES } =
       await import('./features/branch-history/branch-history.routes');
     expect(BRANCH_HISTORY_ROUTES[0]?.title).toBe('Mi historial | DSC');
+  });
+
+  it('expone Mi cuadernillo en /formacion/cuadernillo con carga diferida y solo authGuard', async () => {
+    const children = routes.find((route) => route.path === '')?.children ?? [];
+    const route = children.find((route) => route.path === 'formacion/cuadernillo');
+    expect(route?.canActivate).toHaveLength(1);
+    expect(route?.loadChildren).toBeTypeOf('function');
+    const { BOOKLET_ROUTES } = await import('./features/booklet/booklet.routes');
+    expect(BOOKLET_ROUTES[0]?.title).toBe('Mi cuadernillo | DSC');
+  });
+
+  it('expone Mis asesorías en /formacion/asesorias con carga diferida y solo authGuard', async () => {
+    const children = routes.find((route) => route.path === '')?.children ?? [];
+    const route = children.find((route) => route.path === 'formacion/asesorias');
+    expect(route?.canActivate).toHaveLength(1);
+    expect(route?.loadChildren).toBeTypeOf('function');
+    const { ADVISORIES_ROUTES } = await import('./features/booklet/booklet.routes');
+    expect(ADVISORIES_ROUTES[0]?.title).toBe('Mis asesorías | DSC');
+  });
+
+  it('expone Vínculos de asesoría en /formacion/vinculos con carga diferida y guards de supervisión', async () => {
+    const children = routes.find((route) => route.path === '')?.children ?? [];
+    const route = children.find((route) => route.path === 'formacion/vinculos');
+    expect(route?.canActivate).toHaveLength(2);
+    expect(route?.loadChildren).toBeTypeOf('function');
+    const { ADVISORY_HISTORY_ROUTES } = await import('./features/booklet/booklet.routes');
+    expect(ADVISORY_HISTORY_ROUTES[0]?.title).toBe('Vínculos de asesoría | DSC');
+
+    const roleCheck = route!.canActivate![1] as CanActivateFn;
+    const auth = TestBed.inject(AuthSessionService);
+    const router = TestBed.inject(Router);
+
+    for (const allowedRole of ['DISTRICT_TRAINING_MANAGER', 'ADULT_RESOURCES_COORDINATOR']) {
+      auth.applyAuthenticatedProfile({
+        id: 1,
+        personId: 1,
+        username: 'supervisor',
+        displayName: 'Supervisor',
+        email: 'sup@example.com',
+        roles: [allowedRole],
+      });
+      const result = TestBed.runInInjectionContext(() =>
+        roleCheck({} as never, { url: '/formacion/vinculos' } as never),
+      );
+      expect(isObservable(result) ? await firstValueFrom(result) : result).toBe(true);
+    }
+
+    for (const deniedRole of ['DISTRICT_SECRETARY', 'ADMIN', 'BRANCH_COMMISSIONER']) {
+      auth.applyAuthenticatedProfile({
+        id: 2,
+        personId: 2,
+        username: 'otro',
+        displayName: 'Otro',
+        email: 'otro@example.com',
+        roles: [deniedRole],
+      });
+      const result = TestBed.runInInjectionContext(() =>
+        roleCheck({} as never, { url: '/formacion/vinculos' } as never),
+      );
+      expect(isObservable(result) ? await firstValueFrom(result) : result).toEqual(
+        router.createUrlTree(['/']),
+      );
+    }
   });
 
   it('muestra la nueva ruta en el menú solo para los roles autorizados', () => {

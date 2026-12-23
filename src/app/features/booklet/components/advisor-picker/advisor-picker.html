@@ -1,0 +1,99 @@
+<section
+  data-testid="advisor-picker"
+  aria-labelledby="advisor-picker-heading"
+  class="flex flex-col gap-5 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+>
+  <header>
+    <h2
+      #heading
+      id="advisor-picker-heading"
+      tabindex="-1"
+      class="m-0 text-xl font-bold text-ink outline-none"
+    >
+      {{
+        bookletId() !== null
+          ? 'Elige otro Asesor Personal de Formación'
+          : 'Elige a tu Asesor Personal de Formación'
+      }}
+    </h2>
+    <p class="mt-1 mb-0 text-sm text-muted">
+      Para tu cuadernillo {{ levelName() }}. Elige a la persona con la que ya conversaste: recibirá tu
+      solicitud y podrá aceptarla.
+    </p>
+  </header>
+
+  @if (noAdvisors()) {
+    <p data-testid="no-advisors" role="status" class="m-0 rounded-lg bg-dsc-soft px-4 py-3 text-sm text-dsc-navy">
+      Todavía no hay Asesores Personales de Formación elegibles. Consulta al Responsable de Formación
+      Distrital.
+    </p>
+  } @else {
+    <app-person-search
+      inputId="advisor-search"
+      label="Asesor Personal de Formación"
+      placeholder="Nombre del asesor"
+      hint="Toca el campo para ver la lista o escribe un nombre."
+      [minLength]="0"
+      [candidates]="candidates()"
+      [searching]="advisors.isLoading()"
+      [searchError]="searchError()"
+      (searchChange)="query.set($event)"
+      (selectionChange)="choose($event)"
+    />
+    @if (searchError()) {
+      <app-button data-testid="advisors-retry" variant="outline" (clicked)="advisors.reload()"
+        >Reintentar</app-button
+      >
+    }
+  }
+
+  <app-button data-testid="advisor-picker-cancel" variant="text" (clicked)="cancelled.emit()"
+    >Volver</app-button
+  >
+</section>
+
+<app-dialog
+  size="sm"
+  [open]="confirming()"
+  [dismissible]="!submitting()"
+  (closed)="closeConfirmation()"
+>
+  <h2 dialog-header class="m-0">Enviar solicitud de asesoría</h2>
+  <div class="flex flex-col gap-3 text-sm text-muted">
+    <p class="m-0">
+      @if (bookletId() !== null) {
+        Se enviará una nueva solicitud de asesoría para tu cuadernillo {{ levelName() }} a
+      } @else {
+        Iniciarás tu cuadernillo {{ levelName() }} y se enviará la solicitud a
+      }
+      <strong data-testid="advisor-confirm-name" class="text-ink">{{ selected()?.fullName }}</strong>.
+    </p>
+    @if (selected()?.secondaryText; as group) {
+      <p class="m-0">Grupo scout: {{ group }}</p>
+    }
+    @if (submitError()) {
+      <p
+        data-testid="advisor-confirm-error"
+        role="alert"
+        class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-danger"
+      >
+        {{ submitError() }}
+      </p>
+    }
+  </div>
+  <app-button
+    dialog-footer
+    data-testid="advisor-confirm-cancel"
+    variant="outline"
+    [disabled]="submitting()"
+    (clicked)="closeConfirmation()"
+    >Cancelar</app-button
+  >
+  <app-button
+    dialog-footer
+    data-testid="advisor-confirm"
+    [loading]="submitting()"
+    (clicked)="submit()"
+    >Enviar solicitud</app-button
+  >
+</app-dialog>

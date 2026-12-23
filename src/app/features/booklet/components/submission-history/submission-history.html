@@ -1,0 +1,111 @@
+@if (sorted().length === 0) {
+  <app-empty-state
+    icon="clipboard"
+    title="Todavía no hay envíos"
+    description="Aquí aparecerán cada envío, sus archivos y las observaciones del revisor."
+  />
+} @else {
+  <ol class="m-0 flex list-none flex-col gap-4 p-0">
+    @for (submission of sorted(); track submission.id) {
+      <li
+        data-testid="submission-card"
+        [attr.data-submission-id]="submission.id"
+        [attr.data-highlighted]="submission.id === highlightedId() ? 'true' : null"
+        class="scroll-mt-24 rounded-2xl border bg-elevated p-4 md:p-6"
+        [class.border-border]="submission.id !== highlightedId()"
+        [class.border-dsc-primary]="submission.id === highlightedId()"
+        [class.ring-2]="submission.id === highlightedId()"
+        [class.ring-dsc-primary/30]="submission.id === highlightedId()"
+      >
+        <article [attr.aria-labelledby]="'submission-' + submission.id">
+          <header class="flex flex-wrap items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 [id]="'submission-' + submission.id" class="m-0 text-base font-bold text-ink">
+                {{ title(submission.number) }}, versión {{ submission.version }}
+              </h3>
+              <p class="mt-1 mb-0 text-sm text-muted">
+                Enviado el <span class="tabular-nums">{{ submission.submittedAt | dscDate }}</span> por
+                {{ submission.submittedBy.fullName }}
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              @if (submission.id === highlightedId()) {
+                <app-badge color="primary" size="sm">Seleccionado</app-badge>
+              }
+              @if (submission.isLate) {
+                <app-badge data-testid="submission-late" color="warning" size="sm">Fuera de plazo</app-badge>
+              }
+              <app-status-badge [status]="submission.status" />
+            </div>
+          </header>
+
+          @if (submission.review; as review) {
+            @let count = observationCount(submission);
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+              <p data-testid="submission-review" class="m-0">
+                Revisado el <span class="tabular-nums">{{ review.finishedAt | dscDate }}</span> por
+                {{ review.reviewer.fullName }}
+              </p>
+              <span
+                data-testid="submission-observations-summary"
+                [attr.data-observation-count]="count"
+                class="text-xs font-medium text-ink"
+              >
+                @if (count === 0) {
+                  Sin observaciones
+                } @else if (count === 1) {
+                  1 observación
+                } @else {
+                  {{ count }} observaciones
+                }
+              </span>
+            </div>
+          }
+
+          <ul class="mt-4 mb-0 flex list-none flex-col divide-y divide-border border-t border-border p-0">
+            @for (file of submission.files; track file.id) {
+              <li
+                data-testid="submission-file"
+                [attr.data-file-id]="file.id"
+                [attr.data-file-kind]="file.kind"
+                class="py-3"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="m-0 text-xs text-muted">
+                      {{ kindLabels[file.kind] }}, {{ formatSize(file.sizeBytes) }}
+                    </p>
+                    <p class="m-0 text-sm font-medium wrap-anywhere text-ink">{{ file.name }}</p>
+                  </div>
+                  <app-button
+                    data-testid="file-download"
+                    class="shrink-0"
+                    variant="outline"
+                    [ariaLabel]="'Descargar ' + file.name"
+                    [loading]="downloadingFileId() === file.fileId"
+                    [disabled]="downloadingFileId() !== null"
+                    (clicked)="download.emit(file)"
+                    >Descargar</app-button
+                  >
+                </div>
+                @if (file.observation?.trim(); as obs) {
+                  <div
+                    data-testid="file-observation"
+                    class="mt-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning-ink"
+                  >
+                    <p class="m-0 font-semibold">Observación</p>
+                    <p class="mt-1 mb-0 whitespace-pre-line wrap-anywhere">{{ obs }}</p>
+                  </div>
+                } @else if (submission.review) {
+                  <p data-testid="file-no-observation" class="mt-2 mb-0 text-xs text-muted">
+                    Sin observaciones en este archivo.
+                  </p>
+                }
+              </li>
+            }
+          </ul>
+        </article>
+      </li>
+    }
+  </ol>
+}

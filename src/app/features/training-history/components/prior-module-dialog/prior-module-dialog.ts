@@ -22,20 +22,21 @@ import {
 import { firstValueFrom } from 'rxjs';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
+import { MAX_FILE_SIZE_MB } from '@core/tokens/max-file-size.token';
 import { TrainingModulesService } from '@core/services/training-modules.service';
 import { problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { DatePickerComponent } from '@shared/components/form-controls/date-picker/date-picker.component';
+import { FileUpload } from '@shared/components/form-controls/file-upload/file-upload';
 import {
   SelectComponent,
   type SelectOption,
 } from '@shared/components/form-controls/select/select.component';
 import { TextareaComponent } from '@shared/components/form-controls/textarea/textarea.component';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
+import { boliviaToday } from '@shared/utils/bolivia-today';
+import { notFuture } from '@shared/utils/not-future.validator';
 
-import { boliviaToday } from '../../provisional/dates/bolivia-today';
-import { notFuture } from '../../provisional/dates/not-future.validator';
-import { FileUpload } from '../../provisional/file-upload/file-upload';
 import { TrainingHistoryService } from '../../services/training-history.service';
 import {
   ApprovalDateInFutureError,
@@ -49,7 +50,6 @@ import type { PriorModuleRecordDto } from '../../training-history.models';
 
 /** Tipos de certificado que acepta `POST /api/v1/files` para `PRIOR_MODULE_CERTIFICATE`. */
 const CERTIFICATE_ACCEPT = 'application/pdf,image/jpeg,image/png';
-const CERTIFICATE_MAX_SIZE_MB = 50;
 const NOTES_MAX_LENGTH = 500;
 
 /** Valores del formulario; el módulo viaja como texto por el `<select>`. */
@@ -125,7 +125,7 @@ export class PriorModuleDialog {
   readonly closed = output<void>();
 
   protected readonly certificateAccept = CERTIFICATE_ACCEPT;
-  protected readonly certificateMaxSizeMb = CERTIFICATE_MAX_SIZE_MB;
+  protected readonly certificateMaxSizeMb = inject(MAX_FILE_SIZE_MB);
   protected readonly notesMaxLength = NOTES_MAX_LENGTH;
 
   protected readonly modulesState = signal<ModulesState>('idle');

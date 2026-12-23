@@ -1,8 +1,8 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
@@ -13,6 +13,10 @@ import { MainLayout } from './main-layout';
 /** Página vacía para las rutas de prueba. */
 @Component({ template: '' })
 class BlankPage {}
+
+/** Página con datos privados. */
+@Component({ template: '<p data-testid="private-page">Ana Rojas</p>' })
+class PrivatePage {}
 
 describe('MainLayout', () => {
   let fixture: ComponentFixture<MainLayout>;
@@ -59,8 +63,8 @@ describe('MainLayout', () => {
       imports: [MainLayout],
       providers: [
         provideRouter([{ path: '**', component: BlankPage }]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
+        // La campana consulta su contador al iniciar sesión; `whenStable` espera la respuesta.
+        provideHttpClient(withInterceptors([() => of(new HttpResponse({ body: { unreadCount: 0 } }))])),
       ],
     });
   });
@@ -153,9 +157,31 @@ describe('MainLayout', () => {
     signIn(['BRANCH_COMMISSIONER']);
     await render();
 
-    expect(linkHrefs('mobile-menu-link')).toEqual(['/formacion/asistencia', '/perfil/historial', '/formacion/historial']);
-    expect(linkHrefs('sidebar-link')).toEqual(['/formacion/asistencia', '/perfil/historial', '/formacion/historial']);
+    expect(linkHrefs('mobile-menu-link')).toEqual([
+      '/formacion/asistencia',
+      '/perfil/historial',
+      '/formacion/historial',
+      '/formacion/cuadernillo',
+      '/formacion/asesorias',
+      '/formacion/revisiones',
+    ]);
+    expect(linkHrefs('sidebar-link')).toEqual([
+      '/formacion/asistencia',
+      '/perfil/historial',
+      '/formacion/historial',
+      '/formacion/cuadernillo',
+      '/formacion/asesorias',
+      '/formacion/revisiones',
+    ]);
     expect(root.querySelector('aside')).not.toBeNull();
+  });
+
+  it('toda sesión, también sin roles de acceso, enlaza a Mis revisiones en /formacion/revisiones', async () => {
+    signIn([]);
+    await render();
+
+    expect(linkHrefs('sidebar-link')).toContain('/formacion/revisiones');
+    expect(linkHrefs('mobile-menu-link')).toContain('/formacion/revisiones');
   });
 
   it('Mi historial apunta a /perfil/historial', async () => {
@@ -197,6 +223,9 @@ describe('MainLayout', () => {
       '/formacion/asistencia',
       '/perfil/historial',
       '/formacion/historial',
+      '/formacion/cuadernillo',
+      '/formacion/asesorias',
+      '/formacion/revisiones',
     ];
     expect(linkHrefs('mobile-menu-link')).toEqual(expected);
     expect(linkHrefs('sidebar-link')).toEqual(expected);
@@ -211,32 +240,45 @@ describe('MainLayout', () => {
       '/formacion/asistencia',
       '/perfil/historial',
       '/formacion/historial',
+      '/formacion/cuadernillo',
+      '/formacion/asesorias',
+      '/formacion/revisiones',
     ]);
   });
 
-  it('el CAE (ADULT_RESOURCES_COORDINATOR) ve Módulos de formación y Requisitos de formación', async () => {
+  it('el CAE (ADULT_RESOURCES_COORDINATOR) ve Módulos, Requisitos y Vínculos de asesoría', async () => {
     signIn(['ADULT_RESOURCES_COORDINATOR']);
     await render();
 
     expect(linkHrefs('mobile-menu-link')).toEqual([
       '/admin/modulos',
       '/admin/requisitos-formacion',
+      '/formacion/comision-revisora',
       '/formacion/dirigentes',
+      '/formacion/vinculos',
       '/formacion/asistencia',
       '/perfil/historial',
       '/formacion/historial',
+      '/formacion/cuadernillo',
+      '/formacion/asesorias',
+      '/formacion/revisiones',
     ]);
     expect(linkHrefs('sidebar-link')).toEqual([
       '/admin/modulos',
       '/admin/requisitos-formacion',
+      '/formacion/comision-revisora',
       '/formacion/dirigentes',
+      '/formacion/vinculos',
       '/formacion/asistencia',
       '/perfil/historial',
       '/formacion/historial',
+      '/formacion/cuadernillo',
+      '/formacion/asesorias',
+      '/formacion/revisiones',
     ]);
   });
 
-  it('el Responsable de Formación Distrital enlaza a la búsqueda de historiales formativos', async () => {
+  it('el Responsable de Formación Distrital enlaza a historiales formativos y a vínculos de asesoría', async () => {
     signIn(['DISTRICT_TRAINING_MANAGER']);
     await render();
 
@@ -244,6 +286,15 @@ describe('MainLayout', () => {
       (link) => link.getAttribute('href'),
     );
     expect(hrefs).toContain('/formacion/dirigentes');
+    expect(hrefs).toContain('/formacion/vinculos');
+  });
+
+  it('sin rol de supervisión no enlaza a vínculos de asesoría', async () => {
+    signIn(['DISTRICT_SECRETARY', 'ADMIN', 'BRANCH_COMMISSIONER']);
+    await render();
+
+    expect(linkHrefs('sidebar-link')).not.toContain('/formacion/vinculos');
+    expect(linkHrefs('mobile-menu-link')).not.toContain('/formacion/vinculos');
   });
 
   it('sin rol lector no enlaza a historiales formativos de otros dirigentes', async () => {
@@ -256,6 +307,29 @@ describe('MainLayout', () => {
     expect(hrefs).not.toContain('/formacion/dirigentes');
   });
 
+  it.each([
+    ['DISTRICT_TRAINING_MANAGER', true],
+    ['ADULT_RESOURCES_COORDINATOR', true],
+    ['ADMIN', false],
+    ['DISTRICT_SECRETARY', false],
+  ])('con rol %s el enlace a la Comisión Revisora se muestra: %s', async (role, visible) => {
+    signIn([role]);
+    await render();
+
+    expect(linkHrefs('sidebar-link').includes('/formacion/comision-revisora')).toBe(visible);
+  });
+
+  it('muestra la campana de notificaciones solo con sesión', async () => {
+    await render();
+    const bell = () => root.querySelector('[data-testid="notification-bell-trigger"]');
+    expect(bell()).toBeNull();
+
+    signIn([]);
+    await fixture.whenStable();
+
+    expect(bell()).not.toBeNull();
+  });
+
   it('marca el enlace activo por color y con aria-current', async () => {
     signIn(['ADMIN']);
     await TestBed.inject(Router).navigateByUrl('/admin/modulos');
@@ -265,6 +339,112 @@ describe('MainLayout', () => {
     expect(link.classList).toContain('text-dsc-dark');
     expect(link.getAttribute('aria-current')).toBe('page');
     expect(link.textContent).not.toContain('Seleccionado');
+  });
+
+  it('no marca Mi cuadernillo cuando se abren los envíos de un cuadernillo', async () => {
+    signIn([]);
+    await TestBed.inject(Router).navigateByUrl('/formacion/cuadernillo/5/envios');
+    await render();
+
+    const bookletLinks = Array.from(
+      root.querySelectorAll<HTMLAnchorElement>('a[href="/formacion/cuadernillo"]'),
+    );
+    expect(bookletLinks.length).toBeGreaterThan(0);
+    for (const link of bookletLinks) {
+      expect(link.getAttribute('aria-current')).toBeNull();
+      expect(link.classList).not.toContain('text-dsc-dark');
+    }
+  });
+
+  it('marca Mi cuadernillo solo en /formacion/cuadernillo y Mis revisiones también en sus subrutas', async () => {
+    signIn([]);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/formacion/cuadernillo');
+    await render();
+
+    const bookletLink = root.querySelector<HTMLAnchorElement>(
+      '[data-testid="sidebar-link"][href="/formacion/cuadernillo"]',
+    )!;
+    expect(bookletLink.getAttribute('aria-current')).toBe('page');
+
+    await router.navigateByUrl('/formacion/revisiones/300');
+    await fixture.whenStable();
+
+    const reviewsLink = root.querySelector<HTMLAnchorElement>(
+      '[data-testid="sidebar-link"][href="/formacion/revisiones"]',
+    )!;
+    expect(reviewsLink.getAttribute('aria-current')).toBe('page');
+    expect(bookletLink.getAttribute('aria-current')).toBeNull();
+  });
+
+  describe('cerrar sesión', () => {
+    let canLeave: boolean;
+
+    async function openPrivatePage(): Promise<void> {
+      canLeave = true;
+      const router = TestBed.inject(Router);
+      router.resetConfig([
+        { path: 'privada', component: PrivatePage, canDeactivate: [() => canLeave] },
+        { path: '**', component: BlankPage },
+      ]);
+      signIn([]);
+      await router.navigateByUrl('/privada');
+      await render();
+    }
+
+    async function logout(): Promise<void> {
+      root.querySelector<HTMLButtonElement>('[data-testid="logout"]')!.click();
+      await fixture.whenStable();
+    }
+
+    const privatePage = () => root.querySelector('[data-testid="private-page"]');
+    const signedIn = () => TestBed.inject(AuthSessionService).isAuthenticated();
+
+    it('desmonta la página privada, cierra los avisos y va al inicio', async () => {
+      await openPrivatePage();
+      expect(privatePage()).not.toBeNull();
+      TestBed.inject(NotificationToastService).success('Avisamos a Ana Rojas', { durationMs: null });
+
+      await logout();
+
+      expect(signedIn()).toBe(false);
+      expect(privatePage()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(root.querySelector('[data-testid="toast"]')).toBeNull();
+    });
+
+    it('si se decide no salir de la página, la sesión sigue', async () => {
+      await openPrivatePage();
+      canLeave = false;
+
+      await logout();
+      expect(privatePage()).not.toBeNull();
+      expect(signedIn()).toBe(true);
+
+      canLeave = true;
+      await logout();
+      expect(signedIn()).toBe(false);
+    });
+
+    it('si el inicio no se puede cargar, igual cierra la sesión', async () => {
+      await openPrivatePage();
+      TestBed.inject(Router).resetConfig([
+        { path: '', pathMatch: 'full', loadComponent: () => Promise.reject(new Error('sin red')) },
+      ]);
+
+      await logout();
+      await vi.waitFor(() => expect(signedIn()).toBe(false));
+    });
+
+    it('en el inicio también cierra la sesión', async () => {
+      signIn([]);
+      await TestBed.inject(Router).navigateByUrl('/');
+      await render();
+
+      await logout();
+
+      expect(signedIn()).toBe(false);
+    });
   });
 
   it('muestra los toasts publicados en el servicio y los cierra a mano', async () => {

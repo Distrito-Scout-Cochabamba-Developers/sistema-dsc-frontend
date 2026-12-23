@@ -1,0 +1,232 @@
+<section class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+      Mis revisiones
+    </h1>
+    <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+      Asignaciones pendientes de respuesta y cuadernillos que revisas como miembro de la Comisión
+      Revisora.
+    </p>
+  </header>
+
+  @if (failure(); as failed) {
+    <app-state-card [title]="failed.title" [variant]="failed.variant">{{ failed.message }}</app-state-card>
+    @if (failed.retryable) {
+      <app-button data-testid="assignments-retry" variant="outline" (clicked)="reload()"
+        >Reintentar</app-button
+      >
+    }
+  } @else if (assignments() !== null) {
+    @if (highlightedNotice(); as notice) {
+      <app-state-card
+        data-testid="highlighted-assignment-notice"
+        title="Asignación seleccionada"
+        variant="info"
+      >
+        {{ notice }}
+      </app-state-card>
+    }
+
+    <section
+      data-testid="pending-assignments-section"
+      aria-labelledby="pending-assignments-heading"
+      class="flex flex-col gap-3"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="pending-assignments-heading" class="m-0 text-xl font-bold text-ink">
+          Asignaciones pendientes
+        </h2>
+        <app-badge [color]="pendingAssignments().length > 0 ? 'warning' : 'default'">
+          {{ pendingAssignments().length }}
+        </app-badge>
+      </div>
+
+      <app-data-table
+        data-testid="pending-assignments-table"
+        caption="Asignaciones de revisión pendientes"
+        [columns]="pendingColumns()"
+        [rows]="pendingAssignments()"
+        [trackBy]="trackAssignment"
+        emptyTitle="No tienes asignaciones pendientes"
+        emptyDescription="Cuando se te asigne un cuadernillo como miembro de la Comisión Revisora, aparecerá aquí para aceptar o rechazar."
+      />
+    </section>
+
+    <section
+      data-testid="accepted-assignments-section"
+      aria-labelledby="accepted-assignments-heading"
+      class="flex flex-col gap-3"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="accepted-assignments-heading" class="m-0 text-xl font-bold text-ink">
+          Cuadernillos asignados
+        </h2>
+        <app-badge [color]="acceptedAssignments().length > 0 ? 'info' : 'default'">
+          {{ acceptedAssignments().length }}
+        </app-badge>
+      </div>
+
+      <app-data-table
+        data-testid="accepted-assignments-table"
+        caption="Cuadernillos asignados para revisión"
+        [columns]="acceptedColumns()"
+        [rows]="acceptedAssignments()"
+        [trackBy]="trackAssignment"
+        emptyTitle="No tienes cuadernillos asignados"
+        emptyDescription="Cuando aceptes una asignación de revisión, el cuadernillo aparecerá aquí para revisar sus envíos."
+      />
+    </section>
+  } @else {
+    <app-skeleton [lines]="6" label="Cargando tus revisiones" />
+  }
+</section>
+
+<ng-template #pendingLeaderCell let-row>
+  <div
+    class="flex flex-wrap items-center justify-end gap-2 md:justify-start"
+    [attr.data-assignment-id]="row.id"
+    [attr.data-highlighted]="isHighlighted(row) ? 'true' : null"
+    [class.rounded-lg]="isHighlighted(row)"
+    [class.bg-dsc-soft]="isHighlighted(row)"
+    [class.px-2]="isHighlighted(row)"
+    [class.py-1]="isHighlighted(row)"
+  >
+    <span class="font-semibold text-ink">{{ row.booklet.leader.fullName }}</span>
+    @if (isHighlighted(row)) {
+      <app-badge data-testid="highlighted-assignment-badge" color="primary" size="sm"
+        >Seleccionada</app-badge
+      >
+    }
+  </div>
+</ng-template>
+
+<ng-template #pendingLevelCell let-row>
+  <span class="whitespace-nowrap">{{ row.booklet.levelCode }}</span>
+</ng-template>
+
+<ng-template #pendingBranchCell let-row>
+  <span>{{ row.booklet.branch?.name ?? '—' }}</span>
+</ng-template>
+
+<ng-template #pendingDateCell let-row>
+  <span class="whitespace-nowrap tabular-nums">{{ row.assignedAt | dscDate }}</span>
+</ng-template>
+
+<ng-template #pendingActionsCell let-row>
+  <div class="flex flex-wrap items-center justify-end gap-2">
+    <app-button
+      data-testid="accept-assignment-action"
+      [attr.data-assignment-id]="row.id"
+      size="sm"
+      (clicked)="askDecision(row, 'accept')"
+      >Aceptar</app-button
+    >
+    <app-button
+      data-testid="reject-assignment-action"
+      [attr.data-assignment-id]="row.id"
+      variant="outline"
+      color="danger"
+      size="sm"
+      (clicked)="askDecision(row, 'reject')"
+      >Rechazar</app-button
+    >
+  </div>
+</ng-template>
+
+<ng-template #acceptedLeaderCell let-row>
+  <div
+    class="flex flex-wrap items-center justify-end gap-2 md:justify-start"
+    [attr.data-assignment-id]="row.id"
+    [attr.data-highlighted]="isHighlighted(row) ? 'true' : null"
+    [class.rounded-lg]="isHighlighted(row)"
+    [class.bg-dsc-soft]="isHighlighted(row)"
+    [class.px-2]="isHighlighted(row)"
+    [class.py-1]="isHighlighted(row)"
+  >
+    <span class="font-semibold text-ink">{{ row.booklet.leader.fullName }}</span>
+  </div>
+</ng-template>
+
+<ng-template #acceptedLevelCell let-row>
+  <span class="whitespace-nowrap">{{ row.booklet.levelCode }}</span>
+</ng-template>
+
+<ng-template #acceptedBranchCell let-row>
+  <span>{{ row.booklet.branch?.name ?? '—' }}</span>
+</ng-template>
+
+<ng-template #acceptedStatusCell let-row>
+  <app-status-badge [status]="row.pendingSubmissionId ? 'UNDER_REVIEW' : row.status" />
+</ng-template>
+
+<ng-template #acceptedActionsCell let-row>
+  <div class="flex flex-wrap items-center justify-end gap-2">
+    @if (row.pendingSubmissionId; as submissionId) {
+      <a
+        data-testid="review-submission-link"
+        [routerLink]="['/formacion/revisiones', submissionId]"
+        [attr.aria-label]="'Revisar envío de ' + row.booklet.leader.fullName"
+        class="inline-flex min-h-8 items-center justify-center rounded-lg bg-dsc-primary px-3 py-1.5 text-sm font-medium text-white no-underline hover:bg-dsc-primary-hover focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+        >Revisar</a
+      >
+    }
+    <a
+      data-testid="assignment-submissions-link"
+      [routerLink]="['/formacion/cuadernillo', row.booklet.id, 'envios']"
+      [attr.aria-label]="'Envíos de ' + row.booklet.leader.fullName"
+      class="inline-flex min-h-8 items-center justify-center rounded-lg border border-dsc-primary px-3 py-1.5 text-sm font-medium text-dsc-primary-hover no-underline hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+      >Ver envíos</a
+    >
+  </div>
+</ng-template>
+
+<app-dialog
+  size="sm"
+  [open]="pendingDecision() !== null"
+  [dismissible]="!submittingDecision()"
+  (closed)="closeDecisionDialog()"
+>
+  <h2 dialog-header class="m-0">
+    {{
+      pendingDecision()?.kind === 'reject'
+        ? 'Rechazar asignación de revisión'
+        : 'Aceptar asignación de revisión'
+    }}
+  </h2>
+  @if (pendingDecision(); as decision) {
+    <p class="m-0 text-sm text-muted">
+      @if (decision.kind === 'accept') {
+        Confirmas que revisarás el cuadernillo
+        <strong class="text-ink">{{ decision.assignment.booklet.levelCode }}</strong> de
+        <strong class="text-ink">{{ decision.assignment.booklet.leader.fullName }}</strong>
+        @if (decision.assignment.booklet.branch; as branch) {
+          (rama <strong class="text-ink">{{ branch.name }}</strong>)
+        }. Quedarás como revisor de los tres envíos de este cuadernillo.
+      } @else {
+        Se rechazará la asignación del cuadernillo
+        <strong class="text-ink">{{ decision.assignment.booklet.levelCode }}</strong> de
+        <strong class="text-ink">{{ decision.assignment.booklet.leader.fullName }}</strong>. El
+        sistema buscará al siguiente miembro disponible de la Comisión Revisora y no volverás a ser
+        elegido para este cuadernillo.
+      }
+    </p>
+  }
+  <app-button
+    dialog-footer
+    data-testid="assignment-decision-cancel"
+    variant="outline"
+    [disabled]="submittingDecision()"
+    (clicked)="closeDecisionDialog()"
+    >Cancelar</app-button
+  >
+  <app-button
+    dialog-footer
+    data-testid="assignment-decision-confirm"
+    [color]="pendingDecision()?.kind === 'reject' ? 'danger' : 'primary'"
+    [loading]="submittingDecision()"
+    (clicked)="confirmDecision()"
+    >{{
+      pendingDecision()?.kind === 'reject' ? 'Rechazar asignación' : 'Aceptar asignación'
+    }}</app-button
+  >
+</app-dialog>

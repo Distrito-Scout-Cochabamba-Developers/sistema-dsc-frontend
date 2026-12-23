@@ -9,22 +9,24 @@ import {
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { outputFromObservable, rxResource, toObservable } from '@angular/core/rxjs-interop';
+import { outputFromObservable, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { distinctUntilChanged, filter, throwError } from 'rxjs';
+
+import { refreshableResource } from '@core/utils/refreshable-resource';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { StateCard, type StateCardVariant } from '@shared/components/state-card';
-
 import {
   DataTable,
   type DataTableCellContext,
   type DataTableColumn,
-} from './provisional/data-table/data-table';
-import { DscDatePipe } from './provisional/dates/dsc-date.pipe';
-import { StatusBadge } from './provisional/status-badge/status-badge';
+} from '@shared/components/ui-elements/data-table/data-table';
+import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
+import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
+
 import {
   TrainingHistoryForbiddenError,
   TrainingLeaderNotFoundError,
@@ -126,7 +128,7 @@ export class TrainingHistoryPage {
   /** Indica si se muestra el historial propio. */
   protected readonly ownHistory = computed(() => this.personId() === null);
 
-  protected readonly history = rxResource({
+  protected readonly history = refreshableResource({
     params: () => ({ personId: this.personId() }),
     stream: ({ params }) => {
       if (params.personId === null) return this.service.getMyHistory();

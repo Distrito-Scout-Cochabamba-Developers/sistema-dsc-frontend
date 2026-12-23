@@ -55,7 +55,7 @@ export class TrainingHistoryService {
   /**
    * Sube el certificado de un módulo previo (paso 1 del registro manual).
    *
-   * @param file - PDF, JPEG o PNG de hasta 50 MB.
+   * @param file - PDF, JPEG o PNG de hasta `MAX_FILE_SIZE_MB`.
    * @returns Observable con el archivo subido; su `id` va en `certificateFileId`.
    */
   uploadCertificate(file: File): Observable<UploadedFileDto> {

@@ -1,7 +1,9 @@
 
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  TemplateRef,
   computed,
   input
 } from '@angular/core';
@@ -16,6 +18,17 @@ export interface StepperStep {
 
   /** Descripción opcional de la etapa. */
   description?: string;
+
+  /** Anula el estado completado calculado por `activeStep` cuando se indica explícitamente. */
+  completed?: boolean;
+}
+
+/** Contexto recibido por la plantilla opcional `stepContent` de {@link StepperComponent}. */
+export interface StepperStepContext {
+  /** Etapa actual. */
+  readonly $implicit: StepperStep;
+  /** Índice basado en cero de la etapa. */
+  readonly index: number;
 }
 
 /** Orientaciones disponibles para mostrar el Stepper. */
@@ -43,6 +56,7 @@ export type StepperOrientation = 'horizontal' | 'vertical';
 @Component({
   selector: 'app-stepper',
   standalone: true,
+  imports: [NgTemplateOutlet],
   templateUrl: './stepper.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -59,6 +73,9 @@ export class StepperComponent {
 
   /** Indica si se deben mostrar las descripciones de las etapas. */
   readonly showDescriptions = input<boolean>(true);
+
+  /** Plantilla opcional para contenido adicional debajo del título de cada etapa. */
+  readonly stepContent = input<TemplateRef<StepperStepContext> | null>(null);
 
   /**
    * Normaliza el índice de la etapa actual.
@@ -83,29 +100,30 @@ export class StepperComponent {
    * Determina si una etapa ya fue completada.
    *
    * @param index Índice de la etapa que se desea comprobar.
-   * @returns `true` cuando la etapa está antes de la etapa actual.
+   * @returns `true` cuando la etapa está marcada como completada o antes de la etapa actual.
    */
   isCompleted(index: number): boolean {
-    return index < this.normalizedActiveStep();
+    const explicit = this.steps()[index]?.completed;
+    return explicit ?? index < this.normalizedActiveStep();
   }
 
   /**
    * Determina si una etapa corresponde a la etapa actual.
    *
    * @param index Índice de la etapa que se desea comprobar.
-   * @returns `true` cuando coincide con el índice actual.
+   * @returns `true` cuando coincide con el índice actual y no está completada.
    */
   isActive(index: number): boolean {
-    return index === this.normalizedActiveStep();
+    return !this.isCompleted(index) && index === this.normalizedActiveStep();
   }
 
   /**
    * Determina si una etapa todavía está pendiente.
    *
    * @param index Índice de la etapa que se desea comprobar.
-   * @returns `true` cuando la etapa está después de la etapa actual.
+   * @returns `true` cuando no está completada ni activa.
    */
   isPending(index: number): boolean {
-    return index > this.normalizedActiveStep();
+    return !this.isCompleted(index) && !this.isActive(index);
   }
 }

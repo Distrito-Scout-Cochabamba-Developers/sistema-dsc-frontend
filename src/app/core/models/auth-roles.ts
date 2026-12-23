@@ -73,3 +73,17 @@ export const TRAINING_HISTORY_READER_ROLES = [
 export const PRIOR_MODULE_REGISTRATION_ROLES = [
   'DISTRICT_TRAINING_MANAGER',
 ] as const satisfies readonly AuthRoleCode[];
+
+/**
+ * Roles que supervisan cuadernillos y vínculos de asesoría (espejo de
+ * `BookletSupervisionRoles` del backend).
+ */
+export const BOOKLET_SUPERVISION_ROLES = [
+  'DISTRICT_TRAINING_MANAGER',
+  'ADULT_RESOURCES_COORDINATOR',
+] as const satisfies readonly AuthRoleCode[];
+
+/** Roles que invitan y dan de baja en la Comisión Revisora; los demás de supervisión solo consultan. */
+export const REVIEW_COMMISSION_MANAGER_ROLES = [
+  'DISTRICT_TRAINING_MANAGER',
+] as const satisfies readonly AuthRoleCode[];

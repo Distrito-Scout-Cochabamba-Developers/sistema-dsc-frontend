@@ -1,0 +1,103 @@
+<section class="mx-auto max-w-5xl flex flex-col gap-8 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+      Comisión Revisora
+    </h1>
+    <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+      Los dirigentes que revisan los cuadernillos y las invitaciones enviadas.
+    </p>
+  </header>
+
+  @if (loadError(); as message) {
+    <app-state-card title="No se pudo cargar la Comisión Revisora">{{ message }}</app-state-card>
+    <app-button data-testid="commission-retry" variant="outline" (clicked)="reload()">Reintentar</app-button>
+  } @else if (memberships(); as loaded) {
+    @if (canManage()) {
+      <app-member-invite [memberships]="loaded" (changed)="reload()" />
+    }
+
+    <section data-testid="commission-members" aria-labelledby="members-heading" class="flex flex-col gap-3">
+      <h2 id="members-heading" class="m-0 text-xl font-bold text-ink">Miembros</h2>
+      <app-data-table
+        caption="Miembros de la Comisión Revisora"
+        emptyTitle="Todavía no hay miembros"
+        emptyDescription="Un dirigente es miembro cuando acepta la invitación."
+        [columns]="memberColumns()"
+        [rows]="members()"
+        [trackBy]="trackById"
+      />
+    </section>
+
+    <section data-testid="commission-invitations" aria-labelledby="invitations-heading" class="flex flex-col gap-3">
+      <h2 id="invitations-heading" class="m-0 text-xl font-bold text-ink">Invitaciones y bajas</h2>
+      <app-data-table
+        caption="Invitaciones y bajas"
+        emptyTitle="Sin invitaciones ni bajas"
+        [columns]="invitationColumns()"
+        [rows]="invitations()"
+        [trackBy]="trackById"
+      />
+    </section>
+  } @else {
+    <app-skeleton [lines]="6" label="Cargando la Comisión Revisora" />
+  }
+</section>
+
+<ng-template #statusCell let-row>
+  <app-status-badge [status]="row.status" />
+</ng-template>
+
+<ng-template #invitedCell let-row>
+  {{ row.membership.invitedAt | dscDate }}
+  @if (row.invitedBy) {
+    <span class="block text-xs text-muted">por {{ row.invitedBy }}</span>
+  }
+</ng-template>
+
+<ng-template #expiresCell let-row>{{ row.membership.expiresAt | dscDate }}</ng-template>
+
+<ng-template #outcomeCell let-row>
+  @if (row.outcome; as outcome) {
+    {{ outcome.changedAt | dscDate }}
+    @if (outcome.changedBy && outcome.changedBy.personId !== row.membership.person.personId) {
+      <span class="block text-xs text-muted">por {{ outcome.changedBy.fullName }}</span>
+    }
+    @if (outcome.reason) {
+      <span class="block text-xs break-words text-muted">Motivo: {{ outcome.reason }}</span>
+    }
+  } @else {
+    <span class="text-muted">—</span>
+  }
+</ng-template>
+
+<ng-template #actionsCell let-row>
+  <app-button
+    data-testid="remove-member"
+    variant="outline"
+    color="danger"
+    [ariaLabel]="'Dar de baja a ' + row.fullName"
+    (clicked)="startRemoval(row)"
+    >Dar de baja</app-button
+  >
+</ng-template>
+
+<app-reason-dialog
+  title="Dar de baja de la Comisión Revisora"
+  confirmLabel="Dar de baja"
+  confirmColor="danger"
+  [open]="removing() !== null"
+  [reasonRequired]="false"
+  [busy]="submitting()"
+  (confirmed)="remove($event)"
+  (cancelled)="removing.set(null)"
+>
+  <p class="m-0">
+    <strong class="text-ink">{{ removing()?.fullName }}</strong> dejará de ser miembro y sus revisiones
+    en curso se reasignarán automáticamente. Podrás volver a enviarle una invitación.
+  </p>
+  @if (removeError()) {
+    <p data-testid="remove-error" role="alert" class="mt-3 mb-0 rounded-lg bg-danger-soft px-3 py-2 text-danger">
+      {{ removeError() }}
+    </p>
+  }
+</app-reason-dialog>

@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { onSameUrlNavigation } from '@core/utils/refreshable-resource';
+
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { BadgeComponent } from '@shared/components/ui-elements/badge/badge.component';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
@@ -90,6 +92,10 @@ export class BranchHistoryPage implements OnInit {
   protected readonly currentBranch = computed(() => this.history()?.currentBranch ?? null);
 
   protected readonly formatIsoDate = formatIsoDate;
+
+  constructor() {
+    onSameUrlNavigation(() => this.reload());
+  }
 
   ngOnInit(): void {
     this.reload();
