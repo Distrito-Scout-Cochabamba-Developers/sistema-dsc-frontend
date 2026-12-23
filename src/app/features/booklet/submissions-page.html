@@ -34,10 +34,17 @@
         variant="info"
         [attr.data-notice]="current.id"
         [title]="current.title"
-        [ctaLabel]="current.linkToBranchHistory ? 'Actualizar mi rama' : undefined"
-        ctaLink="/perfil/historial"
+        [ctaLabel]="current.cta?.label"
+        [ctaLink]="current.cta?.link ?? '/'"
         >{{ current.message }}</app-state-card
       >
+    }
+    @if (canWithdrawBranchReport()) {
+      <app-branch-report-withdrawal
+        [booklet]="loaded.booklet"
+        [refreshing]="resource.isLoading()"
+        (changed)="reload()"
+      />
     }
 
     @for (next of submittable(); track trackSubmission(next)) {

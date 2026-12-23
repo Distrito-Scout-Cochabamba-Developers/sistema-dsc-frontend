@@ -22,25 +22,13 @@ import { ProgressBarComponent } from '@shared/components/indicators/progress-bar
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 
-import {
-  bookletErrorMessage,
-  isBookletConflictError,
-  isBookletForbiddenError,
-  isBookletNotFoundError,
-} from '../../booklet.errors';
+import { bookletErrorMessage, isOutdatedBookletError } from '../../booklet.errors';
 import type { BookletDto, BookletBranchDto, KeyDateDto, NextSubmissionDto } from '../../booklet.models';
 import { SubmissionService } from '../../services/submission.service';
 import { submissionGuide, submissionTitle } from '../../submission-guide';
 
 const BOOKLET_INPUT_ID = 'submission-booklet';
 const PROGRAM_CYCLE_INPUT_ID = 'submission-program-cycle';
-
-/** El estado del cuadernillo ya no es el que muestra la pantalla. */
-function isOutdatedError(error: unknown): boolean {
-  return (
-    isBookletConflictError(error) || isBookletForbiddenError(error) || isBookletNotFoundError(error)
-  );
-}
 
 /**
  * Formulario del asesor para hacer el siguiente envío: confirma la rama (solo en el primero),
@@ -181,7 +169,7 @@ export class SubmissionForm {
         },
         error: (error: unknown) => {
           const message = bookletErrorMessage(error, 'No se pudo hacer el envío. Inténtalo de nuevo.');
-          if (isOutdatedError(error)) {
+          if (isOutdatedBookletError(error)) {
             this.toasts.error(message);
             this.changed.emit();
           } else {
@@ -218,7 +206,7 @@ export class SubmissionForm {
           this.toasts.error(
             bookletErrorMessage(error, 'No se pudo avisar al dirigente. Inténtalo de nuevo.'),
           );
-          if (isOutdatedError(error)) {
+          if (isOutdatedBookletError(error)) {
             this.incorrectBranch.set(null);
             this.changed.emit();
           }

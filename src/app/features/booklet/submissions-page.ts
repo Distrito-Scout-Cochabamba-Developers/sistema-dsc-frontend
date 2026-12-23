@@ -23,6 +23,7 @@ import {
   isBookletNotFoundError,
 } from './booklet.errors';
 import type { BookletDto, NextSubmissionDto } from './booklet.models';
+import { BranchReportWithdrawal } from './components/branch-report-withdrawal/branch-report-withdrawal';
 import { SubmissionForm } from './components/submission-form/submission-form';
 import { SubmissionHistory } from './components/submission-history/submission-history';
 import { BookletService } from './services/booklet.service';
@@ -45,6 +46,8 @@ type Viewer = 'advisor' | 'leader' | 'reader';
 interface SubmissionNotice {
   readonly id:
     | 'closed'
+    | 'advisor-missing'
+    | 'advisor-pending'
     | 'under-review'
     | 'third-not-available'
     | 'not-enabled'
@@ -53,9 +56,12 @@ interface SubmissionNotice {
     | 'waiting-advisor';
   readonly title: string;
   readonly message: string;
-  /** Ofrece ir a actualizar la rama actual. */
-  readonly linkToBranchHistory?: boolean;
+  /** Pantalla donde quien mira puede resolverlo. */
+  readonly cta?: { readonly label: string; readonly link: string } | undefined;
 }
+
+const BRANCH_HISTORY_CTA = { label: 'Actualizar mi rama', link: '/perfil/historial' };
+const CHOOSE_ADVISOR_CTA = { label: 'Elegir asesor', link: '/formacion/cuadernillo' };
 
 const NOT_FOUND: LoadFailure = {
   title: 'No encontramos este cuadernillo',
@@ -94,13 +100,18 @@ function branchNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | n
   const { branchUpdatePending, leaderCurrentBranch, leader } = booklet;
   const isLeader = viewer === 'leader';
   if (branchUpdatePending) {
+    const reported = `Se avisó a ${leader.fullName} que su rama actual no es correcta. El envío se habilitará cuando la actualice`;
+    const messages: Record<Viewer, string> = {
+      leader:
+        'Tu Asesor Personal de Formación avisó que tu rama actual no es correcta. Actualízala para que pueda hacer el envío.',
+      advisor: `${reported} o si retiras el aviso.`,
+      reader: `${reported}.`,
+    };
     return {
       id: 'branch-pending',
       title: 'Falta actualizar la rama',
-      message: isLeader
-        ? 'Tu Asesor Personal de Formación avisó que tu rama actual no es correcta. Actualízala para que pueda hacer el envío.'
-        : `Se avisó a ${leader.fullName} que su rama actual no es correcta. El envío se habilitará cuando la actualice.`,
-      linkToBranchHistory: isLeader,
+      message: messages[viewer],
+      cta: isLeader ? BRANCH_HISTORY_CTA : undefined,
     };
   }
   if (booklet.nextSubmission?.number === 1 && !leaderCurrentBranch) {
@@ -110,10 +121,31 @@ function branchNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | n
       message: isLeader
         ? 'No tienes una rama actual en tu historial. Regístrala para que tu Asesor Personal de Formación pueda hacer el envío.'
         : `${leader.fullName} no tiene una rama actual en su historial. El envío se habilitará cuando la registre.`,
-      linkToBranchHistory: isLeader,
+      cta: isLeader ? BRANCH_HISTORY_CTA : undefined,
     };
   }
   return null;
+}
+
+/** Aviso de un cuadernillo sin vínculo aceptado; solo el dirigente puede elegir asesor. */
+function advisorNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice {
+  const { advisory, leader } = booklet;
+  if (advisory?.status === 'REQUESTED') {
+    return {
+      id: 'advisor-pending',
+      title: 'Falta que el asesor acepte',
+      message: `Los envíos continúan cuando ${advisory.advisor.fullName} acepte la solicitud de asesoría.`,
+    };
+  }
+  const isLeader = viewer === 'leader';
+  return {
+    id: 'advisor-missing',
+    title: 'Falta un Asesor Personal de Formación',
+    message: isLeader
+      ? 'Tu asesor es quien hace los envíos. Elige uno para continuar con tu cuadernillo.'
+      : `Los envíos continúan cuando ${leader.fullName} elija un asesor y este acepte la solicitud.`,
+    cta: isLeader ? CHOOSE_ADVISOR_CTA : undefined,
+  };
 }
 
 function toNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | null {
@@ -123,6 +155,9 @@ function toNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | null 
       title: 'Este cuadernillo ya terminó',
       message: 'No admite más envíos. Puedes consultar los anteriores.',
     };
+  }
+  if (booklet.status === 'AWAITING_ADVISOR') {
+    return advisorNotice(booklet, viewer);
   }
   const reviewing = booklet.submissions.find(({ status }) => status === 'UNDER_REVIEW');
   if (reviewing) {
@@ -171,6 +206,7 @@ function toNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | null 
   selector: 'app-submissions-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BranchReportWithdrawal,
     ButtonComponent,
     RouterLink,
     SkeletonComponent,
@@ -245,6 +281,10 @@ export class SubmissionsPage {
     const next = this.data()?.booklet.nextSubmission;
     return next && this.viewer() === 'advisor' && this.notice() === null ? [next] : [];
   });
+
+  protected readonly canWithdrawBranchReport = computed(
+    () => this.viewer() === 'advisor' && this.notice()?.id === 'branch-pending',
+  );
 
   protected readonly highlightNotFound = computed(() => {
     const id = this.highlightedId();

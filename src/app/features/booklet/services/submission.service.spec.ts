@@ -150,6 +150,16 @@ describe('SubmissionService', () => {
     expect(result.values).toHaveLength(1);
   });
 
+  it('retira el aviso de rama incorrecta', () => {
+    const result = capture(service.withdrawIncorrectBranch(5));
+    http
+      .expectOne({ method: 'DELETE', url: '/api/v1/booklets/5/incorrect-branch' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(result.error).toBeUndefined();
+    expect(result.values).toHaveLength(1);
+  });
+
   it('descarga un archivo del envío', () => {
     const content = new Blob(['%PDF']);
     const result = capture(service.downloadFile(501));

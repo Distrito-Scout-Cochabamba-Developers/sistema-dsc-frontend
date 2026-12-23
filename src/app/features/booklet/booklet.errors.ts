@@ -219,6 +219,17 @@ export function isBookletNotFoundError(error: unknown): boolean {
   return unwrapHttpError(error)?.status === 404;
 }
 
+/**
+ * Indica si el estado del cuadernillo ya no es el que muestra la pantalla (`403`, `404` o `409`).
+ *
+ * @param error - Error de una acción sobre el cuadernillo.
+ */
+export function isOutdatedBookletError(error: unknown): boolean {
+  return (
+    isBookletConflictError(error) || isBookletForbiddenError(error) || isBookletNotFoundError(error)
+  );
+}
+
 function unwrapHttpError(error: unknown): HttpErrorResponse | null {
   if (error instanceof HttpErrorResponse) {
     return error;

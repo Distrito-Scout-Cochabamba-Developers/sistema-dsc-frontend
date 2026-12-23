@@ -8,15 +8,20 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import type { AuthRoleCode } from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { MAX_FILE_SIZE_MB } from '@core/tokens/max-file-size.token';
 
 import {
+  ACCEPTED_ADVISORY,
   FIRST_SUBMISSION,
+  NEW_BOOKLET,
   READY_BOOKLET,
+  REJECTED_ADVISORY,
   SECOND_SUBMISSION,
   SUBMITTED_BOOKLET,
+  TERMINATED_ADVISORY,
 } from './booklet.fixtures';
 import type { BookletDto, SubmissionDto } from './booklet.models';
 import { BOOKLET_ROUTES } from './booklet.routes';
@@ -28,6 +33,7 @@ const BRANCH_URL = '/api/v1/booklets/5/incorrect-branch';
 const ADVISOR_ID = 7;
 const LEADER_ID = 42;
 const REVIEWER_ID = 11;
+const SUPERVISOR_ID = 70;
 
 const PDF = new File(['%PDF'], 'cuadernillo.pdf', { type: 'application/pdf' });
 const EXCEL = new File(['PK'], 'ciclo.xlsx');
@@ -42,6 +48,13 @@ const REVIEWING_BOOKLET: BookletDto = {
   ...SUBMITTED_BOOKLET,
   nextSubmission: null,
   submissions: [{ number: 1, version: 1, status: 'UNDER_REVIEW' }],
+};
+const BRANCH_REPORTED: BookletDto = { ...READY_BOOKLET, branchUpdatePending: true };
+const WITHOUT_ADVISOR: BookletDto = {
+  ...SUBMITTED_BOOKLET,
+  status: 'AWAITING_ADVISOR',
+  advisory: TERMINATED_ADVISORY,
+  nextSubmission: null,
 };
 const THIRD_ENABLED: BookletDto = {
   ...SUBMITTED_BOOKLET,
@@ -101,13 +114,17 @@ describe('SubmissionsPage', () => {
     http.expectOne({ method: 'GET', url: SUBMISSIONS_URL }).flush(submissions);
   }
 
-  async function open(personId: number, url = PAGE): Promise<void> {
+  async function open(
+    personId: number,
+    url = PAGE,
+    roles: AuthRoleCode[] = [],
+  ): Promise<void> {
     TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
       id: 1,
       personId,
       username: 'x',
       email: 'x@example.com',
-      roles: [],
+      roles,
       displayName: 'x',
     });
     harness = await RouterTestingHarness.create();
@@ -121,8 +138,9 @@ describe('SubmissionsPage', () => {
     booklet: BookletDto,
     submissions: readonly SubmissionDto[] = [],
     url = PAGE,
+    roles: AuthRoleCode[] = [],
   ): Promise<void> {
-    await open(personId, url);
+    await open(personId, url, roles);
     flush(booklet, submissions);
     await settle();
   }
@@ -370,6 +388,112 @@ describe('SubmissionsPage', () => {
     });
   });
 
+  describe('retirar el aviso de rama incorrecta', () => {
+    it('el asesor lo retira solo al confirmarlo y vuelve a poder enviar', async () => {
+      await load(ADVISOR_ID, BRANCH_REPORTED);
+      await click('withdraw-branch-report');
+      http.expectNone(BRANCH_URL);
+      await click('withdraw-branch-report-confirm');
+      http
+        .expectOne({ method: 'DELETE', url: BRANCH_URL })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle();
+
+      expect(toastKinds()).toEqual(['success']);
+      flush(READY_BOOKLET, []);
+      await settle();
+      expect(notice()).toBeNull();
+      expect(byTestId('withdraw-branch-report')).toBeNull();
+      expect(byTestId('submission-form')).not.toBeNull();
+    });
+
+    it('al cancelar no retira nada', async () => {
+      await load(ADVISOR_ID, BRANCH_REPORTED);
+      await click('withdraw-branch-report');
+      expect(root.querySelector('dialog[open]')).not.toBeNull();
+      await click('withdraw-branch-report-cancel');
+
+      expect(root.querySelector('dialog[open]')).toBeNull();
+      http.expectNone(BRANCH_URL);
+    });
+
+    it('si falla lo avisa y permite reintentar', async () => {
+      await load(ADVISOR_ID, BRANCH_REPORTED);
+      await click('withdraw-branch-report');
+      await click('withdraw-branch-report-confirm');
+      http
+        .expectOne({ method: 'DELETE', url: BRANCH_URL })
+        .flush(null, { status: 500, statusText: 'Error' });
+      await settle();
+
+      expect(toastKinds()).toEqual(['error']);
+      expect(root.querySelector('dialog[open]')).not.toBeNull();
+      expect(button('withdraw-branch-report-confirm').disabled).toBe(false);
+    });
+
+    it('si ya no es el asesor vigente lo avisa y actualiza la pantalla', async () => {
+      await load(ADVISOR_ID, BRANCH_REPORTED);
+      await click('withdraw-branch-report');
+      await click('withdraw-branch-report-confirm');
+      http
+        .expectOne({ method: 'DELETE', url: BRANCH_URL })
+        .flush(null, { status: 403, statusText: 'Forbidden' });
+      await settle();
+
+      expect(toastKinds()).toEqual(['error']);
+      flush({ ...WITHOUT_ADVISOR, branchUpdatePending: true }, []);
+      await settle();
+      expect(byTestId('withdraw-branch-report')).toBeNull();
+    });
+
+    it.each([
+      ['dirigente', LEADER_ID],
+      ['revisor', REVIEWER_ID],
+    ])('el %s no puede retirarlo', async (_rol, personId) => {
+      await load(personId, BRANCH_REPORTED);
+
+      expect(notice()).toBe('branch-pending');
+      expect(byTestId('withdraw-branch-report')).toBeNull();
+    });
+  });
+
+  describe('sin vínculo aceptado', () => {
+    it.each([
+      ['terminado', TERMINATED_ADVISORY],
+      ['rechazado', REJECTED_ADVISORY],
+      ['inexistente', null],
+    ])('con el vínculo %s explica que falta un asesor e invita al dirigente a elegirlo', async (_caso, advisory) => {
+      await load(LEADER_ID, { ...WITHOUT_ADVISOR, advisory }, [FIRST_SUBMISSION]);
+
+      expect(notice()).toBe('advisor-missing');
+      expect(byTestId('state-card-cta')?.getAttribute('href')).toBe('/formacion/cuadernillo');
+      expect(cards()).toHaveLength(1);
+    });
+
+    it('con una solicitud sin responder indica a quién se espera y no invita a elegir otro', async () => {
+      await load(LEADER_ID, NEW_BOOKLET);
+
+      expect(notice()).toBe('advisor-pending');
+      expect(byTestId('submission-notice')?.textContent).toContain('Luis Paz');
+      expect(byTestId('state-card-cta')).toBeNull();
+    });
+
+    it('lo explica también con un envío todavía en revisión', async () => {
+      await load(LEADER_ID, { ...REVIEWING_BOOKLET, status: 'AWAITING_ADVISOR', advisory: null }, [
+        UNDER_REVIEW,
+      ]);
+
+      expect(notice()).toBe('advisor-missing');
+    });
+
+    it('a quien solo consulta no le ofrece elegir asesor', async () => {
+      await load(REVIEWER_ID, WITHOUT_ADVISOR);
+
+      expect(notice()).toBe('advisor-missing');
+      expect(byTestId('state-card-cta')).toBeNull();
+    });
+  });
+
   describe('segundo envío y reenvíos', () => {
     it('no pide la rama y envía el número y la versión siguientes', async () => {
       const booklet: BookletDto = {
@@ -545,6 +669,20 @@ describe('SubmissionsPage', () => {
       expect(notice()).toBe('waiting-advisor');
       expect(cards()).toHaveLength(1);
     });
+
+    it.each<AuthRoleCode>(['DISTRICT_TRAINING_MANAGER', 'ADULT_RESOURCES_COORDINATOR'])(
+      'el rol %s consulta versiones, observaciones y descargas sin acciones del asesor',
+      async (role) => {
+        const booklet: BookletDto = { ...SUBMITTED_BOOKLET, advisory: ACCEPTED_ADVISORY };
+        await load(SUPERVISOR_ID, booklet, [FIRST_SUBMISSION], PAGE, [role]);
+
+        expect(cards()).toHaveLength(1);
+        expect(byTestId('file-observation')).not.toBeNull();
+        expect(byTestId('file-download')).not.toBeNull();
+        expect(byTestId('submission-form')).toBeNull();
+        expect(byTestId('state-card-cta')).toBeNull();
+      },
+    );
 
     it('un asesor cuyo vínculo terminó solo consulta', async () => {
       await load(ADVISOR_ID, {

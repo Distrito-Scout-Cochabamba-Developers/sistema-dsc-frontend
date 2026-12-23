@@ -90,6 +90,18 @@ export class SubmissionService {
   }
 
   /**
+   * Retira el aviso de rama incorrecta y vuelve a habilitar el envío. Repetirlo no falla.
+   *
+   * @param bookletId - Identificador del cuadernillo.
+   * @throws {BookletForbiddenError} Si la sesión no es la del asesor vigente.
+   */
+  withdrawIncorrectBranch(bookletId: number): Observable<void> {
+    return this.http
+      .delete<void>(apiUrl(`/api/v1/booklets/${bookletId}/incorrect-branch`))
+      .pipe(bookletDomainErrors());
+  }
+
+  /**
    * Descarga un archivo de un envío.
    *
    * @param fileId - Identificador del archivo (`SubmissionFileDto.fileId`).
