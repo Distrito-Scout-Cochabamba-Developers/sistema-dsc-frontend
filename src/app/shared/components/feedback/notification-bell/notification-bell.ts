@@ -55,6 +55,7 @@ export interface NotificationBellItem {
   host: {
     class: 'relative inline-block',
     '(document:click)': 'onDocumentClick($event)',
+    '(keydown.escape)': 'onEscape($event)',
   },
 })
 export class NotificationBell {
@@ -115,8 +116,8 @@ export class NotificationBell {
     }
   }
 
-  protected onPanelKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
+  protected onEscape(event: Event): void {
+    if (this.panelOpen()) {
       event.preventDefault();
       event.stopPropagation();
       this.closePanel(true);
