@@ -303,7 +303,11 @@
       } @else {
         sin observaciones adicionales.
       }
-      Esta acción no se puede deshacer y notificará al Asesor Personal de Formación y al dirigente.
+      Esta acción no se puede deshacer y notificará
+      @if (notifiesAdvisor()) {
+        <span data-testid="review-notifies-advisor">al Asesor Personal de Formación y</span>
+      }
+      al dirigente.
     </p>
   }
   <app-button

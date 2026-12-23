@@ -213,6 +213,11 @@ export class SubmissionReviewPage implements CanLeaveReview {
     return ctx?.kind === 'ready' ? ctx : null;
   });
 
+  /** El sistema solo avisa al asesor si su vínculo está aceptado; al dirigente, siempre. */
+  protected readonly notifiesAdvisor = computed(
+    () => this.readyContext()?.booklet.advisory?.status === 'ACCEPTED',
+  );
+
   protected readonly pendingAssignment = computed(() => {
     const ctx = this.context();
     return ctx?.kind === 'assignment-pending' ? ctx.assignment : null;
@@ -464,6 +469,9 @@ export class SubmissionReviewPage implements CanLeaveReview {
       return;
     }
     const { id } = ready.submission;
+    const notified = this.notifiesAdvisor()
+      ? 'al Asesor Personal de Formación y al dirigente'
+      : 'al dirigente';
     // Una respuesta tardía no debe tocar el texto ni el estado de otra revisión.
     const isCurrent = () => this.parsedId() === id;
     this.submitting.set(true);
@@ -475,7 +483,7 @@ export class SubmissionReviewPage implements CanLeaveReview {
         next: (reviewed) => {
           const outcome = result === 'APPROVED' ? 'aprobado' : 'observado';
           this.toasts.success(
-            `Revisión registrada como ${outcome}. Se notificó al Asesor Personal de Formación y al dirigente.`,
+            `Revisión registrada como ${outcome}. Se notificó ${notified}.`,
           );
           if (isCurrent()) {
             this.closeSubmission();

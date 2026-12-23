@@ -8,6 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 
 import {
+  ACCEPTED_ADVISORY,
   ACCEPTED_REVIEW_ASSIGNMENT,
   FIRST_SUBMISSION,
   PENDING_REVIEW_ASSIGNMENT,
@@ -303,6 +304,35 @@ describe('SubmissionReviewPage', () => {
       expect(byTestId('review-already-finished')).not.toBeNull();
       expect(byTestId('file-observation')?.textContent).toContain('tercera reunión');
     });
+
+    it.each([
+      ['ACCEPTED', true],
+      ['TERMINATED', false],
+      [null, false],
+    ] as const)(
+      'con el vínculo en estado %s, nombrar al asesor entre los avisados es %s',
+      async (status, mentionsAdvisor) => {
+        await loadReview(
+          ACCEPTED_REVIEW_ASSIGNMENT,
+          {
+            ...BOOKLET_FIRST_REVIEWING,
+            advisory: status && { ...ACCEPTED_ADVISORY, status },
+          },
+          [FIRST_UNDER_REVIEW],
+        );
+        await typeObservation(2, 'Falta la evaluación.');
+        await click('review-submit');
+        expect(byTestId('review-notifies-advisor') !== null).toBe(mentionsAdvisor);
+
+        await click('review-confirm');
+        http.expectOne({ method: 'POST', url: FIRST_REVIEW_URL }).flush(FIRST_SUBMISSION);
+        await settle();
+
+        const [toast] = TestBed.inject(NotificationToastService).toasts();
+        expect(toast?.kind).toBe('success');
+        expect(toast?.message.includes('Asesor Personal de Formación')).toBe(mentionsAdvisor);
+      },
+    );
 
     it('en el segundo envío exige elegir resultado; APPROVED no requiere observaciones y OBSERVED sí', async () => {
       await loadReview(
