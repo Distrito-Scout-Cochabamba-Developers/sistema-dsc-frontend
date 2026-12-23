@@ -25,8 +25,8 @@ function plural(count: number, singular: string, many: string): string {
  * @returns Una regla por plazo, en orden del proceso.
  */
 export function deadlineRuleTexts(rules: DeadlineRulesDto): readonly DeadlineRuleText[] {
-  const twoCycles = rules.cycles > 1;
-  const cycle = twoCycles ? 'segundo ciclo' : 'ciclo';
+  const severalCycles = rules.cycles > 1;
+  const cycle = severalCycles ? 'último ciclo' : 'ciclo';
   const rovers = rules.roversDeadlineMeeting
     ? ` (${ordinal(rules.roversDeadlineMeeting)} en Rovers)`
     : '';
@@ -39,8 +39,8 @@ export function deadlineRuleTexts(rules: DeadlineRulesDto): readonly DeadlineRul
     },
     {
       id: 'cycle',
-      title: twoCycles ? 'Ciclos' : 'Ciclo',
-      text: `${twoCycles ? `Son ${rules.cycles} ciclos de` : 'Tiene'} ${rules.meetingsPerCycle} reuniones${twoCycles ? ' cada uno' : ''}.`,
+      title: severalCycles ? 'Ciclos' : 'Ciclo',
+      text: `${severalCycles ? `Son ${rules.cycles} ciclos de` : 'Tiene'} ${rules.meetingsPerCycle} reuniones${severalCycles ? ' cada uno' : ''}.`,
     },
     {
       id: 'second-submission',

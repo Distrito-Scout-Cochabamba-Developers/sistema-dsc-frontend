@@ -31,6 +31,7 @@ import {
   bookletErrorMessage,
   isBookletConflictError,
   isBookletForbiddenError,
+  isMissingLeaderError,
 } from './booklet.errors';
 import type { AdvisoryDto } from './booklet.models';
 import { BookletService } from './services/booklet.service';
@@ -60,7 +61,7 @@ function parsePositiveId(raw: string | null): number | null {
 }
 
 function toLoadFailure(error: unknown): LoadFailure {
-  return isBookletForbiddenError(error)
+  return isMissingLeaderError(error)
     ? {
         title: 'Tu cuenta no tiene un dirigente asociado',
         message: 'Pide a la Secretaría Distrital que vincule tu cuenta con tu registro de dirigente.',
@@ -112,7 +113,16 @@ export class AdvisoriesPage {
 
   private readonly queryParams = toSignal(this.route.queryParamMap);
 
-  protected readonly resource = rxResource({ stream: () => this.service.getMyAdvisories() });
+  /** Identificador recibido en `?solicitud=id`, si es válido. */
+  protected readonly highlightedId = computed(() =>
+    parsePositiveId(this.queryParams()?.get('solicitud') ?? null),
+  );
+
+  protected readonly resource = rxResource({
+    // Una notificación puede enlazar una solicitud posterior a la última carga.
+    params: () => ({ requestId: this.highlightedId() }),
+    stream: () => this.service.getMyAdvisories(),
+  });
 
   /** Solicitud que el asesor pidió aceptar o rechazar (abre `app-dialog`). */
   protected readonly pendingDecision = signal<PendingDecision | null>(null);
@@ -125,11 +135,6 @@ export class AdvisoriesPage {
 
   /** Petición de término de vínculo en curso. */
   protected readonly terminating = signal(false);
-
-  /** Identificador recibido en `?solicitud=id`, si es válido. */
-  protected readonly highlightedId = computed(() =>
-    parsePositiveId(this.queryParams()?.get('solicitud') ?? null),
-  );
 
   /** Datos cargados; se conservan durante una recarga. */
   protected readonly advisories = computed<readonly AdvisoryDto[] | null>(() =>

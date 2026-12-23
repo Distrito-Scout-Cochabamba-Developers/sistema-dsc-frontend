@@ -16,10 +16,10 @@ import { ReasonDialogComponent } from '@shared/components/overlays/reason-dialog
 import { StateCard, type StateCardVariant } from '@shared/components/state-card';
 
 import {
-  BookletForbiddenError,
   bookletErrorMessage,
   isBookletConflictError,
   isBookletForbiddenError,
+  isMissingLeaderError,
 } from './booklet.errors';
 import type { AdvisoryDto, BookletDto, BookletStartBlockedReason } from './booklet.models';
 import { AdvisorPicker } from './components/advisor-picker/advisor-picker';
@@ -57,7 +57,7 @@ const BLOCKED_START: Readonly<Record<BookletStartBlockedReason, Omit<BlockedStar
 };
 
 function toLoadFailure(error: unknown): LoadFailure {
-  return error instanceof BookletForbiddenError
+  return isMissingLeaderError(error)
     ? {
         title: 'Tu cuenta no tiene un dirigente asociado',
         message: 'Pide a la Secretaría Distrital que vincule tu cuenta con tu registro de dirigente.',

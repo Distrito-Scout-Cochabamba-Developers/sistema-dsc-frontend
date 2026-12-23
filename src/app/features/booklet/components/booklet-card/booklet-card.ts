@@ -44,10 +44,9 @@ export class BookletCard {
 
   /** El cuadernillo quedó sin vínculo vigente ni solicitud pendiente: debe elegir otro asesor. */
   protected readonly needsNewAdvisor = computed(() => {
-    const { status, advisory } = this.booklet();
+    const { advisory } = this.booklet();
     return (
       this.active() &&
-      status === 'AWAITING_ADVISOR' &&
       (!advisory || advisory.status === 'REJECTED' || advisory.status === 'TERMINATED')
     );
   });

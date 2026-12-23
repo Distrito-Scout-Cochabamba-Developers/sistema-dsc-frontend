@@ -210,11 +210,12 @@ describe('MyBookletPage', () => {
       expect(byTestId('empty-state')).not.toBeNull();
     });
 
-    it('sin dirigente asociado lo informa y no ofrece reintentar', async () => {
+    it.each([
+      ['urn:dsc:authorization:forbidden', 403],
+      ['urn:dsc:training-history:leader-not-found', 404],
+    ])('sin dirigente asociado (%s) lo informa y no ofrece reintentar', async (type, status) => {
       await settle();
-      http
-        .expectOne(MINE_URL)
-        .flush({ type: 'urn:dsc:authorization:forbidden' }, { status: 403, statusText: 'Forbidden' });
+      http.expectOne(MINE_URL).flush({ type }, { status, statusText: 'Error' });
       await settle();
 
       expect(byTestId('state-card')?.getAttribute('data-variant')).toBe('info');
@@ -353,6 +354,15 @@ describe('MyBookletPage', () => {
 
       expect(byTestId('terminate-advisory-action')).toBeNull();
       expect(byTestId('choose-another-advisor-action')).toBeNull();
+    });
+
+    it('con el tercer envío aprobado y el vínculo terminado permite elegir otro asesor', async () => {
+      await load({
+        start: { canStart: true, levelCode: 'IM III' },
+        booklets: [{ ...TERMINATED_BOOKLET, status: 'THIRD_SUBMISSION_APPROVED' }],
+      });
+
+      expect(byTestId('choose-another-advisor-action')).not.toBeNull();
     });
 
     it('termina el vínculo sin motivo, avisa con un toast y recarga el cuadernillo', async () => {

@@ -28,6 +28,14 @@ export class BookletForbiddenError extends BookletError {
   }
 }
 
+/** La cuenta no tiene un dirigente asociado (`urn:dsc:training-history:leader-not-found`, 404). */
+export class BookletLeaderNotFoundError extends BookletError {
+  /** @param cause - Respuesta HTTP 404. */
+  constructor(cause: HttpErrorResponse) {
+    super('Tu cuenta no tiene un dirigente asociado.', cause);
+  }
+}
+
 /** El dirigente se eligió a sí mismo (`urn:dsc:advisory:self-not-allowed`, 400). */
 export class SelfAdvisoryError extends BookletError {
   /** @param cause - Respuesta HTTP 400. */
@@ -66,6 +74,7 @@ export class BookletAlreadyActiveError extends BookletStartBlockedError {
 const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => BookletError> = new Map(
   [
     ['urn:dsc:authorization:forbidden', BookletForbiddenError],
+    ['urn:dsc:training-history:leader-not-found', BookletLeaderNotFoundError],
     ['urn:dsc:advisory:self-not-allowed', SelfAdvisoryError],
     ['urn:dsc:booklet:level-completed', BookletLevelCompletedError],
     ['urn:dsc:booklet:third-submission-required', ThirdSubmissionRequiredError],
@@ -106,6 +115,15 @@ export function isBookletConflictError(error: unknown): boolean {
 export function isBookletForbiddenError(error: unknown): boolean {
   const http = unwrapHttpError(error);
   return error instanceof BookletForbiddenError || http?.status === 403;
+}
+
+/**
+ * Indica si la sesión no tiene un dirigente asociado; solo aplica a las consultas propias (`/me`).
+ *
+ * @param error - Error del servicio o de un `rxResource`.
+ */
+export function isMissingLeaderError(error: unknown): boolean {
+  return error instanceof BookletLeaderNotFoundError || isBookletForbiddenError(error);
 }
 
 function unwrapHttpError(error: unknown): HttpErrorResponse | null {

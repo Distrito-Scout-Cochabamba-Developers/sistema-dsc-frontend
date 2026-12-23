@@ -60,6 +60,16 @@ describe('BookletKeyDates', () => {
     expect(rule('first-submission')).toContain('8');
   });
 
+  it('con más de un ciclo configurado los plazos se cuentan desde el último', () => {
+    const rules = { ...NEW_BOOKLET.deadlineRules, cycles: 3 };
+    render(rules, null);
+    expect(rule('first-submission')).toContain('último ciclo');
+    expect(rule('second-submission')).toContain('último ciclo');
+
+    render(rules, LOBATOS_DATES);
+    expect(rows()[0]!.textContent).toContain('último ciclo');
+  });
+
   it('después del primer envío muestra las fechas con su estado en lugar de las reglas', () => {
     render(SUBMITTED_BOOKLET.deadlineRules, LOBATOS_DATES);
 

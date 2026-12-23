@@ -2,11 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  afterRenderEffect,
   computed,
   inject,
   input,
   output,
   signal,
+  viewChildren,
 } from '@angular/core';
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -103,7 +106,15 @@ export class PersonSearch {
       : null;
   });
 
+  private readonly optionElements = viewChildren<ElementRef<HTMLElement>>('optionElement');
+
   constructor() {
+    afterRenderEffect(() => {
+      const id = this.activeOptionId();
+      const option = this.optionElements().find(({ nativeElement }) => nativeElement.id === id);
+      // jsdom no implementa `scrollIntoView()`.
+      option?.nativeElement.scrollIntoView?.({ block: 'nearest' });
+    });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 

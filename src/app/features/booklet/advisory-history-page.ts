@@ -4,6 +4,7 @@ import {
   TemplateRef,
   computed,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -154,7 +155,11 @@ export class AdvisoryHistoryPage {
     },
   ];
 
-  protected readonly activeFilters = signal<FilterValues>({});
+  /** Filtros aplicados; se reinician al cambiar de cuadernillo. */
+  protected readonly activeFilters = linkedSignal<number | null, FilterValues>({
+    source: this.bookletIdFilter,
+    computation: () => ({}),
+  });
 
   /** Cuadernillo seleccionado para inspeccionar su historial completo en el diálogo. */
   protected readonly selectedBookletId = signal<number | null>(null);

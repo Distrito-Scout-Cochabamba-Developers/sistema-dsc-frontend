@@ -235,4 +235,21 @@ describe('AdvisoryHistoryPage', () => {
       queryParamsHandling: 'merge',
     });
   });
+
+  it('al quitar ?bookletId se limpian a la vez la barra y el filtro aplicado', async () => {
+    queryParams$.next(convertToParamMap({ bookletId: '5' }));
+    await load([TERMINATED_ADVISORY, SECOND_BOOKLET_ADVISORY], `${ADVISORIES_URL}?bookletId=5`);
+    const search = (): HTMLInputElement =>
+      root.querySelector<HTMLInputElement>('[data-filter-key="query"] input')!;
+    search().value = 'Rita';
+    search().dispatchEvent(new Event('input'));
+    await settle();
+    expect(rows()).toHaveLength(1);
+
+    queryParams$.next(convertToParamMap({}));
+    await load([TERMINATED_ADVISORY, SECOND_BOOKLET_ADVISORY, OTHER_BOOKLET_ADVISORY]);
+
+    expect(search().value).toBe('');
+    expect(rows()).toHaveLength(3);
+  });
 });

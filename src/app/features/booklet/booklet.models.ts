@@ -64,7 +64,7 @@ export interface BookletKeyDatesDto {
 
 /** Parámetros vigentes de los plazos, para explicarlos antes del primer envío. */
 export interface DeadlineRulesDto {
-  /** Reunión límite del primer envío (en IM III, del segundo ciclo). */
+  /** Reunión límite del primer envío (del último ciclo, si hay más de uno). */
   readonly deadlineMeeting: number;
   /** Reunión límite en Rovers; solo llega si el cuadernillo aún no tiene rama. */
   readonly roversDeadlineMeeting?: number | null;

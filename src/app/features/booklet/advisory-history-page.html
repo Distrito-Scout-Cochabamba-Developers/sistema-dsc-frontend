@@ -38,6 +38,7 @@
     <app-filter-bar
       ariaLabel="Filtrar vínculos de asesoría"
       [filters]="filters"
+      [initialValues]="activeFilters()"
       (filterChange)="onFilterChange($event)"
     />
 

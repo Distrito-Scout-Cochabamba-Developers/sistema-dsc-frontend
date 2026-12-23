@@ -188,8 +188,20 @@ describe('AdvisoriesPage', () => {
       expect(byTestId('highlighted-request-notice')).not.toBeNull();
 
       queryParams$.next(convertToParamMap({ solicitud: '999' }));
-      await settle();
+      await load([REJECTED_ADVISORY]);
       expect(byTestId('highlighted-request-notice')).not.toBeNull();
+    });
+
+    it('al cambiar ?solicitud con la pantalla abierta recarga y encuentra la solicitud nueva', async () => {
+      await load([REQUESTED_ADVISORY]);
+
+      queryParams$.next(convertToParamMap({ solicitud: '99' }));
+      await load([REQUESTED_ADVISORY, SECOND_REQUEST]);
+
+      expect(byTestId('highlighted-request-notice')).toBeNull();
+      expect(
+        root.querySelector('[data-highlighted="true"]')?.getAttribute('data-advisory-id'),
+      ).toBe('99');
     });
   });
 

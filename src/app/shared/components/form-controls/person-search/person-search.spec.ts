@@ -98,6 +98,30 @@ describe('PersonSearch', () => {
     expect(options()[0]!.textContent).toContain(ANA.secondaryText);
   });
 
+  it('al navegar con flechas mantiene visible la opción activa', () => {
+    const scrolled: { id: string; options: unknown }[] = [];
+    const proto = HTMLElement.prototype;
+    const original = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: HTMLElement, options?: unknown) {
+      scrolled.push({ id: this.id, options });
+    };
+    try {
+      type('6543');
+      vi.advanceTimersByTime(300);
+      showCandidates([ANA, LUIS]);
+      expect(scrolled).toEqual([]);
+
+      press('ArrowDown');
+      press('ArrowDown');
+      expect(scrolled).toEqual([
+        { id: options()[0]!.id, options: { block: 'nearest' } },
+        { id: options()[1]!.id, options: { block: 'nearest' } },
+      ]);
+    } finally {
+      proto.scrollIntoView = original;
+    }
+  });
+
   it('al pulsar un candidato lo emite y cierra la lista', () => {
     type('6543');
     vi.advanceTimersByTime(300);

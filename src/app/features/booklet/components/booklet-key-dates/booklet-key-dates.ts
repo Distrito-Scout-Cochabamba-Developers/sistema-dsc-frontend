@@ -117,7 +117,7 @@ export class BookletKeyDates {
     const dates = this.keyDates();
     return dates
       ? [
-          toRow(this.rules().cycles > 1 ? 'Fin del segundo ciclo' : 'Fin del ciclo', dates.cycleEnd),
+          toRow(this.rules().cycles > 1 ? 'Fin del último ciclo' : 'Fin del ciclo', dates.cycleEnd),
           toRow('Límite del segundo envío', dates.secondSubmission),
           toRow('Límite del tercer envío', dates.thirdSubmission),
         ]
