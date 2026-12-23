@@ -1,0 +1,140 @@
+/** Persona mencionada por la API del cuadernillo. */
+export interface BookletPersonDto {
+  readonly personId: number;
+  readonly fullName: string;
+}
+
+/** Rama de un cuadernillo. */
+export interface BookletBranchDto {
+  readonly code: string;
+  readonly name: string;
+}
+
+/** Estado de un cuadernillo. */
+export type BookletStatus =
+  | 'AWAITING_ADVISOR'
+  | 'IN_PROGRESS'
+  | 'THIRD_SUBMISSION_APPROVED'
+  | 'LEVEL_CONFIRMED'
+  | 'NOT_APPROVED';
+
+/** Estado de un vínculo de asesoría. */
+export type AdvisoryStatus = 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED';
+
+/** Cambio de estado de un vínculo de asesoría. */
+export interface AdvisoryChangeDto {
+  readonly status: AdvisoryStatus;
+  readonly changedBy: BookletPersonDto;
+  readonly changedAt: string;
+  readonly reason?: string | null;
+}
+
+/** Vínculo entre un dirigente en vías de aprobación y su Asesor Personal de Formación. */
+export interface AdvisoryDto {
+  readonly id: number;
+  readonly bookletId: number;
+  readonly leader: BookletPersonDto;
+  readonly advisor: BookletPersonDto;
+  readonly levelCode: string;
+  readonly status: AdvisoryStatus;
+  readonly requestedAt: string;
+  readonly changes: readonly AdvisoryChangeDto[];
+}
+
+/** Estado de una fecha clave. */
+export type KeyDateStatus = 'UPCOMING' | 'DUE_SOON' | 'OVERDUE' | 'MET';
+
+/** Fecha clave estimada de la práctica supervisada. */
+export interface KeyDateDto {
+  /** Fecha `yyyy-MM-dd`. */
+  readonly date: string;
+  readonly status: KeyDateStatus;
+  /** Venció sin cumplirse a tiempo; sigue en `true` aunque el envío se haya hecho después. */
+  readonly overdue: boolean;
+}
+
+/** Fechas clave calculadas al hacer el primer envío. */
+export interface BookletKeyDatesDto {
+  /** Inicio estimado de la práctica supervisada, `yyyy-MM-dd`. */
+  readonly startDate: string;
+  readonly cycleEnd: KeyDateDto;
+  readonly secondSubmission: KeyDateDto;
+  readonly thirdSubmission: KeyDateDto;
+}
+
+/** Parámetros vigentes de los plazos, para explicarlos antes del primer envío. */
+export interface DeadlineRulesDto {
+  /** Reunión límite del primer envío (en IM III, del segundo ciclo). */
+  readonly deadlineMeeting: number;
+  /** Reunión límite en Rovers; solo llega si el cuadernillo aún no tiene rama. */
+  readonly roversDeadlineMeeting?: number | null;
+  readonly meetingsPerCycle: number;
+  readonly cycles: number;
+  /** Días tras el fin del último ciclo para el segundo envío. */
+  readonly secondSubmissionDays: number;
+  /** Años tras el inicio para el tercer envío. */
+  readonly thirdSubmissionYears: number;
+}
+
+/** Estado de un envío. */
+export type SubmissionStatus = 'UNDER_REVIEW' | 'OBSERVED' | 'APPROVED';
+
+/** Resumen de una versión de un envío. */
+export interface BookletSubmissionSummaryDto {
+  readonly number: number;
+  readonly version: number;
+  readonly status: SubmissionStatus;
+}
+
+/** Envío que sigue en el proceso. */
+export interface NextSubmissionDto {
+  readonly number: number;
+  readonly version: number;
+  /** `false` si el envío todavía no se puede hacer en el sistema. */
+  readonly available: boolean;
+}
+
+/** Cuadernillo de la práctica supervisada. */
+export interface BookletDto {
+  readonly id: number;
+  readonly leader: BookletPersonDto;
+  readonly levelCode: string;
+  readonly levelName: string;
+  readonly status: BookletStatus;
+  readonly startedAt: string;
+  readonly branch?: BookletBranchDto | null;
+  readonly leaderCurrentBranch?: BookletBranchDto | null;
+  readonly branchUpdatePending: boolean;
+  readonly advisory?: AdvisoryDto | null;
+  readonly reviewer?: BookletPersonDto | null;
+  readonly deadlineRules: DeadlineRulesDto;
+  /** Ausente hasta el primer envío. */
+  readonly keyDates?: BookletKeyDatesDto | null;
+  readonly nextSubmission?: NextSubmissionDto | null;
+  readonly submissions: readonly BookletSubmissionSummaryDto[];
+}
+
+/** Motivo por el que el dirigente no puede iniciar un cuadernillo. */
+export type BookletStartBlockedReason =
+  | 'LEVEL_COMPLETED'
+  | 'THIRD_SUBMISSION_REQUIRED'
+  | 'BOOKLET_ACTIVE';
+
+/** Indica si el dirigente puede iniciar un cuadernillo y de qué nivel. */
+export interface BookletStartDto {
+  readonly canStart: boolean;
+  readonly levelCode?: string | null;
+  readonly levelName?: string | null;
+  readonly blockedReason?: BookletStartBlockedReason | null;
+}
+
+/** Respuesta de `GET /api/v1/me/booklets`. */
+export interface MyBookletsDto {
+  readonly start: BookletStartDto;
+  readonly booklets: readonly BookletDto[];
+}
+
+/** Asesor Personal de Formación elegible. */
+export interface TrainingAdvisorDto extends BookletPersonDto {
+  readonly scoutGroup?: string | null;
+}
