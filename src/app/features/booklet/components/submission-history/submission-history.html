@@ -40,15 +40,36 @@
           </header>
 
           @if (submission.review; as review) {
-            <p data-testid="submission-review" class="mt-3 mb-0 text-sm text-muted">
-              Revisado el <span class="tabular-nums">{{ review.finishedAt | dscDate }}</span> por
-              {{ review.reviewer.fullName }}
-            </p>
+            @let count = observationCount(submission);
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+              <p data-testid="submission-review" class="m-0">
+                Revisado el <span class="tabular-nums">{{ review.finishedAt | dscDate }}</span> por
+                {{ review.reviewer.fullName }}
+              </p>
+              <span
+                data-testid="submission-observations-summary"
+                [attr.data-observation-count]="count"
+                class="text-xs font-medium text-ink"
+              >
+                @if (count === 0) {
+                  Sin observaciones
+                } @else if (count === 1) {
+                  1 observación
+                } @else {
+                  {{ count }} observaciones
+                }
+              </span>
+            </div>
           }
 
           <ul class="mt-4 mb-0 flex list-none flex-col divide-y divide-border border-t border-border p-0">
             @for (file of submission.files; track file.id) {
-              <li data-testid="submission-file" class="py-3">
+              <li
+                data-testid="submission-file"
+                [attr.data-file-id]="file.id"
+                [attr.data-file-kind]="file.kind"
+                class="py-3"
+              >
                 <div class="flex items-center justify-between gap-3">
                   <div class="min-w-0">
                     <p class="m-0 text-xs text-muted">
@@ -67,14 +88,18 @@
                     >Descargar</app-button
                   >
                 </div>
-                @if (file.observation) {
+                @if (file.observation?.trim(); as obs) {
                   <div
                     data-testid="file-observation"
                     class="mt-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning-ink"
                   >
                     <p class="m-0 font-semibold">Observación</p>
-                    <p class="mt-1 mb-0 whitespace-pre-line wrap-anywhere">{{ file.observation }}</p>
+                    <p class="mt-1 mb-0 whitespace-pre-line wrap-anywhere">{{ obs }}</p>
                   </div>
+                } @else if (submission.review) {
+                  <p data-testid="file-no-observation" class="mt-2 mb-0 text-xs text-muted">
+                    Sin observaciones en este archivo.
+                  </p>
                 }
               </li>
             }

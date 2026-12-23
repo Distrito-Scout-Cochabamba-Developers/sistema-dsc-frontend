@@ -378,6 +378,116 @@ describe('SubmissionsPage', () => {
     });
 
     it.each([
+      ['asesor', ADVISOR_ID],
+      ['dirigente', LEADER_ID],
+    ])(
+      'el %s ve las observaciones agrupadas por archivo en cada versión, incluidas las anteriores',
+      async (_rol, personId) => {
+        const secondObserved: SubmissionDto = {
+          ...SECOND_SUBMISSION,
+          id: 301,
+          number: 2,
+          version: 1,
+          status: 'OBSERVED',
+          files: [
+            {
+              id: 10,
+              fileId: 601,
+              kind: 'BOOKLET',
+              name: 'cuadernillo-v1.pdf',
+              sizeBytes: 1_048_576,
+              observation: 'Completar la entrevista 3.',
+            },
+            {
+              id: 11,
+              fileId: 602,
+              kind: 'PROGRAM_CYCLE',
+              name: 'ciclo-v1.xlsx',
+              sizeBytes: 40_960,
+            },
+            {
+              id: 12,
+              fileId: 603,
+              kind: 'ATTACHMENT',
+              name: 'anexo-v1.pdf',
+              sizeBytes: 12_000,
+              observation: 'Falta firma del jefe de grupo.',
+            },
+          ],
+          review: {
+            result: 'OBSERVED',
+            reviewer: { personId: REVIEWER_ID, fullName: 'Rita Paz' },
+            finishedAt: '2027-05-25T15:00:00Z',
+          },
+        };
+        const secondApproved: SubmissionDto = {
+          ...SECOND_SUBMISSION,
+          id: 302,
+          number: 2,
+          version: 2,
+          status: 'APPROVED',
+          isLate: false,
+          files: [
+            {
+              id: 20,
+              fileId: 701,
+              kind: 'BOOKLET',
+              name: 'cuadernillo-v2.pdf',
+              sizeBytes: 1_100_000,
+            },
+          ],
+          review: {
+            result: 'APPROVED',
+            reviewer: { personId: REVIEWER_ID, fullName: 'Rita Paz' },
+            finishedAt: '2027-06-01T15:00:00Z',
+          },
+        };
+
+        await load(personId, SUBMITTED_BOOKLET, [
+          FIRST_SUBMISSION,
+          secondObserved,
+          secondApproved,
+        ]);
+
+        const [latestCard, previousSecondCard, firstCard] = cards();
+        expect(byTestId('submission-observations-summary', latestCard!)?.getAttribute('data-observation-count')).toBe('0');
+        expect(byTestId('file-no-observation', latestCard!)).not.toBeNull();
+
+        expect(
+          byTestId('submission-observations-summary', previousSecondCard!)?.getAttribute(
+            'data-observation-count',
+          ),
+        ).toBe('2');
+        const prevFiles = Array.from(
+          previousSecondCard!.querySelectorAll<HTMLElement>('[data-testid="submission-file"]'),
+        );
+        expect(prevFiles.map((el) => el.getAttribute('data-file-id'))).toEqual(['10', '11', '12']);
+        expect(byTestId('file-observation', prevFiles[0]!)?.textContent).toContain('entrevista 3');
+        expect(byTestId('file-observation', prevFiles[1]!)).toBeNull();
+        expect(byTestId('file-no-observation', prevFiles[1]!)).not.toBeNull();
+        expect(byTestId('file-observation', prevFiles[2]!)?.textContent).toContain('firma');
+
+        expect(
+          byTestId('submission-observations-summary', firstCard!)?.getAttribute(
+            'data-observation-count',
+          ),
+        ).toBe('1');
+        const firstFiles = Array.from(
+          firstCard!.querySelectorAll<HTMLElement>('[data-testid="submission-file"]'),
+        );
+        expect(byTestId('file-no-observation', firstFiles[0]!)).not.toBeNull();
+        expect(byTestId('file-observation', firstFiles[1]!)?.textContent).toContain('tercera reunión');
+      },
+    );
+
+    it('en un envío todavía en revisión no muestra resumen de observaciones', async () => {
+      await load(LEADER_ID, REVIEWING_BOOKLET, [UNDER_REVIEW]);
+
+      expect(byTestId('submission-observations-summary')).toBeNull();
+      expect(byTestId('file-no-observation')).toBeNull();
+    });
+
+    it.each([
       ['dirigente', LEADER_ID],
       ['revisor', REVIEWER_ID],
     ])('el %s solo consulta', async (_rol, personId) => {

@@ -16,14 +16,8 @@ import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 import { formatFileSize } from '@shared/utils/file-size';
 
-import type { SubmissionDto, SubmissionFileDto, SubmissionFileKind } from '../../booklet.models';
-import { submissionTitle } from '../../submission-guide';
-
-const FILE_KIND_LABELS: Readonly<Record<SubmissionFileKind, string>> = {
-  BOOKLET: 'Cuadernillo',
-  PROGRAM_CYCLE: 'Ciclo de programa',
-  ATTACHMENT: 'Anexo',
-};
+import type { SubmissionDto, SubmissionFileDto } from '../../booklet.models';
+import { SUBMISSION_FILE_KIND_LABELS, submissionTitle } from '../../submission-guide';
 
 /** Versiones de los envíos, de la más reciente a la más antigua, con archivos y observaciones (presentational). */
 @Component({
@@ -57,7 +51,12 @@ export class SubmissionHistory {
 
   protected readonly title = submissionTitle;
   protected readonly formatSize = formatFileSize;
-  protected readonly kindLabels = FILE_KIND_LABELS;
+  protected readonly kindLabels = SUBMISSION_FILE_KIND_LABELS;
+
+  /** Cuenta cuántos archivos de la versión tienen una observación no vacía. */
+  protected observationCount(submission: SubmissionDto): number {
+    return submission.files.filter((file) => Boolean(file.observation?.trim())).length;
+  }
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
