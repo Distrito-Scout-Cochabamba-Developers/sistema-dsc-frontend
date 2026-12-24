@@ -379,8 +379,9 @@ describe('Consulta de Secretaría', () => {
       harness.routeNativeElement!.querySelector('a[href="/secretaria/inscripciones"]'),
     ).toBeNull();
     http.expectNone('/api/v1/secretariat/invitations/pending');
-    for (const req of http.match('/api/v1/calendar/sessions')) {
-      req.flush([]);
+    http.expectOne('/api/v1/calendar/sessions').flush([]);
+    for (const path of ['booklets', 'training-history', 'advisories', 'review-assignments']) {
+      http.expectOne(`/api/v1/me/${path}`).flush(null, { status: 403, statusText: 'Forbidden' });
     }
   });
 });
