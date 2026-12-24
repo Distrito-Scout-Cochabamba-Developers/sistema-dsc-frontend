@@ -12,8 +12,7 @@ import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton
 import { StateCard } from '@shared/components/state-card';
 
 import { BackLink } from './components/back-link/back-link';
-import { LeaderInvitation } from './components/leader-invitation/leader-invitation';
-import { RequirementList } from './components/requirement-list/requirement-list';
+import { SpecialtyChecklist } from './components/specialty-checklist/specialty-checklist';
 import { SpecialtyHeader } from './components/specialty-header/specialty-header';
 import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialty-catalog';
 
@@ -29,9 +28,8 @@ import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialt
   imports: [
     BackLink,
     EmptyStateComponent,
-    LeaderInvitation,
-    RequirementList,
     SkeletonComponent,
+    SpecialtyChecklist,
     SpecialtyHeader,
     StateCard,
   ],
@@ -57,8 +55,7 @@ import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialt
           [branchName]="found.branch.name"
           [categoryName]="found.category.name"
         />
-        <app-requirement-list [requirements]="found.specialty.requirements" />
-        <app-leader-invitation />
+        <app-specialty-checklist [specialty]="found.specialty" />
       </article>
     } @else {
       <app-state-card

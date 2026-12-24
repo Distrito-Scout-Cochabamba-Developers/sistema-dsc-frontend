@@ -13,8 +13,13 @@ export interface StoredAuthSession {
   readonly persist: boolean;
 }
 
+/** El navegador puede lanzar `SecurityError` con solo acceder al almacenamiento bloqueado. */
 function canUseWebStorage(): boolean {
-  return typeof globalThis.sessionStorage !== 'undefined';
+  try {
+    return !!globalThis.sessionStorage && !!globalThis.localStorage;
+  } catch {
+    return false;
+  }
 }
 
 function persistStore(persist: boolean): Storage {
