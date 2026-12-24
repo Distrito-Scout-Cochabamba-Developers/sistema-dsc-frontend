@@ -30,8 +30,8 @@
       <!-- Indicador circular -->
       <span
         class="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center
-               justify-center rounded-full border-2 border-slate-300
-               bg-white transition-all duration-200
+               justify-center rounded-full border-2 border-dsc-muted
+               bg-dsc-background transition-all duration-200
                peer-checked:border-dsc-primary
                peer-focus-visible:ring-2
                peer-focus-visible:ring-dsc-primary/30
@@ -52,8 +52,8 @@
 
           @if (option.badge) {
             <span
-              class="rounded bg-sky-100 px-2 py-0.5
-                     text-[10px] font-medium text-sky-800"
+              class="rounded bg-dsc-soft px-2 py-0.5
+                     text-[10px] font-medium text-dsc-dark"
             >
               {{ option.badge }}
             </span>
@@ -61,7 +61,7 @@
         </span>
 
         @if (option.description) {
-          <span class="mt-1 block text-xs leading-relaxed text-slate-500">
+          <span class="mt-1 block text-xs leading-relaxed text-dsc-muted">
             {{ option.description }}
           </span>
         }

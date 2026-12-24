@@ -11,12 +11,12 @@
       [for]="inputId()"
       class="text-sm font-medium"
       [class.text-dsc-text]="status() !== 'error'"
-      [class.text-[#BA1A1A]]="status() === 'error'"
+      [class.text-dsc-danger]="status() === 'error'"
     >
       {{ label() }}
 
       @if (required()) {
-        <span class="text-[#BA1A1A]">*</span>
+        <span class="text-dsc-danger">*</span>
       }
     </label>
 
@@ -24,8 +24,8 @@
       <span
         class="shrink-0 rounded-full px-2 py-1
                text-[10px] font-medium"
-        [class.bg-blue-100]="status() === 'default'"
-        [class.text-blue-800]="status() === 'default'"
+        [class.bg-dsc-soft]="status() === 'default'"
+        [class.text-dsc-dark]="status() === 'default'"
         [class.bg-green-100]="status() === 'success'"
         [class.text-green-800]="status() === 'success'"
         [class.bg-amber-100]="status() === 'warning'"
@@ -62,25 +62,25 @@
            focus-within:border-dsc-primary
            focus-within:ring-2
            focus-within:ring-dsc-primary/20
-           bg-white px-3 transition-all duration-200"
+           bg-dsc-background px-3 transition-all duration-200"
 
-    [class.border-slate-300]="status() === 'default' && !focusedDemo()"
+    [class.border-dsc-border]="status() === 'default' && !focusedDemo()"
     [class.border-dsc-primary]="status() === 'default' && focusedDemo()"
-    [class.border-[#009FE3]]="status() === 'success'"
-    [class.border-[#565E74]]="status() === 'warning'"
-    [class.border-[#BA1A1A]]="status() === 'error'"
+    [class.border-dsc-success]="status() === 'success'"
+    [class.border-dsc-default]="status() === 'warning'"
+    [class.border-dsc-danger]="status() === 'error'"
 
     [class.ring-2]="focusedDemo()"
     [class.ring-dsc-primary/20]="focusedDemo()"
 
-    [class.bg-indigo-50]="readonlyMode()"
-    [class.bg-slate-100]="disabled()"
+    [class.bg-dsc-surface]="readonlyMode()"
+    [class.bg-dsc-border/50]="disabled()"
     [class.cursor-not-allowed]="disabled()"
   >
 
     <!-- Icono izquierdo -->
     @if (leadingIcon()) {
-      <span class="shrink-0 text-slate-500">
+      <span class="shrink-0 text-dsc-muted">
 
         @switch (leadingIcon()) {
 
@@ -122,7 +122,7 @@
 
     <!-- Prefijo -->
     @if (prefix()) {
-      <span class="shrink-0 text-sm font-medium text-slate-600">
+      <span class="shrink-0 text-sm font-medium text-dsc-text">
         {{ prefix() }}
       </span>
     }
@@ -150,9 +150,9 @@
 
       class="min-w-0 flex-1 bg-transparent py-2
             text-sm text-dsc-text outline-none
-            placeholder:text-slate-400
+            placeholder:text-dsc-muted
             disabled:cursor-not-allowed
-            disabled:text-slate-500
+            disabled:text-dsc-muted
             read-only:cursor-default"
 
       (input)="onInput($event)"
@@ -162,7 +162,7 @@
 
     <!-- Sufijo -->
     @if (suffix()) {
-      <span class="shrink-0 text-xs text-slate-500">
+      <span class="shrink-0 text-xs text-dsc-muted">
         {{ suffix() }}
       </span>
     }
@@ -173,7 +173,7 @@
 
       <button
         type="button"
-        class="shrink-0 text-slate-500 hover:text-dsc-primary
+        class="shrink-0 text-dsc-muted hover:text-dsc-primary-hover
                focus-visible:outline-none
                focus-visible:ring-2 focus-visible:ring-dsc-primary"
         [attr.aria-label]="passwordVisible()
@@ -212,7 +212,7 @@
 
     } @else if (trailingIcon()) {
 
-      <span class="shrink-0 text-slate-500">
+      <span class="shrink-0 text-dsc-muted">
 
         @switch (trailingIcon()) {
 
@@ -274,9 +274,9 @@
       <!-- Icono automático del estado -->
       <span
         class="shrink-0"
-        [class.text-green-600]="status() === 'success'"
-        [class.text-amber-600]="status() === 'warning'"
-        [class.text-[#BA1A1A]]="status() === 'error'"
+        [class.text-dsc-success]="status() === 'success'"
+        [class.text-dsc-warning]="status() === 'warning'"
+        [class.text-dsc-danger]="status() === 'error'"
       >
 
         @switch (status()) {
@@ -337,10 +337,10 @@
     <p
       [id]="inputId() + '-hint'"
       class="mt-1.5 text-[11px] leading-relaxed"
-      [class.text-slate-500]="status() === 'default'"
-      [class.text-green-700]="status() === 'success'"
-      [class.text-amber-700]="status() === 'warning'"
-      [class.text-[#BA1A1A]]="status() === 'error'"
+      [class.text-dsc-muted]="status() === 'default'"
+      [class.text-dsc-success]="status() === 'success'"
+      [class.text-warning-ink]="status() === 'warning'"
+      [class.text-dsc-danger]="status() === 'error'"
     >
       {{ hint() }}
     </p>

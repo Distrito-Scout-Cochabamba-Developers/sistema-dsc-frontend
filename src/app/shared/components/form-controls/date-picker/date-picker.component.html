@@ -9,7 +9,7 @@
 
     @if (required()) {
       <span
-        class="ml-0.5 text-red-600"
+        class="ml-0.5 text-dsc-danger"
         aria-hidden="true"
       >
         *
@@ -30,17 +30,17 @@
       [required]="required()"
       [disabled]="disabled()"
       [attr.aria-describedby]="describedBy()"
-      class="w-full rounded-xl border border-slate-300
-             bg-white py-3 pl-3 pr-10
+      class="w-full rounded-xl border border-dsc-border
+             bg-dsc-background py-3 pl-3 pr-10
              text-sm text-dsc-text shadow-sm
              outline-none transition-all duration-200
-             hover:border-slate-400
+             hover:border-dsc-muted
              focus:border-dsc-primary
              focus:ring-4 focus:ring-dsc-primary/10
              disabled:cursor-not-allowed
-             disabled:border-slate-200
-             disabled:bg-slate-100
-             disabled:text-slate-400
+             disabled:border-dsc-border
+             disabled:bg-dsc-surface
+             disabled:text-dsc-muted
              disabled:shadow-none
              [&::-webkit-calendar-picker-indicator]:appearance-none
              [&::-webkit-calendar-picker-indicator]:hidden"
@@ -56,9 +56,9 @@
       [disabled]="disabled()"
       (click)="openPicker()"
       class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1
-             text-slate-500 transition-colors hover:text-dsc-primary
+             text-dsc-muted transition-colors hover:text-dsc-primary-hover
              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary
-             disabled:cursor-not-allowed disabled:text-slate-400"
+             disabled:cursor-not-allowed disabled:text-dsc-muted"
     >
       <svg
         class="h-5 w-5"
@@ -80,7 +80,7 @@
   <!-- Texto de ayuda -->
   @if (hint()) {
     <p
-      class="text-xs leading-relaxed text-slate-500"
+      class="text-xs leading-relaxed text-dsc-muted"
       [id]="inputId() + '-hint'"
     >
       {{ hint() }}

@@ -81,7 +81,7 @@ function buildInitialState(
     <form
       role="search"
       [attr.aria-label]="ariaLabel()"
-      class="rounded-2xl border border-border bg-elevated p-4"
+      class="rounded-2xl border border-dsc-border bg-dsc-background p-4"
       (submit)="$event.preventDefault()"
     >
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">

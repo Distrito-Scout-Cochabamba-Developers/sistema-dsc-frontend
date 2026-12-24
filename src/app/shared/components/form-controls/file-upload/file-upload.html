@@ -2,7 +2,7 @@
   <label [for]="inputId()" class="text-sm font-medium text-dsc-text">
     {{ label() }}
     @if (required()) {
-      <span class="ml-0.5 text-danger" aria-hidden="true">*</span>
+      <span class="ml-0.5 text-dsc-danger" aria-hidden="true">*</span>
     }
   </label>
 
@@ -30,7 +30,7 @@
       [class.opacity-60]="disabled()"
       [class.border-dsc-primary]="dragging()"
       [class.bg-dsc-soft]="dragging()"
-      [class.border-danger]="!dragging() && error()"
+      [class.border-dsc-danger]="!dragging() && error()"
       [class.border-dsc-border]="!dragging() && !error()"
       (dragover)="onDragOver($event)"
       (dragleave)="dragging.set(false)"
@@ -39,16 +39,16 @@
       <svg aria-hidden="true" viewBox="0 0 24 24" class="size-7 text-dsc-primary" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
       </svg>
-      <span class="text-sm text-ink" aria-hidden="true">
+      <span class="text-sm text-dsc-text" aria-hidden="true">
         <span class="font-semibold text-dsc-primary-hover underline underline-offset-2">Elige un archivo</span>
         o arrástralo aquí
       </span>
-      <span [id]="hintId()" class="text-xs text-muted" aria-hidden="true">{{ hint() }}</span>
+      <span [id]="hintId()" class="text-xs text-dsc-muted" aria-hidden="true">{{ hint() }}</span>
     </label>
   </div>
 
   @if (error()) {
-    <p [id]="errorId()" role="alert" class="m-0 text-sm text-danger">{{ error() }}</p>
+    <p [id]="errorId()" role="alert" class="m-0 text-sm text-dsc-danger">{{ error() }}</p>
   }
 
   @if (files().length > 0) {
@@ -56,17 +56,17 @@
       @for (file of files(); track file) {
         <li
           data-testid="file-upload-item"
-          class="flex items-center gap-3 rounded-lg border border-border bg-surface py-1 pl-3 pr-1 text-sm"
+          class="flex items-center gap-3 rounded-lg border border-dsc-border bg-dsc-surface py-1 pl-3 pr-1 text-sm"
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 shrink-0 text-muted" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 shrink-0 text-dsc-muted" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" />
           </svg>
-          <span class="min-w-0 flex-1 truncate font-medium text-ink">{{ file.name }}</span>
-          <span class="shrink-0 text-xs text-muted">{{ formatSize(file.size) }}</span>
+          <span class="min-w-0 flex-1 truncate font-medium text-dsc-text">{{ file.name }}</span>
+          <span class="shrink-0 text-xs text-dsc-muted">{{ formatSize(file.size) }}</span>
           <button
             type="button"
             data-testid="file-upload-remove"
-            class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-elevated hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary disabled:cursor-not-allowed"
+            class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-dsc-muted transition-colors hover:bg-dsc-background hover:text-dsc-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary disabled:cursor-not-allowed"
             [disabled]="disabled()"
             [attr.aria-label]="'Quitar ' + file.name"
             (click)="remove(file)"

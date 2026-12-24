@@ -18,7 +18,7 @@
   <span
     class="mt-0.5 flex h-[18px] w-[18px] shrink-0
            items-center justify-center rounded-[5px]
-           border border-dsc-border bg-white
+           border border-dsc-muted bg-dsc-background
            transition-all duration-200
            peer-checked:border-dsc-primary
            peer-checked:bg-dsc-primary
@@ -51,12 +51,12 @@
       {{ label() }}
 
       @if (required()) {
-        <span class="text-red-600" aria-hidden="true">*</span>
+        <span class="text-dsc-danger" aria-hidden="true">*</span>
       }
     </span>
 
     @if (description()) {
-      <span class="mt-1 block text-xs leading-relaxed text-slate-500">
+      <span class="mt-1 block text-xs leading-relaxed text-dsc-muted">
         {{ description() }}
       </span>
     }

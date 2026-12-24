@@ -1,9 +1,9 @@
 <div class="space-y-3">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <span class="text-sm font-medium text-ink">
+    <span class="text-sm font-medium text-dsc-text">
       Disertante
       @if (required()) {
-        <span class="ml-0.5 text-red-600" aria-hidden="true">*</span>
+        <span class="ml-0.5 text-dsc-danger" aria-hidden="true">*</span>
       }
     </span>
     <app-instructor-badge [type]="value().type" size="sm" />
@@ -12,7 +12,7 @@
   <div
     role="radiogroup"
     [attr.aria-label]="'Modalidad de disertante'"
-    class="grid grid-cols-2 gap-2 rounded-xl border border-border bg-surface p-1"
+    class="grid grid-cols-2 gap-2 rounded-xl border border-dsc-border bg-dsc-surface p-1"
   >
     <button
       type="button"
@@ -20,10 +20,10 @@
       [attr.aria-checked]="value().type === 'INTERNAL'"
       [disabled]="disabled()"
       class="min-h-[40px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary disabled:cursor-not-allowed disabled:opacity-60"
-      [class.bg-elevated]="value().type === 'INTERNAL'"
+      [class.bg-dsc-background]="value().type === 'INTERNAL'"
       [class.text-dsc-dark]="value().type === 'INTERNAL'"
       [class.shadow-xs]="value().type === 'INTERNAL'"
-      [class.text-muted]="value().type !== 'INTERNAL'"
+      [class.text-dsc-muted]="value().type !== 'INTERNAL'"
       (click)="selectType('INTERNAL')"
     >
       Interno (con cuenta)
@@ -34,10 +34,10 @@
       [attr.aria-checked]="value().type === 'EXTERNAL'"
       [disabled]="disabled()"
       class="min-h-[40px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary disabled:cursor-not-allowed disabled:opacity-60"
-      [class.bg-elevated]="value().type === 'EXTERNAL'"
+      [class.bg-dsc-background]="value().type === 'EXTERNAL'"
       [class.text-dsc-dark]="value().type === 'EXTERNAL'"
       [class.shadow-xs]="value().type === 'EXTERNAL'"
-      [class.text-muted]="value().type !== 'EXTERNAL'"
+      [class.text-dsc-muted]="value().type !== 'EXTERNAL'"
       (click)="selectType('EXTERNAL')"
     >
       Externo (sin cuenta)
@@ -46,13 +46,13 @@
 
   @if (value().type === 'INTERNAL') {
     @if (hasInternalSelection()) {
-      <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dsc/40 bg-dsc-soft/60 px-3 py-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dsc-primary/40 bg-dsc-soft/60 px-3 py-2.5">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="truncate text-sm font-semibold text-ink">{{ value().selectedLabel }}</span>
+            <span class="truncate text-sm font-semibold text-dsc-text">{{ value().selectedLabel }}</span>
             <app-instructor-badge type="INTERNAL" size="sm" />
           </div>
-          <p class="mt-0.5 mb-0 text-xs text-muted">Dirigente con cuenta activa asignado</p>
+          <p class="mt-0.5 mb-0 text-xs text-dsc-muted">Dirigente con cuenta activa asignado</p>
         </div>
         <app-button
           variant="text"
@@ -79,21 +79,21 @@
         />
 
         @if (searchError()) {
-          <p class="mt-1.5 mb-0 text-xs text-danger" role="alert">{{ searchError() }}</p>
+          <p class="mt-1.5 mb-0 text-xs text-dsc-danger" role="alert">{{ searchError() }}</p>
         }
 
         @if (dropdownOpen()) {
           <div
             role="listbox"
             [attr.aria-label]="'Sugerencias de disertantes internos'"
-            class="mt-1.5 max-h-48 overflow-y-auto rounded-lg border border-border bg-elevated shadow-md"
+            class="mt-1.5 max-h-48 overflow-y-auto rounded-lg border border-dsc-border bg-dsc-background shadow-md"
           >
             @if (searching()) {
-              <p class="m-0 px-3 py-2.5 text-xs text-muted" role="status">
+              <p class="m-0 px-3 py-2.5 text-xs text-dsc-muted" role="status">
                 Buscando dirigentes…
               </p>
             } @else if (candidates().length === 0) {
-              <p class="m-0 px-3 py-2.5 text-xs text-muted">
+              <p class="m-0 px-3 py-2.5 text-xs text-dsc-muted">
                 No se encontraron dirigentes con cuenta activa.
               </p>
             } @else {
@@ -102,12 +102,12 @@
                   type="button"
                   role="option"
                   [attr.aria-selected]="value().userId === candidate.userId"
-                  class="flex w-full items-center justify-between gap-2 border-b border-border/60 px-3 py-2 text-left text-sm transition-colors last:border-b-0 hover:bg-dsc-soft/50 focus-visible:bg-dsc-soft/70 focus-visible:outline-none"
+                  class="flex w-full items-center justify-between gap-2 border-b border-dsc-border/60 px-3 py-2 text-left text-sm transition-colors last:border-b-0 hover:bg-dsc-soft/50 focus-visible:bg-dsc-soft/70 focus-visible:outline-none"
                   (click)="selectCandidate(candidate)"
                 >
                   <span class="min-w-0">
-                    <span class="block truncate font-medium text-ink">{{ candidate.fullName }}</span>
-                    <span class="block truncate text-xs text-muted">{{ candidate.email }}</span>
+                    <span class="block truncate font-medium text-dsc-text">{{ candidate.fullName }}</span>
+                    <span class="block truncate text-xs text-dsc-muted">{{ candidate.email }}</span>
                   </span>
                   <app-instructor-badge type="INTERNAL" size="sm" />
                 </button>
@@ -118,7 +118,7 @@
       </div>
     }
   } @else {
-    <div class="space-y-3 rounded-lg border border-border bg-surface/60 p-3">
+    <div class="space-y-3 rounded-lg border border-dsc-border bg-dsc-surface/60 p-3">
       <app-text-field
         [inputId]="idPrefix() + '-external-name'"
         label="Nombre completo"
@@ -157,7 +157,7 @@
   }
 
   @if (errorMessage()) {
-    <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-xs text-danger" role="alert">
+    <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-xs text-dsc-danger" role="alert">
       {{ errorMessage() }}
     </p>
   }
