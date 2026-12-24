@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T04:22:45Z",
+  "title": "Design System: Sistema DSC",
+  "extensions": {
+    "colorMeta": {
+      "dsc-primary": {
+        "role": "primary",
+        "displayName": "Azul Distrito",
+        "canonical": "#009ee2",
+        "tonalRamp": [
+          "oklch(15% 0.066 238.0)",
+          "oklch(27% 0.103 238.0)",
+          "oklch(38% 0.132 238.0)",
+          "oklch(50% 0.147 238.0)",
+          "oklch(61% 0.147 238.0)",
+          "oklch(73% 0.118 238.0)",
+          "oklch(84% 0.074 238.0)",
+          "oklch(95% 0.029 238.0)"
+        ]
+      },
+      "dsc-primary-hover": {
+        "role": "primary",
+        "displayName": "Azul de Lectura",
+        "canonical": "#006a9b",
+        "tonalRamp": [
+          "oklch(15% 0.050 238.8)",
+          "oklch(27% 0.078 238.8)",
+          "oklch(38% 0.101 238.8)",
+          "oklch(50% 0.112 238.8)",
+          "oklch(61% 0.112 238.8)",
+          "oklch(73% 0.090 238.8)",
+          "oklch(84% 0.056 238.8)",
+          "oklch(95% 0.022 238.8)"
+        ]
+      },
+      "dsc-dark": {
+        "role": "primary",
+        "displayName": "Azul Profundo",
+        "canonical": "#005a87",
+        "tonalRamp": [
+          "oklch(15% 0.046 240.3)",
+          "oklch(27% 0.072 240.3)",
+          "oklch(38% 0.093 240.3)",
+          "oklch(50% 0.103 240.3)",
+          "oklch(61% 0.103 240.3)",
+          "oklch(73% 0.082 240.3)",
+          "oklch(84% 0.051 240.3)",
+          "oklch(95% 0.021 240.3)"
+        ]
+      },
+      "dsc-navy": {
+        "role": "primary",
+        "displayName": "Azul Noche",
+        "canonical": "#0b3a5b",
+        "tonalRamp": [
+          "oklch(15% 0.034 244.8)",
+          "oklch(27% 0.053 244.8)",
+          "oklch(38% 0.068 244.8)",
+          "oklch(50% 0.076 244.8)",
+          "oklch(61% 0.076 244.8)",
+          "oklch(73% 0.060 244.8)",
+          "oklch(84% 0.038 244.8)",
+          "oklch(95% 0.015 244.8)"
+        ]
+      },
+      "dsc-soft": {
+        "role": "primary",
+        "displayName": "Azul Bruma",
+        "canonical": "#e8f6fc",
+        "tonalRamp": [
+          "oklch(15% 0.008 225.2)",
+          "oklch(27% 0.012 225.2)",
+          "oklch(38% 0.015 225.2)",
+          "oklch(50% 0.017 225.2)",
+          "oklch(61% 0.017 225.2)",
+          "oklch(73% 0.014 225.2)",
+          "oklch(84% 0.008 225.2)",
+          "oklch(95% 0.003 225.2)"
+        ]
+      },
+      "dsc-secondary": {
+        "role": "secondary",
+        "displayName": "Amarillo Distrito",
+        "canonical": "#fac101",
+        "tonalRamp": [
+          "oklch(15% 0.077 87.0)",
+          "oklch(27% 0.120 87.0)",
+          "oklch(38% 0.154 87.0)",
+          "oklch(50% 0.171 87.0)",
+          "oklch(61% 0.171 87.0)",
+          "oklch(73% 0.137 87.0)",
+          "oklch(84% 0.086 87.0)",
+          "oklch(95% 0.034 87.0)"
+        ]
+      },
+      "dsc-text": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#14243a",
+        "tonalRamp": [
+          "oklch(15% 0.021 256.6)",
+          "oklch(27% 0.033 256.6)",
+          "oklch(38% 0.042 256.6)",
+          "oklch(50% 0.047 256.6)",
+          "oklch(61% 0.047 256.6)",
+          "oklch(73% 0.038 256.6)",
+          "oklch(84% 0.024 256.6)",
+          "oklch(95% 0.009 256.6)"
+        ]
+      },
+      "dsc-muted": {
+        "role": "neutral",
+        "displayName": "Pizarra",
+        "canonical": "#64748b",
+        "tonalRamp": [
+          "oklch(15% 0.018 257.4)",
+          "oklch(27% 0.029 257.4)",
+          "oklch(38% 0.037 257.4)",
+          "oklch(50% 0.041 257.4)",
+          "oklch(61% 0.041 257.4)",
+          "oklch(73% 0.033 257.4)",
+          "oklch(84% 0.020 257.4)",
+          "oklch(95% 0.008 257.4)"
+        ]
+      },
+      "dsc-background": {
+        "role": "neutral",
+        "displayName": "Blanco",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 130.6)",
+          "oklch(27% 0.000 130.6)",
+          "oklch(38% 0.000 130.6)",
+          "oklch(50% 0.000 130.6)",
+          "oklch(61% 0.000 130.6)",
+          "oklch(73% 0.000 130.6)",
+          "oklch(84% 0.000 130.6)",
+          "oklch(95% 0.000 130.6)"
+        ]
+      },
+      "dsc-surface": {
+        "role": "neutral",
+        "displayName": "Niebla",
+        "canonical": "#f8fafc",
+        "tonalRamp": [
+          "oklch(15% 0.002 247.9)",
+          "oklch(27% 0.002 247.9)",
+          "oklch(38% 0.003 247.9)",
+          "oklch(50% 0.003 247.9)",
+          "oklch(61% 0.003 247.9)",
+          "oklch(73% 0.003 247.9)",
+          "oklch(84% 0.002 247.9)",
+          "oklch(95% 0.001 247.9)"
+        ]
+      },
+      "dsc-border": {
+        "role": "neutral",
+        "displayName": "Borde",
+        "canonical": "#d3dde6",
+        "tonalRamp": [
+          "oklch(15% 0.007 245.1)",
+          "oklch(27% 0.012 245.1)",
+          "oklch(38% 0.015 245.1)",
+          "oklch(50% 0.016 245.1)",
+          "oklch(61% 0.016 245.1)",
+          "oklch(73% 0.013 245.1)",
+          "oklch(84% 0.008 245.1)",
+          "oklch(95% 0.003 245.1)"
+        ]
+      },
+      "dsc-success": {
+        "role": "success",
+        "displayName": "Éxito",
+        "canonical": "#16834a",
+        "tonalRamp": [
+          "oklch(15% 0.058 154.0)",
+          "oklch(27% 0.090 154.0)",
+          "oklch(38% 0.116 154.0)",
+          "oklch(50% 0.128 154.0)",
+          "oklch(61% 0.128 154.0)",
+          "oklch(73% 0.103 154.0)",
+          "oklch(84% 0.064 154.0)",
+          "oklch(95% 0.026 154.0)"
+        ]
+      },
+      "dsc-warning": {
+        "role": "warning",
+        "displayName": "Advertencia",
+        "canonical": "#b86a08",
+        "tonalRamp": [
+          "oklch(15% 0.061 61.9)",
+          "oklch(27% 0.095 61.9)",
+          "oklch(38% 0.122 61.9)",
+          "oklch(50% 0.136 61.9)",
+          "oklch(61% 0.136 61.9)",
+          "oklch(73% 0.109 61.9)",
+          "oklch(84% 0.068 61.9)",
+          "oklch(95% 0.027 61.9)"
+        ]
+      },
+      "dsc-danger": {
+        "role": "danger",
+        "displayName": "Peligro",
+        "canonical": "#ba1a1a",
+        "tonalRamp": [
+          "oklch(15% 0.087 27.7)",
+          "oklch(27% 0.135 27.7)",
+          "oklch(38% 0.173 27.7)",
+          "oklch(50% 0.193 27.7)",
+          "oklch(61% 0.193 27.7)",
+          "oklch(73% 0.154 27.7)",
+          "oklch(84% 0.096 27.7)",
+          "oklch(95% 0.039 27.7)"
+        ]
+      },
+      "dsc-default": {
+        "role": "neutral",
+        "displayName": "Neutro",
+        "canonical": "#565e74",
+        "tonalRamp": [
+          "oklch(15% 0.017 269.3)",
+          "oklch(27% 0.026 269.3)",
+          "oklch(38% 0.033 269.3)",
+          "oklch(50% 0.037 269.3)",
+          "oklch(61% 0.037 269.3)",
+          "oklch(73% 0.029 269.3)",
+          "oklch(84% 0.018 269.3)",
+          "oklch(95% 0.007 269.3)"
+        ]
+      },
+      "danger-soft": {
+        "role": "danger",
+        "displayName": "Fondo de peligro",
+        "canonical": "#fef2f2",
+        "tonalRamp": [
+          "oklch(15% 0.006 17.4)",
+          "oklch(27% 0.009 17.4)",
+          "oklch(38% 0.012 17.4)",
+          "oklch(50% 0.013 17.4)",
+          "oklch(61% 0.013 17.4)",
+          "oklch(73% 0.010 17.4)",
+          "oklch(84% 0.006 17.4)",
+          "oklch(95% 0.003 17.4)"
+        ]
+      },
+      "warning-bg": {
+        "role": "warning",
+        "displayName": "Fondo de aviso",
+        "canonical": "#fef3c7",
+        "tonalRamp": [
+          "oklch(15% 0.026 95.6)",
+          "oklch(27% 0.041 95.6)",
+          "oklch(38% 0.052 95.6)",
+          "oklch(50% 0.058 95.6)",
+          "oklch(61% 0.058 95.6)",
+          "oklch(73% 0.046 95.6)",
+          "oklch(84% 0.029 95.6)",
+          "oklch(95% 0.012 95.6)"
+        ]
+      },
+      "warning-ink": {
+        "role": "warning",
+        "displayName": "Texto de aviso",
+        "canonical": "#92400e",
+        "tonalRamp": [
+          "oklch(15% 0.056 46.2)",
+          "oklch(27% 0.087 46.2)",
+          "oklch(38% 0.112 46.2)",
+          "oklch(50% 0.125 46.2)",
+          "oklch(61% 0.125 46.2)",
+          "oklch(73% 0.100 46.2)",
+          "oklch(84% 0.062 46.2)",
+          "oklch(95% 0.025 46.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Portada y registro de asistencia."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título único de cada página."
+      },
+      "headline-mobile": {
+        "displayName": "Headline móvil",
+        "purpose": "Título de página por debajo de 768px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Diálogos y secciones."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto de interfaz y tablas."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Etiquetas, botones y navegación."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Ayudas, fechas e insignias."
+      }
+    },
+    "shadows": [
+      {
+        "name": "leve",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "calendario, tarjetas de sesión y campos de fecha y etiquetas. Uso heredado; no se extiende a superficies nuevas."
+      },
+      {
+        "name": "media",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "formulario de asistencia y tarjeta elevada. También heredado."
+      },
+      {
+        "name": "flotante",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "resultados de búsqueda y avisos emergentes."
+      },
+      {
+        "name": "diálogo",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "purpose": "diálogos y panel de notificaciones."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-default",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Curva por defecto de Tailwind en transiciones."
+      },
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Cambios de color."
+      },
+      {
+        "name": "duration-control",
+        "value": "200ms",
+        "purpose": "Botones y campos."
+      },
+      {
+        "name": "duration-progress",
+        "value": "300ms",
+        "purpose": "Barra de progreso."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "La acción principal del paso.",
+      "html": "<button class=\"ds-btn-primary\">Guardar cambios</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border-radius:8px;font-family:var(--font-sans,'Segoe UI','Helvetica Neue',sans-serif);font-size:14px;line-height:20px;font-weight:500;cursor:pointer;transition:all .2s;border:0;background:var(--color-dsc-primary-hover,#006a9b);color:#fff;}.ds-btn-primary:hover{background:var(--color-dsc-dark,#005a87)}.ds-btn-primary:active{background:var(--color-dsc-dark,#005a87)}.ds-btn-primary:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px oklch(68.5% .169 237.323)}.ds-btn-primary:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Botón de contorno",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Acción secundaria habitual.",
+      "html": "<button class=\"ds-btn-outline\">Cancelar</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border-radius:8px;font-family:var(--font-sans,'Segoe UI','Helvetica Neue',sans-serif);font-size:14px;line-height:20px;font-weight:500;cursor:pointer;transition:all .2s;border:1px solid var(--color-dsc-primary,#009ee2);background:transparent;color:var(--color-dsc-primary-hover,#006a9b);}.ds-btn-outline:hover{background:oklch(97.7% .013 236.62)}.ds-btn-outline:active{background:oklch(97.7% .013 236.62)}.ds-btn-outline:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px oklch(68.5% .169 237.323)}.ds-btn-outline:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Botón de peligro",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Acciones destructivas confirmadas.",
+      "html": "<button class=\"ds-btn-danger\">Dar de baja</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border-radius:8px;font-family:var(--font-sans,'Segoe UI','Helvetica Neue',sans-serif);font-size:14px;line-height:20px;font-weight:500;cursor:pointer;transition:all .2s;border:0;background:var(--color-dsc-danger,#ba1a1a);color:#fff;}.ds-btn-danger:hover{background:oklch(44.4% .177 26.899)}.ds-btn-danger:active{background:oklch(44.4% .177 26.899)}.ds-btn-danger:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 0 4px oklch(63.7% .237 25.331)}.ds-btn-danger:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Etiqueta visible, campo y ayuda.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-f\">Nombre completo</label><input class=\"ds-field-input\" id=\"ds-f\" placeholder=\"Escribe un nombre\" aria-describedby=\"ds-f-h\"><p class=\"ds-field-hint\" id=\"ds-f-h\">Como figura en el carnet.</p></div>",
+      "css": ".ds-field{font-family:var(--font-sans,'Segoe UI','Helvetica Neue',sans-serif);color:var(--color-dsc-text,#14243a);max-width:320px}.ds-field-label{display:block;margin-bottom:8px;font-size:14px;font-weight:500}.ds-field-input{box-sizing:border-box;width:100%;min-height:40px;padding:0 12px;border:1px solid var(--color-dsc-border,#bdcad5);border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:14px;transition:all .2s}.ds-field-input:hover{border-color:var(--color-dsc-primary,#009ee2)}.ds-field-input:focus-visible,.ds-field-input:active{outline:none;border-color:var(--color-dsc-primary,#009ee2);box-shadow:0 0 0 2px rgb(0 158 226 / .2)}.ds-field-hint{margin:6px 0 0;font-size:11px;line-height:1.625;color:var(--color-dsc-muted,#64748b)}"
+    },
+    {
+      "name": "Insignia de estado",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Estado de dominio con etiqueta del glosario.",
+      "html": "<span class=\"ds-badge\">Aprobado</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:9999px;background:oklch(95% .052 163.051);color:oklch(43.2% .095 166.913);font-family:var(--font-sans,'Segoe UI','Helvetica Neue',sans-serif);font-size:12px;line-height:16px;font-weight:500}"
+    },
+    {
+      "name": "Tarjeta",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Agrupa contenido relacionado sin sombra.",
+      "html": "<article class=\"ds-card\"><header class=\"ds-card-head\"><h3 class=\"ds-card-title\">Próxima sesión</h3><p class=\"ds-card-sub\">Sábado, 09:00</p></header><div class=\"ds-card-body\">Quedan 12 cupos.</div></article>",
+      "css": ".ds-card{overflow:hidden;max-width:360px;border:1px solid var(--color-dsc-border,#bdcad5);border-radius:12px;background:#fff;color:var(--color-dsc-text,#14243a);font-family:var(--font-sans,'Segoe UI','Helvetica Neue',sans-serif);font-size:14px}.ds-card-head{padding:16px 20px;border-bottom:1px solid var(--color-dsc-border,#bdcad5)}.ds-card-title{margin:0;font-size:16px;font-weight:600}.ds-card-sub{margin:4px 0 0;color:var(--color-dsc-muted,#64748b)}.ds-card-body{padding:20px}"
+    },
+    {
+      "name": "Navegación lateral",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Enlaces por permiso; el activo lleva fondo Azul Bruma.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Funcionalidades\"><a class=\"ds-nav-link ds-nav-active\" href=\"#\" aria-current=\"page\">Calendario</a><a class=\"ds-nav-link\" href=\"#\">Asistencia</a><a class=\"ds-nav-link\" href=\"#\">Historial</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:4px;max-width:208px;font-family:var(--font-sans,'Segoe UI','Helvetica Neue',sans-serif);font-size:14px;font-weight:500}.ds-nav-link{padding:8px;border-radius:6px;color:var(--color-dsc-text,#14243a);text-decoration:none;text-underline-offset:4px}.ds-nav-link:hover,.ds-nav-link:active{text-decoration:underline}.ds-nav-link:focus-visible{outline:2px solid var(--color-dsc-primary,#009ee2);outline-offset:2px}.ds-nav-active{background:var(--color-dsc-soft,#e8f6fc);color:var(--color-dsc-dark,#005a87)}"
+    },
+    {
+      "name": "Tabla de datos",
+      "kind": "custom",
+      "description": "Listados administrativos en escritorio.",
+      "html": "<div class=\"ds-table-wrap\"><table class=\"ds-table\"><thead><tr><th>Dirigente</th><th>Envío</th></tr></thead><tbody><tr><td>Persona de ejemplo</td><td>Segundo</td></tr><tr><td>Otra persona</td><td>Primero</td></tr></tbody></table></div>",
+      "css": ".ds-table-wrap{overflow:hidden;border:1px solid var(--color-dsc-border,#bdcad5);border-radius:16px;background:#fff}.ds-table{width:100%;border-collapse:collapse;text-align:left;font-family:var(--font-sans,'Segoe UI','Helvetica Neue',sans-serif);font-size:14px;color:var(--color-dsc-text,#14243a);font-variant-numeric:tabular-nums}.ds-table th{padding:12px 16px;background:rgb(232 246 252 / .6);color:var(--color-dsc-dark,#005a87);font-size:12px;font-weight:600;letter-spacing:.025em;text-transform:uppercase}.ds-table td{padding:12px 16px;border-top:1px solid var(--color-dsc-border,#bdcad5)}"
+    },
+    {
+      "name": "Línea de historial",
+      "kind": "custom",
+      "description": "Cambio con autor, valores y motivo.",
+      "html": "<ol class=\"ds-tl\"><li class=\"ds-tl-item\"><b>Asistencia corregida</b><p class=\"ds-tl-change\"><s class=\"ds-tl-old\">Ausente</s><span aria-hidden=\"true\">→</span><span class=\"ds-tl-new\">Presente</span></p><p class=\"ds-tl-why\">Motivo: error de registro</p></li></ol>",
+      "css": ".ds-tl{list-style:none;margin:0 0 0 8px;padding:0 0 0 24px;border-left:2px solid var(--color-dsc-border,#bdcad5);font-family:var(--font-sans,'Segoe UI','Helvetica Neue',sans-serif);font-size:14px;color:var(--color-dsc-text,#14243a)}.ds-tl-item{position:relative}.ds-tl-item::before{content:'';position:absolute;top:6px;left:-31px;width:8px;height:8px;border:2px solid #fff;border-radius:50%;background:var(--color-dsc-primary,#009ee2);box-shadow:0 0 0 2px var(--color-dsc-soft,#e8f6fc)}.ds-tl-change{display:flex;gap:8px;margin:8px 0 0}.ds-tl-old,.ds-tl-new{padding:2px 8px;border-radius:6px}.ds-tl-old{background:#f8fafc;color:var(--color-dsc-muted,#64748b)}.ds-tl-new{background:var(--color-dsc-soft,#e8f6fc);color:var(--color-dsc-dark,#005a87)}.ds-tl-why{margin:8px 0 0;padding-left:12px;border-left:2px solid var(--color-dsc-secondary,#fac101)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El Claro",
+    "overview": "Un claro es el espacio abierto donde se ve todo sin esfuerzo. La interfaz busca eso: minimalista, sin saturar ni al dirigente ni al administrativo. La información no se amontona; se presenta clara, legible y en el orden en que hace falta.\n\nEl fondo es casi blanco, el contenido vive en superficies blancas con borde fino y el azul del distrito aparece solo donde hay algo que hacer o algo seleccionado. El espacio en blanco y la jerarquía tipográfica separan las ideas antes que las cajas, los colores o las sombras.\n\nDirigentes desde el móvil y administrativos desde el escritorio usan el mismo sistema. Cambia la disposición, no el lenguaje: la misma tabla se lee como lista de pares etiqueta y valor en pantallas pequeñas.",
+    "keyCharacteristics": [
+      "Fondo claro, superficies blancas y bordes finos.",
+      "Azul para acción y selección; amarillo como acento escaso.",
+      "Una sola familia tipográfica, con jerarquía por tamaño y peso.",
+      "Estados de dominio siempre con texto, nunca solo con color.",
+      "Móvil primero, con una acción principal por paso."
+    ],
+    "rules": [
+      {
+        "name": "The Azul de Lectura Rule",
+        "body": "Si el azul lleva texto encima o es texto, es `dsc-primary-hover` o más oscuro. `dsc-primary` queda para bordes, foco, íconos y marcas.",
+        "section": "colors"
+      },
+      {
+        "name": "The Amarillo con Tinta Rule",
+        "body": "Sobre amarillo va Azul Noche, nunca blanco (1,7:1). El amarillo tampoco es color de texto sobre fondo claro.",
+        "section": "colors"
+      },
+      {
+        "name": "The Un Título Rule",
+        "body": "Cada página tiene un solo título Headline o Display. El resto de la jerarquía se resuelve con Title, peso y espacio.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plano en Reposo Rule",
+        "body": "Una superficie que forma parte de la página se separa con borde y fondo. Solo lo que se superpone necesita sombra.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do usar la familia `dsc-*` en código nuevo.",
+      "Do usar `dsc-primary-hover` (#006a9b) para texto azul y rellenos con texto blanco.",
+      "Do destacar una sola acción principal por paso.",
+      "Do mostrar primero lo necesario para decidir y dejar el detalle a un clic.",
+      "Do pintar los estados de dominio con `app-status-badge` y su etiqueta del glosario.",
+      "Do diseñar primero en móvil y comprobar que no haya desplazamiento horizontal.",
+      "Do mantener visible el foco de teclado en todos los controles."
+    ],
+    "donts": [
+      "Don't saturar la pantalla con datos, tarjetas o avisos que no ayudan a la tarea actual.",
+      "Don't usar `dsc-primary` (#009ee2) como texto normal ni bajo texto blanco.",
+      "Don't poner texto blanco sobre amarillo (#fac101) ni texto amarillo sobre fondo claro.",
+      "Don't añadir hexadecimales ni colores `slate-*` o `sky-*` sueltos cuando existe un token.",
+      "Don't usar Montserrat en la aplicación.",
+      "Don't añadir sombra a una superficie que no flota.",
+      "Don't comunicar un estado solo con color.",
+      "Don't usar el hover para cambiar el color de un enlace de navegación; oculta la selección."
+    ]
+  }
+}
