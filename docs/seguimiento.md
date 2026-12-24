@@ -1,7 +1,7 @@
 # Seguimiento del proyecto
 
 - **Última actualización:** 2026-11-15
-- **Estado general:** Login **JWT Bearer**. Catálogo de módulos en `/modulos`. Calendario `/calendario` (UI + fixtures; API de programaciones pendiente). Logout API y Google pendientes.
+- **Estado general:** Login **JWT Bearer**. Calendario `/calendario` (UI + fixtures; API de programaciones pendiente). Logout API y Google pendientes.
 
 Este archivo es el tablero de seguimiento. Márcalo al avanzar (cambia `Pendiente` → `En curso` → `Hecho`).
 
@@ -54,7 +54,7 @@ Retirada (2026-12-24): el autorregistro público por módulo (`/asistencia/:sess
 
 | ID | Ítem | Estado | Notas |
 | -- | ---- | ------ | ----- |
-| P-01 | Landing pública real (contenido DSC) | Pendiente | Placeholder con CTA a `/modulos` |
+| P-01 | Landing pública real (contenido DSC) | Pendiente | Placeholder |
 | P-02 | Calendario de módulos | En curso | UI `/calendario` + inscripción 409. API pendiente. [calendario-modulos.md](./features/calendario-modulos.md) |
 | P-03 | Mapa / ubicaciones | Pendiente | Link deshabilitado en nav |
 | P-04 | Iniciar sesión (pantalla real) | Hecho | **Completado.** Google/registro de cuenta deshabilitados (gaps de API) |

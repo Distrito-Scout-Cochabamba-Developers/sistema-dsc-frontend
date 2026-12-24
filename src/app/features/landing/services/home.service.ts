@@ -53,7 +53,7 @@ export class HomeService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthSessionService);
 
-  /** Programaciones vigentes desde hoy, de la más cercana a la más lejana. */
+  /** Programaciones que terminan hoy o después, de la más cercana a la más lejana. */
   getUpcomingSessions(): Observable<readonly HomeSession[]> {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
@@ -65,8 +65,8 @@ export class HomeService {
         map((sessions) =>
           sessions
             .filter(
-              ({ status, startsAt }) =>
-                status !== 'CANCELLED' && status !== 'FINISHED' && Date.parse(startsAt) >= from,
+              ({ status, endsAt }) =>
+                status !== 'CANCELLED' && status !== 'FINISHED' && Date.parse(endsAt) >= from,
             )
             .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
         ),

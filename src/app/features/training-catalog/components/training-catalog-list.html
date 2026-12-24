@@ -150,7 +150,12 @@
 
                   <div class="flex shrink-0 flex-wrap items-center gap-2">
                     @if (canEditSession(session)) {
-                      <app-button variant="outline" size="sm" (clicked)="editSession.emit(session)">
+                      <app-button
+                        variant="outline"
+                        size="sm"
+                        data-testid="edit-programming"
+                        (clicked)="editSession.emit(session)"
+                      >
                         Editar programación
                       </app-button>
                       <app-button

@@ -6,6 +6,7 @@ export interface HomeSession {
   readonly id: number;
   readonly moduleName: string;
   readonly startsAt: string;
+  readonly endsAt: string;
   readonly location: string | null;
   readonly status: string;
   readonly isEnrolled?: boolean;

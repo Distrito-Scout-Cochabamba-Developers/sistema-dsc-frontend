@@ -1078,9 +1078,7 @@ describe('TrainingCatalogPage', () => {
     expect(cancelButtons().length).toBe(2);
 
     // Al editar, la cancelada no se envía y conserva su número de parte.
-    [...root.querySelectorAll('button')]
-      .find((button) => button.textContent?.includes('Editar programación'))!
-      .click();
+    root.querySelector<HTMLElement>('[data-testid="edit-programming"] button')!.click();
     fixture.detectChanges();
     const modality = root.querySelector<HTMLSelectElement>('#extra-block-0-modality')!;
     modality.value = 'VIRTUAL';

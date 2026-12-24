@@ -1,7 +1,7 @@
 # Catálogo de módulos administrativo de módulos
 
 - **Estado:** CRUD contra API + alta de programaciones
-- **Ruta:** `/admin/modulos` (entrada: **Administrar módulos** en `/modulos`)
+- **Ruta:** `/admin/modulos`
 - **Roles:** `ADMIN`, `DISTRICT_SECRETARY`
 - **Última actualización:** 2026-11-21
 
