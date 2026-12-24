@@ -1,4 +1,4 @@
-<main class="grid min-h-dvh place-items-center bg-surface px-5 py-10 text-ink">
+<main class="grid min-h-dvh place-items-center bg-dsc-surface px-5 py-10 text-dsc-text">
   <section class="w-full max-w-md" aria-labelledby="activation-title">
     <img
       src="/assets/branding/dsc-grid-mark.svg"
@@ -9,7 +9,7 @@
     />
     <h1 id="activation-title" class="m-0 text-3xl font-bold tracking-tight">Activar cuenta</h1>
 
-    <div role="status" aria-atomic="true" class="text-ink">
+    <div role="status" aria-atomic="true" class="text-dsc-text">
       @if (activated()) {
         <p class="mt-4">Cuenta activada. Ya puedes iniciar sesión con tu nueva contraseña.</p>
       } @else if (submitting()) {
@@ -18,7 +18,7 @@
     </div>
 
     @if (!activated() && hasToken()) {
-      <p id="password-rules" class="my-4 text-sm text-muted">
+      <p id="password-rules" class="my-4 text-sm text-dsc-muted">
         Crea una contraseña de al menos 12 caracteres. El límite es de 72 bytes; las tildes y otros
         símbolos pueden ocupar más de uno.
       </p>
@@ -38,7 +38,7 @@
             [attr.aria-describedby]="
               invalidField() === 'password' ? 'password-rules activation-error' : 'password-rules'
             "
-            class="w-full rounded-md border border-muted bg-elevated px-3 py-3 focus-visible:outline-2 focus-visible:outline-dsc-dark"
+            class="w-full rounded-md border border-dsc-muted bg-dsc-background px-3 py-3 focus-visible:outline-2 focus-visible:outline-dsc-dark"
           />
         </div>
         <div>
@@ -54,10 +54,10 @@
             [readOnly]="submitting()"
             [attr.aria-invalid]="invalidField() === 'confirmation'"
             [attr.aria-describedby]="invalidField() === 'confirmation' ? 'activation-error' : null"
-            class="w-full rounded-md border border-muted bg-elevated px-3 py-3 focus-visible:outline-2 focus-visible:outline-dsc-dark"
+            class="w-full rounded-md border border-dsc-muted bg-dsc-background px-3 py-3 focus-visible:outline-2 focus-visible:outline-dsc-dark"
           />
         </div>
-        <p id="activation-error" role="alert" class="text-sm text-danger empty:sr-only">
+        <p id="activation-error" role="alert" class="text-sm text-dsc-danger empty:sr-only">
           {{ error() }}
         </p>
         <button

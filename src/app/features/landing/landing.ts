@@ -103,7 +103,7 @@ export class Landing {
         tag: 'Secretaría',
         badgeColor: 'warning',
         icon: 'lucideClipboardCheck',
-        iconContainerClass: 'bg-secondary-soft text-warning-ink',
+        iconContainerClass: 'bg-warning-bg text-warning-ink',
       });
     }
 
@@ -116,7 +116,7 @@ export class Landing {
         tag: 'Catálogo',
         badgeColor: 'primary',
         icon: 'lucideBookOpen',
-        iconContainerClass: 'bg-sky-100 text-sky-800',
+        iconContainerClass: 'bg-dsc-soft text-dsc-dark',
       });
     }
 
