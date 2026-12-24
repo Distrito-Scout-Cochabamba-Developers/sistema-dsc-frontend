@@ -39,6 +39,11 @@ typography:
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.025em"
+  section:
+    fontFamily: "Segoe UI, Helvetica Neue, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    lineHeight: 1.4
   title:
     fontFamily: "Segoe UI, Helvetica Neue, sans-serif"
     fontSize: "1.125rem"
@@ -197,7 +202,8 @@ Una familia de sistema, neutra y rápida, que deja el protagonismo al contenido.
 
 - **Display** (700, 3rem, 1.1, -0.025em; 2rem en móvil): portada y registro de asistencia.
 - **Headline** (700, 2.25rem, 1.15, -0.025em; 1.5rem y 1.2 en móvil): título único de cada página.
-- **Title** (700, 1.125rem): diálogos y secciones. Las tarjetas compartidas usan 1rem en peso 600.
+- **Section** (700, 1.25rem): título de una sección apoyada directamente en la página.
+- **Title** (700, 1.125rem): título dentro de una tarjeta o un diálogo. Los elementos internos y las tarjetas compartidas usan 1rem.
 - **Body** (400, 0.875rem, 1.4286): texto de interfaz y tablas. Los párrafos introductorios usan 1rem con interlineado 1.6 y un ancho máximo de 42rem.
 - **Label** (500, 0.875rem): etiquetas de campos, botones y navegación.
 - **Meta** (400, 0.75rem): ayudas, fechas e insignias. En encabezados de tabla va en peso 600, mayúsculas y espaciado 0.025em.
@@ -206,7 +212,7 @@ Las tablas usan cifras tabulares en todo el sistema.
 
 ### Named Rules
 
-**The Un Título Rule.** Cada página tiene un solo título Headline o Display. El resto de la jerarquía se resuelve con Title, peso y espacio.
+**The Un Título Rule.** Cada página tiene un solo título Headline o Display. El resto de la jerarquía se resuelve con Section, Title, peso y espacio.
 
 ## Layout
 
@@ -214,9 +220,28 @@ El contenedor general mide como máximo 90rem, con 16px de margen lateral en mó
 
 Las páginas de lectura y formularios se estrechan (42rem a 56rem) para mantener líneas cómodas. Las tablas y el calendario usan el ancho disponible.
 
-El ritmo es de 4px: 8 a 12px entre elementos relacionados, 16px entre campos, 24px entre bloques, y 40px de aire vertical en páginas. El corte principal es 768px (`md`); 640px y 1024px afinan filtros y rejillas.
+La escala es de 4px. El espacio indica pertenencia: un título queda siempre más cerca de su contenido que de lo que tiene encima.
+
+| Separación | Valor | Clase |
+| --- | --- | --- |
+| Entre bloques y secciones de una página | 32px (24px en móvil) | `gap-6 md:gap-8` |
+| De un título de sección a su contenido | 12px | `gap-3` |
+| De un título a su descripción | 4px | `mt-1` |
+| De un título a su contenido, dentro de una tarjeta | 16px | `gap-4` |
+| Entre tarjetas de una rejilla y entre partes de una tarjeta | 24px | `gap-6` |
+| Entre campos de un formulario | 16 a 20px | `gap-4` o `gap-5` |
+| Entre elementos relacionados | 8 a 12px | `gap-2` o `gap-3` |
+| Aire vertical de la página | 40px (24px en móvil) | `py-6 md:py-10` |
+
+El corte principal es 768px (`md`); 640px y 1024px afinan filtros y rejillas.
 
 Los botones miden 40px por defecto. En listas táctiles, menús y cierres de diálogo, el objetivo sube a 44px o 48px.
+
+### Named Rules
+
+**The Título con su Contenido Rule.** Encima de un título de sección hay al menos el doble de espacio que debajo. Si está pegado a lo anterior o a su tabla, está mal.
+
+**The Gap Rule.** El contenedor separa a sus hijos con `flex flex-col gap-*`. No se usa `space-y-*`: su margen se anula en cualquier hijo con `m-0` y los bloques se pegan.
 
 ## Elevation & Depth
 
@@ -286,6 +311,8 @@ Campos claros, con la etiqueta siempre visible encima.
 
 Encabezado blanco fijo con borde inferior. El enlace activo del encabezado lleva Azul Profundo y subrayado de 2px; en barra lateral y menú móvil, fondo Azul Bruma. El hover solo subraya, para no confundirse con la selección.
 
+Las funcionalidades se agrupan en bloques plegables de hasta cinco enlaces: Mi formación, Mis tareas, Módulos y Supervisión. Los personales aparecen abiertos; los de gestión, plegados. El bloque de la página actual se abre solo y la elección de cada persona se recuerda. Un enlace nuevo entra en un bloque existente, nunca suelto.
+
 ### Dialogs
 
 Panel centrado de 24, 32 o 48rem, esquinas de 16px y fondo oscurecido al 55 %. Encabezado y acciones quedan fijos mientras el contenido se desplaza. En móvil, las acciones se apilan con la principal arriba.
@@ -309,6 +336,7 @@ Esqueletos para la carga, un estado vacío con ícono, explicación y acción op
 - **Do** usar la familia `dsc-*` en código nuevo.
 - **Do** usar `dsc-primary-hover` (#006a9b) para texto azul y rellenos con texto blanco.
 - **Do** destacar una sola acción principal por paso.
+- **Do** separar secciones con 32px y acercar cada título a su contenido con 12px.
 - **Do** mostrar primero lo necesario para decidir y dejar el detalle a un clic.
 - **Do** pintar los estados de dominio con `app-status-badge` y su etiqueta del glosario.
 - **Do** diseñar primero en móvil y comprobar que no haya desplazamiento horizontal.
@@ -321,6 +349,8 @@ Esqueletos para la carga, un estado vacío con ícono, explicación y acción op
 - **Don't** poner texto blanco sobre amarillo (#fac101) ni texto amarillo sobre fondo claro.
 - **Don't** añadir hexadecimales ni colores `slate-*` o `sky-*` sueltos cuando existe un token.
 - **Don't** usar Montserrat en la aplicación.
+- **Don't** usar `space-y-*` ni márgenes sueltos para separar bloques.
+- **Don't** añadir enlaces sueltos a la barra lateral; cada uno pertenece a un bloque.
 - **Don't** añadir sombra a una superficie que no flota.
 - **Don't** comunicar un estado solo con color.
 - **Don't** usar el hover para cambiar el color de un enlace de navegación; oculta la selección.
