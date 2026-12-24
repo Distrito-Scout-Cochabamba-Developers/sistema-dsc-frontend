@@ -2,7 +2,7 @@
  * Contratos del catálogo de módulos administrativo y del alta de programaciones.
  */
 
-import type { TrainingLineApiDto } from '@core/models/attendance-api.models';
+import type { TrainingLineApiDto, TrainingModuleApiDto } from '@core/models/attendance-api.models';
 
 /** Alias del DTO de línea usado en el select/checkboxes. */
 export type CatalogTrainingLineDto = TrainingLineApiDto;
@@ -16,6 +16,20 @@ export interface FacilityApiDto {
   readonly capacity: number | null;
   readonly facilityTypeCode: string | null;
   readonly facilityTypeName: string | null;
+}
+
+/** Nivel cuyo mínimo obligatorio supera los elegibles que quedan en su línea. */
+export interface UnreachableLevelApiDto {
+  readonly code: string;
+  readonly name: string;
+  readonly trainingLineCode: string;
+  readonly minMandatoryModulesCount: number;
+  readonly eligibleInLineCount: number;
+}
+
+/** Respuesta de `PUT /api/v1/admin/modules/{id}`; los niveles solo informan, el cambio ya se guardó. */
+export interface UpdatedTrainingModuleApiDto extends TrainingModuleApiDto {
+  readonly unreachableLevels?: readonly UnreachableLevelApiDto[];
 }
 
 /** Body de POST/PUT de `training_module`. */
