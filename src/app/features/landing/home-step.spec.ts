@@ -13,7 +13,6 @@ const BOOKLET: HomeBooklet = {
   id: 2,
   levelName: 'Insignia de Madera I-II',
   status: 'IN_PROGRESS',
-  branchUpdatePending: false,
   advisory: { status: 'ACCEPTED', advisor: { fullName: 'Daniel Vargas' } },
   reviewer: { fullName: 'Jorge Revollo' },
   keyDates: { secondSubmission: SECOND, thirdSubmission: THIRD },
@@ -60,10 +59,24 @@ describe('bookletStep', () => {
     expect(bookletStep({ ...BOOKLET, advisory: null }).id).toBe('choose-advisor');
   });
 
-  it('la corrección de la rama va antes que el envío que bloquea', () => {
-    const step = bookletStep({ ...BOOKLET, branchUpdatePending: true });
-    expect(step.id).toBe('update-branch');
+  it.each([
+    ['BRANCH_MISSING', 'register-branch'],
+    ['BRANCH_UPDATE_PENDING', 'update-branch'],
+  ] as const)('con el impedimento %s pide resolver la rama antes del primer envío', (submissionBlocker, id) => {
+    const step = bookletStep({
+      ...BOOKLET,
+      keyDates: null,
+      submissions: [],
+      nextSubmission: { number: 1, version: 1 },
+      submissionBlocker,
+    });
+    expect(step.id).toBe(id);
     expect(step.action?.path).toBe('/perfil/historial');
+  });
+
+  it('sin asesor pide elegirlo aunque también falte la rama', () => {
+    const step = bookletStep({ ...BOOKLET, advisory: null, submissionBlocker: 'BRANCH_MISSING' });
+    expect(step.id).toBe('choose-advisor');
   });
 
   it('distingue un envío en revisión y un tercer envío aprobado', () => {

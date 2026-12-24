@@ -31,7 +31,6 @@ export interface HomeBooklet {
     | 'LEVEL_CONFIRMED'
     | 'NOT_APPROVED'
   >;
-  readonly branchUpdatePending: boolean;
   readonly advisory?: {
     readonly status: 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED';
     readonly advisor: { readonly fullName: string };
@@ -42,6 +41,8 @@ export interface HomeBooklet {
     readonly thirdSubmission: HomeKeyDate;
   } | null;
   readonly nextSubmission?: { readonly number: number; readonly version: number } | null;
+  /** Qué impide hacer el envío que sigue; ausente si nada lo impide. */
+  readonly submissionBlocker?: 'BRANCH_MISSING' | 'BRANCH_UPDATE_PENDING' | null;
   readonly submissions: readonly SubmissionStepInput[];
 }
 

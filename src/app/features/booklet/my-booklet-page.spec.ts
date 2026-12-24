@@ -8,6 +8,7 @@ import { NotificationToastService } from '@core/services/notification-toast.serv
 import {
   CLOSED_NOT_APPROVED_BOOKLET_DETAIL,
   NEW_BOOKLET,
+  READY_BOOKLET,
   REJECTED_ADVISORY,
   REQUESTED_ADVISORY,
   SUBMITTED_BOOKLET,
@@ -195,6 +196,22 @@ describe('MyBookletPage', () => {
       expect(
         byTestId('branch-update-pending', second)?.querySelector('a')?.getAttribute('href'),
       ).toBe('/perfil/historial');
+    });
+
+    it('avisa si falta registrar la rama para el primer envío', async () => {
+      await load({
+        ...STARTED,
+        booklets: [
+          { ...READY_BOOKLET, leaderCurrentBranch: null, submissionBlocker: 'BRANCH_MISSING' },
+          { ...SUBMITTED_BOOKLET, id: 6, leaderCurrentBranch: null },
+        ],
+      });
+
+      const [first, second] = cards();
+      expect(
+        byTestId('branch-missing', first)?.querySelector('a')?.getAttribute('href'),
+      ).toBe('/perfil/historial');
+      expect(byTestId('branch-missing', second)).toBeNull();
     });
 
     it('muestra dos cuadernillos activos', async () => {

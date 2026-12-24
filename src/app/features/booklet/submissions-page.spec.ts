@@ -55,7 +55,16 @@ const REVIEWING_BOOKLET: BookletDto = {
   nextSubmission: null,
   submissions: [{ number: 1, version: 1, status: 'UNDER_REVIEW' }],
 };
-const BRANCH_REPORTED: BookletDto = { ...READY_BOOKLET, branchUpdatePending: true };
+const BRANCH_REPORTED: BookletDto = {
+  ...READY_BOOKLET,
+  branchUpdatePending: true,
+  submissionBlocker: 'BRANCH_UPDATE_PENDING',
+};
+const BRANCH_MISSING: BookletDto = {
+  ...READY_BOOKLET,
+  leaderCurrentBranch: null,
+  submissionBlocker: 'BRANCH_MISSING',
+};
 const WITHOUT_ADVISOR: BookletDto = {
   ...SUBMITTED_BOOKLET,
   status: 'AWAITING_ADVISOR',
@@ -343,7 +352,7 @@ describe('SubmissionsPage', () => {
       await settle();
 
       expect(toastKinds()).toEqual(['success']);
-      flush({ ...READY_BOOKLET, branchUpdatePending: true }, []);
+      flush(BRANCH_REPORTED, []);
       await settle();
       expect(byTestId('submission-form')).toBeNull();
       expect(notice()).toBe('branch-pending');
@@ -385,7 +394,7 @@ describe('SubmissionsPage', () => {
     });
 
     it('sin rama actual del dirigente no se puede enviar', async () => {
-      await load(ADVISOR_ID, { ...READY_BOOKLET, leaderCurrentBranch: null });
+      await load(ADVISOR_ID, BRANCH_MISSING);
 
       expect(byTestId('submission-form')).toBeNull();
       expect(notice()).toBe('branch-missing');
@@ -499,6 +508,15 @@ describe('SubmissionsPage', () => {
   });
 
   describe('segundo envío y reenvíos', () => {
+    it('el asesor lo hace aunque el dirigente ya no tenga una rama actual', async () => {
+      await load(ADVISOR_ID, { ...SUBMITTED_BOOKLET, leaderCurrentBranch: null }, [
+        FIRST_SUBMISSION,
+      ]);
+
+      expect(notice()).toBeNull();
+      expect(byTestId('submission-form')).not.toBeNull();
+    });
+
     it('no pide la rama y envía el número y la versión siguientes', async () => {
       const booklet: BookletDto = {
         ...SUBMITTED_BOOKLET,
@@ -827,6 +845,24 @@ describe('SubmissionsPage', () => {
       },
     );
 
+    it.each([
+      ['asesor', ADVISOR_ID],
+      ['dirigente', LEADER_ID],
+    ])('con el tercer envío aprobado el %s ve que falta confirmar el nivel', async (_rol, personId) => {
+      await load(personId, {
+        ...THIRD_ENABLED_BOOKLET,
+        status: 'THIRD_SUBMISSION_APPROVED',
+        nextSubmission: null,
+        submissions: [
+          ...THIRD_ENABLED_BOOKLET.submissions,
+          { number: 3, version: 1, status: 'APPROVED' },
+        ],
+      });
+
+      expect(notice()).toBe('awaiting-confirmation');
+      expect(byTestId('submission-form')).toBeNull();
+    });
+
     it('un asesor cuyo vínculo terminó solo consulta', async () => {
       await load(ADVISOR_ID, {
         ...READY_BOOKLET,
@@ -836,10 +872,13 @@ describe('SubmissionsPage', () => {
       expect(byTestId('submission-form')).toBeNull();
     });
 
-    it('enlaza al dirigente con su historial de rama si debe actualizarla', async () => {
-      await load(LEADER_ID, { ...READY_BOOKLET, branchUpdatePending: true });
+    it.each([
+      ['registrarla', BRANCH_MISSING, 'branch-missing'],
+      ['actualizarla', BRANCH_REPORTED, 'branch-pending'],
+    ])('enlaza al dirigente con su historial de rama si debe %s', async (_caso, booklet, id) => {
+      await load(LEADER_ID, booklet);
 
-      expect(notice()).toBe('branch-pending');
+      expect(notice()).toBe(id);
       expect(byTestId('state-card-cta')?.getAttribute('href')).toBe('/perfil/historial');
     });
 

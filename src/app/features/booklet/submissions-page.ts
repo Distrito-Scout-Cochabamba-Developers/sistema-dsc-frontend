@@ -46,6 +46,7 @@ type Viewer = 'advisor' | 'leader' | 'reader';
 interface SubmissionNotice {
   readonly id:
     | 'closed'
+    | 'awaiting-confirmation'
     | 'advisor-missing'
     | 'advisor-pending'
     | 'under-review'
@@ -96,9 +97,9 @@ function toLoadFailure(error: unknown): LoadFailure {
 
 /** Aviso sobre la rama actual, que solo puede cambiar el propio dirigente. */
 function branchNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | null {
-  const { branchUpdatePending, leaderCurrentBranch, leader } = booklet;
+  const { submissionBlocker, leader } = booklet;
   const isLeader = viewer === 'leader';
-  if (branchUpdatePending) {
+  if (submissionBlocker === 'BRANCH_UPDATE_PENDING') {
     const reported = `Se avisó a ${leader.fullName} que su rama actual no es correcta. El envío se habilitará cuando la actualice`;
     const messages: Record<Viewer, string> = {
       leader:
@@ -113,7 +114,7 @@ function branchNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | n
       cta: isLeader ? BRANCH_HISTORY_CTA : undefined,
     };
   }
-  if (booklet.nextSubmission?.number === 1 && !leaderCurrentBranch) {
+  if (submissionBlocker === 'BRANCH_MISSING') {
     return {
       id: 'branch-missing',
       title: 'Falta registrar la rama',
@@ -153,6 +154,13 @@ function toNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | null 
       id: 'closed',
       title: booklet.status === 'NOT_APPROVED' ? 'Cuadernillo no aprobado' : 'Nivel confirmado',
       message: booklet.closure?.reason ? `Motivo del cierre: ${booklet.closure.reason}` : 'No admite más envíos. Puedes consultar los anteriores.',
+    };
+  }
+  if (booklet.status === 'THIRD_SUBMISSION_APPROVED') {
+    return {
+      id: 'awaiting-confirmation',
+      title: 'Tercer envío aprobado',
+      message: `Falta que el Responsable de Formación Distrital confirme el nivel ${booklet.levelName}.`,
     };
   }
   if (booklet.status === 'AWAITING_ADVISOR') {

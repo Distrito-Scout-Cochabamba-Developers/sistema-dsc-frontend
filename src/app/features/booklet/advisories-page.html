@@ -157,6 +157,10 @@
     <app-badge data-testid="advisory-next-submission" [attr.data-submission-number]="next.number" size="sm" color="warning">{{
       nextSubmissionLabel(next)
     }}</app-badge>
+  } @else if (row.submissionBlocker; as blocker) {
+    <span data-testid="advisory-submission-blocker" [attr.data-blocker]="blocker" class="text-dsc-text">{{
+      blockerLabel(blocker)
+    }}</span>
   } @else {
     <span class="text-dsc-muted">Nada por ahora</span>
   }

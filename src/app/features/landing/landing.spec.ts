@@ -186,7 +186,6 @@ describe('Landing', () => {
               id: 9,
               levelName: 'Insignia de Madera I-II',
               status: 'IN_PROGRESS',
-              branchUpdatePending: false,
               advisory: { status: 'ACCEPTED', advisor: { fullName: 'Daniel Vargas' } },
               keyDates: {
                 secondSubmission: { date: '2027-05-08', status: 'OVERDUE', overdue: true },
