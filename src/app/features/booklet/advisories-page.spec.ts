@@ -9,6 +9,7 @@ import { NotificationToastService } from '@core/services/notification-toast.serv
 import { AdvisoriesPage } from './advisories-page';
 import {
   ACCEPTED_ADVISORY,
+  CANCELLED_ADVISORY,
   REJECTED_ADVISORY,
   REQUESTED_ADVISORY,
   TERMINATED_ADVISORY,
@@ -341,9 +342,10 @@ describe('AdvisoriesPage', () => {
       await settle();
 
       expect(toastKinds()).toEqual(['error']);
-      http.expectOne({ method: 'GET', url: MY_ADVISORIES_URL }).flush([]);
+      http.expectOne({ method: 'GET', url: MY_ADVISORIES_URL }).flush([CANCELLED_ADVISORY]);
       await settle();
       expect(openDialogs()).toHaveLength(0);
+      expect(rowsOf('pending-requests-table')).toHaveLength(0);
     });
   });
 

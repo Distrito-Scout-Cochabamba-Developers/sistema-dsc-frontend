@@ -154,6 +154,7 @@ export class AdvisoryHistoryPage {
         { value: 'ACCEPTED', label: STATUS_BADGE_MAP.ACCEPTED.label },
         { value: 'REJECTED', label: STATUS_BADGE_MAP.REJECTED.label },
         { value: 'TERMINATED', label: STATUS_BADGE_MAP.TERMINATED.label },
+        { value: 'CANCELLED', label: STATUS_BADGE_MAP.CANCELLED.label },
       ],
     },
   ];

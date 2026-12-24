@@ -58,6 +58,22 @@ export const REJECTED_ADVISORY: AdvisoryDto = {
   ],
 };
 
+/** Solicitud cancelada porque el asesor ya no era elegible al aceptarla (datos de prueba del contrato). */
+export const CANCELLED_ADVISORY: AdvisoryDto = {
+  ...REQUESTED_ADVISORY,
+  id: 93,
+  status: 'CANCELLED',
+  changes: [
+    ...REQUESTED_ADVISORY.changes,
+    {
+      status: 'CANCELLED',
+      changedBy: REQUESTED_ADVISORY.advisor,
+      changedAt: '2026-12-21T18:00:00Z',
+      reason: 'Ya no tenía los niveles requeridos',
+    },
+  ],
+};
+
 /** Vínculo de asesoría terminado con motivo (datos de prueba del contrato). */
 export const TERMINATED_ADVISORY: AdvisoryDto = {
   ...ACCEPTED_ADVISORY,

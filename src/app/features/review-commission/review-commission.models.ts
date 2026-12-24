@@ -11,7 +11,8 @@ export interface CommissionCandidateDto extends CommissionPersonDto {
 }
 
 /** Estado de una invitación y, si se aceptó, de la membresía. */
-export type MembershipStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED' | 'REMOVED';
+export type MembershipStatus =
+  'PENDING' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED' | 'CANCELLED' | 'REMOVED';
 
 /** Cambio de estado de una membresía. */
 export interface MembershipChangeDto {

@@ -181,6 +181,7 @@ export class CommissionInvitationPage {
       title: 'Ya no puedes responder esta invitación',
       message: problemDetailMessage(error, 'La invitación venció o ya fue respondida.'),
     });
+    this.reload();
   }
 
   private finish(result: InvitationResult | null): void {

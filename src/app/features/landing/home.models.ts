@@ -33,7 +33,7 @@ export interface HomeBooklet {
   >;
   readonly branchUpdatePending: boolean;
   readonly advisory?: {
-    readonly status: 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED';
+    readonly status: 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED' | 'CANCELLED';
     readonly advisor: { readonly fullName: string };
   } | null;
   readonly reviewer?: { readonly fullName: string } | null;
