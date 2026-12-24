@@ -50,6 +50,7 @@ describe('StatusBadge', () => {
       'ACCEPTED',
       'REJECTED',
       'TERMINATED',
+      'CANCELLED',
       // Membership.status & Assignment.status
       'PENDING',
       'EXPIRED',

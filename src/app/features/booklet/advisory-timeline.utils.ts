@@ -13,6 +13,8 @@ function actionText(status: AdvisoryStatus, advisorName: string): string {
       return `Solicitud rechazada por ${advisorName}`;
     case 'TERMINATED':
       return `Vínculo terminado con ${advisorName}`;
+    case 'CANCELLED':
+      return `Solicitud a ${advisorName} cancelada`;
   }
 }
 

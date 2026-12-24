@@ -108,7 +108,7 @@ describe('CommissionInvitationPage', () => {
   });
 
   it.each([404, 409])(
-    'si ya no se puede responder (%i) muestra el motivo de la API y quita las respuestas',
+    'si ya no se puede responder (%i) muestra el motivo de la API, actualiza y quita las respuestas',
     async (status) => {
       await load([PENDING_INVITATION]);
       await click('invitation-accept');
@@ -117,6 +117,7 @@ describe('CommissionInvitationPage', () => {
         .expectOne(`${ANSWER_URL}/accept`)
         .flush({ detail: 'Motivo de la API.' }, { status, statusText: 'Rejected' });
       await settle();
+      await load([]);
 
       expect(result()).toBe('unavailable');
       expect(byTestId('invitation-result')!.textContent).toContain('Motivo de la API.');
@@ -124,6 +125,20 @@ describe('CommissionInvitationPage', () => {
       expect(root.querySelector('dialog[open]')).toBeNull();
     },
   );
+
+  it('conserva el motivo aunque falle la actualización posterior', async () => {
+    await load([PENDING_INVITATION]);
+    await click('invitation-accept');
+    http
+      .expectOne(`${ANSWER_URL}/accept`)
+      .flush({ detail: 'Motivo de la API.' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+
+    http.expectOne(MINE_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+
+    expect(byTestId('invitation-result')!.textContent).toContain('Motivo de la API.');
+  });
 
   it('ante un fallo pasajero conserva la invitación para reintentar', async () => {
     await load([PENDING_INVITATION]);

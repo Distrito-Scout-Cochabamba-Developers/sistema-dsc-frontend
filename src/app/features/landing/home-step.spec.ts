@@ -50,6 +50,7 @@ describe('bookletStep', () => {
     ['REQUESTED', 'awaiting-advisor'],
     ['REJECTED', 'choose-advisor'],
     ['TERMINATED', 'choose-advisor'],
+    ['CANCELLED', 'choose-advisor'],
   ] as const)('con el vínculo %s el paso es %s', (status, id) => {
     const advisory = { status, advisor: { fullName: 'Daniel Vargas' } };
     expect(bookletStep({ ...BOOKLET, advisory }).id).toBe(id);

@@ -24,7 +24,7 @@ export function isBookletClosed(status: BookletStatus): boolean {
 }
 
 /** Estado de un vínculo de asesoría. */
-export type AdvisoryStatus = 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED';
+export type AdvisoryStatus = 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED' | 'CANCELLED';
 
 /** Cambio de estado de un vínculo de asesoría. */
 export interface AdvisoryChangeDto {

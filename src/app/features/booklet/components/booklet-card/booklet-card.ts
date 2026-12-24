@@ -39,7 +39,7 @@ export class BookletCard {
   /** El dirigente pidió terminar el vínculo activo con su Asesor Personal de Formación. */
   readonly terminateAdvisory = output<AdvisoryDto>();
 
-  /** El dirigente pidió elegir otro Asesor Personal de Formación tras un rechazo o un término. */
+  /** El dirigente pidió elegir otro Asesor Personal de Formación tras un rechazo, una cancelación o un término. */
   readonly chooseAdvisor = output<BookletDto>();
 
   protected readonly headingId = computed(() => `booklet-${this.booklet().id}-heading`);
@@ -60,7 +60,8 @@ export class BookletCard {
     const { advisory } = this.booklet();
     return (
       this.active() &&
-      (!advisory || advisory.status === 'REJECTED' || advisory.status === 'TERMINATED')
+      advisory?.status !== 'REQUESTED' &&
+      advisory?.status !== 'ACCEPTED'
     );
   });
 

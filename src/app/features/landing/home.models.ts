@@ -32,7 +32,7 @@ export interface HomeBooklet {
     | 'NOT_APPROVED'
   >;
   readonly advisory?: {
-    readonly status: 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED';
+    readonly status: 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED' | 'CANCELLED';
     readonly advisor: { readonly fullName: string };
   } | null;
   readonly reviewer?: { readonly fullName: string } | null;

@@ -8,6 +8,7 @@ import { NotificationToastService } from '@core/services/notification-toast.serv
 import {
   CLOSED_NOT_APPROVED_BOOKLET_DETAIL,
   NEW_BOOKLET,
+  CANCELLED_ADVISORY,
   READY_BOOKLET,
   REJECTED_ADVISORY,
   REQUESTED_ADVISORY,
@@ -542,8 +543,9 @@ describe('MyBookletPage', () => {
 
     it.each([
       ['rechazo', REJECTED_BOOKLET],
+      ['cancelación', { ...REJECTED_BOOKLET, advisory: CANCELLED_ADVISORY }],
       ['término', TERMINATED_BOOKLET],
-    ])('tras un %s permite elegir otro asesor y envía POST /booklets/:id/advisories', async (_caso, booklet) => {
+    ])('tras %s permite elegir otro asesor y envía POST /booklets/:id/advisories', async (_caso, booklet) => {
       await load({
         start: { canStart: false, blockedReason: 'BOOKLET_ACTIVE' },
         booklets: [booklet],

@@ -83,6 +83,9 @@
         <p class="m-0 font-semibold text-dsc-text">
           @if (booklet().advisory?.status === 'REJECTED') {
             Tu solicitud anterior fue rechazada. Elige otro Asesor Personal de Formación.
+          } @else if (booklet().advisory?.status === 'CANCELLED') {
+            Tu solicitud anterior se canceló porque esa persona ya no puede ser tu asesora. Elige otro Asesor Personal
+            de Formación.
           } @else if (booklet().advisory?.status === 'TERMINATED') {
             El vínculo anterior terminó. Elige otro Asesor Personal de Formación para continuar con los envíos.
           } @else {
