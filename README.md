@@ -32,7 +32,7 @@ pnpm start       # http://localhost:4200/
 | `pnpm build` / `pnpm build:prod` | Build (prod por defecto en `build`) |
 | `pnpm watch` | Build continuo (development) |
 | `pnpm test` | Unit tests (Vitest) |
-| `pnpm structure` | Crea/verifica carpetas Core/Shared/Features/Layout/docs (`scripts/setup-app-structure.mts`) |
+| `pnpm structure` | Crea/verifica carpetas Core/Shared/Features/Layout y `docs/adr` (`scripts/setup-app-structure.mts`) |
 
 ## Docker (sin instalar Node ni .NET)
 
@@ -48,7 +48,7 @@ App en http://localhost:4200. Detalle en el README de esa carpeta.
 
 `pnpm start` proxifica `/api` a `http://localhost:5090`. La API no declara CORS.
 
-Calendario: http://localhost:4200/calendario (público; inscripción con login). Ver [docs/features/calendario-modulos.md](./docs/features/calendario-modulos.md).
+Calendario: http://localhost:4200/calendario (público; inscripción con login).
 
 ## TypeScript-only
 
@@ -72,12 +72,8 @@ src/app/
 ├── core/           # Singletons (guards, interceptors, services, tokens) — sin UI
 ├── shared/         # Dumb components, directives, pipes, utils
 ├── features/       # Dominios lazy-loaded (ej. attendance-list/)
-├── layout/         # Shell (main-layout)
-└── docs/           # Documentación técnica de apoyo embebida
-docs/               # Documentación de proyecto (seguimiento, features, ADRs)
+└── layout/         # Shell (main-layout)
 docs/adr/           # Architecture Decision Records
-docs/seguimiento.md # Tablero de avance (hecho / pendiente)
-docs/features/      # Documentación por feature
 ```
 
 ### Alias TypeScript
@@ -107,10 +103,8 @@ docs/features/      # Documentación por feature
 | Archivo | Rol |
 | ------- | --- |
 | [`agents.md`](./agents.md) | Contrato de desarrollo (prevalece) |
-| [`docs/seguimiento.md`](./docs/seguimiento.md) | Tablero hecho / pendiente |
-| [`docs/features/auth-login.md`](./docs/features/auth-login.md) | Login JWT Bearer y guards |
-| [`docs/features/catalogo-admin-modulos.md`](./docs/features/catalogo-admin-modulos.md) | Admin `/admin/modulos` |
-| [`docs/`](./docs/README.md) | Índice de documentación técnica |
+| [`GLOSSARY.md`](./GLOSSARY.md) | Vocabulario del dominio |
+| Azure DevOps Boards | Specs, tickets y avance |
 | [`CODING_STANDARDS.md`](./CODING_STANDARDS.md) | Estándares de revisión de UI |
 | [`.claude/system-prompt.md`](./.claude/system-prompt.md) | Entrada al contrato para Claude |
 | [Skill Angular](./.claude/skills/angular-developer/SKILL.md) | Guía técnica compartida |

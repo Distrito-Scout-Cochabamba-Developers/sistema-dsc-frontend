@@ -1,26 +1,12 @@
-# 0007. Sesión JWT Bearer (login v1)
+# Sesión con JWT Bearer
 
-- Estado: Accepted
-- Fecha: 2026-10-21
-- Decisores: Equipo frontend DSC
-- Relacionado: [0005](./0005-sesion-cookie-http-only.md) (deprecated)
+El login devuelve el JWT en el cuerpo y el frontend lo guarda en `sessionStorage`, o en `localStorage` si la persona marca «Recuérdame». Un interceptor lo envía como `Authorization: Bearer`. Seguimos el contrato vigente del backend, que retiró la cookie de sesión.
 
-## Contexto
+## Considered Options
 
-El backend retiró cookie HttpOnly y las rutas `/api/auth/login*`. El contrato vigente es `POST /api/v1/auth/login` con JWT en el body y roles reales en el claim `roles`.
+- **Cookie HttpOnly:** la usamos primero y se dejó cuando el backend cambió el contrato. Protegía el token frente a XSS, pero en desarrollo obligaba a reescribir la cookie en el proxy.
 
-## Decisión
+## Consequences
 
-1. Guardar `token` + `expiresAt` en `sessionStorage` o `localStorage` (Recuérdame).
-2. `authInterceptor` envía `Authorization: Bearer <token>` en `/api`.
-3. Hidratar con `GET /api/v1/auth/me` solo si hay token vigente.
-4. `AuthSessionService` expone Signals: `currentUser`, `isAuthenticated`, `roles`.
-5. Guards funcionales `authGuard` y `roleGuard` listos; no se aplican a asistencia (API anónima).
-6. No modificar el backend.
-
-## Consecuencias
-
-- El frontend deja de usar `withCredentials` para auth.
-- «Cerrar sesión» no invalida el JWT en el servidor.
-- XSS puede leer el token (trade-off del contrato).
-- Gaps: [auth-backend-gaps.md](../features/auth-backend-gaps.md).
+- Un XSS puede leer el token.
+- «Cerrar sesión» solo borra el token local; en el servidor sigue siendo válido hasta que vence.

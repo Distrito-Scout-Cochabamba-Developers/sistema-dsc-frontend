@@ -1,19 +1,8 @@
-# 0009. XMLHttpRequest como transporte de HttpClient
+# XMLHttpRequest como transporte de HttpClient
 
-- Estado: Accepted
-- Fecha: 2026-12-23
-- Decisores: Equipo frontend DSC
+La pantalla de envíos sube archivos de hasta 50 MB y muestra el avance, algo que `HttpClient` no informa con `fetch`. Por eso `app.config.ts` usa `withXhr()` en toda la aplicación, y las subidas pasan por los mismos interceptores que el resto de las llamadas.
 
-## Contexto
+## Consequences
 
-La pantalla de envíos sube varios archivos de hasta 50 MB y muestra el avance. `HttpClient` con `fetch` no lo informa: si se pide `reportUploadProgress`, lanza un error.
-
-## Decisión
-
-`app.config.ts` usa `withXhr()` en lugar de `withFetch()` para toda la aplicación. Así la subida pasa por los mismos interceptores (sesión y reintentos) que el resto de las llamadas.
-
-## Consecuencias
-
-- `reportUploadProgress` funciona en cualquier servicio.
-- No se pueden usar las opciones propias de `fetch` (`keepalive`, `priority`, `cache`); hoy nadie las usa.
+- No se pueden usar las opciones propias de `fetch` (`keepalive`, `priority`, `cache`).
 - Si algún día hay SSR, habrá que revisar esta decisión.

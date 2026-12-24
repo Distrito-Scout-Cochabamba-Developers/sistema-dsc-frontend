@@ -42,8 +42,7 @@ src/app/
 ├── core/       → Singletons: guards, interceptors, servicios globales, InjectionTokens
 ├── shared/     → Dumb components, directives, pipes, utils (agnósticos al dominio)
 ├── features/   → Páginas/dominios enrutados (lazy-loaded)
-├── layout/     → Shell: navbar, sidebar, footer, regiones de outlet
-└── docs/       → Índices y documentación técnica de apoyo
+└── layout/     → Shell: navbar, sidebar, footer, regiones de outlet
 docs/adr/       → Architecture Decision Records
 ```
 
@@ -159,15 +158,15 @@ export class AuthSessionService {
 Si una decisión no es obvia (nueva dependencia, excepción a las capas, patrón de estado, cambio de routing, etc.):
 
 1. Comentario **inline** breve justificando el *por qué* junto al código.
-2. Si el impacto es transversal o permanente → crear/actualizar un **ADR** en `docs/adr/`.
+2. Crear un **ADR** en `docs/adr/NNNN-titulo-corto.md` solo si la decisión es difícil de revertir, sorprende sin contexto y resolvió una disyuntiva real. Basta un título y un párrafo con el porqué. Si la decisión cambia, el ADR nuevo reemplaza al anterior, que se borra.
 
-Formato ADR sugerido: `docs/adr/NNNN-titulo-corto.md` (estado: Proposed | Accepted | Deprecated).
+Las specs, los tickets y el avance viven solo en Azure DevOps Boards. No crear en el repositorio documentos por feature, tableros ni planes: el vocabulario va en `GLOSSARY.md` y el funcionamiento, en el código y sus tests.
 
 ### 5.3 Archivos de contexto IA
 
 - **UI:** Antes de modificar una pantalla, revisa los [estándares de UI](./CODING_STANDARDS.md) para localizar componentes compartidos y preparar la revisión móvil.
 - **Angular:** Consulta la [skill técnica](./.claude/skills/angular-developer/SKILL.md) para el tema que estés implementando. Este contrato prevalece sobre la skill.
-- **Contexto:** Consulta el [README](./README.md) para arquitectura y comandos, y el [seguimiento](./docs/seguimiento.md) para el estado del trabajo.
+- **Contexto:** Consulta el [README](./README.md) para arquitectura y comandos.
 
 ---
 

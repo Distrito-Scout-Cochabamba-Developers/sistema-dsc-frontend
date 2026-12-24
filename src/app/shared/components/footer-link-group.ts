@@ -1,7 +1,7 @@
 /**
  * Grupo de enlaces del footer (presentational, sin lógica de negocio).
  * Vive en `shared`; agnóstico al dominio. Los enlaces son solo texto hasta
- * que existan rutas reales (ver `docs/seguimiento.md`, sección Producto).
+ * que existan rutas reales.
  */
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 

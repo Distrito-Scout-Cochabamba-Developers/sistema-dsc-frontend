@@ -6,7 +6,7 @@
  * Prerrequisitos:
  * - Backend en :5090 con al menos una programación abierta y futura.
  * - Para la inscripción con sesión iniciada, una cuenta de dirigente de los
- *   usuarios de desarrollo (`sistema-dsc-backend/docs/auth-login.md`):
+ *   usuarios de desarrollo (`sistema-dsc-backend/tools/DSC.Seeder/dev-users.json`):
  *     $env:E2E_DIRIGENTE_IDENTIFIER = "<usuario o correo>"
  *     $env:E2E_DIRIGENTE_PASSWORD = "<contraseña-local>"
  *   Sin estas variables esa prueba se omite. La prueba crea una inscripción
