@@ -7,6 +7,7 @@ import {
   resource,
 } from '@angular/core';
 
+import { restoreScrollWhen } from '@core/utils/restore-scroll';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { StateCard } from '@shared/components/state-card';
@@ -105,4 +106,8 @@ export class BranchPage {
       specialties,
     };
   });
+
+  constructor() {
+    restoreScrollWhen(() => this.view() !== undefined);
+  }
 }
