@@ -6,7 +6,7 @@
       Elementos de interfaz
     </h1>
 
-    <p class="text-sm text-slate-500">
+    <p class="text-sm text-dsc-muted">
       Componentes visuales para identificar usuarios,
       clasificar información y organizar contenido.
     </p>
@@ -16,7 +16,7 @@
   <section class="space-y-4">
     <div>
       <h2 class="text-lg font-semibold text-dsc-text">Badges</h2>
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Etiquetas compactas para mostrar estados y clasificaciones.
       </p>
     </div>
@@ -90,7 +90,7 @@
   <section class="space-y-4">
     <div>
       <h2 class="text-lg font-semibold text-dsc-text">Avatares</h2>
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Representación visual de personas y estados de disponibilidad.
       </p>
     </div>
@@ -142,7 +142,7 @@
               size="lg"
             />
 
-            <span class="text-xs text-slate-600">
+            <span class="text-xs text-dsc-text">
               {{ member.name }}
             </span>
           </div>
@@ -155,7 +155,7 @@
   <section class="space-y-4">
     <div>
       <h2 class="text-lg font-semibold text-dsc-text">Cards</h2>
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Contenedores para organizar y presentar información.
       </p>
     </div>
@@ -167,7 +167,7 @@
         title="Tarjeta básica"
         subtitle="Información general"
       >
-        <p class="text-sm text-slate-600">
+        <p class="text-sm text-dsc-text">
           Esta tarjeta permite agrupar contenido de forma sencilla
           y mantener una estructura visual consistente.
         </p>
@@ -185,7 +185,7 @@
             Activo
           </app-badge>
 
-          <p class="text-sm text-slate-600">
+          <p class="text-sm text-dsc-text">
             Plataforma de gestión y administración del
             Distrito Scout Cochabamba.
           </p>
@@ -217,7 +217,7 @@
               Alejandro Vargas
             </p>
 
-            <p class="text-xs text-slate-500">
+            <p class="text-xs text-dsc-muted">
               Responsable de unidad
             </p>
 
@@ -230,11 +230,11 @@
 
       <!-- STATS -->
       <app-card title="Estadísticas">
-        <p class="text-xs text-slate-500">
+        <p class="text-xs text-dsc-muted">
           Integrantes registrados
         </p>
 
-        <p class="mt-2 text-3xl font-bold text-dsc-primary">
+        <p class="mt-2 text-3xl font-bold text-dsc-primary-hover">
           128
         </p>
 
@@ -248,25 +248,24 @@
         title="Contenido multimedia"
         subtitle="Ejemplo de tarjeta con imagen"
       >
-        <div class="flex h-28 items-center justify-center rounded-lg bg-sky-50">
-          <img  class="text-3xl text-sky-400" src="https://www.scout.org/sites/default/files/styles/social_media/public/d7/news_pictures/WhatsApp%20Image%202022-06-24%20at%204.59.06%20PM.jpeg.webp" alt="ASB">
+        <div class="flex h-28 items-center justify-center rounded-lg bg-dsc-soft">
+          <img  class="text-3xl text-dsc-primary-hover" src="https://www.scout.org/sites/default/files/styles/social_media/public/d7/news_pictures/WhatsApp%20Image%202022-06-24%20at%204.59.06%20PM.jpeg.webp" alt="ASB">
         </div>
 
-        <p class="mt-6 text-sm text-slate-600">
+        <p class="mt-6 text-sm text-dsc-text">
           Espacio para imágenes, recursos y contenido visual.
         </p>
       </app-card>
 
-      <!-- OUTLINED -->
+      <!-- PADDING LG -->
       <app-card
-        title="Tarjeta destacada"
-        subtitle="Variante outlined"
-        variant="outlined"
+        title="Tarjeta amplia"
+        subtitle="Espaciado interno lg"
         padding="lg"
       >
-        <p class="text-sm text-slate-600">
-          Una tarjeta con borde visible para destacar
-          información dentro de una interfaz.
+        <p class="text-sm text-dsc-text">
+          Una tarjeta con más espacio interno para
+          contenido que necesita respirar.
         </p>
       </app-card>
 
@@ -276,7 +275,7 @@
   <section class="space-y-4">
     <div>
       <h2 class="text-lg font-semibold text-dsc-text">Historial de cambios</h2>
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Línea de tiempo con quién, cuándo, acción, antes/después y motivo.
       </p>
     </div>

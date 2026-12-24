@@ -18,7 +18,7 @@ import { ToastContainer } from '@shared/components/feedback/toast-container/toas
     <div class="space-y-10 pb-10">
       <header class="space-y-2">
         <h1 class="text-3xl font-bold tracking-tight text-dsc-text">Notificaciones</h1>
-        <p class="text-sm text-slate-500">
+        <p class="text-sm text-dsc-muted">
           Toasts globales de éxito, error e información. Se apilan, se cierran solos tras la duración
           configurada y también a mano; se anuncian con <code>aria-live</code>.
         </p>
