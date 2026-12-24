@@ -3,7 +3,7 @@
 }
 <app-dialog [open]="assigning()" [dismissible]="!busy()" (closed)="close()">
   <h2 dialog-header class="m-0">Reasignar revisor</h2>
-  <div class="space-y-4">
+  <div class="flex flex-col gap-4">
     @if (candidates.error()) {
       <p role="alert" class="text-dsc-danger">{{ loadError() }}</p>
       <app-button variant="outline" (clicked)="candidates.reload()">Reintentar</app-button>

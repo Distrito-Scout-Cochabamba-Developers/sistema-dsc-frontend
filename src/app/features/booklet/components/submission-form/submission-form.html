@@ -4,7 +4,7 @@
   class="flex flex-col gap-6 rounded-2xl border border-dsc-border bg-dsc-background p-4 md:p-6"
 >
   <header>
-    <h2 id="submission-form-heading" class="m-0 text-xl font-bold text-dsc-text">
+    <h2 id="submission-form-heading" class="m-0 text-lg font-bold text-dsc-text">
       Hacer el {{ title().toLowerCase() }}
     </h2>
     @if (deadline(); as limit) {
@@ -58,7 +58,7 @@
     class="rounded-xl bg-dsc-soft px-4 py-3 text-sm text-dsc-navy"
   >
     <h3 id="submission-guide-heading" class="m-0 text-sm font-bold">Qué debe incluir</h3>
-    <ul class="mt-2 mb-0 list-disc space-y-1 pl-5">
+    <ul class="mt-2 mb-0 list-disc flex flex-col gap-1 pl-5">
       @for (item of guide(); track item.id) {
         <li [attr.data-guide-item]="item.id">{{ item.text }}</li>
       }

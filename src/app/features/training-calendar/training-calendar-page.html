@@ -1,4 +1,4 @@
-<section class="mx-auto max-w-[90rem] space-y-6 px-4 py-6 md:px-8 md:py-10">
+<section class="mx-auto max-w-[90rem] flex flex-col gap-6 md:gap-8 px-4 py-6 md:px-8 md:py-10">
   <header class="flex flex-wrap items-end justify-between gap-4 border-b border-dsc-border pb-5">
     <div>
       <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
@@ -61,7 +61,7 @@
     </div>
   } @else {
     @if (viewMode() === 'month') {
-      <div class="mt-8">
+      <div>
         <app-training-calendar-month
           [year]="year()"
           [monthIndex]="monthIndex()"
@@ -74,9 +74,9 @@
       </div>
     }
 
-    <div [class]="viewMode() === 'month' ? 'mt-8' : 'mt-6'">
-      <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="m-0 text-lg font-bold text-dsc-text">
+    <div>
+      <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="m-0 text-xl font-bold text-dsc-text">
           {{ selectedIsoDate() ? 'Programaciones del día' : 'Módulos próximos' }}
         </h2>
         @if (selectedIsoDate()) {

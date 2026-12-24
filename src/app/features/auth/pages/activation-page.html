@@ -22,7 +22,7 @@
         Crea una contraseña de al menos 12 caracteres. El límite es de 72 bytes; las tildes y otros
         símbolos pueden ocupar más de uno.
       </p>
-      <form class="space-y-4" (submit)="activate($event, password, confirmation)" novalidate>
+      <form class="flex flex-col gap-4" (submit)="activate($event, password, confirmation)" novalidate>
         <div>
           <label for="new-password" class="mb-1.5 block text-sm font-semibold"
             >Nueva contraseña</label

@@ -69,23 +69,23 @@
 </div>
 
 @if (sessions().length > 0) {
-  <section class="mt-8 space-y-4" aria-label="Programaciones registradas">
+  <section class="mt-6 flex flex-col gap-3 md:mt-8" aria-label="Programaciones registradas">
     <div>
-      <h2 class="m-0 text-lg font-bold text-dsc-text">Programaciones registradas</h2>
+      <h2 class="m-0 text-xl font-bold text-dsc-text">Programaciones registradas</h2>
       <p class="mt-1 mb-0 text-sm text-dsc-muted">
         Consulta fechas, lugar, cupos y disertantes de cada módulo. Puedes editar hasta antes del fin de la última sesión.
       </p>
     </div>
 
-    <div class="space-y-4">
+    <div class="flex flex-col gap-4">
       @for (module of modules(); track module.id) {
         @if (sessionsOf(module.id).length > 0) {
           <app-card padding="md">
             <h3 class="m-0 text-base font-semibold text-dsc-text">{{ module.name }}</h3>
-            <div class="mt-3 space-y-3">
+            <div class="mt-3 flex flex-col gap-3">
               @for (session of sessionsOf(module.id); track session.id) {
                 <article class="flex flex-col gap-3 rounded-xl border border-dsc-border bg-dsc-surface/60 p-4 md:flex-row md:items-start md:justify-between">
-                  <div class="min-w-0 space-y-2">
+                  <div class="min-w-0 flex flex-col gap-2">
                     <div class="flex flex-wrap items-center gap-2">
                       <app-badge
                         size="sm"
@@ -97,7 +97,7 @@
                       <span class="text-sm font-medium text-dsc-text">{{ capacitySummary(session) }}</span>
                     </div>
 
-                    <ul class="m-0 list-none space-y-1 p-0 text-sm text-dsc-muted">
+                    <ul class="m-0 list-none flex flex-col gap-1 p-0 text-sm text-dsc-muted">
                       @for (block of session.schedules; track block.id) {
                         <li class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span class="font-medium text-dsc-text">{{ blockScheduleLabel(block) }}</span>

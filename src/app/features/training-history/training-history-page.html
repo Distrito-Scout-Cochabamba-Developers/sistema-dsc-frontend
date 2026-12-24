@@ -1,4 +1,4 @@
-<section class="mx-auto max-w-[90rem] space-y-8 px-4 py-6 md:px-8 md:py-10">
+<section class="mx-auto max-w-[90rem] flex flex-col gap-6 md:gap-8 px-4 py-6 md:px-8 md:py-10">
   <header class="flex flex-wrap items-end justify-between gap-4 border-b border-dsc-border pb-5">
     <div class="min-w-0">
       <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
@@ -20,7 +20,7 @@
   </header>
 
   @if (failure(); as failed) {
-    <div class="space-y-4">
+    <div class="flex flex-col gap-4">
       <app-state-card [title]="failed.title" [variant]="failed.variant">{{ failed.message }}</app-state-card>
       @if (failed.retryable) {
         <app-button data-testid="training-history-retry" variant="outline" (clicked)="reload()"
@@ -52,8 +52,8 @@
         </div>
       </dl>
 
-      <section aria-labelledby="levels-heading" class="space-y-3">
-        <h2 id="levels-heading" class="m-0 text-lg font-bold text-dsc-text">Niveles de formación</h2>
+      <section aria-labelledby="levels-heading" class="flex flex-col gap-3">
+        <h2 id="levels-heading" class="m-0 text-xl font-bold text-dsc-text">Niveles de formación</h2>
         <app-data-table
           data-testid="levels-table"
           caption="Niveles de formación obtenidos"
@@ -64,9 +64,9 @@
         />
       </section>
 
-      <section aria-labelledby="modules-heading" class="space-y-3">
+      <section aria-labelledby="modules-heading" class="flex flex-col gap-3">
         <div>
-          <h2 id="modules-heading" class="m-0 text-lg font-bold text-dsc-text">Módulos</h2>
+          <h2 id="modules-heading" class="m-0 text-xl font-bold text-dsc-text">Módulos</h2>
           <p class="mt-1 mb-0 max-w-3xl text-sm text-dsc-muted">
             Un módulo aprobado es presentable si no tiene más de 2 años al {{ loaded.asOf | dscDate }}
             y, si es voluntario, no se usó en otro nivel.

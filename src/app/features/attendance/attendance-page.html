@@ -28,7 +28,7 @@
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
       <app-attendance-form [session]="trainingModule" (registered)="success.set($event)" />
 
-      <aside class="space-y-4">
+      <aside class="flex flex-col gap-4">
         <article class="overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background shadow-md">
           <div class="relative aspect-[4/3] bg-dsc-navy">
             <img

@@ -22,7 +22,7 @@ const MIN_SEARCH_LENGTH = 3;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PersonSearch],
   template: `
-    <section class="mx-auto max-w-3xl space-y-8 px-4 py-6 md:px-8 md:py-10">
+    <section class="mx-auto max-w-3xl flex flex-col gap-6 md:gap-8 px-4 py-6 md:px-8 md:py-10">
       <header class="border-b border-dsc-border pb-5">
         <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
           Historial formativo de dirigentes

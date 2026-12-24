@@ -82,7 +82,7 @@ describe('Consulta de Secretaría', () => {
     harness.detectChanges();
     expect(root.textContent).toContain('Rover');
     expect(root.querySelector('input[type="checkbox"]')).toBeNull();
-    root.querySelector<HTMLButtonElement>('[aria-live="polite"] > div.space-y-1 button[type="button"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     const request = http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments');
     expect(request.request.body).toEqual({ ci: '5556667', extension: null });
     request.flush({ enrollmentId: 1 });
@@ -95,14 +95,14 @@ describe('Consulta de Secretaría', () => {
     const { harness, root } = await openPanel();
     search(root).flush({ personId: 8, firstName: 'Persona', lastName: 'Ficticia', ciNumber: '5556667', ...state });
     harness.detectChanges();
-    expect(root.querySelector('[aria-live="polite"] > div.space-y-1 button[type="button"]')).toBeNull();
+    expect(root.querySelector('[data-testid="participant-result"] button[type="button"]')).toBeNull();
   });
 
   it('mantiene el módulo y limpia la identidad al inscribir a otra persona', async () => {
     const { harness, root } = await openPanel();
     search(root).flush({ personId: 8, condition: 'LEADER', isEnrolled: false, firstName: 'Persona', lastName: 'Ficticia', ciNumber: '5556667' });
     harness.detectChanges();
-    root.querySelector<HTMLButtonElement>('[aria-live="polite"] > div.space-y-1 button[type="button"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments').flush({ enrollmentId: 1 });
     harness.detectChanges();
     [...root.querySelectorAll('button')].find((button) => button.textContent?.includes('Inscribir a otra persona'))!.click();
@@ -116,11 +116,11 @@ describe('Consulta de Secretaría', () => {
     const { harness, root } = await openPanel();
     search(root).flush({ personId: 8, condition: 'LEADER', isEnrolled: false, firstName: 'Persona', lastName: 'Ficticia', ciNumber: '5556667' });
     harness.detectChanges();
-    root.querySelector<HTMLButtonElement>('[aria-live="polite"] > div.space-y-1 button[type="button"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments').flush({ type: 'urn:dsc:enrollment:already-enrolled' }, { status: 409, statusText: 'Conflict' });
     harness.detectChanges();
     expect(root.textContent).toContain('Ya está inscrito/a en este módulo programado');
-    expect(root.querySelector('[aria-live="polite"] > div.space-y-1 button[type="button"]')).toBeNull();
+    expect(root.querySelector('[data-testid="participant-result"] button[type="button"]')).toBeNull();
   });
 
   it('confirma la inscripción y distingue los conflictos', async () => {
@@ -131,13 +131,13 @@ describe('Consulta de Secretaría', () => {
       ['session-full', 'Sin cupo'],
       ['enrollment-closed', 'inscripción está cerrada'],
     ]) {
-      root.querySelector<HTMLButtonElement>('[aria-live="polite"] > div.space-y-1 button[type="button"]')!.click();
+      root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
       http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments')
         .flush({ type: `urn:dsc:enrollment:${type}` }, { status: 409, statusText: 'Conflict' });
       harness.detectChanges();
       expect(root.textContent).toContain(message);
     }
-    root.querySelector<HTMLButtonElement>('[aria-live="polite"] > div.space-y-1 button[type="button"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments').flush({ enrollmentId: 1 });
     harness.detectChanges();
     expect(root.textContent).toContain('Inscripción confirmada');
@@ -147,7 +147,7 @@ describe('Consulta de Secretaría', () => {
     const { harness, root } = await openPanel();
     search(root).flush({ personId: 8, condition: 'LEADER', isEnrolled: false, firstName: 'Persona', lastName: 'Ficticia', ciNumber: '5556667' });
     harness.detectChanges();
-    root.querySelector<HTMLButtonElement>('[aria-live="polite"] > div.space-y-1 button[type="button"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     const request = http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments');
     harness.detectChanges();
     expect(root.querySelector<HTMLButtonElement>('[aria-label="Módulos programados"] button')!.disabled).toBe(true);
@@ -155,14 +155,14 @@ describe('Consulta de Secretaría', () => {
     request.error(new ProgressEvent('error'));
     harness.detectChanges();
     expect(root.textContent).toContain('Verifica la inscripción antes de reintentar');
-    expect(root.querySelector('[aria-live="polite"] > div.space-y-1 button[type="button"]')).toBeNull();
+    expect(root.querySelector('[data-testid="participant-result"] button[type="button"]')).toBeNull();
   });
 
   it.each([401, 403])('limpia datos personales ante HTTP %s', async (status) => {
     const { harness, root } = await openPanel();
     search(root).flush({ personId: 8, condition: 'LEADER', isEnrolled: false, firstName: 'Persona', lastName: 'Ficticia', ciNumber: '5556667' });
     harness.detectChanges();
-    root.querySelector<HTMLButtonElement>('[aria-live="polite"] > div.space-y-1 button[type="button"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments').flush({}, { status, statusText: 'Error' });
     harness.detectChanges();
     expect(root.textContent).not.toContain('Persona Ficticia');
@@ -174,7 +174,7 @@ describe('Consulta de Secretaría', () => {
     const { harness, root } = await openPanel();
     search(root).flush({ personId: 8, condition: 'LEADER', isEnrolled: false, firstName: 'Persona', lastName: 'Ficticia', ciNumber: '5556667' });
     harness.detectChanges();
-    root.querySelector<HTMLButtonElement>('[aria-live="polite"] > div.space-y-1 button[type="button"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments').flush({}, { status: 500, statusText: 'Error' });
     harness.detectChanges();
     expect(root.textContent).toContain('Verifica la inscripción antes de reintentar');
@@ -330,7 +330,7 @@ describe('Consulta de Secretaría', () => {
     const { harness, root } = await openPanel();
     search(root).flush({ personId: 8, condition: 'LEADER', isEnrolled: false, firstName: 'Persona', lastName: 'Ficticia', ciNumber: '5556667' });
     harness.detectChanges();
-    root.querySelector<HTMLButtonElement>('[aria-live="polite"] > div.space-y-1 button[type="button"]')!.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments').flush(
       { type: 'urn:dsc:secretariat:extension-required' },
       { status: 409, statusText: 'Conflict' },

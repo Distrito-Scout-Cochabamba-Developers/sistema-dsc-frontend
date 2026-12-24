@@ -1,4 +1,4 @@
-<section class="mx-auto max-w-[90rem] space-y-6 px-4 py-6 md:px-8 md:py-10">
+<section class="mx-auto max-w-[90rem] flex flex-col gap-6 md:gap-8 px-4 py-6 md:px-8 md:py-10">
   <header class="flex flex-wrap items-end justify-between gap-4 border-b border-dsc-border pb-5">
     <div>
       <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
@@ -26,7 +26,7 @@
   @if (loading()) {
     <p class="text-sm text-dsc-muted" role="status">Cargando catálogo de módulos…</p>
   } @else if (error()) {
-    <div class="space-y-4">
+    <div class="flex flex-col gap-4">
       <app-state-card title="No se pudo cargar el catálogo de módulos" ctaLabel="Volver al inicio" ctaLink="/">
         {{ error() }}
       </app-state-card>
