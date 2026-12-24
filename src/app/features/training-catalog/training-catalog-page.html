@@ -24,9 +24,9 @@
   }
 
   @if (unreachableLevels().length > 0) {
-    <div role="status" class="rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-ink">
+    <div role="status" class="flex flex-col gap-2 rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-ink">
       <p class="m-0">El módulo se guardó, pero estos niveles ya no pueden alcanzar su mínimo obligatorio:</p>
-      <ul class="mt-2 mb-0 pl-5">
+      <ul class="m-0 pl-5">
         @for (level of unreachableLevels(); track level.code) {
           <li data-testid="unreachable-level" [attr.data-level-code]="level.code">
             {{ level.name }}: exige {{ level.minMandatoryModulesCount }} y en la línea
