@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { NotificationToastService } from '@core/services/notification-toast.service';
+
 import type {
   EligibleModuleDto,
   TrainingLevelItemDto,
@@ -54,6 +56,12 @@ describe('CurriculumConfigPage', () => {
   afterEach(() => {
     http.verify();
   });
+
+  function toasts(): { kind: string; message: string }[] {
+    return TestBed.inject(NotificationToastService)
+      .toasts()
+      .map(({ kind, message }) => ({ kind, message }));
+  }
 
   async function flushInitialLoad(): Promise<void> {
     fixture.detectChanges();
@@ -185,12 +193,10 @@ describe('CurriculumConfigPage', () => {
         ],
       },
     });
-    fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain(
-      'Requisitos para el nivel IM-I-II guardados correctamente',
-    );
+    expect(toasts()).toEqual([
+      { kind: 'success', message: expect.stringContaining('Insignia de Madera I-II') },
+    ]);
   });
 
   it('debe manejar errores del servidor al guardar y conservar los valores del formulario', async () => {
@@ -207,10 +213,10 @@ describe('CurriculumConfigPage', () => {
       { detail: 'Conflicto de persistencia al actualizar requisitos.' },
       { status: 409, statusText: 'Conflict' },
     );
-    fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Conflicto de persistencia al actualizar requisitos.');
+    expect(toasts()).toEqual([
+      { kind: 'error', message: 'Conflicto de persistencia al actualizar requisitos.' },
+    ]);
     // Los valores se conservan
     expect(component['totalModulesCount']()).toBe(12);
     expect(component['minMandatoryModulesCount']()).toBe(2);
@@ -285,7 +291,9 @@ describe('CurriculumConfigPage', () => {
 
     expect(warning()?.getAttribute('role')).toBe('status');
     expect(warning()?.getAttribute('data-eligible-in-line')).toBe('1');
-    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(toasts()).toEqual([
+      { kind: 'info', message: expect.stringContaining('Insignia de Madera I-II') },
+    ]);
   });
 
   it('no debe guardar los valores del nivel anterior si falla la carga del nuevo', async () => {

@@ -14,6 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import {
@@ -34,6 +35,9 @@ import type {
 } from './curriculum-config.models';
 import { TrainingLevelRequirementsService } from './services/training-level-requirements.service';
 
+/** Tiempo para leer el aviso de mínimo inalcanzable, más largo que el de un toast corriente. */
+const UNREACHABLE_TOAST_DURATION_MS = 15_000;
+
 @Component({
   selector: 'app-curriculum-config-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +54,7 @@ import { TrainingLevelRequirementsService } from './services/training-level-requ
 })
 export class CurriculumConfigPage implements OnInit {
   private readonly service = inject(TrainingLevelRequirementsService);
+  private readonly toasts = inject(NotificationToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Contador secuencial para evitar condiciones de carrera al alternar niveles rápidamente. */
@@ -73,6 +78,20 @@ export class CurriculumConfigPage implements OnInit {
     return modules?.isMinimumReachable === false ? modules : null;
   });
 
+  /** Explica por qué no se alcanza el mínimo guardado; vacío si se alcanza. */
+  protected readonly unreachableMinimumText = computed(() => {
+    const modules = this.unreachableMinimum();
+    if (!modules) {
+      return '';
+    }
+    const { minMandatoryModulesCount, eligibleInLineCount, mandatoryModules } = modules;
+    return (
+      `El mínimo obligatorio de ${this.selectedLevelName()} no se puede alcanzar: exige ` +
+      `${minMandatoryModulesCount} y solo ${eligibleInLineCount} de los ${mandatoryModules.length} elegibles ` +
+      `${eligibleInLineCount === 1 ? 'pertenece' : 'pertenecen'} a la línea ${this.selectedLevel()?.trainingLineCode}.`
+    );
+  });
+
   /** Filtro de búsqueda textual para los módulos del catálogo de módulos. */
   protected readonly moduleSearch = signal<string>('');
 
@@ -85,11 +104,8 @@ export class CurriculumConfigPage implements OnInit {
   /** Estado de guardado en curso del formulario. */
   protected readonly isSaving = signal<boolean>(false);
 
-  /** Mensaje de error general para anunciar al usuario. */
+  /** Mensaje de error al cargar los niveles, los módulos o los requisitos. */
   protected readonly errorMessage = signal<string | null>(null);
-
-  /** Mensaje de éxito al completar el guardado. */
-  protected readonly successMessage = signal<string | null>(null);
 
   /** Valor del campo: Total de módulos requeridos. */
   protected readonly totalModulesCount = signal<number | null>(null);
@@ -105,6 +121,11 @@ export class CurriculumConfigPage implements OnInit {
     const code = this.selectedLevelCode();
     return this.levels().find((level) => level.code === code) ?? null;
   });
+
+  /** Nombre del nivel seleccionado, o su código si no está en la lista. */
+  protected readonly selectedLevelName = computed(
+    () => this.selectedLevel()?.name ?? this.selectedLevelCode(),
+  );
 
   /** Opciones formateadas para el selector compartido de niveles. */
   protected readonly levelOptions = computed<SelectOption[]>(() =>
@@ -223,7 +244,6 @@ export class CurriculumConfigPage implements OnInit {
     this.minMandatoryModulesCount.set(null);
     this.selectedModuleIds.set(new Set());
     this.errorMessage.set(null);
-    this.successMessage.set(null);
     this.isLoadingRequirements.set(true);
 
     const requestId = ++this.requirementRequestId;
@@ -248,7 +268,10 @@ export class CurriculumConfigPage implements OnInit {
 
           this.isLoadingRequirements.set(false);
           this.errorMessage.set(
-            problemDetailMessage(err, `No se pudieron cargar los requisitos del nivel ${code}.`),
+            problemDetailMessage(
+              err,
+              `No se pudieron cargar los requisitos de ${this.selectedLevelName()}.`,
+            ),
           );
         },
       });
@@ -299,17 +322,10 @@ export class CurriculumConfigPage implements OnInit {
    * Envía la configuración de requisitos al backend con validación previa.
    */
   protected onSubmit(): void {
-    if (this.isLoadingRequirements() || this.isSaving()) {
+    if (this.isLoadingRequirements() || this.isSaving() || this.validationError()) {
       return;
     }
     this.errorMessage.set(null);
-    this.successMessage.set(null);
-
-    const validation = this.validationError();
-    if (validation) {
-      this.errorMessage.set(validation);
-      return;
-    }
 
     const code = this.selectedLevelCode();
     const total = this.totalModulesCount()!;
@@ -332,11 +348,17 @@ export class CurriculumConfigPage implements OnInit {
           this.isSaving.set(false);
           this.currentRequirements.set(saved);
           this.populateFormFromRequirements(saved);
-          this.successMessage.set(`Requisitos para el nivel ${code} guardados correctamente.`);
+          if (this.unreachableMinimum()) {
+            this.toasts.info(`Requisitos guardados. ${this.unreachableMinimumText()}`, {
+              durationMs: UNREACHABLE_TOAST_DURATION_MS,
+            });
+          } else {
+            this.toasts.success(`Requisitos de ${this.selectedLevelName()} guardados.`);
+          }
         },
         error: (err) => {
           this.isSaving.set(false);
-          this.errorMessage.set(
+          this.toasts.error(
             problemDetailMessage(
               err,
               'Error al guardar la configuración de requisitos. Verifica los datos e inténtalo nuevamente.',
