@@ -1,6 +1,6 @@
-﻿<div class="relative grid min-h-dvh grid-rows-[auto_1fr_auto] bg-surface text-ink">
+﻿<div class="relative grid min-h-dvh grid-rows-[auto_1fr_auto] bg-dsc-surface text-dsc-text">
   <a href="#contenido-principal" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-dsc-dark focus:p-3 focus:text-white">Saltar al contenido</a>
-  <header class="sticky top-0 z-20 border-b border-border bg-elevated">
+  <header class="sticky top-0 z-20 border-b border-dsc-border bg-dsc-background">
     <div class="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-4 px-4 py-3 md:px-8">
       <a routerLink="/" aria-label="Distrito Scout Cochabamba, inicio"><app-dsc-logo-badge size="md" /></a>
       <!-- Con sesión, en móvil estos enlaces pasan al menú para que el encabezado quepa en una línea. -->
@@ -38,7 +38,7 @@
     </div>
     @if (auth.isAuthenticated()) {
       <!-- Panel móvil: siempre en el DOM para que `aria-controls` apunte a un id existente. -->
-      <div [id]="mobileMenuId" class="border-t border-border px-4 md:hidden" data-testid="mobile-menu" [hidden]="!menuOpen()">
+      <div [id]="mobileMenuId" class="border-t border-dsc-border px-4 md:hidden" data-testid="mobile-menu" [hidden]="!menuOpen()">
         <ng-container *ngTemplateOutlet="navigation; context: { $implicit: true }" />
       </div>
     }
@@ -46,13 +46,13 @@
   <!-- `min-w-0`: sin él, una tabla ancha estira esta fila de la rejilla y desborda la página. -->
   <div class="mx-auto flex w-full min-w-0 max-w-[90rem] flex-col md:flex-row">
     @if (auth.isAuthenticated() && featureLinks().length > 0) {
-      <aside class="hidden md:block md:w-64 md:shrink-0 md:border-r md:border-border md:px-6 md:py-5">
+      <aside class="hidden md:block md:w-64 md:shrink-0 md:border-r md:border-dsc-border md:px-6 md:py-5">
         <ng-container *ngTemplateOutlet="navigation; context: { $implicit: false }" />
       </aside>
     }
     <main id="contenido-principal" class="min-w-0 flex-1" tabindex="-1"><router-outlet /></main>
   </div>
-  <footer class="border-t border-border bg-elevated">
+  <footer class="border-t border-dsc-border bg-dsc-background">
     <div class="mx-auto flex max-w-[90rem] justify-center px-4 py-6 md:px-8"><img src="/assets/branding/logo-dsc.png" alt="Distrito Scout Cochabamba" class="h-16 w-16 object-contain" /></div>
   </footer>
   <app-toast-container [toasts]="toasts.toasts()" (dismissed)="toasts.dismiss($event)" />
@@ -62,14 +62,14 @@
 <ng-template #navigation let-mobile>
   @if (mobile) {
     <!-- En móvil, Calendario va primero para acceder directo a las programaciones. -->
-    <nav class="flex flex-col py-2 text-sm font-medium" [class.border-b]="featureLinks().length > 0" [class.border-border]="featureLinks().length > 0" aria-label="Principal">
+    <nav class="flex flex-col py-2 text-sm font-medium" [class.border-b]="featureLinks().length > 0" [class.border-dsc-border]="featureLinks().length > 0" aria-label="Principal">
       @for (link of primaryLinks; track link.path) {
         <a
           [routerLink]="link.path"
           routerLinkActive="bg-dsc-soft text-dsc-dark"
           ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="{ exact: link.path === '/' }"
-          class="rounded-md px-2 py-3 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc"
+          class="rounded-md px-2 py-3 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
           data-testid="mobile-menu-primary-link"
           (click)="closeMenu()"
         >{{ link.label }}</a>
@@ -85,7 +85,7 @@
           routerLinkActive="bg-dsc-soft text-dsc-dark"
           [routerLinkActiveOptions]="link.exact ? exactPathMatch : subsetPathMatch"
           ariaCurrentWhenActive="page"
-          class="rounded-md px-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc"
+          class="rounded-md px-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
           [class.py-3]="mobile"
           [class.py-2]="!mobile"
           [attr.data-testid]="mobile ? 'mobile-menu-link' : 'sidebar-link'"
