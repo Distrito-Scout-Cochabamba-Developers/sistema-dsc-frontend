@@ -1,16 +1,16 @@
 <app-dialog [open]="open()" size="md" [dismissible]="!submitting()" (closed)="cancel()">
   <div dialog-header>
-    <h2 class="m-0 text-lg font-bold text-ink">Registrar módulo previo al sistema</h2>
+    <h2 class="m-0 text-lg font-bold text-dsc-text">Registrar módulo previo al sistema</h2>
     @if (leaderName()) {
-      <p class="m-0 mt-0.5 text-sm font-normal text-muted">
-        Dirigente: <span class="font-semibold text-ink">{{ leaderName() }}</span>
+      <p class="m-0 mt-0.5 text-sm font-normal text-dsc-muted">
+        Dirigente: <span class="font-semibold text-dsc-text">{{ leaderName() }}</span>
       </p>
     }
   </div>
 
   @if (open()) {
     <form id="prior-module-form" class="space-y-5" novalidate (submit)="onSubmit($event)">
-      <p class="m-0 text-sm text-muted">
+      <p class="m-0 text-sm text-dsc-muted">
         Quedará en el historial con origen «Registro manual» y tu nombre como quien lo registró.
       </p>
 
@@ -18,7 +18,7 @@
         <p
           data-testid="prior-module-api-error"
           role="alert"
-          class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger"
+          class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger"
         >
           {{ apiError() }}
         </p>
@@ -37,7 +37,7 @@
           <div
             data-testid="prior-module-modules-error"
             role="alert"
-            class="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-danger"
+            class="mt-1.5 flex flex-wrap items-center gap-x-2 text-sm text-dsc-danger"
           >
             No se pudo cargar el catálogo de módulos.
             <button
@@ -54,7 +54,7 @@
             id="prior-module-module-error"
             data-testid="prior-module-module-error"
             role="alert"
-            class="m-0 mt-1.5 text-sm text-danger"
+            class="m-0 mt-1.5 text-sm text-dsc-danger"
           >
             {{ moduleError() }}
           </p>
@@ -75,7 +75,7 @@
             id="prior-module-date-error"
             data-testid="prior-module-date-error"
             role="alert"
-            class="m-0 mt-1.5 text-sm text-danger"
+            class="m-0 mt-1.5 text-sm text-dsc-danger"
           >
             {{ dateError() }}
           </p>
@@ -107,7 +107,7 @@
             id="prior-module-notes-error"
             data-testid="prior-module-notes-error"
             role="alert"
-            class="m-0 mt-1.5 text-sm text-danger"
+            class="m-0 mt-1.5 text-sm text-dsc-danger"
           >
             {{ notesError() }}
           </p>

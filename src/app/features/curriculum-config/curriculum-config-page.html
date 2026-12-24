@@ -1,10 +1,10 @@
 <section class="mx-auto max-w-[90rem] space-y-6 px-4 py-6 md:px-8 md:py-10">
-  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-dsc-border pb-5">
     <div>
-      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
         Requisitos de formación
       </h1>
-      <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+      <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
         Define los requisitos para cada nivel de formación.
       </p>
     </div>
@@ -19,7 +19,7 @@
     >
       <div class="flex items-center gap-2.5">
         <svg
-          class="size-5 shrink-0 text-emerald-600"
+          class="size-5 shrink-0 text-dsc-success"
           viewBox="0 0 20 20"
           fill="currentColor"
           aria-hidden="true"
@@ -47,7 +47,7 @@
   @if (errorMessage(); as error) {
     <aside
       role="alert"
-      class="flex items-start justify-between gap-3 rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger"
+      class="flex items-start justify-between gap-3 rounded-xl border border-dsc-danger/30 bg-danger-soft p-4 text-sm text-dsc-danger"
     >
       <div class="flex items-center gap-2.5">
         <svg class="size-5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -74,11 +74,11 @@
   @if (isLoadingInitial()) {
     <div class="space-y-6 py-8" role="status" aria-label="Cargando configuración inicial">
       <div
-        class="h-10 w-full max-w-64 animate-pulse rounded-lg bg-muted/20 motion-reduce:animate-none"
+        class="h-10 w-full max-w-64 animate-pulse rounded-lg bg-dsc-muted/20 motion-reduce:animate-none"
       ></div>
       <div class="grid gap-8 lg:grid-cols-12">
-        <div class="h-96 animate-pulse rounded-2xl bg-elevated lg:col-span-7"></div>
-        <div class="h-96 animate-pulse rounded-2xl bg-elevated lg:col-span-5"></div>
+        <div class="h-96 animate-pulse rounded-2xl bg-dsc-background lg:col-span-7"></div>
+        <div class="h-96 animate-pulse rounded-2xl bg-dsc-background lg:col-span-5"></div>
       </div>
     </div>
   } @else if (levels().length === 0) {
@@ -91,7 +91,7 @@
     </app-state-card>
   } @else {
     <!-- Barra de selección de nivel -->
-    <app-card variant="outlined" padding="md">
+    <app-card padding="md">
       <div class="max-w-xl">
         <app-select
           inputId="level-select"
@@ -109,13 +109,13 @@
     <div class="grid items-start gap-8 lg:grid-cols-12">
       <!-- Columna izquierda: Formulario de parametrización -->
       <section class="min-w-0 lg:col-span-7" aria-labelledby="form-heading">
-        <app-card variant="outlined" padding="lg">
+        <app-card padding="lg">
           <form (submit)="$event.preventDefault(); onSubmit()" novalidate>
-            <div class="border-b border-border pb-4">
-              <h2 id="form-heading" class="m-0 text-lg font-bold text-ink">
+            <div class="border-b border-dsc-border pb-4">
+              <h2 id="form-heading" class="m-0 text-lg font-bold text-dsc-text">
                 Configurar requisitos para {{ selectedLevel()?.name ?? selectedLevelCode() }}
               </h2>
-              <p class="mt-1 mb-0 text-xs text-muted">
+              <p class="mt-1 mb-0 text-xs text-dsc-muted">
                 Ingresa los parámetros numéricos y marca los módulos obligatorios elegibles para
                 este nivel.
               </p>
@@ -171,10 +171,10 @@
 
               <!-- Selección múltiple de módulos obligatorios elegibles -->
               <fieldset
-                class="min-w-0 rounded-xl border border-border bg-surface/50 p-3 sm:p-4"
+                class="min-w-0 rounded-xl border border-dsc-border bg-dsc-surface/50 p-3 sm:p-4"
                 aria-describedby="module-selection-hint"
               >
-                <legend class="px-2 text-xs font-bold tracking-wider text-ink uppercase">
+                <legend class="px-2 text-xs font-bold tracking-wider text-dsc-text uppercase">
                   Módulos obligatorios elegibles
                 </legend>
 
@@ -216,16 +216,16 @@
                   </div>
                 </div>
 
-                <p id="module-selection-hint" class="mt-3 text-xs leading-relaxed text-muted">
+                <p id="module-selection-hint" class="mt-3 text-xs leading-relaxed text-dsc-muted">
                   Selecciona los módulos que podrán cubrir el mínimo obligatorio de este nivel.
                 </p>
                 <div
-                  class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted"
+                  class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-dsc-muted"
                   aria-live="polite"
                   aria-atomic="true"
                 >
                   <span>
-                    Mostrando <strong class="text-ink">{{ filteredModules().length }}</strong> módulos
+                    Mostrando <strong class="text-dsc-text">{{ filteredModules().length }}</strong> módulos
                   </span>
                   <app-badge [pill]="false" color="primary">
                     {{ selectedCount() }} seleccionados
@@ -234,20 +234,20 @@
 
                 <!-- Lista con scroll accesible de checkboxes (`relative` contiene `sr-only` dentro del scroll) -->
                 <div
-                  class="relative mt-3 max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-elevated focus-visible:ring-2 focus-visible:ring-dsc focus-visible:ring-offset-2 focus-visible:outline-none"
+                  class="relative mt-3 max-h-72 divide-y divide-dsc-border overflow-y-auto rounded-xl border border-dsc-border bg-dsc-background focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2 focus-visible:outline-none"
                   role="group"
                   tabindex="0"
                   aria-label="Lista de módulos elegibles para selección múltiple"
                 >
                   @if (filteredModules().length === 0) {
-                    <p class="p-6 text-center text-xs text-muted">
+                    <p class="p-6 text-center text-xs text-dsc-muted">
                       No se encontraron módulos coincidentes con la búsqueda.
                     </p>
                   } @else {
                     @for (mod of filteredModules(); track mod.id) {
                       <label
                         [for]="'module-checkbox-' + mod.id"
-                        class="group relative flex cursor-pointer items-start gap-3 p-3 transition-colors hover:bg-surface has-disabled:cursor-not-allowed has-disabled:opacity-50"
+                        class="group relative flex cursor-pointer items-start gap-3 p-3 transition-colors hover:bg-dsc-surface has-disabled:cursor-not-allowed has-disabled:opacity-50"
                       >
                         <input
                           type="checkbox"
@@ -261,7 +261,7 @@
                           class="peer sr-only"
                         />
                         <span
-                          class="mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-[5px] border border-slate-400 bg-elevated transition-colors group-hover:border-dsc-dark peer-checked:border-dsc-dark peer-checked:bg-dsc-dark peer-focus-visible:ring-2 peer-focus-visible:ring-dsc peer-focus-visible:ring-offset-2"
+                          class="mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-[5px] border border-dsc-muted bg-dsc-background transition-colors group-hover:border-dsc-dark peer-checked:border-dsc-dark peer-checked:bg-dsc-dark peer-focus-visible:ring-2 peer-focus-visible:ring-dsc-primary peer-focus-visible:ring-offset-2"
                           aria-hidden="true"
                         >
                           @if (selectedModuleIds().has(mod.id)) {
@@ -278,7 +278,7 @@
                         </span>
                         <span class="min-w-0 flex-1 break-words">
                           <span class="flex flex-wrap items-center gap-2">
-                            <span class="text-sm font-medium text-ink">{{ mod.name }}</span>
+                            <span class="text-sm font-medium text-dsc-text">{{ mod.name }}</span>
                             @for (line of mod.trainingLines; track line.id) {
                               <app-badge size="sm" [pill]="false" color="primary">
                                 {{ line.code }}
@@ -288,13 +288,13 @@
                           @if (mod.description) {
                             <span
                               [id]="'module-description-' + mod.id"
-                              class="mt-1 block text-xs leading-relaxed text-muted"
+                              class="mt-1 block text-xs leading-relaxed text-dsc-muted"
                             >
                               {{ mod.description }}
                             </span>
                           }
                         </span>
-                        <span class="shrink-0 text-xs text-muted">#{{ mod.id }}</span>
+                        <span class="shrink-0 text-xs text-dsc-muted">#{{ mod.id }}</span>
                       </label>
                     }
                   }
