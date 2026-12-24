@@ -21,15 +21,6 @@ describe('BookletDetailPage', () => {
   let http: HttpTestingController;
   let root: HTMLElement;
 
-  beforeAll(() => {
-    HTMLDialogElement.prototype.showModal ??= function () {
-      this.setAttribute('open', '');
-    };
-    HTMLDialogElement.prototype.close ??= function () {
-      this.removeAttribute('open');
-    };
-  });
-
   function login(
     role: 'DISTRICT_TRAINING_MANAGER' | 'ADULT_RESOURCES_COORDINATOR' = 'DISTRICT_TRAINING_MANAGER',
   ): void {
