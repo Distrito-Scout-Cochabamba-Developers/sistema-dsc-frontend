@@ -98,6 +98,7 @@ export class TrainingCalendarSessionCard {
         return { variant: 'solid', color: 'primary' };
       case 'full':
         return { variant: 'soft', color: 'warning' };
+      case 'closed':
       case 'finished':
         return { variant: 'soft', color: 'default' };
       case 'cancelled':

@@ -43,6 +43,7 @@ import {
   type AdminModuleSessionApiDto,
   type AdminSessionInstructorApiDto,
   type FacilityApiDto,
+  type SessionModality,
   type TrainingSessionDraft,
   type WriteTrainingModuleInstructorDto,
 } from '../training-catalog.models';
@@ -57,6 +58,16 @@ interface ExtraSessionBlock {
   readonly instructor: InstructorSelectionValue;
   readonly facilityId: string;
   readonly customLocation: string;
+  readonly modality: SessionModality;
+}
+
+const MODALITY_OPTIONS: SelectOption[] = [
+  { value: 'IN_PERSON', label: 'Presencial' },
+  { value: 'VIRTUAL', label: 'Virtual' },
+];
+
+function toModality(value: string): SessionModality {
+  return value === 'VIRTUAL' ? 'VIRTUAL' : 'IN_PERSON';
 }
 
 /**
@@ -175,6 +186,8 @@ export class TrainingCatalogSessionModal {
   );
   protected readonly primaryFacilityId = signal('');
   protected readonly primaryCustomLocation = signal('');
+  protected readonly primaryModality = signal<SessionModality>('IN_PERSON');
+  protected readonly modalityOptions = MODALITY_OPTIONS;
 
   protected readonly extraBlocks = signal<ExtraSessionBlock[]>([]);
   protected readonly isRegistrationOpen = signal(true);
@@ -267,6 +280,7 @@ export class TrainingCatalogSessionModal {
         this.isRegistrationOpen.set(true);
         this.primaryFacilityId.set('');
         this.primaryCustomLocation.set('');
+        this.primaryModality.set('IN_PERSON');
         this.capacity.set(null);
         this.capacityInvalid.set(false);
         this.capacityManuallyEdited.set(false);
@@ -281,7 +295,9 @@ export class TrainingCatalogSessionModal {
         return;
       }
 
-      const sorted = [...existing.schedules].sort(
+      // Una sesión cancelada ya no se edita: el servidor la conserva aunque no se envíe.
+      const scheduled = existing.schedules.filter((block) => block.status !== 'CANCELLED');
+      const sorted = scheduled.sort(
         (a, b) =>
           a.partNumber - b.partNumber ||
           a.sessionDate.localeCompare(b.sessionDate) ||
@@ -291,6 +307,7 @@ export class TrainingCatalogSessionModal {
       this.isRegistrationOpen.set(existing.isRegistrationOpen);
       this.primaryFacilityId.set(toFacilityInput(first?.facilityId));
       this.primaryCustomLocation.set(first?.customLocation ?? '');
+      this.primaryModality.set(first?.modality ?? 'IN_PERSON');
       this.capacity.set(existing.capacity);
       this.capacityInvalid.set(false);
       this.capacityManuallyEdited.set(true);
@@ -322,6 +339,7 @@ export class TrainingCatalogSessionModal {
           instructor: toInstructorSelection(block.instructor),
           facilityId: toFacilityInput(block.facilityId),
           customLocation: block.customLocation ?? '',
+          modality: block.modality,
         })),
       );
     });
@@ -377,6 +395,7 @@ export class TrainingCatalogSessionModal {
         instructor: createEmptyInstructorSelection(),
         facilityId: this.primaryFacilityId(),
         customLocation: this.primaryCustomLocation(),
+        modality: this.primaryModality(),
       },
     ]);
   }
@@ -437,6 +456,27 @@ export class TrainingCatalogSessionModal {
   protected updateExtraCustomLocation(index: number, customLocation: string): void {
     this.extraBlocks.update((blocks) =>
       blocks.map((block, i) => (i === index ? { ...block, customLocation } : block)),
+    );
+  }
+
+  /**
+   * Actualiza la modalidad de la sesión principal.
+   *
+   * @param value - Código elegido en el selector.
+   */
+  protected onPrimaryModalityChange(value: string): void {
+    this.primaryModality.set(toModality(value));
+  }
+
+  /**
+   * Actualiza la modalidad de una sesión adicional.
+   *
+   * @param index - Posición en `extraBlocks`.
+   * @param value - Código elegido en el selector.
+   */
+  protected updateExtraModality(index: number, value: string): void {
+    this.extraBlocks.update((blocks) =>
+      blocks.map((block, i) => (i === index ? { ...block, modality: toModality(value) } : block)),
     );
   }
 
@@ -535,6 +575,7 @@ export class TrainingCatalogSessionModal {
         instructor: this.primaryInstructor(),
         facilityId: this.primaryFacilityId(),
         customLocation: this.primaryCustomLocation(),
+        modality: this.primaryModality(),
       },
       ...this.extraBlocks(),
     ];
@@ -589,6 +630,7 @@ export class TrainingCatalogSessionModal {
         endTime: block.schedule.endTime,
         facilityId: parseOptionalFacilityId(block.facilityId),
         customLocation: block.customLocation.trim(),
+        modality: block.modality,
         instructor: toWriteInstructorDto(block.instructor),
       })),
     });

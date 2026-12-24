@@ -24,6 +24,7 @@ function session(id: number, day: number, extra: object = {}) {
     id,
     moduleName: `Módulo ${id}`,
     startsAt: `2099-11-${day}T08:30:00-04:00`,
+    endsAt: `2099-11-${day}T12:30:00-04:00`,
     location: null,
     status: 'OPEN',
     isEnrolled: false,
@@ -108,12 +109,17 @@ describe('Landing', () => {
           session(3, 26),
           session(4, 27),
           session(5, 24, { status: 'CANCELLED' }),
-          session(6, 24, { startsAt: '2020-01-01T08:30:00-04:00' }),
+          session(6, 24, {
+            startsAt: '2020-01-01T08:30:00-04:00',
+            endsAt: '2020-01-01T12:30:00-04:00',
+          }),
+          session(7, 29, { startsAt: '2020-01-01T08:30:00-04:00' }),
         ],
       });
 
       expect(byTestId('public-home')).not.toBeNull();
-      expect(sessionIds()).toEqual(['2', '3', '4']);
+      // La 7 ya empezó pero su última sesión sigue pendiente.
+      expect(sessionIds()).toEqual(['7', '2', '3']);
       expect(calendarLinks()).toHaveLength(1);
       expect(root.querySelector('a[href="/auth/login"]')).not.toBeNull();
     });

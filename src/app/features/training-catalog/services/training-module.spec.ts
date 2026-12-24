@@ -78,6 +78,8 @@ describe('TrainingModuleService', () => {
           startTime: '08:30:00',
           endTime: '12:30:00',
           partNumber: 1,
+          modality: 'IN_PERSON' as const,
+          instructor: { type: 'INTERNAL' as const, userId: 5, personId: 5 },
         },
       ],
     };
@@ -163,6 +165,8 @@ describe('TrainingModuleService', () => {
           startTime: '09:00:00',
           endTime: '13:00:00',
           partNumber: 1,
+          modality: 'IN_PERSON' as const,
+          instructor: { type: 'INTERNAL' as const, userId: 5, personId: 5 },
         },
       ],
     };
@@ -188,6 +192,19 @@ describe('TrainingModuleService', () => {
       endsAt: '2099-12-06T13:00:00-04:00',
       isEditable: true,
     });
+  });
+
+  it('POST /api/v1/admin/sessions/{id}/schedules/{scheduleId}/cancel con motivo opcional', () => {
+    service.cancelSchedule(10, 50, '  Lluvia  ').subscribe();
+    service.cancelSchedule(10, 51).subscribe();
+
+    const url = '/api/v1/admin/sessions/10/schedules';
+    const withReason = http.expectOne({ method: 'POST', url: `${url}/50/cancel` });
+    expect(withReason.request.body).toEqual({ reason: 'Lluvia' });
+    withReason.flush({});
+    const withoutReason = http.expectOne({ method: 'POST', url: `${url}/51/cancel` });
+    expect(withoutReason.request.body).toEqual({});
+    withoutReason.flush({});
   });
 
   it('POST /api/v1/admin/sessions/{id}/cancel con motivo opcional', () => {

@@ -23,7 +23,7 @@ export function sessionBadge(
     return 'cancelled';
   }
 
-  if (session.status === 'FINISHED' || new Date(session.startsAt).getTime() < now.getTime()) {
+  if (session.status === 'FINISHED' || new Date(session.endsAt).getTime() <= now.getTime()) {
     return 'finished';
   }
 
@@ -33,6 +33,10 @@ export function sessionBadge(
 
   if (session.status === 'FULL' || session.remainingSeats === 0) {
     return 'full';
+  }
+
+  if (!session.isEnrollmentOpen) {
+    return 'closed';
   }
 
   return 'available';
@@ -61,6 +65,8 @@ export function sessionBadgeLabel(badge: CalendarSessionBadge): string {
       return 'Inscrito';
     case 'full':
       return 'Cupo lleno';
+    case 'closed':
+      return 'Inscripción cerrada';
     case 'finished':
       return 'Finalizado';
     case 'cancelled':

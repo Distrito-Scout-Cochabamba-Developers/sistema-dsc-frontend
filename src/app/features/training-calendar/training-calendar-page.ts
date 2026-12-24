@@ -78,11 +78,11 @@ export class TrainingCalendarPage {
     TRAINING_CATALOG_ROLES.some((role) => this.auth.hasRole(role)),
   );
 
-  /** Programaciones vigentes desde hoy (incluye canceladas para mantener coherencia con el mes). */
+  /** Programaciones que terminan hoy o después, también las ya empezadas (incluye canceladas para mantener coherencia con el mes). */
   protected readonly visibleSessions = computed(() => {
     const start = startOfLocalDay(new Date()).getTime();
     return this.sessions()
-      .filter((session) => new Date(session.startsAt).getTime() >= start)
+      .filter((session) => new Date(session.endsAt).getTime() >= start)
       .slice()
       .sort((left, right) => left.startsAt.localeCompare(right.startsAt));
   });

@@ -66,6 +66,6 @@ export class TrainingLevelRequirementsService {
    * @returns Observable con la lista de módulos formativos del catálogo de módulos.
    */
   listEligibleModules(): Observable<readonly EligibleModuleDto[]> {
-    return this.http.get<readonly EligibleModuleDto[]>(apiUrl('/api/attendance/modules'));
+    return this.http.get<readonly EligibleModuleDto[]>(apiUrl('/api/v1/training-modules'));
   }
 }

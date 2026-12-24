@@ -79,7 +79,7 @@ export interface ModuleTrainingLineDto {
 }
 
 /**
- * Módulo disponible en el catálogo de módulos (`GET /api/attendance/modules`).
+ * Módulo disponible en el catálogo de módulos (`GET /api/v1/training-modules`).
  */
 export interface EligibleModuleDto {
   /** Identificador numérico del módulo. */

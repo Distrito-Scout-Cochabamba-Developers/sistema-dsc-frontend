@@ -4,9 +4,20 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, outp
 import { BadgeComponent } from '../../ui-elements/badge/badge.component';
 
 /**
- * Tipo de inscrito en la lista: dirigente con cuenta o Rover sin cuenta.
+ * Tipo de inscrito en la lista: el que tenía al inscribirse.
  */
-export type AttendanceChecklistAttendeeType = 'LEADER' | 'ROVER_WITHOUT_ACCOUNT';
+export type AttendanceChecklistAttendeeType =
+  | 'LEADER'
+  | 'ROVER'
+  | 'ROVER_WITHOUT_ACCOUNT'
+  | 'UNKNOWN';
+
+const TYPE_LABELS: Record<AttendanceChecklistAttendeeType, string> = {
+  LEADER: 'Dirigente',
+  ROVER: 'Rover',
+  ROVER_WITHOUT_ACCOUNT: 'Rover sin cuenta',
+  UNKNOWN: 'Condición sin registrar',
+};
 
 /**
  * Inscrito que se muestra en `app-attendance-checklist`.
@@ -55,6 +66,11 @@ export class AttendanceChecklistComponent {
 
   /** Emite el estado completo de la lista cada vez que cambia una asistencia. */
   readonly attendanceChange = output<AttendanceChecklistAttendee[]>();
+
+  /** Etiqueta visible del tipo de inscrito. */
+  protected typeLabel(attendee: AttendanceChecklistAttendee): string {
+    return TYPE_LABELS[attendee.type];
+  }
 
   /** Estado local editable, reiniciado con cada nueva lista de entrada. */
   protected readonly state = linkedSignal(() => this.attendees().map((attendee) => ({ ...attendee })));

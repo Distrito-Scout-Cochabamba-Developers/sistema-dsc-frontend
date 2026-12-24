@@ -46,6 +46,8 @@ export interface CalendarSessionApiDto {
   readonly enrolledCount: number;
   readonly remainingSeats: number | null;
   readonly isEnrolled: boolean;
+  /** Mismo criterio que valida la inscripción en el servidor (fin, cierre, cupo y asistencia). */
+  readonly isEnrollmentOpen: boolean;
   readonly instructor?: CalendarSessionInstructorApiDto | null;
   readonly instructors?: readonly CalendarSessionInstructorApiDto[];
 }
@@ -57,7 +59,13 @@ export interface CalendarEnrollmentApiDto {
 }
 
 /** Insignia visual de una tarjeta de sesión. */
-export type CalendarSessionBadge = 'available' | 'enrolled' | 'full' | 'finished' | 'cancelled';
+export type CalendarSessionBadge =
+  | 'available'
+  | 'enrolled'
+  | 'full'
+  | 'closed'
+  | 'finished'
+  | 'cancelled';
 
 /** Modo de presentación de la página. */
 export type CalendarViewMode = 'month' | 'list';

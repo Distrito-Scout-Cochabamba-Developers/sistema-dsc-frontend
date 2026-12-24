@@ -1,6 +1,6 @@
 # 0004. Integración HTTP real del registro de asistencia
 
-- Estado: Accepted
+- Estado: Deprecated (2026-12-24: el autorregistro público de asistencia se retiró; la asistencia se anota por sesión)
 - Fecha: 2026-08-18
 - Decisores: Equipo DSC
 - Relacionado: [0002](./0002-contrato-api-asumido-registro-asistencia.md) (contrato *asumido*; este ADR usa el contrato **real** del backend)

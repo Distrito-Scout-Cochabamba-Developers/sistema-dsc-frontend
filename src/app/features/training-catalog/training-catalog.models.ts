@@ -49,6 +49,9 @@ export interface WriteTrainingModuleInstructorDto {
   readonly externalInstitution?: string | null;
 }
 
+/** Modalidad de una sesión. */
+export type SessionModality = 'IN_PERSON' | 'VIRTUAL';
+
 /** Un bloque de `training_module_schedule`. */
 export interface WriteTrainingModuleScheduleDto {
   readonly id?: number | undefined;
@@ -58,7 +61,8 @@ export interface WriteTrainingModuleScheduleDto {
   readonly partNumber: number;
   readonly facilityId?: number | null;
   readonly customLocation?: string | null;
-  readonly instructor?: WriteTrainingModuleInstructorDto;
+  readonly modality: SessionModality;
+  readonly instructor: WriteTrainingModuleInstructorDto;
 }
 
 /** Body de `POST /api/v1/admin/modules/{id}/sessions` y `PUT /api/v1/admin/sessions/{id}`. */
@@ -67,10 +71,9 @@ export interface WriteTrainingModuleSessionDto {
   readonly statusCode?: string;
   readonly isRegistrationOpen?: boolean;
   readonly capacity?: number | null;
-  readonly instructor?: WriteTrainingModuleInstructorDto;
 }
 
-/** Body opcional de `POST /api/v1/admin/sessions/{id}/cancel`. */
+/** Body opcional al cancelar una programación o una de sus sesiones. */
 export interface CancelTrainingModuleSessionDto {
   readonly reason?: string | null;
 }
@@ -97,6 +100,11 @@ export interface AdminModuleScheduleApiDto {
   readonly facilityId: number | null;
   readonly facilityName: string | null;
   readonly customLocation: string | null;
+  readonly modality: SessionModality;
+  readonly status: 'SCHEDULED' | 'CANCELLED';
+  readonly cancelledAt: string | null;
+  readonly cancelledBy: string | null;
+  readonly cancellationReason: string | null;
   readonly instructor: AdminSessionInstructorApiDto | null;
 }
 
@@ -171,7 +179,14 @@ export interface SessionScheduleDraft {
   readonly endTime: string;
   readonly facilityId: number | null;
   readonly customLocation: string;
+  readonly modality: SessionModality;
   readonly instructor: WriteTrainingModuleInstructorDto;
+}
+
+/** Sesión elegida para cancelarla sin tocar las demás de su programación. */
+export interface ScheduleCancellationTarget {
+  readonly session: AdminModuleSessionApiDto;
+  readonly schedule: AdminModuleScheduleApiDto;
 }
 
 /** Draft del modal de programación (uno o más bloques, cupo y estado de inscripción). */

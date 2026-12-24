@@ -48,13 +48,7 @@ App en http://localhost:4200. Detalle en el README de esa carpeta.
 
 `pnpm start` proxifica `/api` a `http://localhost:5090`. La API no declara CORS.
 
-Catálogo de módulos: http://localhost:4200/modulos (el formulario se abre al elegir un módulo).
-
 Calendario: http://localhost:4200/calendario (público; inscripción con login). Ver [docs/features/calendario-modulos.md](./docs/features/calendario-modulos.md).
-
-Deep link: http://localhost:4200/asistencia/mod-liderazgo-20241024
-
-El código debe existir como `training_module.code`. En Docker se siembra con `docker/seed-dev-modules.sql`. Ver [docs/features/asistencia-backend-gaps.md](./docs/features/asistencia-backend-gaps.md).
 
 ## TypeScript-only
 
@@ -77,7 +71,7 @@ Norma del repositorio:
 src/app/
 ├── core/           # Singletons (guards, interceptors, services, tokens) — sin UI
 ├── shared/         # Dumb components, directives, pipes, utils
-├── features/       # Dominios lazy-loaded (ej. asistencia/)
+├── features/       # Dominios lazy-loaded (ej. attendance-list/)
 ├── layout/         # Shell (main-layout)
 └── docs/           # Documentación técnica de apoyo embebida
 docs/               # Documentación de proyecto (seguimiento, features, ADRs)
@@ -115,9 +109,7 @@ docs/features/      # Documentación por feature
 | [`agents.md`](./agents.md) | Contrato de desarrollo (prevalece) |
 | [`docs/seguimiento.md`](./docs/seguimiento.md) | Tablero hecho / pendiente |
 | [`docs/features/auth-login.md`](./docs/features/auth-login.md) | Login JWT Bearer y guards |
-| [`docs/features/modulos-catalogo.md`](./docs/features/modulos-catalogo.md) | Listado `/modulos` y enlace al formulario |
 | [`docs/features/catalogo-admin-modulos.md`](./docs/features/catalogo-admin-modulos.md) | Admin `/admin/modulos` |
-| [`docs/features/asistencia-registro.md`](./docs/features/asistencia-registro.md) | Feature registro de asistencia |
 | [`docs/`](./docs/README.md) | Índice de documentación técnica |
 | [`CODING_STANDARDS.md`](./CODING_STANDARDS.md) | Estándares de revisión de UI |
 | [`.claude/system-prompt.md`](./.claude/system-prompt.md) | Entrada al contrato para Claude |

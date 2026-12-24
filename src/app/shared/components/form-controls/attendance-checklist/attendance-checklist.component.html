@@ -58,11 +58,11 @@
       <span data-testid="attendance-checklist-ci">CI {{ attendee.ci }}</span>
       <app-badge
         size="sm"
-        [color]="attendee.type === 'ROVER_WITHOUT_ACCOUNT' ? 'warning' : 'default'"
+        [color]="attendee.type === 'LEADER' ? 'default' : 'warning'"
         data-testid="attendance-checklist-type"
         [attr.data-attendee-type]="attendee.type"
       >
-        {{ attendee.type === 'ROVER_WITHOUT_ACCOUNT' ? 'Rover sin cuenta' : 'Dirigente' }}
+        {{ typeLabel(attendee) }}
       </app-badge>
     </span>
   </span>

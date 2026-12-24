@@ -46,6 +46,7 @@ export function buildCalendarFixtures(now: Date = new Date()): CalendarSessionAp
       enrolledCount: 28,
       remainingSeats: 2,
       isEnrolled: false,
+      isEnrollmentOpen: false,
     },
     {
       id: 102,
@@ -61,6 +62,7 @@ export function buildCalendarFixtures(now: Date = new Date()): CalendarSessionAp
       enrolledCount: 11,
       remainingSeats: 13,
       isEnrolled: false,
+      isEnrollmentOpen: true,
       instructor: {
         type: 'INTERNAL',
         fullName: 'Daniel Vargas',
@@ -96,6 +98,7 @@ export function buildCalendarFixtures(now: Date = new Date()): CalendarSessionAp
       enrolledCount: 20,
       remainingSeats: 0,
       isEnrolled: false,
+      isEnrollmentOpen: false,
     },
     {
       id: 104,
@@ -111,6 +114,7 @@ export function buildCalendarFixtures(now: Date = new Date()): CalendarSessionAp
       enrolledCount: 17,
       remainingSeats: 1,
       isEnrolled: false,
+      isEnrollmentOpen: true,
     },
     {
       id: 105,
@@ -126,6 +130,7 @@ export function buildCalendarFixtures(now: Date = new Date()): CalendarSessionAp
       enrolledCount: 4,
       remainingSeats: null,
       isEnrolled: false,
+      isEnrollmentOpen: true,
     },
   ];
 }
