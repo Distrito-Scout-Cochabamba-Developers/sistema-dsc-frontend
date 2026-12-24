@@ -348,6 +348,7 @@ export const TRACKING_OPTIONS: TrackingOptionsDto = {
 export const TRACKING_RESPONSE: BookletTrackingDto = {
   items: [TRACKING_ITEM_REVIEW_OVERDUE, TRACKING_ITEM_ROVERS, TRACKING_ITEM_NO_ADVISOR],
   options: TRACKING_OPTIONS,
+  reviewDays: 14,
 };
 
 /** Historial de asignaciones de revisor del cuadernillo 5 para pruebas del detalle. */
