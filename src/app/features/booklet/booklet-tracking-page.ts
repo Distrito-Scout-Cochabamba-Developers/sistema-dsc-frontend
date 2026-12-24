@@ -53,7 +53,7 @@ import {
   TRACKING_ALERT_CODES,
   TRACKING_ALERT_META,
   type TrackingAlertMeta,
-  formatDaysSinceSubmission,
+  formatDays,
   trackingAlertDescription,
 } from './tracking-alerts';
 
@@ -312,7 +312,7 @@ export class BookletTrackingPage {
   ]);
 
   protected readonly submissionTitle = submissionTitle;
-  protected readonly formatDays = formatDaysSinceSubmission;
+  protected readonly formatDays = formatDays;
 
   protected readonly trackItem = (row: TrackingItemDto): number => row.id;
 

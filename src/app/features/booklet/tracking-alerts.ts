@@ -55,16 +55,16 @@ export function trackingAlertDescription(
   reviewDays: number | undefined,
 ): string {
   return alert === 'REVIEW_OVERDUE' && reviewDays !== undefined
-    ? `Revisión con más de ${formatDaysSinceSubmission(reviewDays)}`
+    ? `Revisión con más de ${formatDays(reviewDays)}`
     : TRACKING_ALERT_META[alert].description;
 }
 
 /**
- * Formatea los días transcurridos desde un envío.
+ * Formatea una cantidad de días.
  *
- * @param days - Días calendario en Bolivia transcurridos desde la fecha de envío.
+ * @param days - Cantidad de días.
  */
-export function formatDaysSinceSubmission(days: number): string {
+export function formatDays(days: number): string {
   if (days === 1) {
     return '1 día';
   }

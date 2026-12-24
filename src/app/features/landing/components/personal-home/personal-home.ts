@@ -12,6 +12,7 @@ import { SubmissionStepper } from '@shared/components/indicators/submission-step
 import { SummaryList, type SummaryItem } from '@shared/components/summary-list';
 import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
+import { countModules } from '@shared/utils/count-modules';
 
 import { homeSteps, isClosed, openBooklets } from '../../home-step';
 import type { HomeBooklet } from '../../home.models';
@@ -115,13 +116,12 @@ export class PersonalHome {
 
   protected readonly training = computed<readonly SummaryItem[]>(() => {
     const modules = this.myHistory()?.modules ?? [];
-    const count = (entries: typeof modules) => new Set(entries.map((item) => item.moduleId)).size;
     return [
       { label: 'Último nivel obtenido', value: this.lastLevel()?.levelName ?? 'Ninguno todavía' },
-      { label: 'Módulos aprobados', value: `${count(modules.filter((item) => item.approved))}` },
+      { label: 'Módulos aprobados', value: `${countModules(modules.filter((item) => item.approved))}` },
       {
         label: 'Módulos presentables hoy',
-        value: `${count(modules.filter((item) => item.presentableToday))}`,
+        value: `${countModules(modules.filter((item) => item.presentableToday))}`,
       },
     ];
   });

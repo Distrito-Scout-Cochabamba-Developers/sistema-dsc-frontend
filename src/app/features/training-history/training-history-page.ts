@@ -26,6 +26,7 @@ import {
 } from '@shared/components/ui-elements/data-table/data-table';
 import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
+import { countModules } from '@shared/utils/count-modules';
 
 import {
   TrainingHistoryForbiddenError,
@@ -60,16 +61,6 @@ interface LoadFailure {
  */
 function toPersonId(value: unknown): number | null {
   return value === null || value === undefined || value === '' ? null : numberAttribute(value);
-}
-
-/**
- * Cuenta módulos distintos: el historial repite un módulo por cada aprobación.
- *
- * @param entries - Entradas del historial.
- * @returns Cantidad de módulos sin repetir.
- */
-function countModules(entries: readonly TrainingModuleEntryDto[]): number {
-  return new Set(entries.map(({ moduleId }) => moduleId)).size;
 }
 
 function toLoadFailure(error: unknown, ownHistory: boolean): LoadFailure {
