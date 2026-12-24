@@ -1,19 +1,19 @@
 <dialog
   #dialog
   aria-modal="true"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,40rem)] w-[min(calc(100%-2rem),32rem)] overflow-y-auto rounded-2xl border border-border bg-elevated p-0 shadow-xl backdrop:bg-ink/55"
+  class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,40rem)] w-[min(calc(100%-2rem),32rem)] overflow-y-auto rounded-2xl border border-dsc-border bg-dsc-background p-0 shadow-xl backdrop:bg-dsc-text/55"
   (close)="onNativeClose()"
 >
   <div class="p-6">
-    <h2 class="m-0 text-xl font-bold text-ink">Eliminar módulo</h2>
-    <p class="mt-3 m-0 text-sm text-muted">
+    <h2 class="m-0 text-xl font-bold text-dsc-text">Eliminar módulo</h2>
+    <p class="mt-3 m-0 text-sm text-dsc-muted">
       ¿Eliminar
-      <span class="font-semibold text-ink">{{ module()?.name }}</span>? Esta acción no se puede
+      <span class="font-semibold text-dsc-text">{{ module()?.name }}</span>? Esta acción no se puede
       deshacer. No se borra si ya tiene programaciones o asistencia.
     </p>
 
     @if (deleteError()) {
-      <p class="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
+      <p class="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
         {{ deleteError() }}
       </p>
     }

@@ -1,12 +1,12 @@
 <div class="flex flex-wrap items-center justify-between gap-3">
-  <p class="m-0 text-sm text-muted">{{ modules().length }} módulo(s) en el catálogo de módulos</p>
+  <p class="m-0 text-sm text-dsc-muted">{{ modules().length }} módulo(s) en el catálogo de módulos</p>
 </div>
 
 <div class="mt-4">
   <app-card variant="default" padding="none">
     <div class="overflow-x-auto">
       <table class="w-full min-w-[44rem] border-collapse text-left text-sm">
-        <thead class="border-b border-border bg-dsc-soft/60 text-xs tracking-wide text-dsc-dark uppercase">
+        <thead class="border-b border-dsc-border bg-dsc-soft/60 text-xs tracking-wide text-dsc-dark uppercase">
           <tr>
             <th class="px-4 py-3 font-semibold">Nombre</th>
             <th class="px-4 py-3 font-semibold">Líneas</th>
@@ -18,8 +18,8 @@
         </thead>
         <tbody>
           @for (module of modules(); track module.id) {
-            <tr class="border-b border-border last:border-b-0">
-              <td class="px-4 py-3 font-medium text-ink">{{ module.name }}</td>
+            <tr class="border-b border-dsc-border last:border-b-0">
+              <td class="px-4 py-3 font-medium text-dsc-text">{{ module.name }}</td>
               <td class="px-4 py-3">
                 @if (module.trainingLines.length > 0) {
                   <div class="flex flex-wrap gap-1.5">
@@ -28,10 +28,10 @@
                     }
                   </div>
                 } @else {
-                  <span class="text-muted">{{ linesOf(module) }}</span>
+                  <span class="text-dsc-muted">{{ linesOf(module) }}</span>
                 }
               </td>
-              <td class="max-w-xs truncate px-4 py-3 text-muted">
+              <td class="max-w-xs truncate px-4 py-3 text-dsc-muted">
                 {{ module.description || '—' }}
               </td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
@@ -71,8 +71,8 @@
 @if (sessions().length > 0) {
   <section class="mt-8 space-y-4" aria-label="Programaciones registradas">
     <div>
-      <h2 class="m-0 text-lg font-bold text-ink">Programaciones registradas</h2>
-      <p class="mt-1 mb-0 text-sm text-muted">
+      <h2 class="m-0 text-lg font-bold text-dsc-text">Programaciones registradas</h2>
+      <p class="mt-1 mb-0 text-sm text-dsc-muted">
         Consulta fechas, lugar, cupos y disertantes de cada módulo. Puedes editar hasta antes del fin de la última sesión.
       </p>
     </div>
@@ -80,11 +80,11 @@
     <div class="space-y-4">
       @for (module of modules(); track module.id) {
         @if (sessionsOf(module.id).length > 0) {
-          <app-card variant="outlined" padding="md">
-            <h3 class="m-0 text-base font-semibold text-ink">{{ module.name }}</h3>
+          <app-card padding="md">
+            <h3 class="m-0 text-base font-semibold text-dsc-text">{{ module.name }}</h3>
             <div class="mt-3 space-y-3">
               @for (session of sessionsOf(module.id); track session.id) {
-                <article class="flex flex-col gap-3 rounded-xl border border-border bg-surface/60 p-4 md:flex-row md:items-start md:justify-between">
+                <article class="flex flex-col gap-3 rounded-xl border border-dsc-border bg-dsc-surface/60 p-4 md:flex-row md:items-start md:justify-between">
                   <div class="min-w-0 space-y-2">
                     <div class="flex flex-wrap items-center gap-2">
                       <app-badge
@@ -94,27 +94,27 @@
                       >
                         {{ sessionStatusDisplay(session.status).label }}
                       </app-badge>
-                      <span class="text-sm font-medium text-ink">{{ capacitySummary(session) }}</span>
+                      <span class="text-sm font-medium text-dsc-text">{{ capacitySummary(session) }}</span>
                     </div>
 
-                    <ul class="m-0 list-none space-y-1 p-0 text-sm text-muted">
+                    <ul class="m-0 list-none space-y-1 p-0 text-sm text-dsc-muted">
                       @for (block of session.schedules; track block.id) {
                         <li class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span class="font-medium text-ink">{{ blockScheduleLabel(block) }}</span>
+                          <span class="font-medium text-dsc-text">{{ blockScheduleLabel(block) }}</span>
                           <span>· {{ blockLocation(block) }}</span>
                         </li>
                       }
                     </ul>
 
                     @if (sessionInstructors(session).length > 0) {
-                      <div class="flex flex-wrap items-center gap-2 text-sm text-ink">
-                        <span class="text-xs font-medium text-muted">Disertante:</span>
+                      <div class="flex flex-wrap items-center gap-2 text-sm text-dsc-text">
+                        <span class="text-xs font-medium text-dsc-muted">Disertante:</span>
                         @for (instructor of sessionInstructors(session); track $index) {
                           <span class="inline-flex flex-wrap items-center gap-1.5">
                             <span class="font-medium">{{ instructor.fullName }}</span>
                             <app-instructor-badge [type]="instructor.type" size="sm" />
                             @if (instructor.institution) {
-                              <span class="text-xs text-muted">· {{ instructor.institution }}</span>
+                              <span class="text-xs text-dsc-muted">· {{ instructor.institution }}</span>
                             }
                           </span>
                         }

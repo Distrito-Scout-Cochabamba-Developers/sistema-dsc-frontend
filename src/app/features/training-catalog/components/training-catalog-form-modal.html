@@ -1,17 +1,17 @@
 <dialog
   #dialog
   aria-modal="true"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,40rem)] w-[min(calc(100%-2rem),32rem)] overflow-y-auto rounded-2xl border border-border bg-elevated p-0 shadow-xl backdrop:bg-ink/55"
+  class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,40rem)] w-[min(calc(100%-2rem),32rem)] overflow-y-auto rounded-2xl border border-dsc-border bg-dsc-background p-0 shadow-xl backdrop:bg-dsc-text/55"
   (close)="onNativeClose()"
 >
   <form class="p-6" (submit)="onSubmit($event)" novalidate>
-    <h2 class="m-0 text-xl font-bold text-ink">{{ title() }}</h2>
-    <p class="mt-2 mb-0 text-sm text-muted">
+    <h2 class="m-0 text-xl font-bold text-dsc-text">{{ title() }}</h2>
+    <p class="mt-2 mb-0 text-sm text-dsc-muted">
       Esto es el catálogo de módulos (sin fecha). La programación con horario se abre aparte.
     </p>
 
     @if (saveError()) {
-      <p class="mt-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
+      <p class="mt-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
         {{ saveError() }}
       </p>
     }
@@ -24,7 +24,7 @@
       />
 
       <fieldset>
-        <legend class="mb-2 text-sm font-medium text-ink">Líneas de formación</legend>
+        <legend class="mb-2 text-sm font-medium text-dsc-text">Líneas de formación</legend>
         <div class="space-y-2.5">
           @for (line of trainingLines(); track line.code) {
             <app-checkbox
@@ -35,7 +35,7 @@
           }
         </div>
         @if (lineError()) {
-          <p class="mt-1 text-sm text-danger">{{ lineError() }}</p>
+          <p class="mt-1 text-sm text-dsc-danger">{{ lineError() }}</p>
         }
       </fieldset>
 
