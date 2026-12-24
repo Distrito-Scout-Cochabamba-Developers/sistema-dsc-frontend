@@ -8,6 +8,13 @@ const SUBMISSION_NAMES: Readonly<Record<number, string>> = {
   3: 'tercer envío',
 };
 
+const WAITING_STEPS: ReadonlySet<string> = new Set([
+  'awaiting-confirmation',
+  'awaiting-advisor',
+  'under-review',
+  'in-progress',
+]);
+
 function submissionName(number: number): string {
   return SUBMISSION_NAMES[number] ?? `envío ${number}`;
 }
@@ -110,18 +117,53 @@ export function bookletStep(booklet: HomeBooklet): HomeStep {
   };
 }
 
+/** Indica si el paso solo depende de alguien que no es el dirigente ni su asesor. */
+function isWaiting(step: HomeStep): boolean {
+  return WAITING_STEPS.has(step.id);
+}
+
 /**
- * Elige la acción más importante: el cuadernillo abierto, luego las tareas pendientes y, si no
- * hay ninguna, iniciar un cuadernillo.
+ * Cuadernillos abiertos: primero los que requieren que el dirigente o su asesor hagan algo y
+ * después los que esperan a otra persona. Dentro de cada grupo conserva el orden recibido.
+ *
+ * @param booklets - Cuadernillos propios.
+ */
+export function openBooklets(booklets: readonly HomeBooklet[]): readonly HomeBooklet[] {
+  return booklets
+    .filter((booklet) => !isClosed(booklet))
+    .sort((a, b) => Number(isWaiting(bookletStep(a))) - Number(isWaiting(bookletStep(b))));
+}
+
+/** Paso que indica de qué cuadernillo es y abre ese en «Mi cuadernillo». */
+function identifiedStep(booklet: HomeBooklet): HomeStep {
+  const step = bookletStep(booklet);
+  const action =
+    step.action?.path === BOOKLET_PATH
+      ? { ...step.action, queryParams: { cuadernillo: booklet.id } }
+      : step.action;
+  return { ...step, action, booklet };
+}
+
+/**
+ * Elige las acciones más importantes: el paso de cada cuadernillo abierto; si no hay, la primera
+ * tarea pendiente y, si tampoco hay, iniciar un cuadernillo.
  *
  * @param mine - Cuadernillos propios; `null` si no se conocen.
  * @param tasks - Tareas pendientes, en orden de importancia.
+ * @returns Al menos un paso, en orden de importancia.
  */
-export function homeStep(mine: HomeBooklets | null, tasks: readonly HomeTask[]): HomeStep {
-  const open = mine?.booklets.find((booklet) => !isClosed(booklet));
-  if (open) {
-    return bookletStep(open);
+export function homeSteps(
+  mine: HomeBooklets | null,
+  tasks: readonly HomeTask[],
+): readonly HomeStep[] {
+  const open = openBooklets(mine?.booklets ?? []);
+  if (open.length > 0) {
+    return open.map(open.length > 1 ? identifiedStep : bookletStep);
   }
+  return [stepWithoutBooklet(mine, tasks)];
+}
+
+function stepWithoutBooklet(mine: HomeBooklets | null, tasks: readonly HomeTask[]): HomeStep {
   const [task] = tasks;
   if (task) {
     return {

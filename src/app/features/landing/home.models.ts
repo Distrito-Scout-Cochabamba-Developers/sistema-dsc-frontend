@@ -70,11 +70,17 @@ export interface HomeTask {
   readonly path: string;
 }
 
-/** Acción más importante de la portada. */
+/** Acción importante de la portada. */
 export interface HomeStep {
   readonly id: string;
   readonly title: string;
   readonly message: string;
-  readonly action: { readonly label: string; readonly path: string } | null;
+  readonly action: {
+    readonly label: string;
+    readonly path: string;
+    readonly queryParams?: Readonly<Record<string, number>>;
+  } | null;
   readonly deadline: HomeKeyDate | null;
+  /** Cuadernillo del paso; solo si hay varios abiertos y hay que distinguirlos. */
+  readonly booklet?: HomeBooklet;
 }
