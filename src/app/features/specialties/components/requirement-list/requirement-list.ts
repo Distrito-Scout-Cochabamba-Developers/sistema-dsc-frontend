@@ -1,13 +1,23 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 import type { SpecialtyRequirement } from '../../specialty.models';
 import { RequirementItem } from '../requirement-item/requirement-item';
+import { RequirementMark } from '../requirement-mark/requirement-mark';
 
-/** Requisitos de la ficha en el orden del manual, con su total calculado (presentational). */
+/** Marca personal puesta o quitada en un requisito. */
+export interface RequirementMarkChange {
+  readonly requirementId: string;
+  readonly marked: boolean;
+}
+
+/**
+ * Requisitos de la ficha en el orden del manual, con su total calculado y su casilla
+ * (presentational). El contenido proyectado queda entre el título y la lista.
+ */
 @Component({
   selector: 'app-requirement-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RequirementItem],
+  imports: [RequirementItem, RequirementMark],
   host: { class: 'block' },
   template: `
     <section class="flex flex-col gap-3" aria-labelledby="requisitos">
@@ -17,14 +27,28 @@ import { RequirementItem } from '../requirement-item/requirement-item';
           {{ requirements().length }} {{ requirements().length === 1 ? 'requisito' : 'requisitos' }}
         </p>
       </div>
+      <ng-content />
       <!-- role: Safari quita la semántica de lista cuando no hay viñetas. -->
       <ol
         role="list"
-        class="m-0 list-none divide-y divide-dsc-border rounded-xl border border-dsc-border bg-dsc-background p-0"
+        class="m-0 list-none divide-y divide-dsc-border overflow-hidden rounded-xl border border-dsc-border bg-dsc-background p-0"
       >
         @for (requirement of requirements(); track requirement.id) {
-          <li data-testid="requirement" class="px-4 py-4 md:px-5">
-            <app-requirement-item [requirement]="requirement" [position]="$index + 1" />
+          <li
+            data-testid="requirement"
+            class="relative flex gap-3 px-4 py-4 transition-colors has-checked:bg-dsc-soft has-focus-visible:ring-2 has-focus-visible:ring-dsc-primary has-focus-visible:ring-inset md:gap-4 md:px-5"
+          >
+            <app-requirement-mark
+              [marked]="markedIds().has(requirement.id)"
+              [labelledBy]="'requisito-' + requirement.id"
+              (markedChange)="markChange.emit({ requirementId: requirement.id, marked: $event })"
+            />
+            <app-requirement-item
+              class="min-w-0 flex-1"
+              [id]="'requisito-' + requirement.id"
+              [requirement]="requirement"
+              [position]="$index + 1"
+            />
           </li>
         }
       </ol>
@@ -33,4 +57,6 @@ import { RequirementItem } from '../requirement-item/requirement-item';
 })
 export class RequirementList {
   readonly requirements = input.required<readonly SpecialtyRequirement[]>();
+  readonly markedIds = input.required<ReadonlySet<string>>();
+  readonly markChange = output<RequirementMarkChange>();
 }
