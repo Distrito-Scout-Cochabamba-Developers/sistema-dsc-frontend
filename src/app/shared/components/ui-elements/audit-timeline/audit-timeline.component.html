@@ -3,7 +3,7 @@
 } @else if (sortedEvents().length === 0) {
   <app-empty-state icon="clipboard" [title]="emptyTitle()" [description]="emptyDescription()" />
 } @else {
-  <ol data-testid="audit-timeline" [attr.aria-label]="label()" class="relative space-y-6 border-l-2 border-dsc-border pl-6">
+  <ol data-testid="audit-timeline" [attr.aria-label]="label()" class="relative flex flex-col gap-6 border-l-2 border-dsc-border pl-6">
     @for (event of sortedEvents(); track event.id) {
       <li data-testid="audit-timeline-item" [attr.data-event-id]="event.id" class="relative">
         <span

@@ -30,7 +30,7 @@ const EMPTY_CAPACITY_MESSAGE =
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div class="space-y-3">
+    <div class="flex flex-col gap-3">
       <app-toggle
         [label]="unlimitedLabel()"
         [description]="unlimitedDescription()"

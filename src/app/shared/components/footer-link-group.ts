@@ -11,7 +11,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <nav [attr.aria-label]="heading()">
       <h2 class="mb-3 text-sm font-bold text-dsc-text">{{ heading() }}</h2>
-      <ul class="space-y-2 text-sm text-dsc-muted">
+      <ul class="flex flex-col gap-2 text-sm text-dsc-muted">
         @for (label of links(); track label) {
           <li>{{ label }}</li>
         }

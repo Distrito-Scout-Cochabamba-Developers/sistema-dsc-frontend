@@ -16,7 +16,7 @@ export interface SummaryItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <dl class="space-y-3 rounded-xl bg-dsc-surface p-4 text-sm">
+    <dl class="flex flex-col gap-3 rounded-xl bg-dsc-surface p-4 text-sm">
       @for (item of items(); track item.label) {
         <div class="flex justify-between gap-4">
           <dt class="text-dsc-muted">{{ item.label }}</dt>
