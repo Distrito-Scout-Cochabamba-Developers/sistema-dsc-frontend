@@ -4,7 +4,7 @@
   class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,40rem)] w-[min(calc(100%-2rem),32rem)] overflow-y-auto rounded-2xl border border-dsc-border bg-dsc-background p-0 shadow-xl backdrop:bg-dsc-text/55"
   (close)="onNativeClose()"
 >
-  <form class="p-6" (submit)="onSubmit($event)" novalidate>
+  <form data-testid="module-form" class="p-6" (submit)="onSubmit($event)" novalidate>
     <h2 class="m-0 text-xl font-bold text-dsc-text">{{ title() }}</h2>
     <p class="mt-2 mb-0 text-sm text-dsc-muted">
       Esto es el catálogo de módulos (sin fecha). La programación con horario se abre aparte.

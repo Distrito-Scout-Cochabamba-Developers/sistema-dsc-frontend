@@ -400,11 +400,10 @@ describe('TrainingCatalogPage', () => {
         ({ dataset }) => dataset['levelCode'],
       );
     const saveEdit = async (unreachableLevels: readonly unknown[]) => {
-      root.querySelector<HTMLButtonElement>('button[aria-label="Editar"]')!.click();
+      root.querySelector<HTMLElement>('[data-testid="edit-module"] button')!.click();
       fixture.detectChanges();
       root
-        .querySelector<HTMLInputElement>('#catalog-name')!
-        .closest('form')!
+        .querySelector<HTMLFormElement>('[data-testid="module-form"]')!
         .dispatchEvent(new Event('submit'));
       const request = await vi.waitFor(() => http.expectOne('/api/v1/admin/modules/1'));
       request.flush({ ...sample, unreachableLevels });
