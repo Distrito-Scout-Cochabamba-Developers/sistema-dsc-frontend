@@ -9,6 +9,7 @@ import {
   CLOSED_NOT_APPROVED_BOOKLET_DETAIL,
   NEW_BOOKLET,
   CANCELLED_ADVISORY,
+  READY_BOOKLET,
   REJECTED_ADVISORY,
   REQUESTED_ADVISORY,
   SUBMITTED_BOOKLET,
@@ -198,6 +199,22 @@ describe('MyBookletPage', () => {
       ).toBe('/perfil/historial');
     });
 
+    it('avisa si falta registrar la rama para el primer envío', async () => {
+      await load({
+        ...STARTED,
+        booklets: [
+          { ...READY_BOOKLET, leaderCurrentBranch: null, submissionBlocker: 'BRANCH_MISSING' },
+          { ...SUBMITTED_BOOKLET, id: 6, leaderCurrentBranch: null },
+        ],
+      });
+
+      const [first, second] = cards();
+      expect(
+        byTestId('branch-missing', first)?.querySelector('a')?.getAttribute('href'),
+      ).toBe('/perfil/historial');
+      expect(byTestId('branch-missing', second)).toBeNull();
+    });
+
     it('muestra dos cuadernillos activos', async () => {
       const second: BookletDto = { ...NEW_BOOKLET, id: 6, levelCode: 'IM III', levelName: 'IM III' };
       await load({
@@ -206,6 +223,32 @@ describe('MyBookletPage', () => {
       });
 
       expect(cards().map((card) => card.getAttribute('data-booklet-id'))).toEqual(['5', '6']);
+    });
+
+    it.each([
+      ['5', ['5']],
+      ['6', ['6']],
+      ['99', []],
+      ['abc', []],
+      [undefined, []],
+    ])('con ?cuadernillo=%s destaca y lleva a la vista solo ese', async (id, expected) => {
+      const scrolled: (string | null)[] = [];
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+        scrolled.push(this.getAttribute('data-booklet-id'));
+      };
+      try {
+        fixture.componentRef.setInput('cuadernillo', id);
+        await load({
+          ...STARTED,
+          booklets: [{ ...NEW_BOOKLET, id: 6 }, SUBMITTED_BOOKLET],
+        });
+
+        const highlighted = cards().filter((card) => card.dataset['highlighted'] === 'true');
+        expect(highlighted.map((card) => card.dataset['bookletId'])).toEqual(expected);
+        expect(scrolled).toEqual(expected);
+      } finally {
+        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+      }
     });
 
     it('con el tercer envío hecho ofrece iniciar IM III junto al cuadernillo activo', async () => {

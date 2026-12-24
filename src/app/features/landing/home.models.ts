@@ -31,7 +31,6 @@ export interface HomeBooklet {
     | 'LEVEL_CONFIRMED'
     | 'NOT_APPROVED'
   >;
-  readonly branchUpdatePending: boolean;
   readonly advisory?: {
     readonly status: 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED' | 'CANCELLED';
     readonly advisor: { readonly fullName: string };
@@ -42,6 +41,8 @@ export interface HomeBooklet {
     readonly thirdSubmission: HomeKeyDate;
   } | null;
   readonly nextSubmission?: { readonly number: number; readonly version: number } | null;
+  /** Qué impide hacer el envío que sigue; ausente si nada lo impide. */
+  readonly submissionBlocker?: 'BRANCH_MISSING' | 'BRANCH_UPDATE_PENDING' | null;
   readonly submissions: readonly SubmissionStepInput[];
 }
 
@@ -69,11 +70,17 @@ export interface HomeTask {
   readonly path: string;
 }
 
-/** Acción más importante de la portada. */
+/** Acción importante de la portada. */
 export interface HomeStep {
   readonly id: string;
   readonly title: string;
   readonly message: string;
-  readonly action: { readonly label: string; readonly path: string } | null;
+  readonly action: {
+    readonly label: string;
+    readonly path: string;
+    readonly queryParams?: Readonly<Record<string, number>>;
+  } | null;
   readonly deadline: HomeKeyDate | null;
+  /** Cuadernillo del paso; solo si hay varios abiertos y hay que distinguirlos. */
+  readonly booklet?: HomeBooklet;
 }

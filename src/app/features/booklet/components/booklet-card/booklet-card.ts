@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SubmissionStepper } from '@shared/components/indicators/submission-stepper/submission-stepper';
+import { BadgeComponent } from '@shared/components/ui-elements/badge/badge.component';
 import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 
@@ -14,6 +15,7 @@ import { BookletKeyDates } from '../booklet-key-dates/booklet-key-dates';
   selector: 'app-booklet-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BadgeComponent,
     BookletKeyDates,
     ButtonComponent,
     DscDatePipe,
@@ -27,6 +29,9 @@ import { BookletKeyDates } from '../booklet-key-dates/booklet-key-dates';
 export class BookletCard {
   /** Cuadernillo a mostrar. */
   readonly booklet = input.required<BookletDto>();
+
+  /** Destaca el cuadernillo que abrió un enlace. */
+  readonly highlighted = input(false);
 
   /** Oculta el botón de elegir otro asesor mientras el selector ya está abierto para este cuadernillo. */
   readonly choosingAnotherAdvisor = input(false);

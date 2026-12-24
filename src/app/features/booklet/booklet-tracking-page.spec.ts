@@ -132,10 +132,19 @@ describe('BookletTrackingPage', () => {
     expect(thirdAlerts.map((el) => el.getAttribute('data-alert'))).toEqual(['NO_ADVISOR']);
   });
 
+  it('describe la revisión vencida con el plazo configurado', async () => {
+    await load({ ...TRACKING_RESPONSE, items: [TRACKING_ITEM_REVIEW_OVERDUE], reviewDays: 21 });
+
+    const description = byTestId('tracking-alert')!.getAttribute('aria-label');
+    expect(description).toContain('21');
+    expect(description).not.toContain('14');
+  });
+
   it('no pinta badges de alerta cuando el cuadernillo no tiene alertas y mantiene los filtros visibles al recargar', async () => {
     await load({
       items: [{ ...TRACKING_ITEM_REVIEW_OVERDUE, alerts: [] }],
       options: TRACKING_OPTIONS,
+      reviewDays: 14,
     });
 
     expect(rows()[0]!.querySelectorAll('[data-testid="tracking-alert"]')).toHaveLength(0);
@@ -148,7 +157,7 @@ describe('BookletTrackingPage', () => {
 
     http
       .expectOne(`${TRACKING_URL}?levelCode=IM%20III`)
-      .flush({ items: [TRACKING_ITEM_ROVERS], options: TRACKING_OPTIONS });
+      .flush({ items: [TRACKING_ITEM_ROVERS], options: TRACKING_OPTIONS, reviewDays: 14 });
     await settle();
 
     expect(byTestId('skeleton')).toBeNull();
@@ -157,7 +166,7 @@ describe('BookletTrackingPage', () => {
 
   describe('próximo plazo', () => {
     const deadlinesOf = async (item: Partial<TrackingItemDto>): Promise<(string | null)[][]> => {
-      await load({ items: [{ ...TRACKING_ITEM_ROVERS, ...item }], options: TRACKING_OPTIONS });
+      await load({ items: [{ ...TRACKING_ITEM_ROVERS, ...item }], options: TRACKING_OPTIONS, reviewDays: 14 });
       return Array.from(root.querySelectorAll<HTMLElement>('[data-key-date]')).map((el) => [
         el.getAttribute('data-key-date'),
         byTestId('status-badge', el)?.getAttribute('data-status') ?? null,
@@ -228,7 +237,7 @@ describe('BookletTrackingPage', () => {
 
     queryParams$.next(convertToParamMap({ branchCode: 'ROVERS', alert: 'NO_REVIEWER' }));
     await load(
-      { items: [TRACKING_ITEM_ROVERS], options: TRACKING_OPTIONS },
+      { items: [TRACKING_ITEM_ROVERS], options: TRACKING_OPTIONS, reviewDays: 14 },
       `${TRACKING_URL}?branchCode=ROVERS&alert=NO_REVIEWER`,
     );
 
@@ -290,7 +299,7 @@ describe('BookletTrackingPage', () => {
   });
 
   it('distingue el estado vacío inicial del estado sin resultados con filtros activos', async () => {
-    await load({ items: [], options: { scoutGroups: [], advisors: [], reviewers: [] } });
+    await load({ items: [], options: { scoutGroups: [], advisors: [], reviewers: [] }, reviewDays: 14 });
 
     expect(byTestId('tracking-empty')).not.toBeNull();
     expect(byTestId('tracking-no-results')).toBeNull();
@@ -299,7 +308,7 @@ describe('BookletTrackingPage', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     queryParams$.next(convertToParamMap({ branchCode: 'ROVERS' }));
-    await load({ items: [], options: TRACKING_OPTIONS }, `${TRACKING_URL}?branchCode=ROVERS`);
+    await load({ items: [], options: TRACKING_OPTIONS, reviewDays: 14 }, `${TRACKING_URL}?branchCode=ROVERS`);
 
     expect(byTestId('tracking-empty')).toBeNull();
     const noResults = byTestId('tracking-no-results');
@@ -334,7 +343,7 @@ describe('BookletTrackingPage', () => {
 
     http
       .expectOne(TRACKING_URL)
-      .flush({ items: [TRACKING_ITEM_REVIEW_OVERDUE, TRACKING_ITEM_NO_ADVISOR], options: TRACKING_OPTIONS });
+      .flush({ items: [TRACKING_ITEM_REVIEW_OVERDUE, TRACKING_ITEM_NO_ADVISOR], options: TRACKING_OPTIONS, reviewDays: 14 });
     await settle();
     expect(rows()).toHaveLength(2);
 
