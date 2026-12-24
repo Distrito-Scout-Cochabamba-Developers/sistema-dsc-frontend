@@ -19,10 +19,11 @@ import { CompletionMessage } from '../completion-message/completion-message';
 import { LeaderInvitation } from '../leader-invitation/leader-invitation';
 import { ProgressSummary } from '../progress-summary/progress-summary';
 import { RequirementList, type RequirementMarkChange } from '../requirement-list/requirement-list';
+import { RequirementsUpdateNotice } from '../requirements-update-notice/requirements-update-notice';
 
 /**
  * Requisitos de una ficha con las marcas personales del beneficiario: marcar, ver el avance,
- * celebrar al completar y reiniciar con confirmación.
+ * celebrar al completar, reiniciar con confirmación y avisar si los requisitos cambiaron.
  */
 @Component({
   selector: 'app-specialty-checklist',
@@ -34,6 +35,7 @@ import { RequirementList, type RequirementMarkChange } from '../requirement-list
     LeaderInvitation,
     ProgressSummary,
     RequirementList,
+    RequirementsUpdateNotice,
   ],
   host: { class: 'flex flex-col gap-6 md:gap-8' },
   templateUrl: './specialty-checklist.html',
@@ -47,6 +49,7 @@ export class SpecialtyChecklist {
   protected readonly markedIds = computed(() => this.progress.markedIds(this.specialty()));
   protected readonly summary = computed(() => this.progress.summary(this.specialty()));
   protected readonly temporary = computed(() => this.progress.isTemporary(this.specialty()));
+  protected readonly update = computed(() => this.progress.pendingUpdate(this.specialty()));
 
   /** El beneficiario acaba de poner la última marca; no se repite al recargar. */
   protected readonly celebrate = linkedSignal({ source: this.specialty, computation: () => false });
@@ -66,7 +69,16 @@ export class SpecialtyChecklist {
   protected reset(): void {
     this.progress.reset(this.specialty());
     this.confirmingReset.set(false);
-    // El botón que abrió el diálogo desaparece: sin esto el foco se perdería.
+    this.focusSummary();
+  }
+
+  protected acknowledgeUpdate(): void {
+    this.progress.acknowledgeUpdate(this.specialty());
+    this.focusSummary();
+  }
+
+  /** El botón pulsado desaparece: sin esto el foco se perdería. */
+  private focusSummary(): void {
     afterNextRender(() => this.summaryView().focus(), { injector: this.injector });
   }
 }
