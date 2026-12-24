@@ -9,13 +9,12 @@ import type { SpecialtyRequirement } from '../../specialty.models';
 @Component({
   selector: 'app-requirement-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex gap-3 md:gap-4' },
+  host: { class: 'flex gap-2' },
   template: `
-    <span
-      class="flex size-8 shrink-0 items-center justify-center rounded-full bg-dsc-soft text-sm font-bold text-dsc-dark tabular-nums"
-      >{{ position() }}</span
+    <span class="min-w-5 shrink-0 text-body font-bold text-dsc-dark tabular-nums"
+      >{{ position() }}.</span
     >
-    <div class="flex min-w-0 flex-col gap-1 pt-0.5 text-body text-pretty">
+    <div class="flex min-w-0 flex-col gap-1 text-body text-pretty">
       @if (requirement().title; as title) {
         <h3 data-testid="requirement-title" class="font-semibold">{{ title }}</h3>
       }
