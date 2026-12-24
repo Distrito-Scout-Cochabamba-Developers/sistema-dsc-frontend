@@ -22,12 +22,12 @@
       >
         <span
           class="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold transition-colors"
-          [class.bg-dsc-primary]="isCompleted($index) || isActive($index)"
-          [class.border-dsc-primary]="isCompleted($index) || isActive($index)"
+          [class.bg-dsc-primary-hover]="isCompleted($index) || isActive($index)"
+          [class.border-dsc-primary-hover]="isCompleted($index) || isActive($index)"
           [class.text-white]="isCompleted($index) || isActive($index)"
-          [class.border-slate-300]="isPending($index)"
-          [class.bg-white]="isPending($index)"
-          [class.text-slate-500]="isPending($index)"
+          [class.border-dsc-border]="isPending($index)"
+          [class.bg-dsc-background]="isPending($index)"
+          [class.text-dsc-muted]="isPending($index)"
         >
           @if (isCompleted($index)) {
             <span aria-hidden="true">✓</span>
@@ -43,8 +43,8 @@
             [class]="orientation() === 'horizontal'
               ? 'hidden sm:block absolute left-1/2 top-1/2 h-0.5 w-full -translate-y-1/2'
               : 'absolute left-1/2 top-9 h-full w-0.5 -translate-x-1/2'"
-            [class.bg-dsc-primary]="isCompleted($index)"
-            [class.bg-slate-200]="!isCompleted($index)"
+            [class.bg-dsc-primary-hover]="isCompleted($index)"
+            [class.bg-dsc-border]="!isCompleted($index)"
           ></span>
         }
       </div>
@@ -57,15 +57,15 @@
       >
         <p
           class="text-sm font-semibold"
-          [class.text-dsc-primary]="isActive($index)"
+          [class.text-dsc-primary-hover]="isActive($index)"
           [class.text-dsc-text]="!isActive($index) && !isPending($index)"
-          [class.text-slate-500]="isPending($index)"
+          [class.text-dsc-muted]="isPending($index)"
         >
           {{ step.title }}
         </p>
 
         @if (showDescriptions() && step.description) {
-          <p class="mt-1 text-xs text-slate-500">
+          <p class="mt-1 text-xs text-dsc-muted">
             {{ step.description }}
           </p>
         }

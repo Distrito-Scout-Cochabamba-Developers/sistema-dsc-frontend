@@ -4,7 +4,7 @@
   >
     <div class="flex items-start gap-3">
       <span
-        class="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-warning-btn/20 text-sm font-bold"
+        class="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-dsc-warning/20 text-sm font-bold"
         aria-hidden="true"
       >
         👤
@@ -22,7 +22,7 @@
     </div>
     <button
       type="button"
-      class="shrink-0 rounded-lg bg-warning-btn px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+      class="shrink-0 rounded-lg bg-warning-ink px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
       (click)="onChangeProfile()"
     >
       Cambiar Perfil
@@ -31,13 +31,13 @@
 }
 
 <form
-  class="rounded-2xl border border-border bg-elevated p-5 shadow-md md:p-7"
+  class="rounded-2xl border border-dsc-border bg-dsc-background p-5 shadow-md md:p-7"
   (submit)="onSubmit($event)"
   novalidate
 >
-  <div class="space-y-5">
+  <div class="flex flex-col gap-5">
     <div>
-      <label class="mb-1.5 block text-sm font-semibold text-ink" for="ci">
+      <label class="mb-1.5 block text-sm font-semibold text-dsc-text" for="ci">
         Carnet de Identidad (Carnet de Identidad)
       </label>
       <div class="relative">
@@ -47,8 +47,8 @@
           inputmode="numeric"
           autocomplete="off"
           placeholder="Solo números"
-          class="w-full rounded-xl border border-border bg-elevated px-4 py-3 pr-12 text-ink outline-none ring-dsc/30 placeholder:text-muted/60 focus:ring-2"
-          [class.border-danger]="showCiError()"
+          class="w-full rounded-xl border border-dsc-border bg-dsc-background px-4 py-3 pr-12 text-dsc-text outline-none ring-dsc-primary/30 placeholder:text-dsc-muted focus:ring-2"
+          [class.border-dsc-danger]="showCiError()"
           [attr.aria-invalid]="showCiError()"
           aria-describedby="ci-hint"
           [formField]="attendanceForm.ci"
@@ -56,29 +56,29 @@
         />
         @if (ciStatus() === 'loading') {
           <span
-            class="absolute top-1/2 right-3 size-5 -translate-y-1/2 animate-spin rounded-full border-2 border-dsc border-t-transparent"
+            class="absolute top-1/2 right-3 size-5 -translate-y-1/2 animate-spin rounded-full border-2 border-dsc-primary border-t-transparent"
             aria-label="Buscando perfil"
           ></span>
         }
       </div>
       @if (showCiError()) {
-        <p id="ci-hint" class="mt-1.5 text-sm text-danger">
+        <p id="ci-hint" class="mt-1.5 text-sm text-dsc-danger">
           Ingresa un Carnet de Identidad numérico válido (7 a 10 dígitos).
         </p>
       } @else if (ciStatus() === 'found') {
-        <p id="ci-hint" class="mt-1.5 text-sm font-medium text-dsc">
+        <p id="ci-hint" class="mt-1.5 text-sm font-medium text-dsc-primary-hover">
           ✓ Perfil encontrado. Datos autocompletados
         </p>
       } @else if (ciStatus() === 'not-found') {
-        <p id="ci-hint" class="mt-1.5 text-sm text-muted">
+        <p id="ci-hint" class="mt-1.5 text-sm text-dsc-muted">
           Carnet de Identidad no encontrado en el distrito. Completa tus datos para un
           registro parcial.
         </p>
       } @else if (ciStatus() === 'error') {
-        <p id="ci-hint" class="mt-1.5 text-sm text-danger">{{ lookupError() }}</p>
+        <p id="ci-hint" class="mt-1.5 text-sm text-dsc-danger">{{ lookupError() }}</p>
         <button
           type="button"
-          class="mt-2 text-sm font-semibold text-dsc underline"
+          class="mt-2 text-sm font-semibold text-dsc-primary-hover underline"
           (click)="retryLookup()"
         >
           Reintentar búsqueda
@@ -87,34 +87,34 @@
     </div>
 
     <div>
-      <label class="mb-1.5 block text-sm font-semibold text-ink" for="fullName">
+      <label class="mb-1.5 block text-sm font-semibold text-dsc-text" for="fullName">
         Nombre Completo
       </label>
       <input
         id="fullName"
         type="text"
         autocomplete="name"
-        class="w-full rounded-xl border border-border bg-elevated px-4 py-3 text-ink outline-none ring-dsc/30 focus:ring-2"
-        [class.border-danger]="showNameError()"
+        class="w-full rounded-xl border border-dsc-border bg-dsc-background px-4 py-3 text-dsc-text outline-none ring-dsc-primary/30 focus:ring-2"
+        [class.border-dsc-danger]="showNameError()"
         [attr.aria-invalid]="showNameError()"
         [attr.aria-describedby]="showNameError() ? 'fullName-hint' : null"
         [formField]="attendanceForm.fullName"
         (blur)="touchedName.set(true)"
       />
       @if (showNameError()) {
-        <p id="fullName-hint" class="mt-1.5 text-sm text-danger">Este campo es obligatorio</p>
+        <p id="fullName-hint" class="mt-1.5 text-sm text-dsc-danger">Este campo es obligatorio</p>
       }
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2">
       <div>
-        <label class="mb-1.5 block text-sm font-semibold text-ink" for="extension">
+        <label class="mb-1.5 block text-sm font-semibold text-dsc-text" for="extension">
           Extensión (Departamento)
         </label>
         <select
           id="extension"
-          class="w-full rounded-xl border border-border bg-elevated px-4 py-3 text-ink outline-none ring-dsc/30 focus:ring-2"
-          [class.border-danger]="showExtensionError()"
+          class="w-full rounded-xl border border-dsc-border bg-dsc-background px-4 py-3 text-dsc-text outline-none ring-dsc-primary/30 focus:ring-2"
+          [class.border-dsc-danger]="showExtensionError()"
           [attr.aria-invalid]="showExtensionError()"
           [attr.aria-describedby]="showExtensionError() ? 'extension-hint' : null"
           [formField]="attendanceForm.extension"
@@ -126,12 +126,12 @@
           }
         </select>
         @if (showExtensionError()) {
-          <p id="extension-hint" class="mt-1.5 text-sm text-danger">Este campo es obligatorio</p>
+          <p id="extension-hint" class="mt-1.5 text-sm text-dsc-danger">Este campo es obligatorio</p>
         }
       </div>
 
       <div>
-        <label class="mb-1.5 block text-sm font-semibold text-ink" for="phone">
+        <label class="mb-1.5 block text-sm font-semibold text-dsc-text" for="phone">
           Teléfono de contacto (Móvil)
         </label>
         <input
@@ -140,15 +140,15 @@
           inputmode="numeric"
           autocomplete="tel"
           placeholder="Ej. 70000000"
-          class="w-full rounded-xl border border-border bg-elevated px-4 py-3 text-ink outline-none ring-dsc/30 placeholder:text-muted/60 focus:ring-2"
-          [class.border-danger]="showPhoneError()"
+          class="w-full rounded-xl border border-dsc-border bg-dsc-background px-4 py-3 text-dsc-text outline-none ring-dsc-primary/30 placeholder:text-dsc-muted focus:ring-2"
+          [class.border-dsc-danger]="showPhoneError()"
           [attr.aria-invalid]="showPhoneError()"
           [attr.aria-describedby]="showPhoneError() ? 'phone-hint' : null"
           [formField]="attendanceForm.phone"
           (blur)="touchedPhone.set(true)"
         />
         @if (showPhoneError()) {
-          <p id="phone-hint" class="mt-1.5 text-sm text-danger">
+          <p id="phone-hint" class="mt-1.5 text-sm text-dsc-danger">
             Ingresa un móvil de 8 dígitos.
           </p>
         }
@@ -156,7 +156,7 @@
     </div>
 
     @if (submitError()) {
-      <div class="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
+      <div class="rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
         <p>{{ submitError() }}</p>
         @if (submitRetryable()) {
           <button
@@ -172,7 +172,7 @@
 
     <button
       type="submit"
-      class="flex w-full items-center justify-center gap-2 rounded-xl bg-dsc px-4 py-3.5 text-sm font-bold text-white transition hover:bg-dsc-dark disabled:cursor-not-allowed disabled:opacity-60"
+      class="flex w-full items-center justify-center gap-2 rounded-xl bg-dsc-primary-hover px-4 py-3.5 text-sm font-bold text-white transition hover:bg-dsc-dark disabled:cursor-not-allowed disabled:opacity-60"
       [disabled]="submitting()"
       [attr.aria-busy]="submitting()"
     >

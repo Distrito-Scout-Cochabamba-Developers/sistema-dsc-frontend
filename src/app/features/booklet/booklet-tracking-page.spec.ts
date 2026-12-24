@@ -12,7 +12,7 @@ import {
   TRACKING_RESPONSE,
   keyDate,
 } from './booklet.fixtures';
-import type { BookletTrackingDto } from './booklet.models';
+import type { BookletTrackingDto, TrackingItemDto } from './booklet.models';
 import { BookletTrackingPage } from './booklet-tracking-page';
 
 const TRACKING_URL = '/api/v1/booklets/tracking';
@@ -95,7 +95,7 @@ describe('BookletTrackingPage', () => {
       '16',
     );
     expect(byTestId('tracking-days-since-submission', firstRow)?.textContent).toContain('16');
-    expect(byTestId('tracking-key-dates', firstRow)).not.toBeNull();
+    expect(firstRow.querySelectorAll('[data-key-date]')).toHaveLength(1);
     expect(byTestId('tracking-detail-link', firstRow)?.getAttribute('href')).toBe(
       '/formacion/seguimiento/5',
     );
@@ -155,40 +155,48 @@ describe('BookletTrackingPage', () => {
     expect(rows()).toHaveLength(1);
   });
 
-  it('muestra el inicio de la práctica entre las fechas clave', async () => {
-    await load();
-
-    expect(byTestId('tracking-start-date', rows()[1]!)?.textContent).toContain('15/11/2026');
-  });
-
-  it('distingue un envío tardío de una fecha vencida pendiente', async () => {
-    await load({
-      items: [
-        {
-          ...TRACKING_ITEM_ROVERS,
-          keyDates: {
-            startDate: '2026-11-15',
-            cycleEnd: keyDate('2027-02-01', 'UPCOMING'),
-            secondSubmission: keyDate('2027-02-10', 'MET', true),
-            thirdSubmission: keyDate('2027-11-15', 'OVERDUE', true),
-          },
-        },
-      ],
-      options: TRACKING_OPTIONS,
-    });
-
-    const dates = Array.from(root.querySelectorAll<HTMLElement>('[data-key-date]'));
-    expect(
-      dates.map((el) => [
+  describe('próximo plazo', () => {
+    const deadlinesOf = async (item: Partial<TrackingItemDto>): Promise<(string | null)[][]> => {
+      await load({ items: [{ ...TRACKING_ITEM_ROVERS, ...item }], options: TRACKING_OPTIONS });
+      return Array.from(root.querySelectorAll<HTMLElement>('[data-key-date]')).map((el) => [
         el.getAttribute('data-key-date'),
         byTestId('status-badge', el)?.getAttribute('data-status') ?? null,
-        byTestId('met-late', el) !== null,
-      ]),
-    ).toEqual([
-      ['cycleEnd', null, false],
-      ['secondSubmission', 'OVERDUE', true],
-      ['thirdSubmission', 'OVERDUE', false],
-    ]);
+      ]);
+    };
+    const keyDates = {
+      startDate: '2026-11-15',
+      cycleEnd: keyDate('2027-02-01', 'MET'),
+      secondSubmission: keyDate('2027-02-10', 'OVERDUE'),
+      thirdSubmission: keyDate('2027-11-15', 'UPCOMING'),
+    };
+
+    it('es el primero sin cumplir, con su estado', async () => {
+      expect(await deadlinesOf({ keyDates, alerts: [] })).toEqual([['secondSubmission', 'OVERDUE']]);
+    });
+
+    it('no repite el estado si una alerta ya avisa del vencimiento', async () => {
+      expect(await deadlinesOf({ keyDates, alerts: ['KEY_DATE_OVERDUE'] })).toEqual([
+        ['secondSubmission', null],
+      ]);
+    });
+
+    it('salta un envío hecho fuera de plazo y no marca un plazo lejano', async () => {
+      const secondSubmission = keyDate('2027-02-10', 'MET', true);
+      expect(await deadlinesOf({ keyDates: { ...keyDates, secondSubmission }, alerts: [] })).toEqual([
+        ['thirdSubmission', null],
+      ]);
+    });
+
+    it.each(['LEVEL_CONFIRMED', 'NOT_APPROVED'] as const)(
+      'un cuadernillo cerrado (%s) no tiene plazos y muestra su estado',
+      async (status) => {
+        expect(await deadlinesOf({ keyDates, status, alerts: [] })).toEqual([]);
+        expect(byTestId('tracking-nothing-due')).not.toBeNull();
+        expect(
+          byTestId('status-badge', byTestId('tracking-status')!)?.getAttribute('data-status'),
+        ).toBe(status);
+      },
+    );
   });
 
   it('ante filtros inválidos en la carga inicial ofrece limpiarlos en vez de reintentar', async () => {

@@ -35,15 +35,16 @@ import {
   isBookletForbiddenError,
   isBookletInvalidRequestError,
 } from './booklet.errors';
-import type {
-  BookletKeyDatesDto,
-  BookletStatus,
-  BookletTrackingDto,
-  BookletTrackingFilters,
-  KeyDateDto,
-  TrackingAlert,
-  TrackingItemDto,
-  TrackingOptionsDto,
+import {
+  type BookletKeyDatesDto,
+  type BookletStatus,
+  type BookletTrackingDto,
+  type BookletTrackingFilters,
+  type KeyDateDto,
+  type TrackingAlert,
+  type TrackingItemDto,
+  type TrackingOptionsDto,
+  isBookletClosed,
 } from './booklet.models';
 import { KeyDateState } from './components/key-date-state/key-date-state';
 import { BookletService } from './services/booklet.service';
@@ -57,11 +58,13 @@ import {
 
 type TrackingCell = TemplateRef<DataTableCellContext<TrackingItemDto>>;
 
-/** Plazo de un cuadernillo dentro de la celda de fechas clave. */
-interface KeyDateRow {
+/** Próximo plazo de un cuadernillo. */
+interface NextDeadline {
   readonly key: keyof BookletKeyDatesDto;
   readonly label: string;
   readonly keyDate: KeyDateDto;
+  /** `false` si es un plazo sin novedad o si una alerta ya dice lo mismo. */
+  readonly showState: boolean;
 }
 
 /** Error de carga listo para pintar. */
@@ -163,13 +166,9 @@ export class BookletTrackingPage {
   private readonly router = inject(Router);
 
   private readonly leaderCell = viewChild.required<TrackingCell>('leaderCell');
-  private readonly levelBranchCell = viewChild.required<TrackingCell>('levelBranchCell');
-  private readonly scoutGroupCell = viewChild.required<TrackingCell>('scoutGroupCell');
   private readonly participantsCell = viewChild.required<TrackingCell>('participantsCell');
-  private readonly statusCell = viewChild.required<TrackingCell>('statusCell');
-  private readonly submissionCell = viewChild.required<TrackingCell>('submissionCell');
-  private readonly keyDatesCell = viewChild.required<TrackingCell>('keyDatesCell');
-  private readonly alertsCell = viewChild.required<TrackingCell>('alertsCell');
+  private readonly progressCell = viewChild.required<TrackingCell>('progressCell');
+  private readonly attentionCell = viewChild.required<TrackingCell>('attentionCell');
   private readonly actionsCell = viewChild.required<TrackingCell>('actionsCell');
 
   private readonly queryParams = toSignal(this.route.queryParamMap);
@@ -305,13 +304,9 @@ export class BookletTrackingPage {
 
   protected readonly columns = computed<readonly DataTableColumn<TrackingItemDto>[]>(() => [
     { key: 'leader', header: 'Dirigente', cell: this.leaderCell() },
-    { key: 'levelBranch', header: 'Nivel y rama', cell: this.levelBranchCell() },
-    { key: 'scoutGroup', header: 'Grupo Scout', cell: this.scoutGroupCell() },
     { key: 'participants', header: 'Asesor y revisor', cell: this.participantsCell() },
-    { key: 'status', header: 'Estado', cell: this.statusCell() },
-    { key: 'submission', header: 'Envío actual', cell: this.submissionCell() },
-    { key: 'keyDates', header: 'Fechas clave', cell: this.keyDatesCell() },
-    { key: 'alerts', header: 'Alertas', cell: this.alertsCell() },
+    { key: 'progress', header: 'Avance', cell: this.progressCell() },
+    { key: 'attention', header: 'Próximo plazo y alertas', cell: this.attentionCell() },
     { key: 'actions', header: 'Detalle', align: 'end', cell: this.actionsCell() },
   ]);
 
@@ -349,12 +344,28 @@ export class BookletTrackingPage {
     this.onFilterChange({});
   }
 
-  /** Plazos de un cuadernillo en el orden en que se muestran. */
-  protected keyDateRows(dates: BookletKeyDatesDto): readonly KeyDateRow[] {
-    return [
-      { key: 'cycleEnd', label: 'Ciclo', keyDate: dates.cycleEnd },
-      { key: 'secondSubmission', label: '2.º envío', keyDate: dates.secondSubmission },
-      { key: 'thirdSubmission', label: '3.er envío', keyDate: dates.thirdSubmission },
-    ];
+  /** Nivel, rama confirmada y Grupo Scout del dirigente, en una línea. */
+  protected contextOf({ levelCode, branch, scoutGroup }: TrackingItemDto): string {
+    return [levelCode, branch?.name ?? 'Rama sin confirmar', scoutGroup?.name]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  /** Primer plazo sin cumplir de un cuadernillo abierto; el detalle muestra los demás. */
+  protected nextDeadline({ status, keyDates, alerts }: TrackingItemDto): NextDeadline | null {
+    if (!keyDates || isBookletClosed(status)) {
+      return null;
+    }
+    const deadlines = [
+      { key: 'cycleEnd', label: 'Fin del ciclo', keyDate: keyDates.cycleEnd },
+      { key: 'secondSubmission', label: 'Segundo envío', keyDate: keyDates.secondSubmission },
+      { key: 'thirdSubmission', label: 'Tercer envío', keyDate: keyDates.thirdSubmission },
+    ] as const;
+    const next = deadlines.find(({ keyDate }) => keyDate.status !== 'MET');
+    if (!next) {
+      return null;
+    }
+    const toldByAlert = next.keyDate.overdue && alerts.includes('KEY_DATE_OVERDUE');
+    return { ...next, showState: next.keyDate.status !== 'UPCOMING' && !toldByAlert };
   }
 }

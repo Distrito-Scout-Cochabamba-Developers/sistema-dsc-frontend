@@ -100,6 +100,12 @@ export interface NextSubmissionDto {
   readonly available: boolean;
 }
 
+/** Asesoría vista por su asesor. */
+export interface MyAdvisoryDto extends AdvisoryDto {
+  /** Envío que el asesor puede hacer ahora; ausente si no le toca ninguno. */
+  readonly nextSubmission?: NextSubmissionDto | null;
+}
+
 /** Tipo de archivo de un envío. */
 export type SubmissionFileKind = 'BOOKLET' | 'PROGRAM_CYCLE' | 'ATTACHMENT';
 

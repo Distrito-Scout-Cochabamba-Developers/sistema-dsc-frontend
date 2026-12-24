@@ -1,9 +1,9 @@
-<section class="mx-auto max-w-5xl flex flex-col gap-8 px-4 py-6 md:px-8 md:py-10">
-  <header class="border-b border-border pb-5">
-    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+<section class="mx-auto max-w-5xl flex flex-col gap-6 md:gap-8 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-dsc-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
       Comisión Revisora
     </h1>
-    <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+    <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
       Los dirigentes que revisan los cuadernillos y las invitaciones enviadas.
     </p>
   </header>
@@ -17,7 +17,7 @@
     }
 
     <section data-testid="commission-members" aria-labelledby="members-heading" class="flex flex-col gap-3">
-      <h2 id="members-heading" class="m-0 text-xl font-bold text-ink">Miembros</h2>
+      <h2 id="members-heading" class="m-0 text-xl font-bold text-dsc-text">Miembros</h2>
       <app-data-table
         caption="Miembros de la Comisión Revisora"
         emptyTitle="Todavía no hay miembros"
@@ -29,7 +29,7 @@
     </section>
 
     <section data-testid="commission-invitations" aria-labelledby="invitations-heading" class="flex flex-col gap-3">
-      <h2 id="invitations-heading" class="m-0 text-xl font-bold text-ink">Invitaciones y bajas</h2>
+      <h2 id="invitations-heading" class="m-0 text-xl font-bold text-dsc-text">Invitaciones y bajas</h2>
       <app-data-table
         caption="Invitaciones y bajas"
         emptyTitle="Sin invitaciones ni bajas"
@@ -50,7 +50,7 @@
 <ng-template #invitedCell let-row>
   {{ row.membership.invitedAt | dscDate }}
   @if (row.invitedBy) {
-    <span class="block text-xs text-muted">por {{ row.invitedBy }}</span>
+    <span class="block text-xs text-dsc-muted">por {{ row.invitedBy }}</span>
   }
 </ng-template>
 
@@ -60,13 +60,13 @@
   @if (row.outcome; as outcome) {
     {{ outcome.changedAt | dscDate }}
     @if (outcome.changedBy && outcome.changedBy.personId !== row.membership.person.personId) {
-      <span class="block text-xs text-muted">por {{ outcome.changedBy.fullName }}</span>
+      <span class="block text-xs text-dsc-muted">por {{ outcome.changedBy.fullName }}</span>
     }
     @if (outcome.reason) {
-      <span class="block text-xs break-words text-muted">Motivo: {{ outcome.reason }}</span>
+      <span class="block text-xs break-words text-dsc-muted">Motivo: {{ outcome.reason }}</span>
     }
   } @else {
-    <span class="text-muted">—</span>
+    <span class="text-dsc-muted">—</span>
   }
 </ng-template>
 
@@ -92,11 +92,11 @@
   (cancelled)="removing.set(null)"
 >
   <p class="m-0">
-    <strong class="text-ink">{{ removing()?.fullName }}</strong> dejará de ser miembro y sus revisiones
+    <strong class="text-dsc-text">{{ removing()?.fullName }}</strong> dejará de ser miembro y sus revisiones
     en curso se reasignarán automáticamente. Podrás volver a enviarle una invitación.
   </p>
   @if (removeError()) {
-    <p data-testid="remove-error" role="alert" class="mt-3 mb-0 rounded-lg bg-danger-soft px-3 py-2 text-danger">
+    <p data-testid="remove-error" role="alert" class="mt-3 mb-0 rounded-lg bg-danger-soft px-3 py-2 text-dsc-danger">
       {{ removeError() }}
     </p>
   }

@@ -1,5 +1,5 @@
-<section class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
-  <header class="border-b border-border pb-5">
+<section class="mx-auto flex max-w-4xl flex-col gap-6 md:gap-8 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-dsc-border pb-5">
     @if (viewer() !== 'reader') {
       <a
         data-testid="submissions-back"
@@ -8,11 +8,11 @@
         >{{ viewer() === 'advisor' ? 'Volver a Mis asesorías' : 'Volver a Mi cuadernillo' }}</a
       >
     }
-    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
       Envíos
     </h1>
     @if (data()?.booklet; as booklet) {
-      <p data-testid="submissions-booklet" class="mt-2 mb-0 max-w-2xl text-body text-muted">
+      <p data-testid="submissions-booklet" class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
         Cuadernillo {{ booklet.levelName }} de {{ booklet.leader.fullName }}
       </p>
     }
@@ -57,7 +57,7 @@
     }
 
     <section aria-labelledby="submission-history-heading" class="flex flex-col gap-3">
-      <h2 id="submission-history-heading" class="m-0 text-xl font-bold text-ink">Versiones enviadas</h2>
+      <h2 id="submission-history-heading" class="m-0 text-xl font-bold text-dsc-text">Versiones enviadas</h2>
       @if (highlightNotFound()) {
         <p
           data-testid="submission-not-found"

@@ -49,7 +49,7 @@ function toTimelineEvent(correction: AttendanceCorrectionDto): AuditTimelineEven
         <div
           data-testid="correction-history-error"
           role="alert"
-          class="rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger"
+          class="rounded-2xl border border-dsc-danger/30 bg-danger-soft p-4 text-sm text-dsc-danger"
         >
           <p>{{ message }}</p>
           <app-button

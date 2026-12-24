@@ -11,8 +11,8 @@ import { RouterLink } from '@angular/router';
 export type StateCardVariant = 'danger' | 'info' | 'success';
 
 const VARIANT_CLASSES: Record<StateCardVariant, string> = {
-  danger: 'border-danger/30 bg-danger-soft text-danger',
-  info: 'border-dsc/30 bg-dsc-soft text-dsc-navy',
+  danger: 'border-dsc-danger/30 bg-danger-soft text-dsc-danger',
+  info: 'border-dsc-primary/30 bg-dsc-soft text-dsc-navy',
   success: 'border-dsc-success/30 bg-emerald-50 text-dsc-success',
 };
 
@@ -39,7 +39,7 @@ const VARIANT_CLASSES: Record<StateCardVariant, string> = {
         <a
           data-testid="state-card-cta"
           [routerLink]="ctaLink()"
-          class="mt-4 inline-block text-sm font-semibold text-dsc no-underline"
+          class="mt-4 inline-block text-sm font-semibold text-dsc-primary-hover no-underline"
         >
           {{ label }}
         </a>

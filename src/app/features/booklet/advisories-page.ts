@@ -34,10 +34,17 @@ import {
   isBookletForbiddenError,
   isMissingLeaderError,
 } from './booklet.errors';
-import { type AdvisoryDto, isBookletClosed } from './booklet.models';
+import {
+  type AdvisoryDto,
+  type MyAdvisoryDto,
+  type NextSubmissionDto,
+  isBookletClosed,
+} from './booklet.models';
+import { submissionTitle } from './submission-guide';
 import { BookletService } from './services/booklet.service';
 
 type AdvisoryCell = TemplateRef<DataTableCellContext<AdvisoryDto>>;
+type ActiveCell = TemplateRef<DataTableCellContext<MyAdvisoryDto>>;
 
 /** Decisión pendiente de confirmación sobre una solicitud de asesoría. */
 interface PendingDecision {
@@ -108,10 +115,10 @@ export class AdvisoriesPage {
   private readonly requestLeaderCell = viewChild.required<AdvisoryCell>('requestLeaderCell');
   private readonly requestDateCell = viewChild.required<AdvisoryCell>('requestDateCell');
   private readonly requestActionsCell = viewChild.required<AdvisoryCell>('requestActionsCell');
-  private readonly activeLeaderCell = viewChild.required<AdvisoryCell>('activeLeaderCell');
-  private readonly activeStatusCell = viewChild.required<AdvisoryCell>('activeStatusCell');
-  private readonly activeSinceCell = viewChild.required<AdvisoryCell>('activeSinceCell');
-  private readonly activeActionsCell = viewChild.required<AdvisoryCell>('activeActionsCell');
+  private readonly activeLeaderCell = viewChild.required<ActiveCell>('activeLeaderCell');
+  private readonly activeNextCell = viewChild.required<ActiveCell>('activeNextCell');
+  private readonly activeSinceCell = viewChild.required<ActiveCell>('activeSinceCell');
+  private readonly activeActionsCell = viewChild.required<ActiveCell>('activeActionsCell');
 
   private readonly queryParams = toSignal(this.route.queryParamMap);
 
@@ -139,7 +146,7 @@ export class AdvisoriesPage {
   protected readonly terminating = signal(false);
 
   /** Datos cargados; se conservan durante una recarga. */
-  protected readonly advisories = computed<readonly AdvisoryDto[] | null>(() =>
+  protected readonly advisories = computed<readonly MyAdvisoryDto[] | null>(() =>
     this.resource.hasValue() ? this.resource.value() : null,
   );
 
@@ -160,11 +167,11 @@ export class AdvisoriesPage {
     return [...list].sort((a, b) => Number(b.id === targetId) - Number(a.id === targetId));
   });
 
-  /** Vínculos aceptados (dirigentes en vías de aprobación que acompaña el asesor). */
-  protected readonly activeAdvisories = computed<readonly AdvisoryDto[]>(() =>
-    (this.advisories() ?? []).filter(
-      (item) => item.status === 'ACCEPTED' && !isBookletClosed(item.bookletStatus),
-    ),
+  /** Vínculos aceptados que acompaña el asesor; primero los que esperan un envío suyo. */
+  protected readonly activeAdvisories = computed<readonly MyAdvisoryDto[]>(() =>
+    (this.advisories() ?? [])
+      .filter((item) => item.status === 'ACCEPTED' && !isBookletClosed(item.bookletStatus))
+      .sort((a, b) => Number(!!b.nextSubmission) - Number(!!a.nextSubmission)),
   );
 
   /** Un vínculo por cuadernillo cerrado; si hay varios, manda el aceptado, que aún permite leerlo. */
@@ -212,10 +219,10 @@ export class AdvisoriesPage {
     { key: 'actions', header: 'Acciones', align: 'end', cell: this.requestActionsCell() },
   ]);
 
-  protected readonly activeColumns = computed<readonly DataTableColumn<AdvisoryDto>[]>(() => [
+  protected readonly activeColumns = computed<readonly DataTableColumn<MyAdvisoryDto>[]>(() => [
     { key: 'leader', header: 'Dirigente', cell: this.activeLeaderCell() },
     { key: 'levelCode', header: 'Nivel' },
-    { key: 'status', header: 'Estado', cell: this.activeStatusCell() },
+    { key: 'next', header: 'Te toca hacer', cell: this.activeNextCell() },
     { key: 'since', header: 'Desde', cell: this.activeSinceCell() },
     { key: 'actions', header: 'Acciones', align: 'end', cell: this.activeActionsCell() },
   ]);
@@ -225,6 +232,11 @@ export class AdvisoriesPage {
   /** Recarga las solicitudes y vínculos del asesor. */
   protected reload(): void {
     this.resource.reload();
+  }
+
+  protected nextSubmissionLabel({ number, version }: NextSubmissionDto): string {
+    const title = submissionTitle(number);
+    return version > 1 ? `${title}, versión ${version}` : title;
   }
 
   protected isHighlighted(advisory: AdvisoryDto): boolean {

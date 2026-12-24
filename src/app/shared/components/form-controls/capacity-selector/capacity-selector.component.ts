@@ -30,7 +30,7 @@ const EMPTY_CAPACITY_MESSAGE =
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div class="space-y-3">
+    <div class="flex flex-col gap-3">
       <app-toggle
         [label]="unlimitedLabel()"
         [description]="unlimitedDescription()"
@@ -59,7 +59,7 @@ const EMPTY_CAPACITY_MESSAGE =
       />
 
       @if (displayedError()) {
-        <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-xs text-danger" role="alert">
+        <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-xs text-dsc-danger" role="alert">
           {{ displayedError() }}
         </p>
       }

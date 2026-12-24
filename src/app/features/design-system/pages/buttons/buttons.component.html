@@ -7,7 +7,7 @@
       Botones
     </h1>
 
-    <p class="text-sm text-slate-500">
+    <p class="text-sm text-dsc-muted">
       Componentes de acción para interacciones clave
       dentro de la aplicación.
     </p>
@@ -20,7 +20,7 @@
         Variantes de estilo
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Diferentes presentaciones visuales según la importancia
         y el contexto de la acción.
       </p>
@@ -29,9 +29,9 @@
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
 
       <!-- SOLID -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="font-semibold text-dsc-text">Solid</h3>
-        <p class="mb-5 mt-1 text-xs text-slate-500">
+        <p class="mb-5 mt-1 text-xs text-dsc-muted">
           Acción principal con fondo de color.
         </p>
 
@@ -49,9 +49,9 @@
       </article>
 
       <!-- OUTLINE -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="font-semibold text-dsc-text">Outline</h3>
-        <p class="mb-5 mt-1 text-xs text-slate-500">
+        <p class="mb-5 mt-1 text-xs text-dsc-muted">
           Botón con borde y fondo transparente.
         </p>
 
@@ -74,9 +74,9 @@
       </article>
 
       <!-- TEXT -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="font-semibold text-dsc-text">Sólo texto</h3>
-        <p class="mb-5 mt-1 text-xs text-slate-500">
+        <p class="mb-5 mt-1 text-xs text-dsc-muted">
           Botón sin fondo ni borde.
         </p>
 
@@ -105,9 +105,9 @@
       </article>
 
       <!-- SECONDARY -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="font-semibold text-dsc-text">Secondary</h3>
-        <p class="mb-5 mt-1 text-xs text-slate-500">
+        <p class="mb-5 mt-1 text-xs text-dsc-muted">
           Botón de apoyo con fondo suave.
         </p>
 
@@ -139,7 +139,7 @@
         Estados de color
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Comportamiento visual de cada color en diferentes estados.
       </p>
     </div>
@@ -147,7 +147,7 @@
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
 
       <!-- PRIMARY -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="mb-4 text-sm font-semibold text-dsc-text">
           Primario (Azul)
         </h3>
@@ -169,7 +169,7 @@
       </article>
 
       <!-- SECONDARY -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="mb-4 text-sm font-semibold text-dsc-text">
           Secundario (Amarillo)
         </h3>
@@ -201,7 +201,7 @@
       </article>
 
       <!-- DANGER -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="mb-4 text-sm font-semibold text-dsc-text">
           Peligro (Rojo)
         </h3>
@@ -233,7 +233,7 @@
       </article>
 
       <!-- SUCCESS -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="mb-4 text-sm font-semibold text-dsc-text">
           Éxito (Verde)
         </h3>
@@ -266,7 +266,7 @@
 
     </div>
 
-    <p class="text-xs text-slate-500">
+    <p class="text-xs text-dsc-muted">
       Nota: Hover y Focus se visualizan al interactuar con los botones.
       Para probar Focus, utiliza la tecla Tab.
     </p>
@@ -279,7 +279,7 @@
         Tamaños
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Diferentes dimensiones para adaptarse a la jerarquía
         y al espacio disponible.
       </p>
@@ -288,7 +288,7 @@
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
 
       @for (item of sizes; track item.size) {
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="mb-5 text-sm font-semibold text-dsc-text">
           {{ item.name }}
         </h3>
@@ -324,7 +324,7 @@
         Con iconografía
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Uso de iconos para reforzar visualmente el significado
         de las acciones.
       </p>
@@ -333,7 +333,7 @@
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
 
       <!-- ICONO IZQUIERDA -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="mb-5 text-sm font-semibold text-dsc-text">
           Icono a la izquierda
         </h3>
@@ -360,7 +360,7 @@
       </article>
 
       <!-- ICONO DERECHA -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="mb-5 text-sm font-semibold text-dsc-text">
           Icono a la derecha
         </h3>
@@ -387,7 +387,7 @@
       </article>
 
       <!-- ICONOS MIXTOS -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="mb-5 text-sm font-semibold text-dsc-text">
           Acciones con iconos
         </h3>
@@ -424,13 +424,13 @@
         Botones de icono
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Acciones compactas que utilizan exclusivamente un icono.
         Deben tener una etiqueta accesible.
       </p>
     </div>
 
-    <article class="rounded-xl border border-dsc-border bg-white p-5">
+    <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
       <div class="flex flex-wrap items-center gap-3">
         <app-button
           ariaLabel="Agregar"
@@ -481,7 +481,7 @@
         Estados y comportamientos
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Estados adicionales para representar procesos
         y restricciones de interacción.
       </p>
@@ -490,12 +490,12 @@
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
 
       <!-- LOADING -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="mb-2 font-semibold text-dsc-text">
           Estado de carga
         </h3>
 
-        <p class="mb-5 text-xs text-slate-500">
+        <p class="mb-5 text-xs text-dsc-muted">
           El botón muestra un indicador y bloquea nuevos clics
           mientras se ejecuta una operación.
         </p>
@@ -516,12 +516,12 @@
       </article>
 
       <!-- FULL WIDTH -->
-      <article class="rounded-xl border border-dsc-border bg-white p-5">
+      <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
         <h3 class="mb-2 font-semibold text-dsc-text">
           Ancho completo
         </h3>
 
-        <p class="mb-5 text-xs text-slate-500">
+        <p class="mb-5 text-xs text-dsc-muted">
           Útil para acciones principales en formularios
           y diseños de una sola columna.
         </p>
@@ -551,13 +551,13 @@
         Botones agrupados
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Conjunto de acciones relacionadas dentro de una misma
         interfaz.
       </p>
     </div>
 
-    <article class="rounded-xl border border-dsc-border bg-white p-5">
+    <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
       <div class="flex flex-wrap items-center gap-2">
         <app-button
           label="Ver"
@@ -587,12 +587,12 @@
         Interacción del componente
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Prueba los eventos emitidos por el componente.
       </p>
     </div>
 
-    <article class="rounded-xl border border-dsc-border bg-white p-5">
+    <article class="rounded-xl border border-dsc-border bg-dsc-background p-5">
       <div class="flex flex-wrap items-center gap-3">
         <app-button
           label="Ejecutar acción"
@@ -607,12 +607,12 @@
         />
       </div>
 
-      <div class="mt-5 rounded-lg bg-slate-50 p-4">
-        <p class="text-sm text-slate-500">
+      <div class="mt-5 rounded-lg bg-dsc-surface p-4">
+        <p class="text-sm text-dsc-muted">
           Cantidad de clics registrados:
         </p>
 
-        <p class="mt-1 text-2xl font-bold text-dsc-primary">
+        <p class="mt-1 text-2xl font-bold text-dsc-primary-hover">
           {{ clickCount() }}
         </p>
       </div>

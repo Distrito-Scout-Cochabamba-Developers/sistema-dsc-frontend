@@ -26,12 +26,12 @@ const KIND_LABELS: Readonly<Record<TrainingModuleKind, string>> = {
   host: { class: 'flex flex-col gap-3' },
   template: `
     @if (presentable().modules.length > 0) {
-      <p class="m-0 text-sm text-muted">
+      <p class="m-0 text-sm text-dsc-muted">
         Módulos presentables de {{ leaderName() }} al
         <span class="tabular-nums">{{ presentable().asOf | dscDate }}</span
         >. Desmarca los que no quieras presentar en este envío.
       </p>
-      <ul class="m-0 flex list-none flex-col divide-y divide-border p-0">
+      <ul class="m-0 flex list-none flex-col divide-y divide-dsc-border p-0">
         @for (module of presentable().modules; track module.moduleId) {
           <li [attr.data-module-id]="module.moduleId" class="py-3">
             <app-checkbox
@@ -47,7 +47,7 @@ const KIND_LABELS: Readonly<Record<TrainingModuleKind, string>> = {
         }
       </ul>
     } @else {
-      <p data-testid="no-presentable-modules" class="m-0 text-sm text-muted">
+      <p data-testid="no-presentable-modules" class="m-0 text-sm text-dsc-muted">
         {{ leaderName() }} no tiene módulos presentables para este nivel. Puedes hacer el envío sin
         módulos.
       </p>
@@ -68,7 +68,7 @@ const KIND_LABELS: Readonly<Record<TrainingModuleKind, string>> = {
           verá este aviso.
         </p>
       } @else if (result().meetsRequirement === null) {
-        <p data-testid="requirement-not-configured" class="m-0 text-sm text-muted">
+        <p data-testid="requirement-not-configured" class="m-0 text-sm text-dsc-muted">
           El nivel no tiene un requisito de módulos configurado, así que no se puede saber si se cumple.
           Puedes enviar igual.
         </p>

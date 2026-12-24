@@ -34,8 +34,8 @@ let nextReasonDialogId = 0;
   template: `
     <app-dialog [open]="open()" size="md" [dismissible]="!busy()" (closed)="cancel()">
       <h2 dialog-header class="m-0">{{ title() }}</h2>
-      <div class="space-y-4">
-        <div class="text-sm text-muted"><ng-content /></div>
+      <div class="flex flex-col gap-4">
+        <div class="text-sm text-dsc-muted"><ng-content /></div>
         <app-textarea
           [inputId]="reasonId"
           [label]="fieldLabel()"

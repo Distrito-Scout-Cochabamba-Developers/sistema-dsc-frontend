@@ -40,9 +40,9 @@ import { SubmissionService } from '../../services/submission.service';
     >
     <app-dialog size="sm" [open]="confirming()" [dismissible]="!withdrawing()" (closed)="close()">
       <h2 dialog-header class="m-0">Retirar el aviso</h2>
-      <p class="m-0 text-sm text-muted">
-        <strong class="text-ink">{{ booklet().leader.fullName }}</strong> ya no tendrá que cambiar
-        su rama actual (<strong class="text-ink">{{
+      <p class="m-0 text-sm text-dsc-muted">
+        <strong class="text-dsc-text">{{ booklet().leader.fullName }}</strong> ya no tendrá que cambiar
+        su rama actual (<strong class="text-dsc-text">{{
           booklet().leaderCurrentBranch?.name ?? 'sin rama'
         }}</strong
         >) y podrás hacer el envío.

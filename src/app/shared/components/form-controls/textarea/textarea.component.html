@@ -10,14 +10,14 @@
       {{ label() }}
 
       @if (required()) {
-        <span class="text-red-600" aria-hidden="true">*</span>
+        <span class="text-dsc-danger" aria-hidden="true">*</span>
       }
     </label>
 
     <span
       class="text-xs tabular-nums"
-      [class.text-slate-500]="!exceedsMaxLength()"
-      [class.text-red-600]="exceedsMaxLength()"
+      [class.text-dsc-muted]="!exceedsMaxLength()"
+      [class.text-dsc-danger]="exceedsMaxLength()"
       aria-live="polite"
     >
       {{ characterCount() }} / {{ maxLength() ?? '∞' }}
@@ -37,22 +37,22 @@
     [disabled]="disabled()"
     [attr.aria-describedby]="describedBy()"
     class="w-full resize-y rounded-lg border
-           border-slate-300 bg-white px-3 py-2.5
+           border-dsc-border bg-dsc-background px-3 py-2.5
            text-sm leading-relaxed text-dsc-text
            outline-none transition-colors
-           placeholder:text-slate-400
+           placeholder:text-dsc-muted
            focus:border-dsc-primary
            focus:ring-2 focus:ring-dsc-primary/15
            disabled:cursor-not-allowed
-           disabled:bg-slate-100
-           disabled:text-slate-400"
+           disabled:bg-dsc-surface
+           disabled:text-dsc-muted"
     (input)="onInput($event)"
     (blur)="onBlur()"
   ></textarea>
 
   @if (hint()) {
     <p
-      class="mt-1.5 text-xs text-slate-500"
+      class="mt-1.5 text-xs text-dsc-muted"
       [id]="inputId() + '-hint'"
     >
       {{ hint() }}

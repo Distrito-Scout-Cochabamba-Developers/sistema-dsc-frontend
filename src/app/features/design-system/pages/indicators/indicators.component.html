@@ -7,7 +7,7 @@
       Indicadores de progreso
     </h1>
 
-    <p class="text-sm text-slate-500">
+    <p class="text-sm text-dsc-muted">
       Componentes visuales para representar avances,
       procesos y etapas de una operación.
     </p>
@@ -20,7 +20,7 @@
         Progreso radial
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Representación circular de porcentajes de avance.
       </p>
     </div>
@@ -75,7 +75,7 @@
             [size]="60"
             [strokeWidth]="5"
           />
-          <span class="text-xs text-slate-500">Pequeño</span>
+          <span class="text-xs text-dsc-muted">Pequeño</span>
         </div>
 
         <div class="flex flex-col items-center gap-2">
@@ -84,7 +84,7 @@
             [size]="100"
             [strokeWidth]="8"
           />
-          <span class="text-xs text-slate-500">Mediano</span>
+          <span class="text-xs text-dsc-muted">Mediano</span>
         </div>
 
         <div class="flex flex-col items-center gap-2">
@@ -93,7 +93,7 @@
             [size]="140"
             [strokeWidth]="12"
           />
-          <span class="text-xs text-slate-500">Grande</span>
+          <span class="text-xs text-dsc-muted">Grande</span>
         </div>
       </div>
     </app-card>
@@ -106,7 +106,7 @@
         Progreso lineal
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Barra horizontal para representar el avance de una tarea.
       </p>
     </div>
@@ -162,7 +162,7 @@
     </app-card>
 
     <app-card title="Carga indeterminada">
-      <p class="mb-4 text-sm text-slate-500">
+      <p class="mb-4 text-sm text-dsc-muted">
         Se utiliza cuando no es posible calcular el porcentaje
         exacto de avance.
       </p>
@@ -181,7 +181,7 @@
         Stepper
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Representación de procesos compuestos por distintas etapas.
       </p>
     </div>
@@ -216,7 +216,7 @@
         Demostración interactiva
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Prueba los cambios de porcentaje y las etapas del Stepper.
       </p>
     </div>
@@ -238,7 +238,7 @@
                 Progreso lineal
               </span>
 
-              <span class="text-sm font-semibold text-dsc-primary">
+              <span class="text-sm font-semibold text-dsc-primary-hover">
                 {{ linearValue() }}%
               </span>
             </div>

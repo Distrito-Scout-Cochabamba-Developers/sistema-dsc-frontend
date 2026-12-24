@@ -1,7 +1,7 @@
 <div class="space-y-10 pb-10">
   <header class="space-y-2">
     <h1 class="text-3xl font-bold tracking-tight text-dsc-text">Superposiciones</h1>
-    <p class="text-sm text-slate-500">
+    <p class="text-sm text-dsc-muted">
       Diálogos modales sobre el contenido. Se cierran con Esc, con el botón de cerrar o con un clic
       en el fondo, y devuelven el foco al botón que los abrió.
     </p>
@@ -10,7 +10,7 @@
   <section class="space-y-4">
     <div>
       <h2 class="text-lg font-semibold text-dsc-text">Diálogo (app-dialog)</h2>
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Slots <code>[dialog-header]</code>, contenido y <code>[dialog-footer]</code>; tamaños sm, md y lg.
       </p>
     </div>
@@ -28,7 +28,7 @@
 
     <app-dialog [open]="openSize() !== null" [size]="openSize() ?? 'md'" (closed)="openSize.set(null)">
       <h2 dialog-header class="m-0">Inscribir en el módulo</h2>
-      <p class="m-0 text-sm text-muted">
+      <p class="m-0 text-sm text-dsc-muted">
         Contenido del diálogo. Si es largo, solo esta zona se desplaza; el título y las acciones
         quedan fijos.
       </p>
@@ -38,7 +38,7 @@
 
     <app-dialog [open]="busyOpen()" size="sm" [dismissible]="false" (closed)="busyOpen.set(false)">
       <h2 dialog-header class="m-0">Guardando cambios</h2>
-      <p class="m-0 text-sm text-muted">
+      <p class="m-0 text-sm text-dsc-muted">
         Con <code>[dismissible]="false"</code> Esc y el fondo no lo cierran; solo las acciones del pie.
       </p>
       <app-button dialog-footer (clicked)="busyOpen.set(false)">Entendido</app-button>
@@ -48,7 +48,7 @@
   <section class="space-y-4">
     <div>
       <h2 class="text-lg font-semibold text-dsc-text">Confirmación con motivo (app-reason-dialog)</h2>
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Compone <code>app-dialog</code> y <code>app-textarea</code>. Con <code>[reasonRequired]="true"</code>
         no se confirma sin motivo; con <code>false</code> el motivo es opcional.
       </p>
@@ -64,7 +64,7 @@
     </div>
 
     @if (lastReason() !== null) {
-      <p class="text-sm text-slate-500">Último motivo confirmado: «{{ lastReason() }}»</p>
+      <p class="text-sm text-dsc-muted">Último motivo confirmado: «{{ lastReason() }}»</p>
     }
 
     <app-reason-dialog

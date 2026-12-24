@@ -1,6 +1,6 @@
-﻿<div class="relative grid min-h-dvh grid-rows-[auto_1fr_auto] bg-surface text-ink">
+﻿<div class="relative grid min-h-dvh grid-rows-[auto_1fr_auto] bg-dsc-surface text-dsc-text">
   <a href="#contenido-principal" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-dsc-dark focus:p-3 focus:text-white">Saltar al contenido</a>
-  <header class="sticky top-0 z-20 border-b border-border bg-elevated">
+  <header class="sticky top-0 z-20 border-b border-dsc-border bg-dsc-background">
     <div class="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-4 px-4 py-3 md:px-8">
       <a routerLink="/" aria-label="Distrito Scout Cochabamba, inicio"><app-dsc-logo-badge size="md" /></a>
       <!-- Con sesión, en móvil estos enlaces pasan al menú para que el encabezado quepa en una línea. -->
@@ -38,59 +38,83 @@
     </div>
     @if (auth.isAuthenticated()) {
       <!-- Panel móvil: siempre en el DOM para que `aria-controls` apunte a un id existente. -->
-      <div [id]="mobileMenuId" class="border-t border-border px-4 md:hidden" data-testid="mobile-menu" [hidden]="!menuOpen()">
+      <div [id]="mobileMenuId" class="max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-t border-dsc-border px-4 md:hidden" data-testid="mobile-menu" [hidden]="!menuOpen()">
         <ng-container *ngTemplateOutlet="navigation; context: { $implicit: true }" />
       </div>
     }
   </header>
   <!-- `min-w-0`: sin él, una tabla ancha estira esta fila de la rejilla y desborda la página. -->
   <div class="mx-auto flex w-full min-w-0 max-w-[90rem] flex-col md:flex-row">
-    @if (auth.isAuthenticated() && featureLinks().length > 0) {
-      <aside class="hidden md:block md:w-64 md:shrink-0 md:border-r md:border-border md:px-6 md:py-5">
+    @if (auth.isAuthenticated() && featureGroups().length > 0) {
+      <aside class="hidden md:block md:w-64 md:shrink-0 md:border-r md:border-dsc-border md:px-4 md:py-5">
         <ng-container *ngTemplateOutlet="navigation; context: { $implicit: false }" />
       </aside>
     }
     <main id="contenido-principal" class="min-w-0 flex-1" tabindex="-1"><router-outlet /></main>
   </div>
-  <footer class="border-t border-border bg-elevated">
+  <footer class="border-t border-dsc-border bg-dsc-background">
     <div class="mx-auto flex max-w-[90rem] justify-center px-4 py-6 md:px-8"><img src="/assets/branding/logo-dsc.png" alt="Distrito Scout Cochabamba" class="h-16 w-16 object-contain" /></div>
   </footer>
   <app-toast-container [toasts]="toasts.toasts()" (dismissed)="toasts.dismiss($event)" />
 </div>
 
-<!-- Única fuente de enlaces (filtrados por permisos en `featureLinks`) para menú móvil y sidebar. -->
+<!-- Única fuente de enlaces (filtrados por permisos en `featureGroups`) para menú móvil y sidebar. -->
 <ng-template #navigation let-mobile>
   @if (mobile) {
     <!-- En móvil, Calendario va primero para acceder directo a las programaciones. -->
-    <nav class="flex flex-col py-2 text-sm font-medium" [class.border-b]="featureLinks().length > 0" [class.border-border]="featureLinks().length > 0" aria-label="Principal">
+    <nav class="flex flex-col py-2 text-sm font-medium" [class.border-b]="featureGroups().length > 0" [class.border-dsc-border]="featureGroups().length > 0" aria-label="Principal">
       @for (link of primaryLinks; track link.path) {
         <a
           [routerLink]="link.path"
           routerLinkActive="bg-dsc-soft text-dsc-dark"
           ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="{ exact: link.path === '/' }"
-          class="rounded-md px-2 py-3 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc"
+          class="rounded-md px-2 py-3 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
           data-testid="mobile-menu-primary-link"
           (click)="closeMenu()"
         >{{ link.label }}</a>
       }
     </nav>
   }
-  @if (featureLinks().length > 0) {
-    <nav class="flex flex-col text-sm font-medium" [class]="mobile ? 'gap-1 py-2' : 'gap-1 py-4'" aria-label="Funcionalidades">
-      @for (link of featureLinks(); track link.path) {
-        <!-- El hover solo subraya: no cambia el color, así no tapa el estado activo. -->
-        <a
-          [routerLink]="link.path"
-          routerLinkActive="bg-dsc-soft text-dsc-dark"
-          [routerLinkActiveOptions]="link.exact ? exactPathMatch : subsetPathMatch"
-          ariaCurrentWhenActive="page"
-          class="rounded-md px-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc"
-          [class.py-3]="mobile"
-          [class.py-2]="!mobile"
-          [attr.data-testid]="mobile ? 'mobile-menu-link' : 'sidebar-link'"
-          (click)="closeMenu()"
-        >{{ link.label }}</a>
+  @if (featureGroups().length > 0) {
+    <nav class="flex flex-col gap-2 text-sm" [class]="mobile ? 'py-2' : 'py-4'" aria-label="Funcionalidades">
+      @for (group of featureGroups(); track group.id) {
+        @let open = isGroupOpen(group);
+        @let listId = (mobile ? 'menu-' : 'sidebar-') + group.id;
+        <div [attr.data-nav-group]="group.id">
+          <button
+            type="button"
+            class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-left font-semibold text-dsc-text transition-colors hover:bg-dsc-border/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
+            [class.min-h-11]="mobile"
+            [class.min-h-9]="!mobile"
+            [id]="listId + '-label'"
+            [attr.data-testid]="mobile ? 'mobile-menu-group' : 'sidebar-group'"
+            [attr.aria-expanded]="open"
+            [attr.aria-controls]="listId"
+            (click)="toggleGroup(group)"
+          >
+            {{ group.label }}
+            <svg class="size-4 shrink-0 text-dsc-muted transition-transform motion-reduce:transition-none" [class.rotate-180]="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          <ul [id]="listId" class="m-0 mt-0.5 mb-2 list-none p-0" [attr.aria-labelledby]="listId + '-label'" [hidden]="!open">
+            @for (link of group.links; track link.path) {
+              <li>
+                <!-- El hover solo subraya: no cambia el color, así no tapa el estado activo. -->
+                <a
+                  [routerLink]="link.path"
+                  routerLinkActive="bg-dsc-soft font-medium text-dsc-dark"
+                  [routerLinkActiveOptions]="link.exact ? exactPathMatch : subsetPathMatch"
+                  ariaCurrentWhenActive="page"
+                  class="flex items-center rounded-md py-1.5 pr-2 pl-4 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
+                  [class.min-h-11]="mobile"
+                  [class.min-h-9]="!mobile"
+                  [attr.data-testid]="mobile ? 'mobile-menu-link' : 'sidebar-link'"
+                  (click)="closeMenu()"
+                >{{ link.label }}</a>
+              </li>
+            }
+          </ul>
+        </div>
       }
     </nav>
   }

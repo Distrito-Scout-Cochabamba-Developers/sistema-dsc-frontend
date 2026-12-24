@@ -2,7 +2,7 @@
 <div class="w-full">
   @if (showLabel()) {
     <div class="mb-2 flex items-center justify-between">
-      <span class="text-xs font-medium text-slate-600">
+      <span class="text-xs font-medium text-dsc-text">
         Progreso
       </span>
 
@@ -15,7 +15,7 @@
   }
 
   <div
-    class="w-full overflow-hidden rounded-full bg-slate-200"
+    class="w-full overflow-hidden rounded-full bg-dsc-border"
     [style.height.px]="height()"
     role="progressbar"
     [attr.aria-valuenow]="indeterminate() ? null : percentage()"

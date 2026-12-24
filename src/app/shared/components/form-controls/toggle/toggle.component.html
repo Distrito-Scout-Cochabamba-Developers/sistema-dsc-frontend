@@ -1,7 +1,7 @@
 <div
   class="flex items-center justify-between gap-4
-         rounded-xl border border-slate-200
-         bg-slate-50 p-3"
+         rounded-xl border border-dsc-border
+         bg-dsc-surface p-3"
 >
 
   <!-- Información -->
@@ -10,12 +10,12 @@
       {{ label() }}
 
       @if (required()) {
-        <span class="text-red-600" aria-hidden="true">*</span>
+        <span class="text-dsc-danger" aria-hidden="true">*</span>
       }
     </p>
 
     @if (description()) {
-      <p class="mt-1 text-xs leading-relaxed text-slate-500">
+      <p class="mt-1 text-xs leading-relaxed text-dsc-muted">
         {{ description() }}
       </p>
     }
@@ -36,7 +36,7 @@
            disabled:cursor-not-allowed
            disabled:opacity-50"
     [class.bg-dsc-primary]="checked()"
-    [class.bg-slate-300]="!checked()"
+    [class.bg-dsc-muted/50]="!checked()"
     [attr.aria-checked]="checked()"
     [attr.aria-label]="label()"
     [disabled]="disabled()"
@@ -45,7 +45,7 @@
   >
     <span
       class="inline-block h-5 w-5 rounded-full
-             bg-white shadow-sm
+             bg-dsc-background shadow-sm
              transition-transform duration-200"
       [class.translate-x-5]="checked()"
       [class.translate-x-0.5]="!checked()"

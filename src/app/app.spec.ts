@@ -52,14 +52,14 @@ describe('App', () => {
     expect(CURRICULUM_CONFIG_ROUTES[0]?.title).toBe('Requisitos de formación | DSC');
   });
 
-  it('expone Mi historial en /perfil/historial con carga diferida y solo authGuard', async () => {
+  it('expone Mi historial de rama en /perfil/historial con carga diferida y solo authGuard', async () => {
     const children = routes.find((route) => route.path === '')?.children ?? [];
     const route = children.find((route) => route.path === 'perfil/historial');
     expect(route?.canActivate).toHaveLength(1);
     expect(route?.loadChildren).toBeTypeOf('function');
     const { BRANCH_HISTORY_ROUTES } =
       await import('./features/branch-history/branch-history.routes');
-    expect(BRANCH_HISTORY_ROUTES[0]?.title).toBe('Mi historial | DSC');
+    expect(BRANCH_HISTORY_ROUTES[0]?.title).toBe('Mi historial de rama | DSC');
   });
 
   it('expone Mi cuadernillo en /formacion/cuadernillo con carga diferida y solo authGuard', async () => {

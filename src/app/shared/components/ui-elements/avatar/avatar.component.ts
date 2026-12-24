@@ -89,7 +89,7 @@ export class AvatarComponent {
     string
   > = {
     online: 'bg-emerald-500',
-    offline: 'bg-slate-400',
+    offline: 'bg-dsc-muted',
     busy: 'bg-red-500',
     away: 'bg-amber-500'
   };
@@ -100,7 +100,7 @@ export class AvatarComponent {
    * Combina el tamaño y la forma configurados mediante los inputs.
    */
   readonly avatarClasses = computed(() => [
-    'relative inline-flex shrink-0 items-center justify-center overflow-hidden bg-sky-100 font-semibold text-sky-800',
+    'relative inline-flex shrink-0 items-center justify-center overflow-hidden bg-dsc-soft font-semibold text-dsc-dark',
     this.sizeClasses[this.size()],
     this.shape() === 'circle' ? 'rounded-full' : 'rounded-lg'
   ].join(' '));
@@ -118,7 +118,7 @@ export class AvatarComponent {
     }
 
     return [
-      'absolute bottom-0 right-0 block h-3 w-3 rounded-full border-2 border-white',
+      'absolute bottom-0 right-0 block h-3 w-3 rounded-full border-2 border-dsc-background',
       this.statusColors[currentStatus]
     ].join(' ');
   });

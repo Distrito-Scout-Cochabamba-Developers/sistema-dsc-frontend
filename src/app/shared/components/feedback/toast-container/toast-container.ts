@@ -37,7 +37,7 @@ export interface ToastItem {
     >
       @for (toast of toasts(); track toast.id) {
         <li
-          class="pointer-events-auto flex items-start gap-3 rounded-xl border bg-elevated p-4 shadow-lg"
+          class="pointer-events-auto flex items-start gap-3 rounded-xl border bg-dsc-background p-4 shadow-lg"
           [class]="kindClasses[toast.kind]"
           [attr.data-kind]="toast.kind"
           data-testid="toast"
@@ -45,7 +45,7 @@ export interface ToastItem {
           <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path [attr.d]="kindIcons[toast.kind]" />
           </svg>
-          <p class="m-0 flex-1 text-sm font-medium text-ink" data-testid="toast-message">{{ toast.message }}</p>
+          <p class="m-0 flex-1 text-sm font-medium text-dsc-text" data-testid="toast-message">{{ toast.message }}</p>
           <app-button variant="text" size="md" ariaLabel="Cerrar aviso" data-testid="toast-close" (clicked)="dismissed.emit(toast.id)">
             <svg button-icon-left class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
@@ -65,8 +65,8 @@ export class ToastContainer {
 
   protected readonly kindClasses: Record<ToastKind, string> = {
     success: 'border-dsc-success/40 text-dsc-success',
-    error: 'border-danger/40 text-danger',
-    info: 'border-dsc/40 text-dsc-dark',
+    error: 'border-dsc-danger/40 text-dsc-danger',
+    info: 'border-dsc-primary/40 text-dsc-dark',
   };
 
   protected readonly kindIcons: Record<ToastKind, string> = {

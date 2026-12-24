@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 
 /** Variantes visuales disponibles para una tarjeta. */
-export type CardVariant = 'default' | 'outlined' | 'elevated';
+export type CardVariant = 'default' | 'elevated';
 
 /** Espaciados internos disponibles para el contenido de la tarjeta. */
 export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
@@ -55,9 +55,8 @@ export class CardComponent {
 
   /** Clases TailwindCSS correspondientes a cada variante visual. */
   private readonly variantClasses: Record<CardVariant, string> = {
-    default: 'border border-slate-200 bg-white',
-    outlined: 'border border-dsc-border bg-white',
-    elevated: 'border border-slate-100 bg-white shadow-md'
+    default: 'border border-dsc-border bg-dsc-background',
+    elevated: 'border border-dsc-border bg-dsc-background shadow-md'
   };
 
   /** Clases TailwindCSS correspondientes a cada nivel de espaciado. */

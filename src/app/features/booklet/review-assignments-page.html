@@ -1,9 +1,9 @@
-<section class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
-  <header class="border-b border-border pb-5">
-    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+<section class="mx-auto flex max-w-4xl flex-col gap-6 md:gap-8 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-dsc-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
       Mis revisiones
     </h1>
-    <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+    <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
       Asignaciones pendientes de respuesta y cuadernillos que revisas como miembro de la Comisión
       Revisora.
     </p>
@@ -33,7 +33,7 @@
       class="flex flex-col gap-3"
     >
       <div class="flex flex-wrap items-center gap-2">
-        <h2 id="pending-assignments-heading" class="m-0 text-xl font-bold text-ink">
+        <h2 id="pending-assignments-heading" class="m-0 text-xl font-bold text-dsc-text">
           Asignaciones pendientes
         </h2>
         <app-badge [color]="pendingAssignments().length > 0 ? 'warning' : 'default'">
@@ -58,7 +58,7 @@
       class="flex flex-col gap-3"
     >
       <div class="flex flex-wrap items-center gap-2">
-        <h2 id="accepted-assignments-heading" class="m-0 text-xl font-bold text-ink">
+        <h2 id="accepted-assignments-heading" class="m-0 text-xl font-bold text-dsc-text">
           Cuadernillos asignados
         </h2>
         <app-badge [color]="acceptedAssignments().length > 0 ? 'info' : 'default'">
@@ -91,7 +91,7 @@
     [class.px-2]="isHighlighted(row)"
     [class.py-1]="isHighlighted(row)"
   >
-    <span class="font-semibold text-ink">{{ row.booklet.leader.fullName }}</span>
+    <span class="font-semibold text-dsc-text">{{ row.booklet.leader.fullName }}</span>
     @if (isHighlighted(row)) {
       <app-badge data-testid="highlighted-assignment-badge" color="primary" size="sm"
         >Seleccionada</app-badge
@@ -143,7 +143,7 @@
     [class.px-2]="isHighlighted(row)"
     [class.py-1]="isHighlighted(row)"
   >
-    <span class="font-semibold text-ink">{{ row.booklet.leader.fullName }}</span>
+    <span class="font-semibold text-dsc-text">{{ row.booklet.leader.fullName }}</span>
   </div>
 </ng-template>
 
@@ -166,7 +166,7 @@
         data-testid="review-submission-link"
         [routerLink]="['/formacion/revisiones', submissionId]"
         [attr.aria-label]="'Revisar envío de ' + row.booklet.leader.fullName"
-        class="inline-flex min-h-8 items-center justify-center rounded-lg bg-dsc-primary px-3 py-1.5 text-sm font-medium text-white no-underline hover:bg-dsc-primary-hover focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+        class="inline-flex min-h-8 items-center justify-center rounded-lg bg-dsc-primary-hover px-3 py-1.5 text-sm font-medium text-white no-underline hover:bg-dsc-dark focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2 focus-visible:outline-none"
         >Revisar</a
       >
     }
@@ -174,7 +174,7 @@
       data-testid="assignment-submissions-link"
       [routerLink]="['/formacion/cuadernillo', row.booklet.id, 'envios']"
       [attr.aria-label]="'Envíos de ' + row.booklet.leader.fullName"
-      class="inline-flex min-h-8 items-center justify-center rounded-lg border border-dsc-primary px-3 py-1.5 text-sm font-medium text-dsc-primary-hover no-underline hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+      class="inline-flex min-h-8 items-center justify-center rounded-lg border border-dsc-primary px-3 py-1.5 text-sm font-medium text-dsc-primary-hover no-underline hover:bg-dsc-soft focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2 focus-visible:outline-none"
       >Ver envíos</a
     >
   </div>
@@ -194,18 +194,18 @@
     }}
   </h2>
   @if (pendingDecision(); as decision) {
-    <p class="m-0 text-sm text-muted">
+    <p class="m-0 text-sm text-dsc-muted">
       @if (decision.kind === 'accept') {
         Confirmas que revisarás el cuadernillo
-        <strong class="text-ink">{{ decision.assignment.booklet.levelCode }}</strong> de
-        <strong class="text-ink">{{ decision.assignment.booklet.leader.fullName }}</strong>
+        <strong class="text-dsc-text">{{ decision.assignment.booklet.levelCode }}</strong> de
+        <strong class="text-dsc-text">{{ decision.assignment.booklet.leader.fullName }}</strong>
         @if (decision.assignment.booklet.branch; as branch) {
-          (rama <strong class="text-ink">{{ branch.name }}</strong>)
+          (rama <strong class="text-dsc-text">{{ branch.name }}</strong>)
         }. Quedarás como revisor de los tres envíos de este cuadernillo.
       } @else {
         Se rechazará la asignación del cuadernillo
-        <strong class="text-ink">{{ decision.assignment.booklet.levelCode }}</strong> de
-        <strong class="text-ink">{{ decision.assignment.booklet.leader.fullName }}</strong>. El
+        <strong class="text-dsc-text">{{ decision.assignment.booklet.levelCode }}</strong> de
+        <strong class="text-dsc-text">{{ decision.assignment.booklet.leader.fullName }}</strong>. El
         sistema buscará al siguiente miembro disponible de la Comisión Revisora y no volverás a ser
         elegido para este cuadernillo.
       }

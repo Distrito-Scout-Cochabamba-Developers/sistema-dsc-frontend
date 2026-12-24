@@ -1,6 +1,6 @@
-<div class="grid min-h-dvh bg-surface lg:grid-cols-2">
+<div class="grid min-h-dvh bg-dsc-surface lg:grid-cols-2">
   <aside
-    class="relative hidden items-center justify-center bg-linear-to-b from-dsc-soft to-white px-8 py-12 lg:flex"
+    class="relative hidden items-center justify-center bg-linear-to-b from-dsc-soft to-dsc-background px-8 py-12 lg:flex"
     aria-hidden="true"
   >
     <img
@@ -13,7 +13,7 @@
     />
   </aside>
 
-  <section class="flex min-h-dvh flex-col bg-surface px-5 py-5 sm:px-10">
+  <section class="flex min-h-dvh flex-col bg-dsc-surface px-5 py-5 sm:px-10">
     <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
       <img
         [ngSrc]="emblemSrc"
@@ -22,17 +22,17 @@
         alt="Emblema del Distrito Scout Cochabamba"
         class="mx-auto mb-6 h-auto w-40 object-contain lg:hidden"
       />
-      <h1 class="m-0 text-3xl font-bold tracking-tight text-ink sm:text-4xl">Bienvenido</h1>
-      <p class="mt-2 text-sm text-muted">Por favor ingresa tus datos de inicio de sesión</p>
+      <h1 class="m-0 text-3xl font-bold tracking-tight text-dsc-text sm:text-4xl">Bienvenido</h1>
+      <p class="mt-2 text-sm text-dsc-muted">Por favor ingresa tus datos de inicio de sesión</p>
 
-      <form class="mt-8 space-y-5" (submit)="onSubmit($event)" novalidate>
+      <form class="mt-8 flex flex-col gap-5" (submit)="onSubmit($event)" novalidate>
         <div>
-          <label class="mb-1.5 block text-sm font-medium text-ink" for="identifier">
+          <label class="mb-1.5 block text-sm font-medium text-dsc-text" for="identifier">
             Usuario o correo
           </label>
           <div class="relative">
             <span
-              class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+              class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-dsc-muted"
               aria-hidden="true"
             >
               <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -45,8 +45,8 @@
               type="text"
               autocomplete="username"
               placeholder="pablo.rocha o correo"
-              class="w-full rounded-md border border-border bg-elevated py-3 pr-3 pl-11 text-sm text-ink outline-none ring-dsc/30 placeholder:text-muted/70 focus:ring-2"
-              [class.border-danger]="showIdentifierError()"
+              class="w-full rounded-md border border-dsc-border bg-dsc-background py-3 pr-3 pl-11 text-sm text-dsc-text outline-none ring-dsc-primary/30 placeholder:text-dsc-muted focus:ring-2"
+              [class.border-dsc-danger]="showIdentifierError()"
               [attr.aria-invalid]="showIdentifierError()"
               [attr.aria-describedby]="showIdentifierError() ? 'identifier-hint' : null"
               [formField]="loginForm.identifier"
@@ -54,17 +54,17 @@
             />
           </div>
           @if (showIdentifierError()) {
-            <p id="identifier-hint" class="mt-1.5 text-sm text-danger">
+            <p id="identifier-hint" class="mt-1.5 text-sm text-dsc-danger">
               {{ loginForm.identifier().errors()[0]?.message }}
             </p>
           }
         </div>
 
         <div>
-          <label class="mb-1.5 block text-sm font-medium text-ink" for="password">Contraseña</label>
+          <label class="mb-1.5 block text-sm font-medium text-dsc-text" for="password">Contraseña</label>
           <div class="relative">
             <span
-              class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+              class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-dsc-muted"
               aria-hidden="true"
             >
               <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -77,8 +77,8 @@
               [type]="showPassword() ? 'text' : 'password'"
               autocomplete="current-password"
               placeholder="••••••••"
-              class="w-full rounded-md border border-border bg-elevated py-3 pr-11 pl-11 text-sm text-ink outline-none ring-dsc/30 placeholder:text-muted/70 focus:ring-2"
-              [class.border-danger]="showPasswordError()"
+              class="w-full rounded-md border border-dsc-border bg-dsc-background py-3 pr-11 pl-11 text-sm text-dsc-text outline-none ring-dsc-primary/30 placeholder:text-dsc-muted focus:ring-2"
+              [class.border-dsc-danger]="showPasswordError()"
               [attr.aria-invalid]="showPasswordError()"
               [attr.aria-describedby]="showPasswordError() ? 'password-hint' : null"
               [formField]="loginForm.password"
@@ -86,7 +86,7 @@
             />
             <button
               type="button"
-              class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted hover:text-ink"
+              class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-dsc-muted hover:text-dsc-text"
               (click)="togglePasswordVisibility()"
               [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
             >
@@ -106,17 +106,17 @@
             </button>
           </div>
           @if (showPasswordError()) {
-            <p id="password-hint" class="mt-1.5 text-sm text-danger">
+            <p id="password-hint" class="mt-1.5 text-sm text-dsc-danger">
               {{ loginForm.password().errors()[0]?.message }}
             </p>
           }
         </div>
 
         <div class="flex items-center justify-between gap-3 text-sm">
-          <label class="flex cursor-pointer items-center gap-2 text-ink">
+          <label class="flex cursor-pointer items-center gap-2 text-dsc-text">
             <input
               type="checkbox"
-              class="size-4 rounded border-border accent-dsc"
+              class="size-4 rounded border-dsc-border accent-dsc-primary"
               [checked]="rememberMe()"
               (change)="onRememberMeChange($event)"
             />
@@ -124,7 +124,7 @@
           </label>
           <button
             type="button"
-            class="font-medium text-dsc"
+            class="font-medium text-dsc-primary-hover"
             disabled
             [attr.title]="unavailableHint"
           >
@@ -133,7 +133,7 @@
         </div>
 
         @if (submitError()) {
-          <div class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
+          <div class="rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
             <p class="m-0">{{ submitError() }}</p>
             @if (submitRetryable()) {
               <button type="button" class="mt-1 font-semibold underline" (click)="retrySubmit()">
@@ -145,7 +145,7 @@
 
         <button
           type="submit"
-          class="w-full rounded-md bg-dsc py-3 text-sm font-semibold text-white transition hover:bg-dsc-dark disabled:cursor-not-allowed disabled:opacity-70"
+          class="w-full rounded-md bg-dsc-primary-hover py-3 text-sm font-semibold text-white transition hover:bg-dsc-dark disabled:cursor-not-allowed disabled:opacity-70"
           [disabled]="submitting()"
         >
           {{ submitting() ? 'Ingresando…' : 'Iniciar sesión' }}

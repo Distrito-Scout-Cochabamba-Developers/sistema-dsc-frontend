@@ -52,7 +52,7 @@ export function formatIsoDate(isoDate: string): string {
 }
 
 /**
- * Pantalla "Mi historial" del perfil: registros de rama del dirigente autenticado
+ * Pantalla "Mi historial de rama" del perfil: registros de rama del dirigente autenticado
  * y su rama actual destacada.
  *
  * @remarks

@@ -12,15 +12,15 @@
   (click)="onClick($event)"
 >
   <div class="flex max-h-[inherit] flex-col">
-    <header class="flex items-start gap-3 border-b border-border px-5 py-4 sm:px-6">
-      <div [id]="titleId" class="min-w-0 flex-1 text-lg font-bold text-ink">
+    <header class="flex items-start gap-3 border-b border-dsc-border px-5 py-4 sm:px-6">
+      <div [id]="titleId" class="min-w-0 flex-1 text-lg font-bold text-dsc-text">
         <ng-content select="[dialog-header]" />
       </div>
       @if (dismissible()) {
         <button
           type="button"
           data-testid="dialog-close"
-          class="-m-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
+          class="-m-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-dsc-muted transition-colors hover:bg-dsc-surface hover:text-dsc-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
           [attr.aria-label]="closeLabel()"
           (click)="requestClose()"
         >
@@ -36,7 +36,7 @@
     </div>
 
     <footer
-      class="flex flex-col-reverse gap-3 border-t border-border px-5 py-4 empty:hidden sm:flex-row sm:justify-end sm:px-6"
+      class="flex flex-col-reverse gap-3 border-t border-dsc-border px-5 py-4 empty:hidden sm:flex-row sm:justify-end sm:px-6"
     >
       <ng-content select="[dialog-footer]" />
     </footer>

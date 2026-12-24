@@ -1,0 +1,262 @@
+<div class="flex flex-col gap-6">
+  <h1
+    data-testid="home-greeting"
+    class="m-0 text-headline-lg font-bold tracking-tight break-words text-dsc-text md:text-headline-lg-desktop"
+  >
+    {{ greeting() }}
+  </h1>
+
+  <section
+    data-testid="home-step"
+    [attr.data-step]="stepLoading() || stepFailed() ? null : step().id"
+    class="relative overflow-hidden rounded-2xl bg-dsc-navy p-6 text-white md:p-8"
+    aria-label="Lo que sigue"
+  >
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div class="absolute -top-28 -right-16 size-72 rounded-full bg-dsc-primary/25"></div>
+    </div>
+
+    <div class="relative flex min-h-24 flex-col justify-between gap-6 md:flex-row md:items-center">
+      @if (stepFailed()) {
+        <p role="alert" data-testid="home-step-error" class="m-0 text-base">
+          No se pudo cargar lo que tienes pendiente. Revisa tu conexión e inténtalo de nuevo.
+        </p>
+        <button
+          type="button"
+          data-testid="home-step-retry"
+          class="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-dsc-soft/45 bg-white/10 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          (click)="retryStep()"
+        >
+          Reintentar
+        </button>
+      } @else if (stepLoading()) {
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label="Cargando lo que sigue"
+          class="w-full max-w-xl flex flex-col gap-3"
+        >
+          <div
+            class="h-7 w-2/3 animate-pulse rounded-md bg-white/20 motion-reduce:animate-none"
+          ></div>
+          <div
+            class="h-4 w-full animate-pulse rounded-md bg-white/20 motion-reduce:animate-none"
+          ></div>
+        </div>
+      } @else {
+        <div class="min-w-0">
+          <h2 class="m-0 text-xl font-bold text-balance md:text-2xl">{{ step().title }}</h2>
+          <p class="mt-2 mb-0 max-w-2xl text-base text-dsc-soft">{{ step().message }}</p>
+          @if (step().deadline; as deadline) {
+            <p
+              data-testid="home-deadline"
+              class="mt-3 mb-0 flex flex-wrap items-center gap-2 text-sm text-dsc-soft"
+            >
+              Fecha límite estimada:
+              <span class="font-semibold text-white tabular-nums">{{
+                deadline.date | dscDate
+              }}</span>
+              @if (deadline.overdue || deadline.status !== 'UPCOMING') {
+                <app-status-badge [status]="deadline.overdue ? 'OVERDUE' : deadline.status" />
+              }
+            </p>
+          }
+        </div>
+        @if (step().action; as action) {
+          <a
+            data-testid="home-step-action"
+            [routerLink]="action.path"
+            class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-dsc-secondary px-5 text-sm font-bold text-dsc-navy no-underline transition-colors hover:bg-yellow-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-secondary"
+          >
+            {{ action.label }}
+            <ng-icon name="lucideArrowRight" size="16" aria-hidden="true" />
+          </a>
+        }
+      }
+    </div>
+  </section>
+
+  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+    <div class="flex flex-col gap-6">
+      @if (!stepFailed() && !stepLoading() && otherTasks().length > 0) {
+        <section
+          class="overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background"
+          aria-labelledby="inicio-pendientes"
+        >
+          <h2 id="inicio-pendientes" class="m-0 px-5 pt-5 pb-2 text-lg font-bold text-dsc-text">
+            También te espera
+          </h2>
+          <ul class="m-0 list-none divide-y divide-dsc-border p-0">
+            @for (task of otherTasks(); track task.id) {
+              <li>
+                <a
+                  data-testid="home-task"
+                  [attr.data-task]="task.id"
+                  [routerLink]="task.path"
+                  class="flex min-h-12 items-center justify-between gap-3 px-5 py-3 text-sm font-medium text-dsc-text no-underline transition-colors hover:bg-dsc-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dsc-primary"
+                >
+                  {{ task.text }}
+                  <ng-icon
+                    name="lucideChevronRight"
+                    size="18"
+                    class="shrink-0 text-dsc-muted"
+                    aria-hidden="true"
+                  />
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (booklet(); as current) {
+        <section
+          data-testid="home-booklet"
+          class="flex flex-col gap-5 rounded-2xl border border-dsc-border bg-dsc-background p-5"
+          aria-labelledby="inicio-cuadernillo"
+        >
+          <header class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h2 id="inicio-cuadernillo" class="m-0 text-lg font-bold text-dsc-text">
+                Mi cuadernillo
+              </h2>
+              <p class="mt-1 mb-0 text-sm text-dsc-muted">{{ current.levelName }}</p>
+            </div>
+            <app-status-badge [status]="current.status" />
+          </header>
+          <app-submission-stepper [submissions]="current.submissions" [closed]="bookletClosed()" />
+          @if (current.reviewer || current.advisory?.status === 'ACCEPTED') {
+            <dl class="m-0 grid gap-4 text-sm sm:grid-cols-2">
+              @if (current.advisory?.status === 'ACCEPTED') {
+                <div>
+                  <dt class="text-dsc-muted">Asesor Personal de Formación</dt>
+                  <dd class="m-0 mt-1 font-semibold text-dsc-text">
+                    {{ current.advisory.advisor.fullName }}
+                  </dd>
+                </div>
+              }
+              @if (current.reviewer; as reviewer) {
+                <div>
+                  <dt class="text-dsc-muted">Revisor</dt>
+                  <dd class="m-0 mt-1 font-semibold text-dsc-text">{{ reviewer.fullName }}</dd>
+                </div>
+              }
+            </dl>
+          }
+        </section>
+      }
+
+      @if (management().length > 0) {
+        <section
+          class="overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background"
+          aria-labelledby="inicio-gestion"
+        >
+          <h2 id="inicio-gestion" class="m-0 px-5 pt-5 pb-2 text-lg font-bold text-dsc-text">
+            Gestión
+          </h2>
+          <ul class="m-0 list-none divide-y divide-dsc-border p-0">
+            @for (link of management(); track link.path) {
+              <li>
+                <a
+                  [routerLink]="link.path"
+                  class="flex items-center justify-between gap-3 px-5 py-3 text-sm no-underline transition-colors hover:bg-dsc-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dsc-primary"
+                >
+                  <span class="min-w-0">
+                    <span class="block font-semibold text-dsc-text">{{ link.title }}</span>
+                    <span class="mt-0.5 block text-dsc-muted">{{ link.description }}</span>
+                  </span>
+                  <ng-icon
+                    name="lucideChevronRight"
+                    size="18"
+                    class="shrink-0 text-dsc-muted"
+                    aria-hidden="true"
+                  />
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (history.isLoading() && !history.hasValue()) {
+        <div class="rounded-2xl border border-dsc-border bg-dsc-background p-5">
+          <app-skeleton [lines]="4" label="Cargando tu formación" />
+        </div>
+      } @else if (history.error()) {
+        <section class="flex flex-col gap-3 rounded-2xl border border-dsc-border bg-dsc-background p-5">
+          <p role="alert" data-testid="home-history-error" class="m-0 text-sm text-dsc-danger">
+            No se pudo cargar tu formación.
+          </p>
+          <app-button variant="outline" size="sm" (clicked)="history.reload()"
+            >Reintentar</app-button
+          >
+        </section>
+      } @else if (myHistory()) {
+        <section
+          data-testid="home-training"
+          class="flex flex-col gap-2 rounded-2xl border border-dsc-border bg-dsc-background p-5"
+          aria-labelledby="inicio-formacion"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="inicio-formacion" class="m-0 text-lg font-bold text-dsc-text">Mi formación</h2>
+            <a
+              routerLink="/formacion/historial"
+              class="inline-flex min-h-10 items-center text-sm font-semibold text-dsc-primary-hover no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
+              >Ver historial formativo</a
+            >
+          </div>
+          <app-summary-list [items]="training()" />
+        </section>
+      } @else {
+        <section
+          data-testid="home-no-leader"
+          class="rounded-2xl border border-dsc-primary/30 bg-dsc-soft p-5"
+        >
+          <h2 class="m-0 text-lg font-bold text-dsc-navy">
+            Tu cuenta no tiene un dirigente asociado
+          </h2>
+          <p class="mt-1 mb-0 text-sm text-dsc-navy">
+            Pide a la Secretaría Distrital que vincule tu cuenta con tu registro de dirigente.
+          </p>
+        </section>
+      }
+    </div>
+
+    <div>
+      <section
+        class="rounded-2xl border border-dsc-border bg-dsc-background p-5"
+        aria-labelledby="inicio-modulos"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-x-3">
+          <h2 id="inicio-modulos" class="m-0 text-lg font-bold text-dsc-text">Próximos módulos</h2>
+          <a
+            data-testid="home-calendar-link"
+            routerLink="/calendario"
+            class="inline-flex min-h-10 items-center text-sm font-semibold text-dsc-primary-hover no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
+            >Ver calendario</a
+          >
+        </div>
+        @if (sessions.isLoading() && !sessions.hasValue()) {
+          <app-skeleton class="mt-3" [lines]="4" label="Cargando los próximos módulos" />
+        } @else if (sessions.error()) {
+          <p
+            role="alert"
+            data-testid="home-sessions-error"
+            class="mt-3 mb-3 text-sm text-dsc-danger"
+          >
+            No se pudieron cargar los módulos.
+          </p>
+          <app-button variant="outline" size="sm" (clicked)="sessions.reload()"
+            >Reintentar</app-button
+          >
+        } @else if (upcoming().length > 0) {
+          <app-upcoming-modules class="mt-1 -mb-3" [sessions]="upcoming()" />
+        } @else {
+          <p data-testid="home-sessions-empty" class="mt-3 mb-0 text-sm text-dsc-muted">
+            Todavía no hay módulos programados.
+          </p>
+        }
+      </section>
+    </div>
+  </div>
+</div>

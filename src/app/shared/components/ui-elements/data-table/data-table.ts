@@ -24,7 +24,7 @@ export interface DataTableColumn<T = unknown> {
   readonly pinned?: boolean;
 }
 
-const PINNED_CLASS = 'md:sticky md:right-0 md:shadow-[-1px_0_0_var(--color-border)]';
+const PINNED_CLASS = 'md:sticky md:right-0 md:shadow-[-1px_0_0_var(--color-dsc-border)]';
 
 /**
  * Tabla de datos con columnas configurables, plantillas de celda, carga y estado vacío
@@ -42,7 +42,7 @@ const PINNED_CLASS = 'md:sticky md:right-0 md:shadow-[-1px_0_0_var(--color-borde
 })
 export class DataTable<T> {
   protected readonly pinnedHeaderClass = `${PINNED_CLASS} md:bg-dsc-soft`;
-  protected readonly pinnedCellClass = `${PINNED_CLASS} md:bg-elevated`;
+  protected readonly pinnedCellClass = `${PINNED_CLASS} md:bg-dsc-background`;
 
   /** Columnas en orden de aparición. */
   readonly columns = input.required<readonly DataTableColumn<T>[]>();

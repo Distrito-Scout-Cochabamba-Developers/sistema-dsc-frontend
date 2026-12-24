@@ -81,7 +81,7 @@ function isStepCompleted({ number, status }: ResolvedSubmissionStep): boolean {
             <span
               data-testid="submission-step-version"
               [attr.data-version]="step.version"
-              class="text-xs text-muted tabular-nums"
+              class="text-xs text-dsc-muted tabular-nums"
             >
               Versión {{ step.version }}
             </span>

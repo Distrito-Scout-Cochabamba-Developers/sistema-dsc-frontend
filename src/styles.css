@@ -2,22 +2,11 @@
 
 @theme {
   /* Paleta de marca (fuente de verdad: sistema de diseño DSC) */
-  --color-surface: #f8fafc;
-  --color-elevated: #ffffff; /* tarjetas/inputs/header sobre `surface` */
-  --color-ink: #0f172a;
-  --color-muted: #64748b;
-  --color-border: #e2e8f0;
-  --color-dsc: #009ee2;
   --color-dsc-dark: #005a87;
   --color-dsc-navy: #0b3a5b;
   --color-dsc-soft: #e8f6fc;
-  --color-secondary: #fac101;
-  --color-secondary-dark: #a17a00;
-  --color-secondary-soft: #fef3c7;
   --color-warning-bg: #fef3c7;
   --color-warning-ink: #92400e;
-  --color-warning-btn: #b45309;
-  --color-danger: #dc2626;
   --color-danger-soft: #fef2f2;
   --font-sans: "Segoe UI", "Helvetica Neue", sans-serif;
 
@@ -51,12 +40,12 @@
   /* Superficies */
   --color-dsc-background: #ffffff;
   --color-dsc-surface: #f8fafc;
-  --color-dsc-border: #bdcad5;
+  --color-dsc-border: #d3dde6;
 
   /* Estados */
   --color-dsc-success: #16834a;
   --color-dsc-warning: #b86a08;
-  --color-dsc-danger: #dc3545;
+  --color-dsc-danger: #ba1a1a;
   --color-dsc-default: #565E74;
 
   /* Bordes */
@@ -74,8 +63,8 @@ body {
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background: var(--color-surface);
-  color: var(--color-ink);
+  background: var(--color-dsc-surface);
+  color: var(--color-dsc-text);
   caret-color: var(--color-dsc-dark);
 }
 

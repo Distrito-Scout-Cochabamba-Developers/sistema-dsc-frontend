@@ -9,7 +9,7 @@
       Formularios & Entradas
     </h1>
 
-    <p class="mt-1 text-sm text-slate-500">
+    <p class="mt-1 text-sm text-dsc-muted">
       Componentes de selección, configuración y entrada de información.
     </p>
   </header>
@@ -38,14 +38,14 @@
 
         <!-- DEFAULT -->
         <article class="flex min-h-[205px] flex-col rounded-2xl
-                        border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+                        border border-dsc-border bg-dsc-background p-4 sm:p-6 shadow-sm">
 
           <div class="mb-3 flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wide text-dsc-navy">
               Estado Default
             </span>
 
-            <span class="text-[11px] text-slate-500">
+            <span class="text-[11px] text-dsc-muted">
               Activo
             </span>
           </div>
@@ -61,11 +61,11 @@
           />
 
           <div class="mt-auto flex items-center justify-between pt-5">
-            <span class="text-[11px] text-slate-500">
+            <span class="text-[11px] text-dsc-muted">
               Hover/Blur estándar
             </span>
 
-            <span class="text-slate-500" aria-hidden="true">
+            <span class="text-dsc-muted" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none">
                 <circle cx="12" cy="12" r="9"
                         stroke="currentColor" stroke-width="1.8"/>
@@ -81,14 +81,14 @@
 
         <!-- FOCUS -->
         <article class="flex min-h-[205px] flex-col rounded-2xl
-                        border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+                        border border-dsc-border bg-dsc-background p-4 sm:p-6 shadow-sm">
 
           <div class="mb-3 flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wide text-sky-700">
+            <span class="text-xs font-semibold uppercase tracking-wide text-dsc-dark">
               Estado Enfocado (Focus)
             </span>
 
-            <span class="rounded-full bg-blue-100 px-2 py-1 text-[10px] text-blue-800">
+            <span class="rounded-full bg-dsc-soft px-2 py-1 text-[10px] text-dsc-dark">
               Halo 3px
             </span>
           </div>
@@ -99,16 +99,16 @@
             type="email"
             [value]="emailAddress()"
             [focusedDemo]="true"
-            hint="Indicador de foco activo #009FE3 para soporte motriz."
+            hint="Indicador de foco activo #009EE2 para soporte motriz."
             (valueChange)="emailAddress.set($event)"
           />
 
           <div class="mt-auto flex items-center justify-between pt-5">
-            <span class="text-[11px] text-slate-500">
+            <span class="text-[11px] text-dsc-muted">
               Soporte NVDA / VoiceOver
             </span>
 
-            <span class="text-dsc-primary" aria-hidden="true">
+            <span class="text-dsc-primary-hover" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none">
                 <path d="M2 12S5.5 5 12 5S22 12 22 12
                         S18.5 19 12 19S2 12 2 12Z"
@@ -124,14 +124,14 @@
 
         <!-- READ ONLY -->
         <article class="flex min-h-[205px] flex-col rounded-2xl
-                        border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+                        border border-dsc-border bg-dsc-background p-4 sm:p-6 shadow-sm">
 
           <div class="mb-3 flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wide text-dsc-navy">
               Solo lectura
             </span>
 
-            <span class="text-[11px] text-slate-500">
+            <span class="text-[11px] text-dsc-muted">
               Bloqueado
             </span>
           </div>
@@ -146,11 +146,11 @@
           />
 
           <div class="mt-auto flex items-center justify-between pt-5">
-            <span class="text-[11px] text-slate-500">
+            <span class="text-[11px] text-dsc-muted">
               No interactivo (solo lectura)
             </span>
 
-            <span class="text-slate-500" aria-hidden="true">
+            <span class="text-dsc-muted" aria-hidden="true">
               <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none">
                 <circle cx="12" cy="12" r="9"
                         stroke="currentColor" stroke-width="1.8"/>
@@ -177,7 +177,7 @@
         Campos con Iconografía Asistida
       </h2>
 
-      <p class="mt-1 text-xs text-slate-500">
+      <p class="mt-1 text-xs text-dsc-muted">
         Entradas especializadas con elementos visuales complementarios.
       </p>
     </div>
@@ -186,7 +186,7 @@
 
       <!-- SEARCH -->
       <article class="flex min-h-[155px] flex-col rounded-2xl
-                      border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+                      border border-dsc-border bg-dsc-background p-4 sm:p-6 shadow-sm">
 
         <app-text-field
           inputId="assisted-search"
@@ -204,7 +204,7 @@
 
       <!-- CURRENCY -->
       <article class="flex min-h-[155px] flex-col rounded-2xl
-                      border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+                      border border-dsc-border bg-dsc-background p-4 sm:p-6 shadow-sm">
 
         <app-text-field
           inputId="assisted-budget"
@@ -222,7 +222,7 @@
 
       <!-- EMAIL -->
       <article class="flex min-h-[155px] flex-col rounded-2xl
-                      border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+                      border border-dsc-border bg-dsc-background p-4 sm:p-6 shadow-sm">
 
         <app-text-field
           inputId="assisted-contact"
@@ -240,7 +240,7 @@
 
       <!-- PASSWORD -->
       <article class="flex min-h-[155px] flex-col rounded-2xl
-                      border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+                      border border-dsc-border bg-dsc-background p-4 sm:p-6 shadow-sm">
 
         <app-text-field
           inputId="assisted-password"
@@ -276,7 +276,7 @@
 
       <!-- SUCCESS -->
       <article class="flex min-h-[185px] flex-col rounded-2xl
-                      border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+                      border border-dsc-border bg-dsc-background p-4 sm:p-6 shadow-sm">
 
         <app-text-field
           inputId="validation-subdomain"
@@ -293,7 +293,7 @@
 
       <!-- WARNING -->
       <article class="flex min-h-[185px] flex-col rounded-2xl
-                      border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+                      border border-dsc-border bg-dsc-background p-4 sm:p-6 shadow-sm">
 
         <app-text-field
           inputId="validation-storage"
@@ -310,7 +310,7 @@
 
       <!-- ERROR -->
       <article class="flex min-h-[185px] flex-col rounded-2xl
-                      border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+                      border border-dsc-border bg-dsc-background p-4 sm:p-6 shadow-sm">
 
         <app-text-field
           inputId="validation-api-key"
@@ -346,7 +346,7 @@
 
     <section
       class="flex min-h-[285px] flex-col rounded-2xl
-             border border-slate-100 bg-white p-4 sm:p-6
+             border border-dsc-border bg-dsc-background p-4 sm:p-6
              shadow-sm"
     >
 
@@ -355,7 +355,7 @@
           Casillas de Verificación (Checkboxes)
         </h2>
 
-        <p class="mt-1 text-xs text-slate-500">
+        <p class="mt-1 text-xs text-dsc-muted">
           Soporte de estados seleccionados y deseleccionados.
         </p>
       </div>
@@ -394,7 +394,7 @@
 
     <section
       class="flex min-h-[285px] flex-col rounded-2xl
-             border border-slate-100 bg-white p-4 sm:p-6
+             border border-dsc-border bg-dsc-background p-4 sm:p-6
              shadow-sm"
     >
 
@@ -403,7 +403,7 @@
           Botones de Opción Única (Radios)
         </h2>
 
-        <p class="mt-1 text-xs text-slate-500">
+        <p class="mt-1 text-xs text-dsc-muted">
           Punto concéntrico estilizado en el azul corporativo.
         </p>
       </div>
@@ -424,7 +424,7 @@
 
     <section
       class="flex min-h-[285px] flex-col rounded-2xl
-             border border-slate-100 bg-white p-4 sm:p-6
+             border border-dsc-border bg-dsc-background p-4 sm:p-6
              shadow-sm"
     >
 
@@ -433,7 +433,7 @@
           Conmutadores (Toggle Switches)
         </h2>
 
-        <p class="mt-1 text-xs text-slate-500">
+        <p class="mt-1 text-xs text-dsc-muted">
           Acción binaria rápida para opciones de configuración.
         </p>
       </div>
@@ -465,7 +465,7 @@
 
     <section
       class="flex min-h-[220px] flex-col rounded-2xl
-             border border-slate-100 bg-white p-4 sm:p-6
+             border border-dsc-border bg-dsc-background p-4 sm:p-6
              shadow-sm"
     >
 
@@ -480,7 +480,7 @@
       />
 
       <div class="mt-auto pt-6">
-        <p class="text-[11px] text-slate-500">
+        <p class="text-[11px] text-dsc-muted">
           Soporta navegación nativa con teclado
         </p>
       </div>
@@ -494,7 +494,7 @@
 
     <section
       class="flex min-h-[220px] flex-col rounded-2xl
-             border border-slate-100 bg-white p-4 sm:p-6
+             border border-dsc-border bg-dsc-background p-4 sm:p-6
              shadow-sm"
     >
 
@@ -509,7 +509,7 @@
       />
 
       <div class="mt-auto pt-6">
-        <p class="text-[11px] text-slate-500">
+        <p class="text-[11px] text-dsc-muted">
           Contenedor adaptativo y flexible
         </p>
       </div>
@@ -523,7 +523,7 @@
 
     <section
       class="flex min-h-[220px] flex-col rounded-2xl
-             border border-slate-100 bg-white p-4 sm:p-6
+             border border-dsc-border bg-dsc-background p-4 sm:p-6
              shadow-sm"
     >
 
@@ -539,7 +539,7 @@
       />
 
       <div class="mt-auto pt-6">
-        <p class="text-[11px] text-slate-500">
+        <p class="text-[11px] text-dsc-muted">
           Contador dinámico en tiempo real
         </p>
       </div>
@@ -558,7 +558,7 @@
         Selectores de fecha
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Componentes para seleccionar fechas individuales.
       </p>
     </div>
@@ -566,13 +566,13 @@
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
       <!-- DATE PICKER SIMPLE -->
-      <div class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div class="rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
         <div class="mb-5">
           <h3 class="text-sm font-semibold text-dsc-text">
             Datepicker simple
           </h3>
 
-          <p class="mt-1 text-xs text-slate-500">
+          <p class="mt-1 text-xs text-dsc-muted">
             Selección de una fecha específica.
           </p>
         </div>
@@ -586,8 +586,8 @@
           (dateChange)="selectedDate.set($event)"
         />
 
-        <div class="mt-5 rounded-lg bg-slate-50 p-3">
-          <p class="text-xs text-slate-500">
+        <div class="mt-5 rounded-lg bg-dsc-surface p-3">
+          <p class="text-xs text-dsc-muted">
             Valor seleccionado:
           </p>
 
@@ -611,12 +611,12 @@
         Lista de asistencia
       </h2>
 
-      <p class="mt-1 text-sm text-slate-500">
+      <p class="mt-1 text-sm text-dsc-muted">
         Lista táctil de inscritos para celular, con marcar todos y modo solo lectura.
       </p>
     </div>
 
-    <div class="max-w-md rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+    <div class="max-w-md rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
       <app-toggle
         label="Solo lectura"
         [(checked)]="attendanceReadonly"
@@ -629,8 +629,8 @@
         (attendanceChange)="attendanceState.set($event)"
       />
 
-      <div class="mt-5 rounded-lg bg-slate-50 p-3">
-        <p class="text-xs text-slate-500">
+      <div class="mt-5 rounded-lg bg-dsc-surface p-3">
+        <p class="text-xs text-dsc-muted">
           Presentes emitidos:
         </p>
 
@@ -650,13 +650,13 @@
   <!-- ====================================== -->
 
   <footer class="mt-8 rounded-xl border border-dsc-border
-                 bg-white p-5">
+                 bg-dsc-background p-5">
 
     <h2 class="text-sm font-semibold text-dsc-text">
       Información de los componentes
     </h2>
 
-    <p class="mt-2 text-xs leading-relaxed text-slate-500">
+    <p class="mt-2 text-xs leading-relaxed text-dsc-muted">
       Todos los controles de esta sección son componentes
       independientes y reutilizables. Reciben sus propiedades
       mediante inputs y comunican sus interacciones mediante

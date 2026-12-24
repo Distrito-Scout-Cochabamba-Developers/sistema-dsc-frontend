@@ -15,12 +15,12 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div data-testid="skeleton" role="status" aria-busy="true" [attr.aria-label]="label()" class="space-y-3">
+    <div data-testid="skeleton" role="status" aria-busy="true" [attr.aria-label]="label()" class="flex flex-col gap-3">
       @for (line of lineIndexes(); track line; let last = $last) {
         <div
           data-testid="skeleton-line"
           aria-hidden="true"
-          class="h-4 animate-pulse rounded-md bg-muted/20 motion-reduce:animate-none"
+          class="h-4 animate-pulse rounded-md bg-dsc-muted/20 motion-reduce:animate-none"
           [class.w-full]="!last || lineIndexes().length === 1"
           [class.w-2/3]="last && lineIndexes().length > 1"
         ></div>

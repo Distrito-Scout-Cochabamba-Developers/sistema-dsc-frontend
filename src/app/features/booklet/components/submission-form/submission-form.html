@@ -1,19 +1,19 @@
 <section
   data-testid="submission-form"
   aria-labelledby="submission-form-heading"
-  class="flex flex-col gap-6 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+  class="flex flex-col gap-6 rounded-2xl border border-dsc-border bg-dsc-background p-4 md:p-6"
 >
   <header>
-    <h2 id="submission-form-heading" class="m-0 text-xl font-bold text-ink">
+    <h2 id="submission-form-heading" class="m-0 text-lg font-bold text-dsc-text">
       Hacer el {{ title().toLowerCase() }}
     </h2>
     @if (deadline(); as limit) {
       <p
         data-testid="submission-deadline"
         [attr.data-overdue]="limit.overdue"
-        class="mt-1 mb-0 text-sm text-muted"
+        class="mt-1 mb-0 text-sm text-dsc-muted"
       >
-        Fecha límite: <span class="font-semibold text-ink tabular-nums">{{ limit.date | dscDate }}</span>.
+        Fecha límite: <span class="font-semibold text-dsc-text tabular-nums">{{ limit.date | dscDate }}</span>.
         @if (limit.overdue) {
           Ya pasó: puedes enviar igual y quedará marcado como fuera de plazo.
         }
@@ -23,10 +23,10 @@
 
   @if (branch(); as current) {
     <fieldset class="m-0 flex flex-col gap-3 border-0 p-0">
-      <legend class="mb-1 p-0 text-base font-bold text-ink">Rama</legend>
-      <p class="m-0 text-sm text-muted">
+      <legend class="mb-1 p-0 text-base font-bold text-dsc-text">Rama</legend>
+      <p class="m-0 text-sm text-dsc-muted">
         Rama actual de {{ booklet().leader.fullName }}:
-        <strong data-testid="current-branch" class="text-ink">{{ current.name }}</strong>. Quedará fija
+        <strong data-testid="current-branch" class="text-dsc-text">{{ current.name }}</strong>. Quedará fija
         en el cuadernillo.
       </p>
       <app-checkbox
@@ -37,7 +37,7 @@
         [(checked)]="branchConfirmed"
       />
       @if (branchError()) {
-        <p data-testid="branch-error" role="alert" class="m-0 text-sm text-danger">
+        <p data-testid="branch-error" role="alert" class="m-0 text-sm text-dsc-danger">
           Confirma la rama para poder enviar.
         </p>
       }
@@ -58,7 +58,7 @@
     class="rounded-xl bg-dsc-soft px-4 py-3 text-sm text-dsc-navy"
   >
     <h3 id="submission-guide-heading" class="m-0 text-sm font-bold">Qué debe incluir</h3>
-    <ul class="mt-2 mb-0 list-disc space-y-1 pl-5">
+    <ul class="mt-2 mb-0 list-disc flex flex-col gap-1 pl-5">
       @for (item of guide(); track item.id) {
         <li [attr.data-guide-item]="item.id">{{ item.text }}</li>
       }
@@ -68,12 +68,12 @@
 
   @if (presentsModules()) {
     <fieldset data-testid="module-selection" class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
-      <legend class="mb-1 p-0 text-base font-bold text-ink">Módulos que se presentan</legend>
+      <legend class="mb-1 p-0 text-base font-bold text-dsc-text">Módulos que se presentan</legend>
       @if (modulesError()) {
         <p
           data-testid="modules-error"
           role="alert"
-          class="m-0 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger"
+          class="m-0 rounded-lg bg-danger-soft px-4 py-3 text-sm text-dsc-danger"
         >
           {{ modulesError() }}
         </p>
@@ -134,7 +134,7 @@
     <p
       data-testid="submission-error"
       role="alert"
-      class="m-0 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger"
+      class="m-0 rounded-lg bg-danger-soft px-4 py-3 text-sm text-dsc-danger"
     >
       {{ submitError() }}
     </p>
@@ -142,7 +142,7 @@
 
   @if (sending()) {
     <div data-testid="submission-progress" class="flex flex-col gap-2">
-      <p role="status" class="m-0 text-sm text-muted">
+      <p role="status" class="m-0 text-sm text-dsc-muted">
         @if (percent() === 100) {
           Archivos subidos. Registrando el envío…
         } @else {
@@ -175,9 +175,9 @@
   (closed)="closeIncorrectBranch()"
 >
   <h2 dialog-header class="m-0">La rama no es correcta</h2>
-  <p class="m-0 text-sm text-muted">
-    Avisaremos a <strong class="text-ink">{{ booklet().leader.fullName }}</strong> que su rama actual,
-    <strong class="text-ink">{{ incorrectBranch()?.name }}</strong>, no es correcta. No podrás hacer el envío hasta que la cambie o retires el aviso.
+  <p class="m-0 text-sm text-dsc-muted">
+    Avisaremos a <strong class="text-dsc-text">{{ booklet().leader.fullName }}</strong> que su rama actual,
+    <strong class="text-dsc-text">{{ incorrectBranch()?.name }}</strong>, no es correcta. No podrás hacer el envío hasta que la cambie o retires el aviso.
   </p>
   <app-button
     dialog-footer

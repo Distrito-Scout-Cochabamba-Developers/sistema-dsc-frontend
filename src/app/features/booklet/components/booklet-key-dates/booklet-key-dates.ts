@@ -38,9 +38,9 @@ type KeyDateCell = TemplateRef<DataTableCellContext<KeyDateRow>>;
   template: `
     @if (keyDates(); as dates) {
       <div data-testid="key-dates" class="flex flex-col gap-3">
-        <p class="m-0 text-sm text-muted">
+        <p class="m-0 text-sm text-dsc-muted">
           Fechas estimadas: son orientativas y no impiden hacer un envío. Inicio estimado:
-          <span data-testid="key-dates-start" class="font-semibold text-ink tabular-nums">{{
+          <span data-testid="key-dates-start" class="font-semibold text-dsc-text tabular-nums">{{
             dates.startDate | dscDate
           }}</span
           >.
@@ -54,14 +54,14 @@ type KeyDateCell = TemplateRef<DataTableCellContext<KeyDateRow>>;
       </div>
     } @else {
       <div data-testid="deadline-rules" class="flex flex-col gap-3">
-        <p class="m-0 text-sm text-muted">
+        <p class="m-0 text-sm text-dsc-muted">
           Las fechas se calcularán con el primer envío. Mientras tanto, estos son los plazos:
         </p>
-        <dl class="m-0 divide-y divide-border rounded-2xl border border-border bg-elevated text-sm">
+        <dl class="m-0 divide-y divide-dsc-border rounded-2xl border border-dsc-border bg-dsc-background text-sm">
           @for (rule of ruleTexts(); track rule.id) {
             <div class="gap-4 px-4 py-3 sm:flex" [attr.data-rule]="rule.id">
-              <dt class="font-semibold text-ink sm:w-36 sm:shrink-0">{{ rule.title }}</dt>
-              <dd class="m-0 mt-0.5 text-muted sm:mt-0">{{ rule.text }}</dd>
+              <dt class="font-semibold text-dsc-text sm:w-36 sm:shrink-0">{{ rule.title }}</dt>
+              <dd class="m-0 mt-0.5 text-dsc-muted sm:mt-0">{{ rule.text }}</dd>
             </div>
           }
         </dl>

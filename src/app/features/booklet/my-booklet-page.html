@@ -1,9 +1,9 @@
-<section class="mx-auto max-w-4xl flex flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
-  <header class="border-b border-border pb-5">
-    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+<section class="mx-auto max-w-4xl flex flex-col gap-6 md:gap-8 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-dsc-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
       Mi cuadernillo
     </h1>
-    <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+    <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
       El avance de tu práctica supervisada y sus plazos.
     </p>
   </header>
@@ -50,9 +50,9 @@
         <section
           data-testid="start-booklet"
           aria-labelledby="start-booklet-heading"
-          class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+          class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dsc-border bg-dsc-background p-4 md:p-6"
         >
-          <h2 id="start-booklet-heading" class="m-0 text-lg font-bold text-ink">
+          <h2 id="start-booklet-heading" class="m-0 text-lg font-bold text-dsc-text">
             Ya puedes iniciar el cuadernillo {{ level }}
           </h2>
           <app-button data-testid="start-booklet-action" (clicked)="openStartPicker()"
@@ -88,7 +88,7 @@
   @if (terminatingAdvisory(); as advisory) {
     <p class="m-0">
       Se terminará el vínculo con
-      <strong class="text-ink">{{ advisory.advisor.fullName }}</strong>. No se podrán hacer envíos
+      <strong class="text-dsc-text">{{ advisory.advisor.fullName }}</strong>. No se podrán hacer envíos
       hasta que elijas otro Asesor Personal de Formación y acepte la solicitud. Los envíos y
       revisiones anteriores se conservan.
     </p>

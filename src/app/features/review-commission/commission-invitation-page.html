@@ -1,6 +1,6 @@
-<section class="mx-auto max-w-3xl flex flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
-  <header class="border-b border-border pb-5">
-    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+<section class="mx-auto max-w-3xl flex flex-col gap-6 md:gap-8 px-4 py-6 md:px-8 md:py-10">
+  <header class="border-b border-dsc-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
       Invitación a la Comisión Revisora
     </h1>
   </header>
@@ -19,20 +19,20 @@
   } @else if (invitation(); as pending) {
     <article
       data-testid="invitation"
-      class="flex flex-col gap-4 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+      class="flex flex-col gap-4 rounded-2xl border border-dsc-border bg-dsc-background p-4 md:p-6"
     >
-      <p class="m-0 text-body text-ink">
+      <p class="m-0 text-body text-dsc-text">
         <strong>{{ invitedBy() }}</strong> te invitó a formar parte de la Comisión Revisora.
       </p>
-      <p class="m-0 text-sm text-muted">
+      <p class="m-0 text-sm text-dsc-muted">
         Si aceptas, se te podrán asignar cuadernillos de otros dirigentes para revisar sus envíos.
       </p>
-      <p class="m-0 text-sm text-muted">
+      <p class="m-0 text-sm text-dsc-muted">
         Invitación del {{ pending.invitedAt | dscDate }}. Puedes responder hasta el
-        <strong class="text-ink">{{ pending.expiresAt | dscDate }}</strong>.
+        <strong class="text-dsc-text">{{ pending.expiresAt | dscDate }}</strong>.
       </p>
       @if (submitError()) {
-        <p data-testid="invitation-error" role="alert" class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+        <p data-testid="invitation-error" role="alert" class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger">
           {{ submitError() }}
         </p>
       }
@@ -70,7 +70,7 @@
   (closed)="closeRejection()"
 >
   <h2 dialog-header class="m-0">Rechazar la invitación</h2>
-  <p class="m-0 text-sm text-muted">
+  <p class="m-0 text-sm text-dsc-muted">
     No formarás parte de la Comisión Revisora. Para participar más adelante necesitarás otra invitación.
   </p>
   <app-button
