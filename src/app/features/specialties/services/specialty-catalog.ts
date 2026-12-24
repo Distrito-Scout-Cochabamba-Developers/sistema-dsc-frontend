@@ -14,6 +14,12 @@ const LOADERS: Record<SpecialtyBranchCode, () => Promise<BranchCatalog>> = {
   SCOUTS: () => import('../data/scouts/scouts.catalog').then((m) => m.SCOUTS_CATALOG),
 };
 
+/** Rama y cantidad de fichas publicadas en ella. */
+export interface BranchCount {
+  readonly branch: SpecialtyBranch;
+  readonly count: number;
+}
+
 /**
  * Acceso al catálogo de especialidades.
  *
@@ -31,11 +37,31 @@ export class SpecialtyCatalog {
   loadBranch(branch: SpecialtyBranchCode): Promise<BranchCatalog> {
     return LOADERS[branch]();
   }
+
+  /**
+   * Ramas con al menos una ficha publicada y su cantidad, en orden de edad.
+   *
+   * @throws {TypeError} Si el contenido de alguna rama no se puede descargar.
+   */
+  async loadBranchCounts(): Promise<readonly BranchCount[]> {
+    const counts = await Promise.all(
+      SPECIALTY_BRANCHES.map(async (branch) => ({
+        branch,
+        count: listSpecialties(await this.loadBranch(branch.code)).length,
+      })),
+    );
+    return counts.filter(({ count }) => count > 0);
+  }
 }
 
 /** Rama publicada que corresponde a un segmento de URL. */
 export function findBranch(slug: string): SpecialtyBranch | undefined {
   return SPECIALTY_BRANCHES.find((branch) => branch.slug === slug);
+}
+
+/** Especialidades de la rama en el orden del manual. */
+export function listSpecialties(catalog: BranchCatalog): readonly Specialty[] {
+  return catalog.categories.flatMap(({ specialties }) => specialties);
 }
 
 /** Especialidad de la rama con ese segmento de URL, junto con su categoría. */
@@ -52,6 +78,19 @@ export function findSpecialty(
 
 /** URL pública de la insignia; la carpeta sale de la rama para no cruzar homónimas. */
 export function badgeUrl(specialty: Pick<Specialty, 'branch' | 'badge'>): string {
-  const branch = SPECIALTY_BRANCHES.find(({ code }) => code === specialty.branch)!;
-  return `/assets/especialidades/${branch.slug}/${specialty.badge}`;
+  return `/assets/especialidades/${branchSlug(specialty.branch)}/${specialty.badge}`;
+}
+
+/** URL pública del emblema de la rama. */
+export function emblemUrl({ slug }: SpecialtyBranch): string {
+  return `/assets/ramas/${slug}.svg`;
+}
+
+/** Ruta de la ficha dentro de su propia rama. */
+export function specialtyPath(specialty: Pick<Specialty, 'branch' | 'slug'>): string {
+  return `/especialidades/${branchSlug(specialty.branch)}/${specialty.slug}`;
+}
+
+function branchSlug(code: SpecialtyBranchCode): string {
+  return SPECIALTY_BRANCHES.find((branch) => branch.code === code)!.slug;
 }

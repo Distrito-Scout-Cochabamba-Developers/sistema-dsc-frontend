@@ -97,6 +97,7 @@ export class MainLayout {
   /** Enlaces públicos del encabezado; en móvil con sesión se listan dentro del menú. */
   protected readonly primaryLinks: readonly FeatureNavLink[] = [
     { path: '/calendario', label: 'Calendario' },
+    { path: '/especialidades', label: 'Especialidades' },
     { path: '/', label: 'Inicio' },
   ];
 
