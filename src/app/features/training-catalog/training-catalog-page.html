@@ -23,6 +23,22 @@
     </p>
   }
 
+  @if (unreachableLevels().length > 0) {
+    <div role="status" class="rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-ink">
+      <p class="m-0">El módulo se guardó, pero estos niveles ya no pueden alcanzar su mínimo obligatorio:</p>
+      <ul class="mt-2 mb-0 pl-5">
+        @for (level of unreachableLevels(); track level.code) {
+          <li data-testid="unreachable-level" [attr.data-level-code]="level.code">
+            {{ level.name }}: exige {{ level.minMandatoryModulesCount }} y en la línea
+            {{ level.trainingLineCode }}
+            {{ level.eligibleInLineCount === 1 ? 'queda' : 'quedan' }}
+            {{ level.eligibleInLineCount }}.
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
   @if (loading()) {
     <p class="text-sm text-dsc-muted" role="status">Cargando catálogo de módulos…</p>
   } @else if (error()) {
