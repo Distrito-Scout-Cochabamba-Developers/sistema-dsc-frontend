@@ -20,7 +20,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
         <div
           data-testid="skeleton-line"
           aria-hidden="true"
-          class="h-4 animate-pulse rounded-md bg-muted/20 motion-reduce:animate-none"
+          class="h-4 animate-pulse rounded-md bg-dsc-muted/20 motion-reduce:animate-none"
           [class.w-full]="!last || lineIndexes().length === 1"
           [class.w-2/3]="last && lineIndexes().length > 1"
         ></div>

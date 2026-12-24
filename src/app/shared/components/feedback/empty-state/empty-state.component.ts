@@ -45,7 +45,7 @@ const ICON_PATHS: Record<EmptyStateIcon, readonly string[]> = {
   template: `
     <section
       data-testid="empty-state"
-      class="flex flex-col items-center rounded-2xl border border-dashed border-border bg-elevated px-6 py-10 text-center"
+      class="flex flex-col items-center rounded-2xl border border-dashed border-dsc-border bg-dsc-background px-6 py-10 text-center"
     >
       <svg
         data-testid="empty-state-icon"
@@ -57,15 +57,15 @@ const ICON_PATHS: Record<EmptyStateIcon, readonly string[]> = {
         stroke-width="1.5"
         stroke-linecap="round"
         stroke-linejoin="round"
-        class="h-12 w-12 text-muted"
+        class="h-12 w-12 text-dsc-muted"
       >
         @for (d of iconPaths(); track d) {
           <path [attr.d]="d" />
         }
       </svg>
-      <h2 data-testid="empty-state-title" class="mt-4 text-lg font-semibold text-ink">{{ title() }}</h2>
+      <h2 data-testid="empty-state-title" class="mt-4 text-lg font-semibold text-dsc-text">{{ title() }}</h2>
       @if (description(); as text) {
-        <p data-testid="empty-state-description" class="mt-1 max-w-md text-sm text-muted">{{ text }}</p>
+        <p data-testid="empty-state-description" class="mt-1 max-w-md text-sm text-dsc-muted">{{ text }}</p>
       }
       @if (actionLabel(); as label) {
         <div data-testid="empty-state-action" class="mt-6">

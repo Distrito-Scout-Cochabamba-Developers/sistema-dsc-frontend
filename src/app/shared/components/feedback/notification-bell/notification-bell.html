@@ -2,7 +2,7 @@
   #triggerButton
   type="button"
   data-testid="notification-bell-trigger"
-  class="relative inline-flex size-10 cursor-pointer items-center justify-center rounded-lg border border-transparent text-ink transition-colors hover:bg-dsc-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2"
+  class="relative inline-flex size-10 cursor-pointer items-center justify-center rounded-lg border border-transparent text-dsc-text transition-colors hover:bg-dsc-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2"
   [attr.aria-label]="bellAriaLabel()"
   [attr.aria-expanded]="panelOpen()"
   [attr.aria-controls]="panelOpen() ? panelId : null"
@@ -26,7 +26,7 @@
     <span
       data-testid="notification-bell-count"
       aria-hidden="true"
-      class="absolute -top-0.5 -right-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-[10px] leading-none font-bold text-white tabular-nums"
+      class="absolute -top-0.5 -right-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-dsc-danger px-1.5 py-0.5 text-[10px] leading-none font-bold text-white tabular-nums"
     >
       {{ badgeText() }}
     </span>
@@ -38,15 +38,15 @@
     [id]="panelId"
     data-testid="notification-bell-panel"
     aria-label="Notificaciones"
-    class="fixed inset-x-4 top-16 z-40 flex max-h-[calc(100dvh-5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-elevated shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96"
+    class="fixed inset-x-4 top-16 z-40 flex max-h-[calc(100dvh-5rem)] flex-col overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96"
   >
-    <header class="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
-      <h2 class="m-0 text-sm font-semibold text-ink">Notificaciones</h2>
+    <header class="flex shrink-0 items-center justify-between border-b border-dsc-border px-4 py-3">
+      <h2 class="m-0 text-sm font-semibold text-dsc-text">Notificaciones</h2>
       <button
         type="button"
         data-testid="notification-bell-close"
         aria-label="Cerrar notificaciones"
-        class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
+        class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-dsc-muted transition-colors hover:bg-dsc-surface hover:text-dsc-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
         (click)="closePanel(true)"
       >
         <svg
@@ -73,14 +73,14 @@
           <app-empty-state title="Sin notificaciones" />
         </div>
       } @else {
-        <ul class="m-0 list-none divide-y divide-border p-0">
+        <ul class="m-0 list-none divide-y divide-dsc-border p-0">
           @for (item of notifications(); track item.id) {
             <li
               data-testid="notification-bell-item"
               [attr.data-read]="item.isRead"
               class="flex items-start gap-2 px-4 py-3 transition-colors"
               [class.bg-dsc-soft/40]="!item.isRead"
-              [class.bg-elevated]="item.isRead"
+              [class.bg-dsc-background]="item.isRead"
             >
               @if (item.link) {
                 <a
@@ -88,13 +88,13 @@
                   [attr.href]="item.link"
                   class="min-w-0 flex-1 rounded-md text-left text-sm no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
                   [class.font-medium]="!item.isRead"
-                  [class.text-ink]="!item.isRead"
-                  [class.text-muted]="item.isRead"
+                  [class.text-dsc-text]="!item.isRead"
+                  [class.text-dsc-muted]="item.isRead"
                   (click)="onItemOpen($event, item)"
                 >
                   <span class="block leading-snug">{{ item.text }}</span>
                   @if (item.createdAt) {
-                    <span class="mt-1 block text-xs text-muted">{{ item.createdAt | dscDate }}</span>
+                    <span class="mt-1 block text-xs text-dsc-muted">{{ item.createdAt | dscDate }}</span>
                   }
                 </a>
               } @else {
@@ -103,13 +103,13 @@
                   data-testid="notification-bell-link"
                   class="min-w-0 flex-1 cursor-pointer rounded-md border-0 bg-transparent p-0 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
                   [class.font-medium]="!item.isRead"
-                  [class.text-ink]="!item.isRead"
-                  [class.text-muted]="item.isRead"
+                  [class.text-dsc-text]="!item.isRead"
+                  [class.text-dsc-muted]="item.isRead"
                   (click)="onItemOpen($event, item)"
                 >
                   <span class="block leading-snug">{{ item.text }}</span>
                   @if (item.createdAt) {
-                    <span class="mt-1 block text-xs text-muted">{{ item.createdAt | dscDate }}</span>
+                    <span class="mt-1 block text-xs text-dsc-muted">{{ item.createdAt | dscDate }}</span>
                   }
                 </button>
               }
@@ -141,7 +141,7 @@
           }
         </ul>
         @if (loadFailed()) {
-          <p data-testid="notification-bell-error" role="alert" class="m-0 bg-danger-soft px-4 py-3 text-sm text-danger">
+          <p data-testid="notification-bell-error" role="alert" class="m-0 bg-danger-soft px-4 py-3 text-sm text-dsc-danger">
             No se pudieron cargar las notificaciones.
           </p>
         }
@@ -150,7 +150,7 @@
             <app-button data-testid="notification-bell-retry" variant="outline" (clicked)="retry.emit()">Reintentar</app-button>
           </div>
         } @else if (hasMore()) {
-          <div class="border-t border-border p-2 text-center">
+          <div class="border-t border-dsc-border p-2 text-center">
             <app-button
               data-testid="notification-bell-load-more"
               variant="text"

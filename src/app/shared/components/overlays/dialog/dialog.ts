@@ -75,7 +75,7 @@ export class DialogComponent {
   protected readonly titleId = `app-dialog-title-${nextDialogId++}`;
   protected readonly panelClasses = computed(
     () =>
-      `${SIZE_CLASSES[this.size()]} fixed inset-0 m-auto h-fit max-h-[min(90dvh,48rem)] overflow-hidden rounded-2xl border border-border bg-elevated p-0 text-ink shadow-xl backdrop:bg-ink/55`,
+      `${SIZE_CLASSES[this.size()]} fixed inset-0 m-auto h-fit max-h-[min(90dvh,48rem)] overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background p-0 text-dsc-text shadow-xl backdrop:bg-dsc-text/55`,
   );
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
