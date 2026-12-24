@@ -14,35 +14,59 @@ describe('CurriculumRequirementsViewer', () => {
     fixture = TestBed.createComponent(CurriculumRequirementsViewer);
   });
 
-  it('debe calcular los módulos voluntarios y formatear el resumen de requisitos', () => {
-    const mockRequirements: ModuleRequirementsDto = {
-      totalModulesCount: 12,
-      minMandatoryModulesCount: 2,
-      mandatoryModules: [
-        { id: 1, name: 'Primeros auxilios', description: 'Atención inicial' },
-        { id: 4, name: 'Ciclo de programa', description: null },
-      ],
+  /** Muestra un requisito y devuelve las combinaciones de obligatorios y voluntarios en pantalla. */
+  function combinationsFor(
+    total: number,
+    minMandatory: number,
+    eligible: number,
+    eligibleInLine = eligible,
+  ): string[] {
+    const requirements: ModuleRequirementsDto = {
+      totalModulesCount: total,
+      minMandatoryModulesCount: minMandatory,
+      mandatoryModules: Array.from({ length: eligible }, (_, index) => ({
+        id: index + 1,
+        name: `Módulo ${index + 1}`,
+        description: null,
+      })),
+      eligibleInLineCount: eligibleInLine,
+      isMinimumReachable: eligibleInLine >= minMandatory,
     };
-
     fixture.componentRef.setInput('levelName', 'Insignia de Madera I-II');
     fixture.componentRef.setInput('trainingLineCode', 'PJ');
-    fixture.componentRef.setInput('requirements', mockRequirements);
+    fixture.componentRef.setInput('requirements', requirements);
     fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    return Array.from(
+      root.querySelectorAll<HTMLElement>('[data-testid="module-combination"]'),
+      ({ dataset }) => `${dataset['mandatory']}+${dataset['voluntary']}`,
+    );
+  }
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Configurado');
-    expect(compiled.textContent).toContain('12 módulos');
-    expect(compiled.textContent).toContain('2 de la lista');
-    expect(compiled.textContent).toContain('10 módulos (a elección del dirigente)');
-    expect(compiled.textContent).toContain('Primeros auxilios');
-    expect(compiled.textContent).toContain('Ciclo de programa');
-    const badges = compiled.querySelectorAll('app-badge span');
-    expect(badges.length).toBeGreaterThanOrEqual(2);
-    for (const badge of badges) {
-      if (badge.parentElement?.tagName.toLowerCase() === 'app-badge') {
-        expect(badge.classList.contains('rounded-md')).toBe(true);
-      }
-    }
+  it.each([
+    ['los obligatorios adicionales reducen los voluntarios', 12, 2, 4, ['2+10', '3+9', '4+8']],
+    ['sin mínimo obligatorio', 3, 0, 1, ['0+3', '1+2']],
+    ['el total limita los obligatorios', 3, 2, 5, ['2+1', '3+0']],
+    ['se exigen todos los elegibles', 12, 4, 4, ['4+8']],
+  ])('combinaciones: %s', (_caso, total, minMandatory, eligible, expected) => {
+    expect(combinationsFor(total, minMandatory, eligible)).toEqual(expected);
+  });
+
+  it('solo cuentan los obligatorios elegibles de la línea del nivel', () => {
+    expect(combinationsFor(12, 2, 4, 3)).toEqual(['2+10', '3+9']);
+    expect(combinationsFor(12, 2, 4, 1)).toEqual([]);
+  });
+
+  it('muestra los módulos obligatorios elegibles', () => {
+    combinationsFor(12, 2, 2);
+
+    const items = (fixture.nativeElement as HTMLElement).querySelectorAll(
+      '[data-testid="eligible-module"]',
+    );
+    expect(Array.from(items, (item) => item.textContent)).toEqual([
+      expect.stringContaining('Módulo 1'),
+      expect.stringContaining('Módulo 2'),
+    ]);
   });
 
   it('debe distinguir carga y ausencia de requisitos', () => {
@@ -52,10 +76,10 @@ describe('CurriculumRequirementsViewer', () => {
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('[role="status"]')).not.toBeNull();
-    expect(root.textContent).not.toContain('Sin requisitos');
+    expect(root.querySelector('[data-testid="requirements-not-configured"]')).toBeNull();
     fixture.componentRef.setInput('loading', false);
     fixture.detectChanges();
-    expect(root.textContent).toContain('Sin requisitos');
-    expect(root.textContent).toContain('Sin configuración establecida');
+    expect(root.querySelector('[data-testid="requirements-not-configured"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="module-combination"]')).toBeNull();
   });
 });
