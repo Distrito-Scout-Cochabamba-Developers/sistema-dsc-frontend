@@ -13,6 +13,7 @@ import type {
   BookletTrackingFilters,
   ConfirmLevelsRequest,
   ConfirmLevelsResponseDto,
+  MyAdvisoryDto,
   MyBookletsDto,
   PendingLevelConfirmationDto,
   ReassignReviewerRequest,
@@ -114,9 +115,9 @@ export class BookletService {
    *
    * @returns Observable con las asesorías del asesor.
    */
-  getMyAdvisories(): Observable<readonly AdvisoryDto[]> {
+  getMyAdvisories(): Observable<readonly MyAdvisoryDto[]> {
     return this.http
-      .get<readonly AdvisoryDto[]>(apiUrl('/api/v1/me/advisories'))
+      .get<readonly MyAdvisoryDto[]>(apiUrl('/api/v1/me/advisories'))
       .pipe(bookletDomainErrors());
   }
 

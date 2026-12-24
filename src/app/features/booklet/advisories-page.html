@@ -152,8 +152,14 @@
   <span class="font-semibold text-dsc-text">{{ row.leader.fullName }}</span>
 </ng-template>
 
-<ng-template #activeStatusCell let-row>
-  <app-status-badge [status]="row.status" />
+<ng-template #activeNextCell let-row>
+  @if (row.nextSubmission; as next) {
+    <app-badge data-testid="advisory-next-submission" [attr.data-submission-number]="next.number" size="sm" color="warning">{{
+      nextSubmissionLabel(next)
+    }}</app-badge>
+  } @else {
+    <span class="text-dsc-muted">Nada por ahora</span>
+  }
 </ng-template>
 
 <ng-template #activeSinceCell let-row>
@@ -165,9 +171,14 @@
     <a
       data-testid="advisory-submissions-link"
       [routerLink]="['/formacion/cuadernillo', row.bookletId, 'envios']"
-      [attr.aria-label]="'Envíos de ' + row.leader.fullName"
-      class="inline-flex min-h-8 items-center justify-center rounded-lg border border-dsc-primary px-3 py-1.5 text-sm font-medium text-dsc-primary-hover no-underline hover:bg-dsc-soft focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2 focus-visible:outline-none"
-      >Envíos</a
+      [attr.aria-label]="(row.nextSubmission ? 'Hacer envío de ' : 'Envíos de ') + row.leader.fullName"
+      class="inline-flex min-h-8 items-center justify-center rounded-lg border px-3 py-1.5 text-sm font-medium no-underline focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2 focus-visible:outline-none"
+      [class]="
+        row.nextSubmission
+          ? 'border-dsc-primary-hover bg-dsc-primary-hover text-white hover:bg-dsc-dark'
+          : 'border-dsc-primary text-dsc-primary-hover hover:bg-dsc-soft'
+      "
+      >{{ row.nextSubmission ? 'Hacer envío' : 'Envíos' }}</a
     >
     <app-button
       data-testid="terminate-advisory-action"

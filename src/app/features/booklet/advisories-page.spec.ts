@@ -13,7 +13,7 @@ import {
   REQUESTED_ADVISORY,
   TERMINATED_ADVISORY,
 } from './booklet.fixtures';
-import type { AdvisoryDto } from './booklet.models';
+import type { AdvisoryDto, MyAdvisoryDto } from './booklet.models';
 
 const MY_ADVISORIES_URL = '/api/v1/me/advisories';
 
@@ -183,6 +183,30 @@ describe('AdvisoriesPage', () => {
       expect(byTestId('advisory-submissions-link')?.getAttribute('href')).toBe(
         '/formacion/cuadernillo/8/envios',
       );
+    });
+
+    it('marca y pone primero a los dirigentes que esperan un envío del asesor', async () => {
+      const waiting: MyAdvisoryDto = {
+        ...ACTIVE_ADVISORY,
+        id: 96,
+        bookletId: 9,
+        nextSubmission: { number: 3, version: 1, available: true },
+      };
+      await load([
+        ACTIVE_ADVISORY,
+        { ...ACTIVE_ADVISORY, id: 97, bookletId: 10, nextSubmission: null } as MyAdvisoryDto,
+        waiting,
+      ]);
+
+      const rows = rowsOf('active-advisories-table');
+      expect(
+        rows.map((row) => byTestId('advisory-submissions-link', row)?.getAttribute('href')),
+      ).toEqual([9, 8, 10].map((id) => `/formacion/cuadernillo/${id}/envios`));
+      expect(
+        rows.map((row) =>
+          byTestId('advisory-next-submission', row)?.getAttribute('data-submission-number'),
+        ),
+      ).toEqual(['3', undefined, undefined]);
     });
 
     it('muestra estados vacíos cuando no tiene solicitudes ni dirigentes activos', async () => {
