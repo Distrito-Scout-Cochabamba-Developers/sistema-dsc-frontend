@@ -224,6 +224,32 @@ describe('MyBookletPage', () => {
       expect(cards().map((card) => card.getAttribute('data-booklet-id'))).toEqual(['5', '6']);
     });
 
+    it.each([
+      ['5', ['5']],
+      ['6', ['6']],
+      ['99', []],
+      ['abc', []],
+      [undefined, []],
+    ])('con ?cuadernillo=%s destaca y lleva a la vista solo ese', async (id, expected) => {
+      const scrolled: (string | null)[] = [];
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+        scrolled.push(this.getAttribute('data-booklet-id'));
+      };
+      try {
+        fixture.componentRef.setInput('cuadernillo', id);
+        await load({
+          ...STARTED,
+          booklets: [{ ...NEW_BOOKLET, id: 6 }, SUBMITTED_BOOKLET],
+        });
+
+        const highlighted = cards().filter((card) => card.dataset['highlighted'] === 'true');
+        expect(highlighted.map((card) => card.dataset['bookletId'])).toEqual(expected);
+        expect(scrolled).toEqual(expected);
+      } finally {
+        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+      }
+    });
+
     it('con el tercer envío hecho ofrece iniciar IM III junto al cuadernillo activo', async () => {
       await load({
         start: { canStart: true, levelCode: 'IM III' },

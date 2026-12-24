@@ -2,7 +2,12 @@
   data-testid="booklet-card"
   [attr.data-booklet-id]="booklet().id"
   [attr.aria-labelledby]="headingId()"
-  class="flex flex-col gap-6 rounded-2xl border border-dsc-border bg-dsc-background p-4 md:p-6"
+  [attr.data-highlighted]="highlighted() ? 'true' : null"
+  class="flex scroll-mt-24 flex-col gap-6 rounded-2xl border bg-dsc-background p-4 md:p-6"
+  [class.border-dsc-border]="!highlighted()"
+  [class.border-dsc-primary]="highlighted()"
+  [class.ring-2]="highlighted()"
+  [class.ring-dsc-primary/30]="highlighted()"
 >
   <header class="flex flex-wrap items-start justify-between gap-3">
     <div class="min-w-0">
@@ -15,7 +20,12 @@
         </p>
       }
     </div>
-    <app-status-badge data-testid="booklet-status" size="md" [status]="booklet().status" />
+    <div class="flex flex-wrap items-center gap-2">
+      @if (highlighted()) {
+        <app-badge color="primary" size="sm">Seleccionado</app-badge>
+      }
+      <app-status-badge data-testid="booklet-status" size="md" [status]="booklet().status" />
+    </div>
   </header>
 
   @if (booklet().closure?.reason; as reason) {

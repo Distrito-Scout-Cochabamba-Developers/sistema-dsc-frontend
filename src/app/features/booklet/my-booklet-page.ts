@@ -2,8 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  afterRenderEffect,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -76,6 +79,7 @@ function toLoadFailure(error: unknown): LoadFailure {
 /**
  * "Mi cuadernillo": estado de los cuadernillos del dirigente autenticado e inicio de uno nuevo.
  * El nivel lo decide la API; si no puede iniciar, la pantalla explica el motivo.
+ * Admite `?cuadernillo={id}` para destacar uno cuando hay varios.
  */
 @Component({
   selector: 'app-my-booklet-page',
@@ -92,6 +96,9 @@ function toLoadFailure(error: unknown): LoadFailure {
   templateUrl: './my-booklet-page.html',
 })
 export class MyBookletPage {
+  /** Cuadernillo a destacar y llevar a la vista, desde `?cuadernillo=id`. */
+  readonly cuadernillo = input<string>();
+
   private readonly service = inject(BookletService);
   private readonly toasts = inject(NotificationToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -115,6 +122,11 @@ export class MyBookletPage {
     this.resource.hasValue() ? this.resource.value() : null,
   );
 
+  /** Cuadernillo destacado que está en la lista. */
+  protected readonly highlightedId = computed(
+    () => this.data()?.booklets.find(({ id }) => `${id}` === this.cuadernillo())?.id ?? null,
+  );
+
   protected readonly failure = computed<LoadFailure | null>(() => {
     const error = this.resource.error();
     return error ? toLoadFailure(error) : null;
@@ -130,6 +142,17 @@ export class MyBookletPage {
     const reason = this.data()?.start.blockedReason;
     return reason ? { reason, ...BLOCKED_START[reason] } : null;
   });
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterRenderEffect(() => {
+      const id = this.highlightedId();
+      if (id !== null) {
+        // jsdom no implementa `scrollIntoView()`.
+        host.querySelector(`[data-booklet-id="${id}"]`)?.scrollIntoView?.({ block: 'start' });
+      }
+    });
+  }
 
   /** Vuelve a pedir el estado al backend. */
   protected reload(): void {

@@ -17,6 +17,7 @@
     @for (booklet of loaded.booklets; track booklet.id) {
       <app-booklet-card
         [booklet]="booklet"
+        [highlighted]="booklet.id === highlightedId()"
         [choosingAnotherAdvisor]="reassigningBooklet()?.id === booklet.id"
         (terminateAdvisory)="requestTerminate($event)"
         (chooseAdvisor)="openReassignPicker($event)"
