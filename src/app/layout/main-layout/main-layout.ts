@@ -2,9 +2,9 @@
  * Shell DSC: navbar, contenido y footer alineados al diseño de asistencia.
  * Sin lógica de negocio; solo composición estructural.
  */
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   type IsActiveMatchOptions,
   NavigationEnd,
@@ -13,7 +13,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { filter } from 'rxjs';
+import { filter, map } from 'rxjs';
 
 import {
   BOOKLET_SUPERVISION_ROLES,
@@ -29,6 +29,7 @@ import { DscLogoBadge } from '@shared/components/dsc-logo-badge';
 import { ToastContainer } from '@shared/components/feedback/toast-container/toast-container';
 
 import { NotificationInbox } from '../notification-inbox/notification-inbox';
+import { readNavChoices, writeNavChoices } from './nav-choices.storage';
 
 /**
  * Enlace de la navegación de funcionalidades (sidebar y menú móvil).
@@ -42,12 +43,21 @@ export interface FeatureNavLink {
   readonly exact?: boolean;
 }
 
+/** Bloque plegable de la navegación de funcionalidades. */
+export interface FeatureNavGroup {
+  readonly id: 'training' | 'tasks' | 'modules' | 'supervision';
+  readonly label: string;
+  /** Si se muestra abierto mientras la persona no elija otra cosa. */
+  readonly openByDefault: boolean;
+  readonly links: readonly FeatureNavLink[];
+}
+
 /**
  * Layout principal: encabezado, navegación de funcionalidades y outlet.
  *
  * @remarks
  * En móvil la navegación vive en un panel desplegable abierto por el botón «Menú»;
- * en escritorio se muestra como sidebar. Ambas vistas consumen `featureLinks`.
+ * en escritorio se muestra como sidebar. Ambas vistas consumen `featureGroups`.
  */
 @Component({
   selector: 'app-main-layout',
@@ -106,43 +116,95 @@ export class MainLayout {
   );
 
   /**
-   * Enlaces de funcionalidades: los de gestión según rol; «Listas de asistencia», «Mi historial»,
-   * «Mi historial formativo», «Mi cuadernillo», «Mis asesorías» y «Mis revisiones» para toda sesión
-   * (ni el Disertante, ni el Asesor Personal de Formación, ni el Revisor tienen rol de acceso).
+   * Funcionalidades por bloque: las personales para toda sesión (ni el Disertante, ni el Asesor
+   * Personal de Formación, ni el Revisor tienen rol de acceso) y las de gestión según rol.
    */
-  protected readonly featureLinks = computed<readonly FeatureNavLink[]>(() => {
-    const links: FeatureNavLink[] = [];
-    if (this.auth.hasRole('DISTRICT_SECRETARY')) {
-      links.push({ path: '/secretaria/inscripciones', label: 'Inscripción a módulos de formación' });
-    }
-    if (this.canManageCatalog()) {
-      links.push({ path: '/admin/modulos', label: 'Módulos de formación' });
-    }
-    if (this.canManageCurriculum()) {
-      links.push({ path: '/admin/requisitos-formacion', label: 'Requisitos de formación' });
-    }
-    if (this.auth.hasAnyRole(...BOOKLET_SUPERVISION_ROLES)) {
-      links.push({ path: '/formacion/comision-revisora', label: 'Comisión Revisora' });
-    }
-    if (this.auth.hasAnyRole(...TRAINING_HISTORY_READER_ROLES)) {
-      links.push({ path: '/formacion/dirigentes', label: 'Historial formativo de dirigentes' });
-    }
-    if (this.auth.hasAnyRole(...BOOKLET_SUPERVISION_ROLES)) {
-      links.push({ path: '/formacion/seguimiento', label: 'Seguimiento de cuadernillos' });
-      links.push({ path: '/formacion/vinculos', label: 'Vínculos de asesoría' });
-    }
-    if (this.auth.hasAnyRole(...LEVEL_CONFIRMATION_ROLES)) {
-      links.push({ path: '/formacion/confirmacion-niveles', label: 'Confirmación de niveles' });
-    }
-    links.push({ path: '/formacion/asistencia', label: 'Listas de asistencia' });
-    links.push({ path: '/perfil/historial', label: 'Mi historial' });
-    links.push({ path: '/formacion/historial', label: 'Mi historial formativo' });
-    // `/formacion/cuadernillo/:id/envios` también la abren el asesor y el revisor.
-    links.push({ path: '/formacion/cuadernillo', label: 'Mi cuadernillo', exact: true });
-    links.push({ path: '/formacion/asesorias', label: 'Mis asesorías' });
-    links.push({ path: '/formacion/revisiones', label: 'Mis revisiones' });
-    return links;
+  protected readonly featureGroups = computed<readonly FeatureNavGroup[]>(() => {
+    const supervises = this.auth.hasAnyRole(...BOOKLET_SUPERVISION_ROLES);
+    const only = (visible: boolean, path: string, label: string): readonly FeatureNavLink[] =>
+      visible ? [{ path, label }] : [];
+
+    const groups: readonly FeatureNavGroup[] = [
+      {
+        id: 'training',
+        label: 'Mi formación',
+        openByDefault: true,
+        links: [
+          // `/formacion/cuadernillo/:id/envios` también la abren el asesor y el revisor.
+          { path: '/formacion/cuadernillo', label: 'Mi cuadernillo', exact: true },
+          { path: '/formacion/historial', label: 'Mi historial formativo' },
+          { path: '/perfil/historial', label: 'Mi historial' },
+        ],
+      },
+      {
+        id: 'tasks',
+        label: 'Mis tareas',
+        openByDefault: true,
+        links: [
+          { path: '/formacion/asesorias', label: 'Mis asesorías' },
+          { path: '/formacion/revisiones', label: 'Mis revisiones' },
+          { path: '/formacion/asistencia', label: 'Listas de asistencia' },
+        ],
+      },
+      {
+        id: 'modules',
+        label: 'Módulos',
+        openByDefault: false,
+        links: [
+          ...only(
+            this.auth.hasRole('DISTRICT_SECRETARY'),
+            '/secretaria/inscripciones',
+            'Inscripción a módulos de formación',
+          ),
+          ...only(this.canManageCatalog(), '/admin/modulos', 'Módulos de formación'),
+          ...only(this.canManageCurriculum(), '/admin/requisitos-formacion', 'Requisitos de formación'),
+        ],
+      },
+      {
+        id: 'supervision',
+        label: 'Supervisión',
+        openByDefault: false,
+        links: [
+          ...only(supervises, '/formacion/seguimiento', 'Seguimiento de cuadernillos'),
+          ...only(
+            this.auth.hasAnyRole(...LEVEL_CONFIRMATION_ROLES),
+            '/formacion/confirmacion-niveles',
+            'Confirmación de niveles',
+          ),
+          ...only(supervises, '/formacion/vinculos', 'Vínculos de asesoría'),
+          ...only(supervises, '/formacion/comision-revisora', 'Comisión Revisora'),
+          ...only(
+            this.auth.hasAnyRole(...TRAINING_HISTORY_READER_ROLES),
+            '/formacion/dirigentes',
+            'Historial formativo de dirigentes',
+          ),
+        ],
+      },
+    ];
+    return groups.filter(({ links }) => links.length > 0);
   });
+
+  private readonly currentPath = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.pathOf(this.router.url)),
+    ),
+    { initialValue: this.pathOf(this.router.url) },
+  );
+
+  private readonly activeGroupId = computed(() => {
+    const current = this.currentPath();
+    return this.featureGroups().find(({ links }) =>
+      links.some(
+        ({ path, exact }) => current === path || (!exact && current.startsWith(`${path}/`)),
+      ),
+    )?.id;
+  });
+
+  /** Bloque de la página actual, abierto hasta que la persona lo cierre. */
+  private readonly revealedGroupId = signal<FeatureNavGroup['id'] | undefined>(undefined);
+
+  private readonly groupChoices = signal(readNavChoices());
 
   constructor() {
     this.router.events
@@ -151,6 +213,25 @@ export class MainLayout {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.closeMenu());
+    effect(() => this.revealedGroupId.set(this.activeGroupId()));
+  }
+
+  protected isGroupOpen({ id, openByDefault }: FeatureNavGroup): boolean {
+    return this.revealedGroupId() === id || (this.groupChoices()[id] ?? openByDefault);
+  }
+
+  /** Abre o cierra un bloque y recuerda la elección. */
+  protected toggleGroup(group: FeatureNavGroup): void {
+    const open = !this.isGroupOpen(group);
+    if (!open && this.revealedGroupId() === group.id) {
+      this.revealedGroupId.set(undefined);
+    }
+    this.groupChoices.update((choices) => ({ ...choices, [group.id]: open }));
+    writeNavChoices(this.groupChoices());
+  }
+
+  private pathOf(url: string): string {
+    return url.split(/[?#]/, 1)[0] ?? url;
   }
 
   /** Abre o cierra el menú móvil. */
