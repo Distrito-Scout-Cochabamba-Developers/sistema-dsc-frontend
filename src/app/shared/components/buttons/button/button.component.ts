@@ -98,46 +98,46 @@ export class ButtonComponent {
   > = {
     solid: {
       primary:
-        'bg-dsc-primary-hover text-white hover:bg-dsc-dark focus-visible:ring-sky-500 disabled:bg-sky-200 disabled:text-white',
+        'bg-dsc-primary-hover text-white hover:bg-dsc-dark focus-visible:ring-dsc-primary disabled:bg-dsc-primary-hover/40 disabled:text-white',
       secondary:
-        'bg-dsc-secondary text-white hover:bg-yellow-700 focus-visible:ring-yellow-500 disabled:bg-yellow-200 disabled:text-yellow-500',
+        'bg-dsc-secondary text-dsc-navy hover:bg-yellow-300 focus-visible:ring-dsc-navy disabled:bg-yellow-100 disabled:text-dsc-muted',
       danger:
-        'bg-[#BA1A1A] text-white hover:bg-red-800 focus-visible:ring-red-500 disabled:bg-red-200 disabled:text-white',
+        'bg-dsc-danger text-white hover:bg-red-800 focus-visible:ring-red-500 disabled:bg-red-200 disabled:text-white',
       success:
-        'bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500 disabled:bg-emerald-200 disabled:text-white'
+        'bg-dsc-success text-white hover:bg-emerald-800 focus-visible:ring-dsc-success disabled:bg-emerald-200 disabled:text-white'
     },
 
     outline: {
       primary:
-        'border border-dsc-primary bg-transparent text-dsc-primary-hover hover:bg-sky-50 focus-visible:ring-sky-500 disabled:border-slate-200 disabled:text-slate-400',
+        'border border-dsc-primary bg-transparent text-dsc-primary-hover hover:bg-dsc-soft focus-visible:ring-dsc-primary disabled:border-dsc-border disabled:text-dsc-muted',
       secondary:
-        'border border-dsc-secondary bg-transparent text-dsc-secondary hover:bg-yellow-100 focus-visible:ring-yellow-500 disabled:border-yellow-200 disabled:text-yellow-400',
+        'border border-dsc-secondary bg-transparent text-dsc-navy hover:bg-warning-bg focus-visible:ring-dsc-navy disabled:border-yellow-200 disabled:text-dsc-muted',
       danger:
-        'border border-[#BA1A1A] bg-transparent text-[#BA1A1A] hover:bg-red-50 focus-visible:ring-red-500 disabled:border-red-200 disabled:text-red-300',
+        'border border-dsc-danger bg-transparent text-dsc-danger hover:bg-red-50 focus-visible:ring-red-500 disabled:border-red-200 disabled:text-red-300',
       success:
-        'border border-emerald-600 bg-transparent text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-500 disabled:border-emerald-200 disabled:text-emerald-300'
+        'border border-dsc-success bg-transparent text-dsc-success hover:bg-emerald-50 focus-visible:ring-dsc-success disabled:border-emerald-200 disabled:text-emerald-300'
     },
 
     text: {
       primary:
-        'bg-transparent text-dsc-primary-hover hover:bg-sky-50 focus-visible:ring-sky-500 disabled:text-slate-400',
+        'bg-transparent text-dsc-primary-hover hover:bg-dsc-soft focus-visible:ring-dsc-primary disabled:text-dsc-muted',
       secondary:
-        'bg-transparent text-dsc-secondary hover:bg-yellow-100 focus-visible:ring-yellow-500 disabled:text-yellow-400',
+        'bg-transparent text-dsc-navy hover:bg-warning-bg focus-visible:ring-dsc-navy disabled:text-dsc-muted',
       danger:
-        'bg-transparent text-[#BA1A1A] hover:bg-red-50 focus-visible:ring-red-500 disabled:text-red-300',
+        'bg-transparent text-dsc-danger hover:bg-red-50 focus-visible:ring-red-500 disabled:text-red-300',
       success:
-        'bg-transparent text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-500 disabled:text-emerald-300'
+        'bg-transparent text-dsc-success hover:bg-emerald-50 focus-visible:ring-dsc-success disabled:text-emerald-300'
     },
 
     secondary: {
       primary:
-        'bg-sky-100 text-sky-800 hover:bg-sky-200 focus-visible:ring-sky-500 disabled:bg-slate-100 disabled:text-slate-400',
+        'bg-dsc-soft text-dsc-dark hover:bg-dsc-primary/20 focus-visible:ring-dsc-primary disabled:bg-dsc-surface disabled:text-dsc-muted',
       secondary:
-        'bg-yellow-100 text-yellow-700 hover:bg-yellow-200 focus-visible:ring-yellow-500 disabled:bg-yellow-100 disabled:text-yellow-400',
+        'bg-warning-bg text-warning-ink hover:bg-yellow-200 focus-visible:ring-dsc-navy disabled:bg-yellow-100 disabled:text-dsc-muted',
       danger:
         'bg-red-100 text-red-800 hover:bg-red-200 focus-visible:ring-red-500 disabled:bg-red-50 disabled:text-red-300',
       success:
-        'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 focus-visible:ring-emerald-500 disabled:bg-emerald-50 disabled:text-emerald-300'
+        'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 focus-visible:ring-dsc-success disabled:bg-emerald-50 disabled:text-emerald-300'
     }
   };
 

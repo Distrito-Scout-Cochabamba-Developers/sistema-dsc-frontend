@@ -87,27 +87,27 @@ export class BadgeComponent {
       secondary: 'bg-dsc-secondary text-dsc-navy',
       success: 'bg-emerald-700 text-white',
       warning: 'bg-amber-700 text-white',
-      danger: 'bg-[#BA1A1A] text-white',
-      info: 'bg-sky-700 text-white',
+      danger: 'bg-dsc-danger text-white',
+      info: 'bg-dsc-dark text-white',
       default: 'bg-dsc-default text-white',
     },
     soft: {
-      primary: 'bg-sky-100 text-sky-800',
+      primary: 'bg-dsc-soft text-dsc-dark',
       secondary: 'bg-yellow-100 text-yellow-700',
       success: 'bg-emerald-100 text-emerald-800',
       warning: 'bg-amber-100 text-amber-800',
       danger: 'bg-red-100 text-red-800',
       info: 'bg-blue-100 text-blue-800',
-      default: 'bg-slate-200 text-slate-700'
+      default: 'bg-dsc-default/15 text-dsc-default'
     },
     outline: {
       primary: 'border border-dsc-primary text-dsc-primary-hover',
-      secondary: 'border border-dsc-secondary text-dsc-secondary',
+      secondary: 'border border-dsc-secondary text-dsc-navy',
       success: 'border border-emerald-600 text-emerald-700',
       warning: 'border border-amber-500 text-amber-700',
-      danger: 'border border-[#BA1A1A] text-[#BA1A1A]',
-      info: 'border border-sky-600 text-sky-700',
-      default: 'border border-slate-600 text-slate-700'
+      danger: 'border border-dsc-danger text-dsc-danger',
+      info: 'border border-dsc-dark text-dsc-dark',
+      default: 'border border-dsc-default text-dsc-default'
     }
   };
 
@@ -117,8 +117,8 @@ export class BadgeComponent {
     secondary: 'bg-dsc-secondary',
     success: 'bg-emerald-600',
     warning: 'bg-amber-500',
-    danger: 'bg-[#BA1A1A]',
-    info: 'bg-sky-600',
+    danger: 'bg-dsc-danger',
+    info: 'bg-dsc-dark',
     default: 'bg-dsc-default',
   };
 
