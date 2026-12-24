@@ -12,16 +12,16 @@
       {{ error }}
     </app-state-card>
   } @else if (list(); as current) {
-    <header class="border-b border-border pb-4">
-      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+    <header class="border-b border-dsc-border pb-4">
+      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
         {{ current.moduleName }}
       </h1>
-      <p class="mt-1 mb-0 text-body text-muted" data-testid="attendance-list-date">
+      <p class="mt-1 mb-0 text-body text-dsc-muted" data-testid="attendance-list-date">
         Sesión del {{ formatSessionDate(current.sessionDate) }}
       </p>
       @if (current.recordedBy; as author) {
-        <p class="mt-2 mb-0 text-sm text-muted" data-testid="attendance-list-recorded-by">
-          Anotada por <span class="font-semibold text-ink">{{ author.fullName }}</span>
+        <p class="mt-2 mb-0 text-sm text-dsc-muted" data-testid="attendance-list-recorded-by">
+          Anotada por <span class="font-semibold text-dsc-text">{{ author.fullName }}</span>
           @if (current.recordedAt; as recordedAt) {
             el {{ formatBoliviaInstant(recordedAt) }}
           }
@@ -35,7 +35,7 @@
           role="status"
           data-testid="attendance-list-unavailable"
           [attr.data-reason]="current.cancelled ? 'cancelled' : 'not-started'"
-          class="rounded-xl border border-dsc/30 bg-dsc-soft p-4 text-sm text-dsc-navy"
+          class="rounded-xl border border-dsc-primary/30 bg-dsc-soft p-4 text-sm text-dsc-navy"
         >
           @if (current.cancelled) {
             La sesión está cancelada: su lista de asistencia no se anota.
@@ -70,7 +70,7 @@
             </app-reason-dialog>
           }
           @if (mode() === 'record') {
-            <div class="sticky bottom-0 -mx-4 border-t border-border bg-elevated/95 px-4 py-3 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0">
+            <div class="sticky bottom-0 -mx-4 border-t border-dsc-border bg-dsc-background/95 px-4 py-3 md:static md:mx-0 md:border-0 md:bg-transparent md:px-0">
               <app-button
                 data-testid="attendance-list-save"
                 [fullWidth]="true"

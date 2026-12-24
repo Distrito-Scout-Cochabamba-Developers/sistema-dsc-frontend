@@ -14,13 +14,13 @@
         <span aria-hidden="true">🛡</span>
         ASISTENCIA OFICIAL
       </p>
-      <h1 class="text-headline-xl font-bold tracking-tight text-ink md:text-headline-xl-desktop">
+      <h1 class="text-headline-xl font-bold tracking-tight text-dsc-text md:text-headline-xl-desktop">
         {{ trainingModule.moduleTitle }}
       </h1>
-      <h2 class="mt-2 text-xl font-bold text-dsc md:text-2xl">
+      <h2 class="mt-2 text-xl font-bold text-dsc-primary-hover md:text-2xl">
         {{ trainingModule.moduleName }}
       </h2>
-      <p class="mt-3 max-w-2xl text-body text-muted">
+      <p class="mt-3 max-w-2xl text-body text-dsc-muted">
         {{ trainingModule.description }}
       </p>
     </section>
@@ -29,7 +29,7 @@
       <app-attendance-form [session]="trainingModule" (registered)="success.set($event)" />
 
       <aside class="space-y-4">
-        <article class="overflow-hidden rounded-2xl border border-border bg-elevated shadow-md">
+        <article class="overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background shadow-md">
           <div class="relative aspect-[4/3] bg-dsc-navy">
             <img
               class="size-full object-cover opacity-90"
@@ -65,7 +65,7 @@
         </div>
 
         @if (qrImageUrl()) {
-          <figure class="rounded-2xl border border-border bg-elevated p-4 text-center">
+          <figure class="rounded-2xl border border-dsc-border bg-dsc-background p-4 text-center">
             <img
               class="mx-auto size-40"
               [src]="qrImageUrl()"
@@ -73,7 +73,7 @@
               width="160"
               height="160"
             />
-            <figcaption class="mt-2 text-xs text-muted">
+            <figcaption class="mt-2 text-xs text-dsc-muted">
               QR de este enlace. La generación oficial por facilitador aún no está en la API.
             </figcaption>
           </figure>
@@ -81,6 +81,6 @@
       </aside>
     </div>
   } @else {
-    <p class="text-muted">Cargando sesión del módulo…</p>
+    <p class="text-dsc-muted">Cargando sesión del módulo…</p>
   }
 </div>

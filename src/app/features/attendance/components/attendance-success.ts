@@ -14,7 +14,7 @@ import { SummaryItem, SummaryList } from '@shared/components/summary-list';
   imports: [RouterLink, SummaryList],
   template: `
     <section
-      class="mx-auto max-w-xl rounded-2xl border border-border bg-elevated p-8 shadow-md"
+      class="mx-auto max-w-xl rounded-2xl border border-dsc-border bg-dsc-background p-8 shadow-md"
       role="status"
     >
       <p
@@ -22,8 +22,8 @@ import { SummaryItem, SummaryList } from '@shared/components/summary-list';
       >
         ✓ ASISTENCIA CONFIRMADA
       </p>
-      <h1 class="text-headline-lg font-bold text-ink md:text-headline-lg-desktop">Registro exitoso</h1>
-      <p class="mt-3 text-muted">
+      <h1 class="text-headline-lg font-bold text-dsc-text md:text-headline-lg-desktop">Registro exitoso</h1>
+      <p class="mt-3 text-dsc-muted">
         {{ result().participantName }}, tu asistencia quedó registrada.
       </p>
       <app-summary-list class="mt-6 block" [items]="summaryItems()">
@@ -36,7 +36,7 @@ import { SummaryItem, SummaryList } from '@shared/components/summary-list';
       </app-summary-list>
       <a
         routerLink="/"
-        class="mt-6 inline-flex rounded-lg bg-dsc px-5 py-3 text-sm font-bold text-white no-underline hover:bg-dsc-dark"
+        class="mt-6 inline-flex rounded-lg bg-dsc-primary-hover px-5 py-3 text-sm font-bold text-white no-underline hover:bg-dsc-dark"
       >
         Ir al inicio
       </a>

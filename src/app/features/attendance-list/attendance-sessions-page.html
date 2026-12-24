@@ -1,9 +1,9 @@
 <section class="mx-auto max-w-3xl space-y-5 px-4 py-5 md:px-8 md:py-10">
-  <header class="border-b border-border pb-4">
-    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+  <header class="border-b border-dsc-border pb-4">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
       Listas de asistencia
     </h1>
-    <p class="mt-1 mb-0 text-body text-muted">Elige una sesión para anotar o ver su lista.</p>
+    <p class="mt-1 mb-0 text-body text-dsc-muted">Elige una sesión para anotar o ver su lista.</p>
   </header>
 
   @if (loadError(); as error) {
@@ -24,11 +24,11 @@
               data-testid="attendance-session"
               [attr.data-status]="status"
               [routerLink]="[sessionsPath, session.scheduleId]"
-              class="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-elevated p-4 text-ink no-underline transition-colors hover:border-dsc focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc/40"
+              class="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-dsc-border bg-dsc-background p-4 text-dsc-text no-underline transition-colors hover:border-dsc-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary/40"
             >
               <span class="min-w-0">
                 <span class="block truncate font-semibold">{{ session.moduleName }}</span>
-                <span class="mt-0.5 block text-sm text-muted">
+                <span class="mt-0.5 block text-sm text-dsc-muted">
                   Sesión {{ session.partNumber }} · {{ formatSessionDate(session.sessionDate) }} ·
                   {{ session.startTime }}–{{ session.endTime }}
                 </span>
