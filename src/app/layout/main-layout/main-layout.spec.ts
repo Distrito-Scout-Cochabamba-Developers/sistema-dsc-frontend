@@ -562,4 +562,14 @@ describe('MainLayout', () => {
     expect(toasts.toasts().map((toast) => toast.message)).toEqual(['No se pudo guardar']);
     expect(region.querySelectorAll('[data-testid="toast"]')).toHaveLength(1);
   });
+
+  it('«Saltar al contenido» lleva el foco al contenido sin salir de la página', async () => {
+    await render();
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+    root.querySelector('a[href="#contenido-principal"]')!.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(root.querySelector('main'));
+  });
 });
