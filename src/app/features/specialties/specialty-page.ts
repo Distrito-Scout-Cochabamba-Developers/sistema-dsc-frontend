@@ -11,6 +11,7 @@ import { EmptyStateComponent } from '@shared/components/feedback/empty-state/emp
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { StateCard } from '@shared/components/state-card';
 
+import { BackLink } from './components/back-link/back-link';
 import { LeaderInvitation } from './components/leader-invitation/leader-invitation';
 import { RequirementList } from './components/requirement-list/requirement-list';
 import { SpecialtyHeader } from './components/specialty-header/specialty-header';
@@ -26,6 +27,7 @@ import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialt
   selector: 'app-specialty-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BackLink,
     EmptyStateComponent,
     LeaderInvitation,
     RequirementList,
@@ -46,6 +48,9 @@ import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialt
         (action)="catalog.reload()"
       />
     } @else if (match(); as found) {
+      <app-back-link class="mb-2" [to]="'/especialidades/' + found.branch.slug">
+        Especialidades de {{ found.branch.name }}
+      </app-back-link>
       <article class="flex flex-col gap-6 md:gap-8">
         <app-specialty-header
           [specialty]="found.specialty"
@@ -60,8 +65,8 @@ import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialt
         data-testid="specialty-not-found"
         variant="info"
         title="No encontramos esta especialidad"
-        ctaLabel="Ir al inicio"
-        ctaLink="/"
+        [ctaLabel]="branch() ? 'Ver las especialidades de ' + branch()!.name : 'Elegir una rama'"
+        [ctaLink]="branch() ? '/especialidades/' + branch()!.slug : '/especialidades'"
       >
         Revisa que el enlace esté completo.
       </app-state-card>
@@ -77,7 +82,7 @@ export class SpecialtyPage {
   /** Segmento de especialidad de la URL. */
   readonly slug = input.required<string>();
 
-  private readonly branch = computed(() => findBranch(this.rama()));
+  protected readonly branch = computed(() => findBranch(this.rama()));
 
   protected readonly catalog = resource({
     params: () => this.branch()?.code,

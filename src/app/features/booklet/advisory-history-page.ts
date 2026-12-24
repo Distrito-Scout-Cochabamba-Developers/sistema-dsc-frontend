@@ -269,6 +269,7 @@ export class AdvisoryHistoryPage {
       relativeTo: this.route,
       queryParams: { bookletId: null },
       queryParamsHandling: 'merge',
+      scroll: 'manual',
     });
   }
 

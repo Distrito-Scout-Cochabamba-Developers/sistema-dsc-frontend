@@ -124,6 +124,13 @@ describe('Landing', () => {
       expect(root.querySelector('a[href="/auth/login"]')).not.toBeNull();
     });
 
+    it('ofrece un acceso directo a Especialidades', async () => {
+      render();
+      await respond();
+
+      expect(byTestId('home-specialties')?.getAttribute('href')).toBe('/especialidades');
+    });
+
     it('conserva la portada si el calendario falla', async () => {
       render();
       await respond({ [SESSIONS]: 500 });

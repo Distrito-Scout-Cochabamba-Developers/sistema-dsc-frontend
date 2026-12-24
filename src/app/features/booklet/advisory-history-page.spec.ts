@@ -241,6 +241,7 @@ describe('AdvisoryHistoryPage', () => {
       relativeTo: expect.anything(),
       queryParams: { bookletId: null },
       queryParamsHandling: 'merge',
+      scroll: 'manual',
     });
   });
 

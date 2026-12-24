@@ -97,6 +97,14 @@ describe('ficha pública de especialidad', () => {
     expect(all(root, 'requirement')).toHaveLength(0);
   });
 
+  it.each([
+    ['/especialidades/lobatos/no-existe', '/especialidades/lobatos'],
+    ['/especialidades/rovers/fotografo', '/especialidades'],
+  ])('%s ofrece seguir en %s', async (url, target) => {
+    const root = await open(url);
+    expect(all(root, 'state-card-cta')[0]?.getAttribute('href')).toBe(target);
+  });
+
   it('cambia de ficha al navegar entre ramas sin conservar la anterior', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/especialidades/lobatos/fotografo');

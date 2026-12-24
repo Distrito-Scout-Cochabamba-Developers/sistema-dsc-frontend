@@ -4,9 +4,10 @@
     <div class="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-4 px-4 py-3 md:px-8">
       <a routerLink="/" aria-label="Distrito Scout Cochabamba, inicio"><app-dsc-logo-badge size="md" /></a>
       <!-- Con sesión, en móvil estos enlaces pasan al menú para que el encabezado quepa en una línea. -->
-      <nav class="items-center gap-5 text-sm font-medium" [class]="auth.isAuthenticated() ? 'hidden md:flex' : 'flex'" aria-label="Principal">
-        <a routerLink="/" routerLinkActive="text-dsc-dark underline decoration-2 underline-offset-8" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">Inicio</a>
-        <a routerLink="/calendario" routerLinkActive="text-dsc-dark underline decoration-2 underline-offset-8" ariaCurrentWhenActive="page">Calendario</a>
+      <nav class="items-center gap-5 text-sm font-medium" [class]="auth.isAuthenticated() ? 'hidden md:flex' : 'flex max-md:order-last max-md:-my-2 max-md:w-full max-md:justify-between'" aria-label="Principal">
+        <a routerLink="/" routerLinkActive="text-dsc-dark underline decoration-2 underline-offset-8" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }" class="max-md:inline-flex max-md:min-h-11 max-md:items-center">Inicio</a>
+        <a routerLink="/calendario" routerLinkActive="text-dsc-dark underline decoration-2 underline-offset-8" ariaCurrentWhenActive="page" class="max-md:inline-flex max-md:min-h-11 max-md:items-center">Calendario</a>
+        <a routerLink="/especialidades" routerLinkActive="text-dsc-dark underline decoration-2 underline-offset-8" ariaCurrentWhenActive="page" class="max-md:inline-flex max-md:min-h-11 max-md:items-center">Especialidades</a>
       </nav>
       <div class="flex items-center gap-2">
         @if (auth.isAuthenticated()) {
