@@ -121,12 +121,13 @@ export class PersonalHome {
 
   protected readonly training = computed<readonly SummaryItem[]>(() => {
     const modules = this.myHistory()?.modules ?? [];
+    const count = (entries: typeof modules) => new Set(entries.map((item) => item.moduleId)).size;
     return [
       { label: 'Último nivel obtenido', value: this.lastLevel()?.levelName ?? 'Ninguno todavía' },
-      { label: 'Módulos aprobados', value: `${modules.filter((item) => item.approved).length}` },
+      { label: 'Módulos aprobados', value: `${count(modules.filter((item) => item.approved))}` },
       {
         label: 'Módulos presentables hoy',
-        value: `${modules.filter((item) => item.presentableToday).length}`,
+        value: `${count(modules.filter((item) => item.presentableToday))}`,
       },
     ];
   });

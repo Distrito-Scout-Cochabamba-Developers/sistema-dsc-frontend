@@ -55,7 +55,11 @@ export interface HomeBooklets {
 export interface HomeTrainingHistory {
   readonly leader: { readonly fullName: string };
   readonly levels: readonly { readonly levelName: string; readonly grantedOn: string }[];
-  readonly modules: readonly { readonly approved: boolean; readonly presentableToday: boolean }[];
+  readonly modules: readonly {
+    readonly moduleId: number;
+    readonly approved: boolean;
+    readonly presentableToday: boolean;
+  }[];
 }
 
 /** Tarea que espera a la persona de la sesión. */
