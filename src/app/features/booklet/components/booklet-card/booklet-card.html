@@ -84,8 +84,8 @@
           @if (booklet().advisory?.status === 'REJECTED') {
             Tu solicitud anterior fue rechazada. Elige otro Asesor Personal de Formación.
           } @else if (booklet().advisory?.status === 'CANCELLED') {
-            Tu solicitud anterior se canceló porque esa persona ya no puede ser tu asesora. Elige otro Asesor Personal
-            de Formación.
+            Tu solicitud anterior se canceló porque esa persona ya no puede ser tu Asesor Personal de Formación. Elige
+            otro.
           } @else if (booklet().advisory?.status === 'TERMINATED') {
             El vínculo anterior terminó. Elige otro Asesor Personal de Formación para continuar con los envíos.
           } @else {
@@ -111,31 +111,15 @@
 
   <section class="flex flex-col gap-3" [attr.aria-labelledby]="headingId() + '-submissions'">
     <h3 [id]="headingId() + '-submissions'" class="m-0 text-base font-bold text-dsc-text">Envíos</h3>
-    @if (active() && booklet().branchUpdatePending) {
+    @if (booklet().submissionBlocker; as blocker) {
+      @let notice = branchNotices[blocker];
       <div
-        data-testid="branch-update-pending"
+        data-testid="branch-notice"
+        [attr.data-blocker]="blocker"
         class="rounded-xl border border-dsc-secondary bg-warning-bg/60 p-4 text-sm text-dsc-text"
       >
-        <p class="m-0 font-semibold">Actualiza tu rama actual</p>
-        <p class="mt-1 mb-0">
-          Tu Asesor Personal de Formación avisó que no es correcta. No podrá hacer el envío hasta que
-          la cambies.
-        </p>
-        <a
-          routerLink="/perfil/historial"
-          class="mt-2 inline-flex min-h-10 items-center font-semibold text-dsc-primary-hover"
-          >Ir a Mi historial de rama</a
-        >
-      </div>
-    } @else if (booklet().submissionBlocker === 'BRANCH_MISSING') {
-      <div
-        data-testid="branch-missing"
-        class="rounded-xl border border-dsc-secondary bg-warning-bg/60 p-4 text-sm text-dsc-text"
-      >
-        <p class="m-0 font-semibold">Registra tu rama actual</p>
-        <p class="mt-1 mb-0">
-          Tu Asesor Personal de Formación la necesita para hacer el primer envío.
-        </p>
+        <p class="m-0 font-semibold">{{ notice.title }}</p>
+        <p class="mt-1 mb-0">{{ notice.message }}</p>
         <a
           routerLink="/perfil/historial"
           class="mt-2 inline-flex min-h-10 items-center font-semibold text-dsc-primary-hover"

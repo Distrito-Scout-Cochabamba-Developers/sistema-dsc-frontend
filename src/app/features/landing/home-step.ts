@@ -1,3 +1,5 @@
+import type { SubmissionBlocker } from '@core/models/submission-blocker';
+
 import type { HomeBooklet, HomeBooklets, HomeKeyDate, HomeStep, HomeTask } from './home.models';
 
 const BOOKLET_PATH = '/formacion/cuadernillo';
@@ -8,12 +10,47 @@ const SUBMISSION_NAMES: Readonly<Record<number, string>> = {
   3: 'tercer envío',
 };
 
-const WAITING_STEPS: ReadonlySet<string> = new Set([
-  'awaiting-confirmation',
-  'awaiting-advisor',
-  'under-review',
-  'in-progress',
-]);
+type BookletStepId =
+  | 'awaiting-confirmation'
+  | 'awaiting-advisor'
+  | 'choose-advisor'
+  | 'update-branch'
+  | 'register-branch'
+  | 'under-review'
+  | 'next-submission'
+  | 'in-progress';
+
+/** Siguiente paso de un cuadernillo abierto. */
+interface BookletStep extends HomeStep {
+  readonly id: BookletStepId;
+}
+
+/** Si el paso solo depende de alguien que no es el dirigente ni su asesor. */
+const WAITS_FOR_OTHERS: Readonly<Record<BookletStepId, boolean>> = {
+  'awaiting-confirmation': true,
+  'awaiting-advisor': true,
+  'choose-advisor': false,
+  'update-branch': false,
+  'register-branch': false,
+  'under-review': true,
+  'next-submission': false,
+  'in-progress': true,
+};
+
+const BRANCH_STEPS: Readonly<
+  Record<SubmissionBlocker, Pick<BookletStep, 'id' | 'title' | 'message'>>
+> = {
+  BRANCH_MISSING: {
+    id: 'register-branch',
+    title: 'Registra tu rama actual',
+    message: 'Tu Asesor Personal de Formación la necesita para hacer el primer envío.',
+  },
+  BRANCH_UPDATE_PENDING: {
+    id: 'update-branch',
+    title: 'Actualiza tu rama actual',
+    message: 'Tu Asesor Personal de Formación avisó que no es correcta y no puede hacer el envío.',
+  },
+};
 
 function submissionName(number: number): string {
   return SUBMISSION_NAMES[number] ?? `envío ${number}`;
@@ -36,7 +73,7 @@ function deadlineOf(booklet: HomeBooklet, number: number): HomeKeyDate | null {
  *
  * @param booklet - Cuadernillo abierto.
  */
-export function bookletStep(booklet: HomeBooklet): HomeStep {
+export function bookletStep(booklet: HomeBooklet): BookletStep {
   const { advisory, nextSubmission } = booklet;
   const openBooklet = { label: 'Ver mi cuadernillo', path: BOOKLET_PATH };
   const openSubmissions = { label: 'Ver envíos', path: `${BOOKLET_PATH}/${booklet.id}/envios` };
@@ -68,21 +105,9 @@ export function bookletStep(booklet: HomeBooklet): HomeStep {
       deadline: null,
     };
   }
-  if (booklet.submissionBlocker === 'BRANCH_UPDATE_PENDING') {
+  if (booklet.submissionBlocker) {
     return {
-      id: 'update-branch',
-      title: 'Actualiza tu rama actual',
-      message:
-        'Tu Asesor Personal de Formación avisó que no es correcta y no puede hacer el envío.',
-      action: { label: 'Ir a Mi historial de rama', path: '/perfil/historial' },
-      deadline: null,
-    };
-  }
-  if (booklet.submissionBlocker === 'BRANCH_MISSING') {
-    return {
-      id: 'register-branch',
-      title: 'Registra tu rama actual',
-      message: 'Tu Asesor Personal de Formación la necesita para hacer el primer envío.',
+      ...BRANCH_STEPS[booklet.submissionBlocker],
       action: { label: 'Ir a Mi historial de rama', path: '/perfil/historial' },
       deadline: null,
     };
@@ -117,9 +142,8 @@ export function bookletStep(booklet: HomeBooklet): HomeStep {
   };
 }
 
-/** Indica si el paso solo depende de alguien que no es el dirigente ni su asesor. */
-function isWaiting(step: HomeStep): boolean {
-  return WAITING_STEPS.has(step.id);
+function isWaiting(booklet: HomeBooklet): boolean {
+  return WAITS_FOR_OTHERS[bookletStep(booklet).id];
 }
 
 /**
@@ -131,7 +155,7 @@ function isWaiting(step: HomeStep): boolean {
 export function openBooklets(booklets: readonly HomeBooklet[]): readonly HomeBooklet[] {
   return booklets
     .filter((booklet) => !isClosed(booklet))
-    .sort((a, b) => Number(isWaiting(bookletStep(a))) - Number(isWaiting(bookletStep(b))));
+    .sort((a, b) => Number(isWaiting(a)) - Number(isWaiting(b)));
 }
 
 /** Paso que indica de qué cuadernillo es y abre ese en «Mi cuadernillo». */

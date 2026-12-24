@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
+import type { SubmissionBlocker } from '@core/models/submission-blocker';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -96,35 +97,39 @@ function toLoadFailure(error: unknown): LoadFailure {
 }
 
 /** Aviso sobre la rama actual, que solo puede cambiar el propio dirigente. */
-function branchNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | null {
-  const { submissionBlocker, leader } = booklet;
-  const isLeader = viewer === 'leader';
-  if (submissionBlocker === 'BRANCH_UPDATE_PENDING') {
-    const reported = `Se avisó a ${leader.fullName} que su rama actual no es correcta. El envío se habilitará cuando la actualice`;
-    const messages: Record<Viewer, string> = {
-      leader:
-        'Tu Asesor Personal de Formación avisó que tu rama actual no es correcta. Actualízala para que pueda hacer el envío.',
-      advisor: `${reported} o si retiras el aviso.`,
-      reader: `${reported}.`,
-    };
-    return {
-      id: 'branch-pending',
-      title: 'Falta actualizar la rama',
-      message: messages[viewer],
-      cta: isLeader ? BRANCH_HISTORY_CTA : undefined,
-    };
+function branchNotice(
+  blocker: SubmissionBlocker,
+  { leader }: BookletDto,
+  viewer: Viewer,
+): SubmissionNotice {
+  const cta = viewer === 'leader' ? BRANCH_HISTORY_CTA : undefined;
+  switch (blocker) {
+    case 'BRANCH_UPDATE_PENDING': {
+      const reported = `Se avisó a ${leader.fullName} que su rama actual no es correcta. El envío se habilitará cuando la actualice`;
+      const messages: Record<Viewer, string> = {
+        leader:
+          'Tu Asesor Personal de Formación avisó que tu rama actual no es correcta. Actualízala para que pueda hacer el envío.',
+        advisor: `${reported} o si retiras el aviso.`,
+        reader: `${reported}.`,
+      };
+      return {
+        id: 'branch-pending',
+        title: 'Falta actualizar la rama',
+        message: messages[viewer],
+        cta,
+      };
+    }
+    case 'BRANCH_MISSING':
+      return {
+        id: 'branch-missing',
+        title: 'Falta registrar la rama',
+        message:
+          viewer === 'leader'
+            ? 'No tienes una rama actual en tu historial. Regístrala para que tu Asesor Personal de Formación pueda hacer el envío.'
+            : `${leader.fullName} no tiene una rama actual en su historial. El envío se habilitará cuando la registre.`,
+        cta,
+      };
   }
-  if (submissionBlocker === 'BRANCH_MISSING') {
-    return {
-      id: 'branch-missing',
-      title: 'Falta registrar la rama',
-      message: isLeader
-        ? 'No tienes una rama actual en tu historial. Regístrala para que tu Asesor Personal de Formación pueda hacer el envío.'
-        : `${leader.fullName} no tiene una rama actual en su historial. El envío se habilitará cuando la registre.`,
-      cta: isLeader ? BRANCH_HISTORY_CTA : undefined,
-    };
-  }
-  return null;
 }
 
 /** Aviso de un cuadernillo sin vínculo aceptado; solo el dirigente puede elegir asesor. */
@@ -182,9 +187,11 @@ function toNotice(booklet: BookletDto, viewer: Viewer): SubmissionNotice | null 
       message: 'Por ahora no corresponde hacer ningún envío de este cuadernillo.',
     };
   }
-  const branch = branchNotice(booklet, viewer);
-  if (branch || viewer === 'advisor') {
-    return branch;
+  if (booklet.submissionBlocker) {
+    return branchNotice(booklet.submissionBlocker, booklet, viewer);
+  }
+  if (viewer === 'advisor') {
+    return null;
   }
   return {
     id: 'waiting-advisor',

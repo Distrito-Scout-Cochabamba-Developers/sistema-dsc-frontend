@@ -1,3 +1,4 @@
+import type { SubmissionBlocker } from '@core/models/submission-blocker';
 import type { SubmissionStepInput } from '@shared/components/indicators/submission-stepper/submission-stepper';
 import type { StatusBadgeCode } from '@shared/components/ui-elements/status-badge/status-badge';
 
@@ -42,7 +43,7 @@ export interface HomeBooklet {
   } | null;
   readonly nextSubmission?: { readonly number: number; readonly version: number } | null;
   /** Qué impide hacer el envío que sigue; ausente si nada lo impide. */
-  readonly submissionBlocker?: 'BRANCH_MISSING' | 'BRANCH_UPDATE_PENDING' | null;
+  readonly submissionBlocker?: SubmissionBlocker | null;
   readonly submissions: readonly SubmissionStepInput[];
 }
 

@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
+import type { SubmissionBlocker } from '@core/models/submission-blocker';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -38,7 +39,6 @@ import {
   type AdvisoryDto,
   type MyAdvisoryDto,
   type NextSubmissionDto,
-  type SubmissionBlocker,
   isBookletClosed,
 } from './booklet.models';
 import { submissionTitle } from './submission-guide';

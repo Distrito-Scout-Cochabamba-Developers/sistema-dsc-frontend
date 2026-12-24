@@ -1,3 +1,5 @@
+import type { SubmissionBlocker } from '@core/models/submission-blocker';
+
 /** Persona mencionada por la API del cuadernillo. */
 export interface BookletPersonDto {
   readonly personId: number;
@@ -99,9 +101,6 @@ export interface NextSubmissionDto {
   /** `false` si el envío todavía no se puede hacer en el sistema. */
   readonly available: boolean;
 }
-
-/** Lo que el dirigente debe resolver para que su asesor pueda hacer el envío que sigue. */
-export type SubmissionBlocker = 'BRANCH_MISSING' | 'BRANCH_UPDATE_PENDING';
 
 /** Asesoría vista por su asesor. */
 export interface MyAdvisoryDto extends AdvisoryDto {
