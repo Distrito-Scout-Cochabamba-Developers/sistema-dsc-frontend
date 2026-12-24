@@ -1,5 +1,6 @@
 import {
   ACCEPTED_ADVISORY,
+  CANCELLED_ADVISORY,
   REJECTED_ADVISORY,
   REQUESTED_ADVISORY,
   TERMINATED_ADVISORY,
@@ -55,6 +56,15 @@ describe('advisoriesToTimelineEvents', () => {
     expect(events[0]!.at).toBe(REQUESTED_ADVISORY.requestedAt);
     expect(events[0]!.before).toBeNull();
     expect(events[0]!.after).toBe('Solicitado');
+  });
+
+  it('distingue una solicitud cancelada de una rechazada y conserva el motivo', () => {
+    const [, cancelled] = advisoriesToTimelineEvents([CANCELLED_ADVISORY]);
+    const [, rejected] = advisoriesToTimelineEvents([REJECTED_ADVISORY]);
+
+    expect(cancelled!.reason).toBe('Ya no tenía los niveles requeridos');
+    expect(cancelled!.after).not.toBe(rejected!.after);
+    expect(cancelled!.action).not.toBe(rejected!.action);
   });
 
   it('conserva la transición a rechazado', () => {

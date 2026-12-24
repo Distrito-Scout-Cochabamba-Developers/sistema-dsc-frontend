@@ -22,8 +22,10 @@ export type StatusBadgeCode =
   | 'ACCEPTED'
   | 'REJECTED'
   | 'TERMINATED'
+  | 'CANCELLED'
   // Comisión Revisora y asignaciones (Membership.status, Assignment.status)
   | 'PENDING'
+  | 'INVITATION_CANCELLED'
   | 'EXPIRED'
   | 'REMOVED'
   | 'REPLACED'
@@ -69,9 +71,11 @@ export const STATUS_BADGE_MAP: Readonly<Record<StatusBadgeCode, StatusBadgeAppea
   ACCEPTED: { label: 'Aceptado', color: 'success' },
   REJECTED: { label: 'Rechazado', color: 'danger' },
   TERMINATED: { label: 'Terminado', color: 'default' },
+  CANCELLED: { label: 'Cancelado', color: 'default' },
 
   // Comisión Revisora y asignaciones
   PENDING: { label: 'Pendiente', color: 'warning' },
+  INVITATION_CANCELLED: { label: 'Cancelada', color: 'default' },
   EXPIRED: { label: 'Expirado', color: 'default' },
   REMOVED: { label: 'Dado de baja', color: 'danger' },
   REPLACED: { label: 'Reemplazado', color: 'default' },

@@ -10,38 +10,15 @@
     </div>
   </header>
 
-  <!-- Alertas globales de éxito y error -->
-  @if (successMessage(); as success) {
-    <aside
+  @if (unreachableMinimum(); as modules) {
+    <p
+      data-testid="unreachable-minimum-warning"
+      [attr.data-eligible-in-line]="modules.eligibleInLineCount"
       role="status"
-      aria-live="polite"
-      class="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+      class="m-0 rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-ink"
     >
-      <div class="flex items-center gap-2.5">
-        <svg
-          class="size-5 shrink-0 text-dsc-success"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path
-            fill-rule="evenodd"
-            d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z"
-            clip-rule="evenodd"
-          />
-        </svg>
-        <span>{{ success }}</span>
-      </div>
-      <app-button
-        variant="text"
-        color="success"
-        size="xs"
-        ariaLabel="Cerrar notificación de éxito"
-        (clicked)="successMessage.set(null)"
-      >
-        <span aria-hidden="true">&times;</span>
-      </app-button>
-    </aside>
+      {{ unreachableMinimumText() }} Agrega elegibles de esa línea o reduce el mínimo.
+    </p>
   }
 
   @if (errorMessage(); as error) {
@@ -113,7 +90,7 @@
           <form (submit)="$event.preventDefault(); onSubmit()" novalidate>
             <div class="border-b border-dsc-border pb-4">
               <h2 id="form-heading" class="m-0 text-lg font-bold text-dsc-text">
-                Configurar requisitos para {{ selectedLevel()?.name ?? selectedLevelCode() }}
+                Configurar requisitos para {{ selectedLevelName() }}
               </h2>
               <p class="mt-1 mb-0 text-xs text-dsc-muted">
                 Ingresa los parámetros numéricos y marca los módulos obligatorios elegibles para
@@ -344,7 +321,7 @@
       <!-- Columna derecha: Visualizador de requisitos -->
       <aside class="min-w-0 lg:col-span-5">
         <app-curriculum-requirements-viewer
-          [levelName]="selectedLevel()?.name ?? selectedLevelCode()"
+          [levelName]="selectedLevelName()"
           [trainingLineCode]="selectedLevel()?.trainingLineCode ?? ''"
           [requirements]="currentRequirements()?.modules ?? null"
           [loading]="isLoadingRequirements()"

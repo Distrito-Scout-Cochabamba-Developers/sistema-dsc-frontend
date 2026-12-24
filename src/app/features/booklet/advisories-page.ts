@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
+import type { SubmissionBlocker } from '@core/models/submission-blocker';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -59,6 +60,11 @@ interface LoadFailure {
   readonly variant: StateCardVariant;
   readonly retryable: boolean;
 }
+
+const BLOCKER_LABELS: Readonly<Record<SubmissionBlocker, string>> = {
+  BRANCH_MISSING: 'El dirigente debe registrar su rama',
+  BRANCH_UPDATE_PENDING: 'El dirigente debe actualizar su rama',
+};
 
 function parsePositiveId(raw: string | null): number | null {
   if (!raw) {
@@ -237,6 +243,10 @@ export class AdvisoriesPage {
   protected nextSubmissionLabel({ number, version }: NextSubmissionDto): string {
     const title = submissionTitle(number);
     return version > 1 ? `${title}, versión ${version}` : title;
+  }
+
+  protected blockerLabel(blocker: SubmissionBlocker): string {
+    return BLOCKER_LABELS[blocker];
   }
 
   protected isHighlighted(advisory: AdvisoryDto): boolean {

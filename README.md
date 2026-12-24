@@ -1,6 +1,6 @@
 # Sistema DSC — Frontend
 
-Aplicación frontend **Angular 22** (standalone, TypeScript estricto, SCSS global) con arquitectura enterprise **Core / Shared / Features / Layout**. Diseñada para ser **TypeScript-only** en el código de aplicación y tooling (sin `.js` de producto).
+Aplicación frontend **Angular 22** (standalone, TypeScript estricto, Tailwind CSS v4) con arquitectura enterprise **Core / Shared / Features / Layout**. Diseñada para ser **TypeScript-only** en el código de aplicación y tooling (sin `.js` de producto).
 
 ## Requisitos previos
 
@@ -54,16 +54,13 @@ Calendario: http://localhost:4200/calendario (público; inscripción con login).
 
 Norma del repositorio:
 
-- **Código de app**: solo `.ts` (plantillas y estilos de componente **inline** en el decorador `@Component`).
+- **Código de app**: solo `.ts` (plantillas inline hasta 50 líneas; las mayores, en su propio `.html` con `templateUrl`, según el [ADR 0003](./docs/adr/0003-templates-separados-y-convenciones-v20.md)).
 - **Prohibido** añadir `.js` / `.jsx` de aplicación (`allowJs: false`).
 - **Tailwind CSS v4** en `src/styles.css` (`@import "tailwindcss"` + `@theme`). Config vía `.postcssrc.json` (sin `tailwind.config.js`).
 - **Importante:** Tailwind ignora carpetas llamadas `home` al escanear clases; nombrar features como `landing`, `auth`, `dashboard`, etc.
-- **SCSS global** complementario en `src/styles.scss` (layout base). Preferir utilidades Tailwind en templates.
 - Estilos de componente: utilidades en el `template` o `styles: \`...\`` inline en el `.ts` si hace falta CSS local.
 - **Tooling**: scripts en `scripts/*.mts` con Node type-stripping (`node --experimental-strip-types`).
-- Schematics CLI: `inlineTemplate` + `inlineStyle`.
-
-> `index.html` es el único HTML de bootstrap exigido por el navegador; no se usan `*.component.html`.
+- Schematics CLI: template en `.html` propio e `inlineStyle`; si el template no supera 50 líneas, pásalo a inline.
 
 ## Arquitectura
 

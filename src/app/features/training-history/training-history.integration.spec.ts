@@ -34,6 +34,7 @@ const introduction: TrainingModuleEntryDto = {
   approvalDate: '2026-11-28',
   presentableToday: true,
   usedInLevel: null,
+  reservedForLevelCode: null,
   origin: 'SYSTEM',
   registeredBy: null,
   certificateFileId: null,

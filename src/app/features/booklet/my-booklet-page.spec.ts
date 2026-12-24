@@ -3,11 +3,14 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import type { SubmissionBlocker } from '@core/models/submission-blocker';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 
 import {
   CLOSED_NOT_APPROVED_BOOKLET_DETAIL,
   NEW_BOOKLET,
+  CANCELLED_ADVISORY,
+  READY_BOOKLET,
   REJECTED_ADVISORY,
   REQUESTED_ADVISORY,
   SUBMITTED_BOOKLET,
@@ -99,6 +102,12 @@ describe('MyBookletPage', () => {
     return Array.from(root.querySelectorAll<HTMLElement>('[data-testid="booklet-card"]'));
   }
 
+  function expectBranchNotice(card: HTMLElement | undefined, blocker: SubmissionBlocker): void {
+    const notice = byTestId('branch-notice', card);
+    expect(notice?.dataset['blocker']).toBe(blocker);
+    expect(notice?.querySelector('a')?.getAttribute('href')).toBe('/perfil/historial');
+  }
+
   function options(): HTMLElement[] {
     return Array.from(root.querySelectorAll<HTMLElement>('[role="option"]'));
   }
@@ -184,17 +193,48 @@ describe('MyBookletPage', () => {
     it('enlaza cada cuadernillo con sus envíos y avisa si hay que actualizar la rama', async () => {
       await load({
         ...STARTED,
-        booklets: [SUBMITTED_BOOKLET, { ...NEW_BOOKLET, id: 6, branchUpdatePending: true }],
+        booklets: [
+          SUBMITTED_BOOKLET,
+          {
+            ...READY_BOOKLET,
+            id: 6,
+            branchUpdatePending: true,
+            submissionBlocker: 'BRANCH_UPDATE_PENDING',
+          },
+        ],
       });
 
       const [first, second] = cards();
       expect(byTestId('booklet-submissions-link', first)?.getAttribute('href')).toBe(
         '/formacion/cuadernillo/5/envios',
       );
-      expect(byTestId('branch-update-pending', first)).toBeNull();
-      expect(
-        byTestId('branch-update-pending', second)?.querySelector('a')?.getAttribute('href'),
-      ).toBe('/perfil/historial');
+      expect(byTestId('branch-notice', first)).toBeNull();
+      expectBranchNotice(second, 'BRANCH_UPDATE_PENDING');
+    });
+
+    it('con la rama rechazada y el vínculo terminado solo pide elegir otro asesor', async () => {
+      await load({
+        ...STARTED,
+        booklets: [{ ...NEW_BOOKLET, advisory: TERMINATED_ADVISORY, branchUpdatePending: true }],
+      });
+
+      const [card] = cards();
+      expect(byTestId('booklet-needs-advisor', card)).not.toBeNull();
+      expect(card!.querySelector('a[href="/perfil/historial"]')).toBeNull();
+    });
+
+    it('avisa si falta registrar la rama para el primer envío', async () => {
+      await load({
+        ...STARTED,
+        booklets: [
+          { ...READY_BOOKLET, leaderCurrentBranch: null, submissionBlocker: 'BRANCH_MISSING' },
+          { ...SUBMITTED_BOOKLET, id: 6, leaderCurrentBranch: null },
+        ],
+      });
+
+      const [first, second] = cards();
+      expectBranchNotice(first, 'BRANCH_MISSING');
+      expect(byTestId('branch-notice', second)).toBeNull();
     });
 
     it('muestra dos cuadernillos activos', async () => {
@@ -205,6 +245,32 @@ describe('MyBookletPage', () => {
       });
 
       expect(cards().map((card) => card.getAttribute('data-booklet-id'))).toEqual(['5', '6']);
+    });
+
+    it.each([
+      ['5', ['5']],
+      ['6', ['6']],
+      ['99', []],
+      ['abc', []],
+      [undefined, []],
+    ])('con ?cuadernillo=%s destaca y lleva a la vista solo ese', async (id, expected) => {
+      const scrolled: (string | null)[] = [];
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+        scrolled.push(this.getAttribute('data-booklet-id'));
+      };
+      try {
+        fixture.componentRef.setInput('cuadernillo', id);
+        await load({
+          ...STARTED,
+          booklets: [{ ...NEW_BOOKLET, id: 6 }, SUBMITTED_BOOKLET],
+        });
+
+        const highlighted = cards().filter((card) => card.dataset['highlighted'] === 'true');
+        expect(highlighted.map((card) => card.dataset['bookletId'])).toEqual(expected);
+        expect(scrolled).toEqual(expected);
+      } finally {
+        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+      }
     });
 
     it('con el tercer envío hecho ofrece iniciar IM III junto al cuadernillo activo', async () => {
@@ -325,6 +391,28 @@ describe('MyBookletPage', () => {
       expect(dialogOpen()).toBe(true);
       expect(byTestId('advisor-confirm-error')?.textContent).toContain('Ya no es elegible.');
       expect(toastKinds()).toEqual([]);
+    });
+
+    it('si el asesor perdió un nivel requerido deja de ofrecerlo en la lista', async () => {
+      await chooseLuis();
+      await click('advisor-confirm');
+      http
+        .expectOne({ method: 'POST', url: MINE_URL })
+        .flush(
+          { type: 'urn:dsc:advisory:advisor-not-eligible' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await settle();
+
+      http.expectOne(ADVISORS_URL).flush([RITA]);
+      await settle();
+      expect(byTestId('advisor-confirm-error')).not.toBeNull();
+
+      await click('advisor-confirm-cancel');
+      combobox().dispatchEvent(new Event('focus'));
+      await settle();
+      expect(options()).toHaveLength(1);
+      expect(options()[0]!.textContent).toContain('Rita Paz');
     });
 
     it('si ya no puede iniciar avisa y actualiza el estado', async () => {
@@ -477,8 +565,9 @@ describe('MyBookletPage', () => {
 
     it.each([
       ['rechazo', REJECTED_BOOKLET],
+      ['cancelación', { ...REJECTED_BOOKLET, advisory: CANCELLED_ADVISORY }],
       ['término', TERMINATED_BOOKLET],
-    ])('tras un %s permite elegir otro asesor y envía POST /booklets/:id/advisories', async (_caso, booklet) => {
+    ])('tras %s permite elegir otro asesor y envía POST /booklets/:id/advisories', async (_caso, booklet) => {
       await load({
         start: { canStart: false, blockedReason: 'BOOKLET_ACTIVE' },
         booklets: [booklet],

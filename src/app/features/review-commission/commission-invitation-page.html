@@ -5,10 +5,7 @@
     </h1>
   </header>
 
-  @if (loadError(); as message) {
-    <app-state-card title="No se pudo cargar la invitación">{{ message }}</app-state-card>
-    <app-button data-testid="invitation-retry" variant="outline" (clicked)="reload()">Reintentar</app-button>
-  } @else if (result(); as shown) {
+  @if (result(); as shown) {
     <app-state-card
       data-testid="invitation-result"
       [attr.data-result]="shown.kind"
@@ -16,6 +13,9 @@
       [title]="shown.title"
       >{{ shown.message }}</app-state-card
     >
+  } @else if (loadError(); as message) {
+    <app-state-card title="No se pudo cargar la invitación">{{ message }}</app-state-card>
+    <app-button data-testid="invitation-retry" variant="outline" (clicked)="reload()">Reintentar</app-button>
   } @else if (invitation(); as pending) {
     <article
       data-testid="invitation"

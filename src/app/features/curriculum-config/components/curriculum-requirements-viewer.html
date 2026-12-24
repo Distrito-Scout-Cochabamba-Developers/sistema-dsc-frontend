@@ -18,7 +18,7 @@
       <div class="h-32 animate-pulse rounded-xl bg-dsc-surface"></div>
     </div>
   } @else if (!requirements()) {
-    <div class="py-8 text-center">
+    <div data-testid="requirements-not-configured" class="py-8 text-center">
       <div
         class="mx-auto flex size-12 items-center justify-center rounded-full bg-dsc-surface text-dsc-muted"
       >
@@ -47,16 +47,35 @@
     <div class="mt-4 flex flex-col gap-5">
       <app-summary-list [items]="summaryItems()" />
 
-      <div class="rounded-xl border border-dsc-primary/20 bg-dsc-primary/5 p-4 text-xs text-dsc-dark">
-        <p class="font-semibold text-dsc-dark">Criterio de aprobación formativa:</p>
-        <p class="mt-1 leading-relaxed">
-          Para acreditar este nivel, el dirigente debe completar un total de
-          <strong class="font-bold">{{ requirements()?.totalModulesCount }}</strong> módulos
-          formativos, de los cuales al menos
-          <strong class="font-bold">{{ requirements()?.minMandatoryModulesCount }}</strong> deben
-          pertenecer a la lista de módulos obligatorios elegibles. Los módulos restantes para
-          alcanzar el total se cubren con módulos voluntarios aprobados.
-        </p>
+      <div class="flex flex-col gap-3 rounded-xl border border-dsc-primary/20 bg-dsc-primary/5 p-4 text-xs text-dsc-dark">
+        <div>
+          <p class="font-semibold text-dsc-dark">Criterio de aprobación formativa:</p>
+          <p class="mt-1 leading-relaxed">
+            Para acreditar este nivel, el dirigente debe completar un total de
+            <strong class="font-bold">{{ requirements()?.totalModulesCount }}</strong> módulos
+            formativos, de los cuales al menos
+            <strong class="font-bold">{{ requirements()?.minMandatoryModulesCount }}</strong> deben
+            pertenecer a la lista de módulos obligatorios elegibles. Cada obligatorio adicional reduce
+            los voluntarios necesarios para alcanzar el total.
+          </p>
+        </div>
+        @if (combinations().length > 0) {
+          <ul class="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Combinaciones que completan el total">
+            @for (combination of combinations(); track combination.mandatory) {
+              <li
+                data-testid="module-combination"
+                [attr.data-mandatory]="combination.mandatory"
+                [attr.data-voluntary]="combination.voluntary"
+                class="rounded-lg border border-dsc-border bg-dsc-background px-2.5 py-1.5 tabular-nums"
+              >
+                {{ combination.mandatory }}
+                {{ combination.mandatory === 1 ? 'obligatorio' : 'obligatorios' }} +
+                {{ combination.voluntary }}
+                {{ combination.voluntary === 1 ? 'voluntario' : 'voluntarios' }}
+              </li>
+            }
+          </ul>
+        }
       </div>
 
       <div>
@@ -76,7 +95,7 @@
             role="list"
           >
             @for (mod of requirements()?.mandatoryModules; track mod.id) {
-              <li class="flex items-start justify-between gap-4 p-3">
+              <li data-testid="eligible-module" class="flex items-start justify-between gap-4 p-3">
                 <div class="min-w-0">
                   <p class="font-medium text-dsc-text">{{ mod.name }}</p>
                   @if (mod.description) {

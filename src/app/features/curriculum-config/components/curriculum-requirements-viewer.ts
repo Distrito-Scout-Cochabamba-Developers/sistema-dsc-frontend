@@ -9,6 +9,7 @@ import { BadgeComponent } from '@shared/components/ui-elements/badge/badge.compo
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
 
 import type { ModuleRequirementsDto } from '../curriculum-config.models';
+import { moduleCombinations } from '../module-combinations';
 
 @Component({
   selector: 'app-curriculum-requirements-viewer',
@@ -38,8 +39,6 @@ export class CurriculumRequirementsViewer {
       return [];
     }
 
-    const voluntaryCount = Math.max(0, data.totalModulesCount - data.minMandatoryModulesCount);
-
     return [
       {
         label: 'Total de módulos requeridos',
@@ -50,13 +49,15 @@ export class CurriculumRequirementsViewer {
         value: `${data.minMandatoryModulesCount} de la lista`,
       },
       {
-        label: 'Obligatorios elegibles en la lista',
-        value: `${data.mandatoryModules.length} módulos disponibles`,
-      },
-      {
-        label: 'Módulos voluntarios complementarios',
-        value: `${voluntaryCount} módulos (a elección del dirigente)`,
+        label: `Obligatorios elegibles de la línea ${this.trainingLineCode()}`,
+        value: `${data.eligibleInLineCount} de ${data.mandatoryModules.length}`,
       },
     ];
+  });
+
+  /** Repartos de obligatorios y voluntarios que completan el total. */
+  protected readonly combinations = computed(() => {
+    const data = this.requirements();
+    return data ? moduleCombinations(data) : [];
   });
 }

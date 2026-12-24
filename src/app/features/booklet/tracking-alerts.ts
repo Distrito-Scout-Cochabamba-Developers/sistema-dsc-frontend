@@ -24,7 +24,7 @@ export const TRACKING_ALERT_CODES: readonly TrackingAlert[] = [
 export const TRACKING_ALERT_META: Readonly<Record<TrackingAlert, TrackingAlertMeta>> = {
   REVIEW_OVERDUE: {
     label: 'Revisión vencida',
-    description: 'Revisión con más de 14 días',
+    description: 'Revisión fuera de plazo',
     color: 'danger',
   },
   KEY_DATE_OVERDUE: {
@@ -45,11 +45,26 @@ export const TRACKING_ALERT_META: Readonly<Record<TrackingAlert, TrackingAlertMe
 };
 
 /**
- * Formatea los días transcurridos desde un envío.
+ * Describe el motivo de una alerta; la de revisión vencida indica el plazo configurado.
  *
- * @param days - Días calendario en Bolivia transcurridos desde la fecha de envío.
+ * @param alert - Código de la alerta.
+ * @param reviewDays - Días para revisar un envío, según el backend; sin él la descripción es genérica.
  */
-export function formatDaysSinceSubmission(days: number): string {
+export function trackingAlertDescription(
+  alert: TrackingAlert,
+  reviewDays: number | undefined,
+): string {
+  return alert === 'REVIEW_OVERDUE' && reviewDays !== undefined
+    ? `Revisión con más de ${formatDays(reviewDays)}`
+    : TRACKING_ALERT_META[alert].description;
+}
+
+/**
+ * Formatea una cantidad de días.
+ *
+ * @param days - Cantidad de días.
+ */
+export function formatDays(days: number): string {
   if (days === 1) {
     return '1 día';
   }

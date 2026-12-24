@@ -146,6 +146,27 @@ describe('Landing', () => {
       expect(byTestId('home-step-action')).toBeNull();
     });
 
+    it('cuenta una sola vez un módulo aprobado varias veces', async () => {
+      signIn();
+      render();
+      await respond({
+        [HISTORY]: {
+          ...EMPTY_HISTORY,
+          modules: [
+            { moduleId: 1, approved: true, presentableToday: true },
+            { moduleId: 1, approved: true, presentableToday: true },
+            { moduleId: 2, approved: true, presentableToday: false },
+            { moduleId: 3, approved: false, presentableToday: false },
+          ],
+        },
+      });
+
+      const values = [...byTestId('home-training')!.querySelectorAll('dd')].map((item) =>
+        item.textContent?.trim(),
+      );
+      expect(values.slice(1)).toEqual(['2', '1']);
+    });
+
     it('pone primero los módulos en los que la persona está inscrita', async () => {
       signIn();
       render();
@@ -165,7 +186,6 @@ describe('Landing', () => {
               id: 9,
               levelName: 'Insignia de Madera I-II',
               status: 'IN_PROGRESS',
-              branchUpdatePending: false,
               advisory: { status: 'ACCEPTED', advisor: { fullName: 'Daniel Vargas' } },
               keyDates: {
                 secondSubmission: { date: '2027-05-08', status: 'OVERDUE', overdue: true },
@@ -179,12 +199,65 @@ describe('Landing', () => {
       });
 
       expect(stepId()).toBe('next-submission');
+      expect(all('home-step')).toHaveLength(1);
+      expect(byTestId('home-step-level')).toBeNull();
       expect(byTestId('home-step-action')?.getAttribute('href')).toBe(
         '/formacion/cuadernillo/9/envios',
       );
       expect(byTestId('home-deadline')?.textContent).toContain('08/05/2027');
       expect(byTestId('home-deadline')?.querySelector('[data-status="OVERDUE"]')).not.toBeNull();
       expect(byTestId('home-booklet')?.textContent).toContain('Daniel Vargas');
+    });
+
+    it('con dos cuadernillos abiertos muestra el siguiente paso de cada uno, por nivel', async () => {
+      const advisory = { status: 'ACCEPTED', advisor: { fullName: 'Daniel Vargas' } };
+      signIn();
+      render();
+      await respond({
+        [BOOKLETS]: {
+          start: { canStart: false },
+          booklets: [
+            {
+              id: 12,
+              levelName: 'Insignia de Madera III',
+              status: 'THIRD_SUBMISSION_APPROVED',
+              advisory,
+              submissions: [{ number: 3, version: 1, status: 'APPROVED' }],
+            },
+            {
+              id: 9,
+              levelName: 'Insignia de Madera I-II',
+              status: 'IN_PROGRESS',
+              advisory,
+              nextSubmission: { number: 3, version: 2 },
+              submissions: [{ number: 3, version: 1, status: 'OBSERVED' }],
+            },
+          ],
+        },
+        [ASSIGNMENTS]: [{ status: 'PENDING' }],
+      });
+
+      const steps = all('home-step');
+      expect(steps.map((step) => step.getAttribute('data-step'))).toEqual([
+        'next-submission',
+        'awaiting-confirmation',
+      ]);
+      expect(
+        steps.map((step) =>
+          step.querySelector('[data-testid="home-step-level"]')?.textContent?.trim(),
+        ),
+      ).toEqual(['Insignia de Madera I-II', 'Insignia de Madera III']);
+      expect(all('home-step-action').map((link) => link.getAttribute('href'))).toEqual([
+        '/formacion/cuadernillo/9/envios',
+        '/formacion/cuadernillo?cuadernillo=12',
+      ]);
+      expect(all('home-booklet').map((item) => item.getAttribute('data-booklet-id'))).toEqual([
+        '9',
+        '12',
+      ]);
+      expect(all('home-task').map((task) => task.getAttribute('data-task'))).toEqual([
+        'review-assignments',
+      ]);
     });
 
     it('destaca la primera tarea y lista las demás sin repetirla', async () => {

@@ -39,6 +39,10 @@ export interface ModuleRequirementsDto {
   readonly minMandatoryModulesCount: number;
   /** Lista de módulos obligatorios elegibles para el nivel. */
   readonly mandatoryModules: readonly MandatoryModuleItemDto[];
+  /** Obligatorios elegibles que pertenecen a la línea del nivel, los únicos que pueden presentarse. */
+  readonly eligibleInLineCount: number;
+  /** `false` si esos elegibles no alcanzan el mínimo; solo informa. */
+  readonly isMinimumReachable: boolean;
 }
 
 /**

@@ -26,6 +26,7 @@ import {
 } from '@shared/components/ui-elements/data-table/data-table';
 import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
+import { countModules } from '@shared/utils/count-modules';
 
 import {
   TrainingHistoryForbiddenError,
@@ -167,10 +168,10 @@ export class TrainingHistoryPage {
   protected readonly levels = computed(() => this.data()?.levels ?? []);
 
   protected readonly approvedCount = computed(
-    () => this.modules().filter((entry) => entry.approved).length,
+    () => countModules(this.modules().filter((entry) => entry.approved)),
   );
   protected readonly presentableCount = computed(
-    () => this.modules().filter((entry) => entry.presentableToday).length,
+    () => countModules(this.modules().filter((entry) => entry.presentableToday)),
   );
 
   protected readonly isEmpty = computed(
@@ -195,7 +196,7 @@ export class TrainingHistoryPage {
       { key: 'status', header: 'Estado', cell: this.statusCell() },
       { key: 'approvalDate', header: 'Aprobado el', cell: this.approvalDateCell() },
       { key: 'presentable', header: 'Presentable hoy', cell: this.presentableCell() },
-      { key: 'usedInLevel', header: 'Usado en nivel', cell: this.usedInLevelCell() },
+      { key: 'usedInLevel', header: 'Uso en nivel', cell: this.usedInLevelCell() },
       { key: 'origin', header: 'Origen', cell: this.moduleOriginCell() },
     ],
   );

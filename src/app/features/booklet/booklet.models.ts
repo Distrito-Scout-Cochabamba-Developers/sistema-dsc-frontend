@@ -1,3 +1,5 @@
+import type { SubmissionBlocker } from '@core/models/submission-blocker';
+
 /** Persona mencionada por la API del cuadernillo. */
 export interface BookletPersonDto {
   readonly personId: number;
@@ -24,7 +26,7 @@ export function isBookletClosed(status: BookletStatus): boolean {
 }
 
 /** Estado de un vínculo de asesoría. */
-export type AdvisoryStatus = 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED';
+export type AdvisoryStatus = 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'TERMINATED' | 'CANCELLED';
 
 /** Cambio de estado de un vínculo de asesoría. */
 export interface AdvisoryChangeDto {
@@ -104,6 +106,8 @@ export interface NextSubmissionDto {
 export interface MyAdvisoryDto extends AdvisoryDto {
   /** Envío que el asesor puede hacer ahora; ausente si no le toca ninguno. */
   readonly nextSubmission?: NextSubmissionDto | null;
+  /** Qué impide hacer el envío que sigue; ausente si nada lo impide. */
+  readonly submissionBlocker?: SubmissionBlocker | null;
 }
 
 /** Tipo de archivo de un envío. */
@@ -233,7 +237,10 @@ export interface BookletDto {
   readonly deadlineRules: DeadlineRulesDto;
   /** Ausente hasta el primer envío. */
   readonly keyDates?: BookletKeyDatesDto | null;
+  /** Envío que sigue, aunque algo impida hacerlo todavía. */
   readonly nextSubmission?: NextSubmissionDto | null;
+  /** Qué impide hacer el envío que sigue; ausente si nada lo impide. */
+  readonly submissionBlocker?: SubmissionBlocker | null;
   readonly submissions: readonly BookletSubmissionSummaryDto[];
   /** Presente cuando el cuadernillo está cerrado (`LEVEL_CONFIRMED` o `NOT_APPROVED`). */
   readonly closure?: BookletClosureDto | null;
@@ -365,6 +372,8 @@ export interface TrackingOptionsDto {
 export interface BookletTrackingDto {
   readonly items: readonly TrackingItemDto[];
   readonly options: TrackingOptionsDto;
+  /** Días configurados para revisar un envío; pasados estos, alerta `REVIEW_OVERDUE`. */
+  readonly reviewDays: number;
 }
 
 /** Filtros opcionales combinables del panel de seguimiento. */

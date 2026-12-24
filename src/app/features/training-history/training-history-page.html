@@ -11,8 +11,8 @@
         </p>
       } @else if (ownHistory()) {
         <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
-          Tus niveles de formación y tus módulos, con los que hoy puedes presentar para tu siguiente
-          nivel.
+          Tus niveles de formación y tus módulos, con una orientación de los que hoy son
+          presentables.
         </p>
       }
     </div>
@@ -69,7 +69,8 @@
           <h2 id="modules-heading" class="m-0 text-xl font-bold text-dsc-text">Módulos</h2>
           <p class="mt-1 mb-0 max-w-3xl text-sm text-dsc-muted">
             Un módulo aprobado es presentable si no tiene más de 2 años al {{ loaded.asOf | dscDate }}
-            y, si es voluntario, no se usó en otro nivel.
+            y, si es voluntario, no se usó en un nivel vigente ni está reservado en el tercer envío de
+            un cuadernillo en curso. Al hacer el tercer envío se muestran los que corresponden a ese nivel.
           </p>
         </div>
         <app-data-table
@@ -115,8 +116,15 @@
 </ng-template>
 <ng-template #usedInLevelCell let-entry>
   @if (entry.usedInLevel; as used) {
-    <span class="block">{{ used.levelCode }}</span>
-    <span class="block text-xs text-dsc-muted tabular-nums">{{ used.confirmedOn | dscDate }}</span>
+    <div data-testid="module-used">
+      <span class="block">{{ used.levelCode }}</span>
+      <span class="block text-xs text-dsc-muted tabular-nums">{{ used.confirmedOn | dscDate }}</span>
+    </div>
+  } @else if (entry.reservedForLevelCode; as levelCode) {
+    <div data-testid="module-reserved">
+      <span class="block">{{ levelCode }}</span>
+      <span class="block text-xs text-dsc-muted">Reservado en el tercer envío</span>
+    </div>
   } @else {
     <span class="text-dsc-muted" aria-hidden="true">—</span><span class="sr-only">No usado</span>
   }

@@ -1,3 +1,5 @@
+import type { SubmissionBlocker } from '@core/models/submission-blocker';
+
 import type { HomeBooklet, HomeBooklets, HomeKeyDate, HomeStep, HomeTask } from './home.models';
 
 const BOOKLET_PATH = '/formacion/cuadernillo';
@@ -6,6 +8,48 @@ const SUBMISSION_NAMES: Readonly<Record<number, string>> = {
   1: 'primer envío',
   2: 'segundo envío',
   3: 'tercer envío',
+};
+
+type BookletStepId =
+  | 'awaiting-confirmation'
+  | 'awaiting-advisor'
+  | 'choose-advisor'
+  | 'update-branch'
+  | 'register-branch'
+  | 'under-review'
+  | 'next-submission'
+  | 'in-progress';
+
+/** Siguiente paso de un cuadernillo abierto. */
+interface BookletStep extends HomeStep {
+  readonly id: BookletStepId;
+}
+
+/** Si el paso solo depende de alguien que no es el dirigente ni su asesor. */
+const WAITS_FOR_OTHERS: Readonly<Record<BookletStepId, boolean>> = {
+  'awaiting-confirmation': true,
+  'awaiting-advisor': true,
+  'choose-advisor': false,
+  'update-branch': false,
+  'register-branch': false,
+  'under-review': true,
+  'next-submission': false,
+  'in-progress': true,
+};
+
+const BRANCH_STEPS: Readonly<
+  Record<SubmissionBlocker, Pick<BookletStep, 'id' | 'title' | 'message'>>
+> = {
+  BRANCH_MISSING: {
+    id: 'register-branch',
+    title: 'Registra tu rama actual',
+    message: 'Tu Asesor Personal de Formación la necesita para hacer el primer envío.',
+  },
+  BRANCH_UPDATE_PENDING: {
+    id: 'update-branch',
+    title: 'Actualiza tu rama actual',
+    message: 'Tu Asesor Personal de Formación avisó que no es correcta y no puede hacer el envío.',
+  },
 };
 
 function submissionName(number: number): string {
@@ -29,7 +73,7 @@ function deadlineOf(booklet: HomeBooklet, number: number): HomeKeyDate | null {
  *
  * @param booklet - Cuadernillo abierto.
  */
-export function bookletStep(booklet: HomeBooklet): HomeStep {
+export function bookletStep(booklet: HomeBooklet): BookletStep {
   const { advisory, nextSubmission } = booklet;
   const openBooklet = { label: 'Ver mi cuadernillo', path: BOOKLET_PATH };
   const openSubmissions = { label: 'Ver envíos', path: `${BOOKLET_PATH}/${booklet.id}/envios` };
@@ -61,12 +105,9 @@ export function bookletStep(booklet: HomeBooklet): HomeStep {
       deadline: null,
     };
   }
-  if (booklet.branchUpdatePending) {
+  if (booklet.submissionBlocker) {
     return {
-      id: 'update-branch',
-      title: 'Actualiza tu rama actual',
-      message:
-        'Tu Asesor Personal de Formación avisó que no es correcta y no puede hacer el envío.',
+      ...BRANCH_STEPS[booklet.submissionBlocker],
       action: { label: 'Ir a Mi historial de rama', path: '/perfil/historial' },
       deadline: null,
     };
@@ -101,18 +142,52 @@ export function bookletStep(booklet: HomeBooklet): HomeStep {
   };
 }
 
+function isWaiting(booklet: HomeBooklet): boolean {
+  return WAITS_FOR_OTHERS[bookletStep(booklet).id];
+}
+
 /**
- * Elige la acción más importante: el cuadernillo abierto, luego las tareas pendientes y, si no
- * hay ninguna, iniciar un cuadernillo.
+ * Cuadernillos abiertos: primero los que requieren que el dirigente o su asesor hagan algo y
+ * después los que esperan a otra persona. Dentro de cada grupo conserva el orden recibido.
+ *
+ * @param booklets - Cuadernillos propios.
+ */
+export function openBooklets(booklets: readonly HomeBooklet[]): readonly HomeBooklet[] {
+  return booklets
+    .filter((booklet) => !isClosed(booklet))
+    .sort((a, b) => Number(isWaiting(a)) - Number(isWaiting(b)));
+}
+
+/** Paso que indica de qué cuadernillo es y abre ese en «Mi cuadernillo». */
+function identifiedStep(booklet: HomeBooklet): HomeStep {
+  const step = bookletStep(booklet);
+  const action =
+    step.action?.path === BOOKLET_PATH
+      ? { ...step.action, queryParams: { cuadernillo: booklet.id } }
+      : step.action;
+  return { ...step, action, booklet };
+}
+
+/**
+ * Elige las acciones más importantes: el paso de cada cuadernillo abierto; si no hay, la primera
+ * tarea pendiente y, si tampoco hay, iniciar un cuadernillo.
  *
  * @param mine - Cuadernillos propios; `null` si no se conocen.
  * @param tasks - Tareas pendientes, en orden de importancia.
+ * @returns Al menos un paso, en orden de importancia.
  */
-export function homeStep(mine: HomeBooklets | null, tasks: readonly HomeTask[]): HomeStep {
-  const open = mine?.booklets.find((booklet) => !isClosed(booklet));
-  if (open) {
-    return bookletStep(open);
+export function homeSteps(
+  mine: HomeBooklets | null,
+  tasks: readonly HomeTask[],
+): readonly HomeStep[] {
+  const open = openBooklets(mine?.booklets ?? []);
+  if (open.length > 0) {
+    return open.map(open.length > 1 ? identifiedStep : bookletStep);
   }
+  return [stepWithoutBooklet(mine, tasks)];
+}
+
+function stepWithoutBooklet(mine: HomeBooklets | null, tasks: readonly HomeTask[]): HomeStep {
   const [task] = tasks;
   if (task) {
     return {

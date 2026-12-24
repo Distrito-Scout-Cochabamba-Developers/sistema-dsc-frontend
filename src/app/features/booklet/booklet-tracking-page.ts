@@ -53,7 +53,8 @@ import {
   TRACKING_ALERT_CODES,
   TRACKING_ALERT_META,
   type TrackingAlertMeta,
-  formatDaysSinceSubmission,
+  formatDays,
+  trackingAlertDescription,
 } from './tracking-alerts';
 
 type TrackingCell = TemplateRef<DataTableCellContext<TrackingItemDto>>;
@@ -311,13 +312,18 @@ export class BookletTrackingPage {
   ]);
 
   protected readonly submissionTitle = submissionTitle;
-  protected readonly formatDays = formatDaysSinceSubmission;
+  protected readonly formatDays = formatDays;
 
   protected readonly trackItem = (row: TrackingItemDto): number => row.id;
 
-  /** Devuelve los metadatos visibles y accesibles de una alerta de seguimiento. */
+  /** Devuelve los metadatos visibles de una alerta de seguimiento. */
   protected metaOf(alert: TrackingAlert): TrackingAlertMeta {
     return TRACKING_ALERT_META[alert];
+  }
+
+  /** Descripción accesible de una alerta con el plazo de revisión vigente. */
+  protected descriptionOf(alert: TrackingAlert): string {
+    return trackingAlertDescription(alert, this.tracking()?.reviewDays);
   }
 
   /** Recarga el panel con los filtros vigentes. */

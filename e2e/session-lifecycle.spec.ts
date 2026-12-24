@@ -69,7 +69,11 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
       await modal.locator('#session-end').fill('12:30');
 
       await modal.locator('#session-instructor-internal-search').fill('a');
-      await modal.getByRole('option').first().click();
+      await modal
+        .getByRole('listbox', { name: 'Sugerencias de disertantes internos' })
+        .getByRole('option')
+        .first()
+        .click();
 
       await modal.getByRole('button', { name: 'Añadir otro bloque' }).click();
       await modal.locator('#extra-block-0-date').fill(primaryDate);

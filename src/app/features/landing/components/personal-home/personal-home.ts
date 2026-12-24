@@ -12,8 +12,10 @@ import { SubmissionStepper } from '@shared/components/indicators/submission-step
 import { SummaryList, type SummaryItem } from '@shared/components/summary-list';
 import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
+import { countModules } from '@shared/utils/count-modules';
 
-import { homeStep, isClosed } from '../../home-step';
+import { homeSteps, isClosed, openBooklets } from '../../home-step';
+import type { HomeBooklet } from '../../home.models';
 import { HomeService } from '../../services/home.service';
 import { UpcomingModules } from '../upcoming-modules/upcoming-modules';
 
@@ -27,7 +29,7 @@ interface ManagementLink {
 }
 
 /**
- * Portada con sesión: lo que sigue, los pendientes, el cuadernillo, la formación y los módulos
+ * Portada con sesión: lo que sigue, los pendientes, los cuadernillos, la formación y los módulos
  * próximos de la persona.
  *
  * @remarks
@@ -78,7 +80,8 @@ export class PersonalHome {
     return name ? `Hola, ${name}` : 'Hola';
   });
 
-  protected readonly step = computed(() => homeStep(this.myBooklets(), this.allTasks()));
+  /** Lo que sigue; varios pasos solo si hay varios cuadernillos abiertos. */
+  protected readonly steps = computed(() => homeSteps(this.myBooklets(), this.allTasks()));
 
   protected readonly stepLoading = computed(
     () =>
@@ -92,25 +95,17 @@ export class PersonalHome {
 
   /** Pendientes que no se muestran ya como acción principal. */
   protected readonly otherTasks = computed(() =>
-    this.allTasks().filter(({ id }) => id !== this.step().id),
+    this.allTasks().filter(({ id }) => !this.steps().some((step) => step.id === id)),
   );
 
-  /** Cuadernillo abierto o, si no hay, el último. */
-  protected readonly booklet = computed(() => {
+  /** Cuadernillos abiertos o, si no hay, el último. */
+  protected readonly shownBooklets = computed<readonly HomeBooklet[]>(() => {
     const booklets = this.myBooklets()?.booklets ?? [];
-    return (
-      booklets.find((item) => !isClosed(item)) ??
-      booklets.reduce<(typeof booklets)[number] | null>(
-        (latest, item) => (latest === null || item.id > latest.id ? item : latest),
-        null,
-      )
-    );
+    const open = openBooklets(booklets);
+    return open.length > 0 ? open : [...booklets].sort((a, b) => b.id - a.id).slice(0, 1);
   });
 
-  protected readonly bookletClosed = computed(() => {
-    const booklet = this.booklet();
-    return booklet !== null && isClosed(booklet);
-  });
+  protected readonly isClosed = isClosed;
 
   protected readonly lastLevel = computed(
     () =>
@@ -123,10 +118,10 @@ export class PersonalHome {
     const modules = this.myHistory()?.modules ?? [];
     return [
       { label: 'Último nivel obtenido', value: this.lastLevel()?.levelName ?? 'Ninguno todavía' },
-      { label: 'Módulos aprobados', value: `${modules.filter((item) => item.approved).length}` },
+      { label: 'Módulos aprobados', value: `${countModules(modules.filter((item) => item.approved))}` },
       {
         label: 'Módulos presentables hoy',
-        value: `${modules.filter((item) => item.presentableToday).length}`,
+        value: `${countModules(modules.filter((item) => item.presentableToday))}`,
       },
     ];
   });
