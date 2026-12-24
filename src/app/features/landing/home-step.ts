@@ -67,7 +67,7 @@ export function bookletStep(booklet: HomeBooklet): HomeStep {
       title: 'Actualiza tu rama actual',
       message:
         'Tu Asesor Personal de Formación avisó que no es correcta y no puede hacer el envío.',
-      action: { label: 'Ir a Mi historial', path: '/perfil/historial' },
+      action: { label: 'Ir a Mi historial de rama', path: '/perfil/historial' },
       deadline: null,
     };
   }

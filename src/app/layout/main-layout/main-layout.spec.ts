@@ -156,7 +156,7 @@ describe('MainLayout', () => {
     expect(headerNav.classList).toContain('md:flex');
   });
 
-  it('sin roles de gestión muestra Listas de asistencia y Mi historial, en menú y sidebar', async () => {
+  it('sin roles de gestión muestra Listas de asistencia y Mi historial de rama, en menú y sidebar', async () => {
     signIn(['BRANCH_COMMISSIONER']);
     await render();
 
@@ -187,7 +187,7 @@ describe('MainLayout', () => {
     expect(linkHrefs('mobile-menu-link')).toContain('/formacion/revisiones');
   });
 
-  it('Mi historial apunta a /perfil/historial', async () => {
+  it('Mi historial de rama apunta a /perfil/historial', async () => {
     signIn([]);
     await render();
 

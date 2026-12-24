@@ -133,7 +133,7 @@ export class MainLayout {
           // `/formacion/cuadernillo/:id/envios` también la abren el asesor y el revisor.
           { path: '/formacion/cuadernillo', label: 'Mi cuadernillo', exact: true },
           { path: '/formacion/historial', label: 'Mi historial formativo' },
-          { path: '/perfil/historial', label: 'Mi historial' },
+          { path: '/perfil/historial', label: 'Mi historial de rama' },
         ],
       },
       {
