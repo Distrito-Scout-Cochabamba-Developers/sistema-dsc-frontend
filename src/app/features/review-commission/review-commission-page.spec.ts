@@ -143,6 +143,12 @@ describe('ReviewCommissionPage', () => {
       expect(statuses()).toEqual(['EXPIRED']);
     });
 
+    it('la invitación cancelada tiene su propio estado, distinto del vínculo de asesoría', async () => {
+      await openAsManager([{ ...PENDING_INVITATION, status: 'CANCELLED' }]);
+
+      expect(statuses()).toEqual(['INVITATION_CANCELLED']);
+    });
+
     it('muestra quién dio de baja y el motivo', async () => {
       await openAsManager([REMOVED_MEMBER]);
 

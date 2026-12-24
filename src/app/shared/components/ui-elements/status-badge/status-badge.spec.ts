@@ -53,6 +53,7 @@ describe('StatusBadge', () => {
       'CANCELLED',
       // Membership.status & Assignment.status
       'PENDING',
+      'INVITATION_CANCELLED',
       'EXPIRED',
       'REMOVED',
       'REPLACED',

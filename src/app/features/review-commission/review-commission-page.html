@@ -44,7 +44,7 @@
 </section>
 
 <ng-template #statusCell let-row>
-  <app-status-badge [status]="row.status" />
+  <app-status-badge [status]="row.status === 'CANCELLED' ? 'INVITATION_CANCELLED' : row.status" />
 </ng-template>
 
 <ng-template #invitedCell let-row>

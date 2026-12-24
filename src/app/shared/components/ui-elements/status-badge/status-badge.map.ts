@@ -25,6 +25,7 @@ export type StatusBadgeCode =
   | 'CANCELLED'
   // Comisión Revisora y asignaciones (Membership.status, Assignment.status)
   | 'PENDING'
+  | 'INVITATION_CANCELLED'
   | 'EXPIRED'
   | 'REMOVED'
   | 'REPLACED'
@@ -74,6 +75,7 @@ export const STATUS_BADGE_MAP: Readonly<Record<StatusBadgeCode, StatusBadgeAppea
 
   // Comisión Revisora y asignaciones
   PENDING: { label: 'Pendiente', color: 'warning' },
+  INVITATION_CANCELLED: { label: 'Cancelada', color: 'default' },
   EXPIRED: { label: 'Expirado', color: 'default' },
   REMOVED: { label: 'Dado de baja', color: 'danger' },
   REPLACED: { label: 'Reemplazado', color: 'default' },
