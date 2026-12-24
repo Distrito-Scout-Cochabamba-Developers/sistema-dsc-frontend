@@ -76,7 +76,7 @@ export class ProgressBarComponent {
   /** Obtiene el color hexadecimal correspondiente al color semántico. */
   readonly progressColor = computed(() => {
     const colors: Record<ProgressColor, string> = {
-      primary: 'var(--color-dsc-primary)',
+      primary: 'var(--color-dsc-primary-hover)',
       success: 'var(--color-dsc-success)',
       warning: 'var(--color-dsc-warning)',
       danger: 'var(--color-dsc-danger)',
