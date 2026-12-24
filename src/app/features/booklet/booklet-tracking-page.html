@@ -136,7 +136,7 @@
           <li
             data-testid="tracking-alert"
             [attr.data-alert]="alert"
-            [attr.aria-label]="'Alerta: ' + meta.description"
+            [attr.aria-label]="'Alerta: ' + descriptionOf(alert)"
           >
             <app-badge [color]="meta.color" [dot]="true" size="sm">
               {{ meta.label }}

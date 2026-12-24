@@ -373,6 +373,8 @@ export interface TrackingOptionsDto {
 export interface BookletTrackingDto {
   readonly items: readonly TrackingItemDto[];
   readonly options: TrackingOptionsDto;
+  /** Días configurados para revisar un envío; pasados estos, alerta `REVIEW_OVERDUE`. */
+  readonly reviewDays: number;
 }
 
 /** Filtros opcionales combinables del panel de seguimiento. */
