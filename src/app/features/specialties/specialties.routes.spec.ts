@@ -1,0 +1,126 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+
+import { routes } from '../../app.routes';
+import { SpecialtyCatalog } from './services/specialty-catalog';
+
+/** Abre una URL con las rutas reales de la aplicación, sin sesión, y espera a que cargue la ficha. */
+async function open(url: string): Promise<HTMLElement> {
+  const harness = await RouterTestingHarness.create();
+  await harness.navigateByUrl(url);
+  await settle(harness);
+  return harness.routeNativeElement!;
+}
+
+async function settle(harness: RouterTestingHarness): Promise<void> {
+  await vi.waitFor(() => {
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('[data-testid="skeleton"]')).toBeNull();
+    expect(harness.routeNativeElement!.querySelector('app-specialty-page')).not.toBeNull();
+  });
+}
+
+const all = (root: HTMLElement, id: string) =>
+  Array.from(root.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`));
+const text = (root: HTMLElement, id: string) => all(root, id)[0]?.textContent?.trim();
+
+describe('ficha pública de especialidad', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+  });
+
+  it('muestra Fotógrafo de Lobatos dentro del shell y sin sesión', async () => {
+    const root = await open('/especialidades/lobatos/fotografo');
+
+    expect(root.querySelector('main app-specialty-page')).not.toBeNull();
+    expect(root.querySelectorAll('h1')).toHaveLength(1);
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Fotógrafo');
+    expect(text(root, 'specialty-branch')).toBe('Lobatos');
+    expect(text(root, 'specialty-category')).toBe('Arte y Expresión');
+    expect(text(root, 'specialty-description')).toContain('capturar momentos');
+    expect(all(root, 'specialty-badge')[0]?.getAttribute('src')).toBe(
+      '/assets/especialidades/lobatos/fotografo.svg',
+    );
+    const requirements = all(root, 'requirement');
+    expect(requirements).toHaveLength(7);
+    expect(requirements[0]?.textContent).toContain('partes básicas de una cámara');
+    expect(requirements[6]?.textContent).toContain('pequeña exhibición');
+    expect(all(root, 'requirement-title')).toHaveLength(0);
+    expect(text(root, 'requirement-count')).toContain('7');
+    expect(all(root, 'leader-invitation')).toHaveLength(1);
+  });
+
+  it('muestra Fotógrafo de Exploradores con los títulos de sus seis requisitos', async () => {
+    const root = await open('/especialidades/exploradores/fotografo');
+
+    expect(text(root, 'specialty-branch')).toBe('Exploradores');
+    expect(text(root, 'specialty-category')).toBe('Ciencia y Tecnología');
+    expect(all(root, 'specialty-badge')[0]?.getAttribute('src')).toBe(
+      '/assets/especialidades/exploradores/fotografo.svg',
+    );
+    expect(all(root, 'requirement-title').map((el) => el.textContent?.trim())).toEqual([
+      'Conocimiento de la Cámara',
+      'Composición Fotográfica',
+      'Proyecto de Fotografía Temática',
+      'Edición de Imágenes',
+      'Cuidado del Equipo Fotográfico',
+      'Exposición de Fotografía',
+    ]);
+    expect(text(root, 'requirement-count')).toContain('6');
+  });
+
+  it.each(['lobatos', 'exploradores'])('la ficha de %s no enlaza a su homónima', async (branch) => {
+    const root = await open(`/especialidades/${branch}/fotografo`);
+    const links = Array.from(root.querySelectorAll('app-specialty-page a'));
+    expect(links.filter((a) => a.getAttribute('href')?.includes('fotografo'))).toHaveLength(0);
+  });
+
+  it.each([
+    '/especialidades/lobatos/no-existe',
+    '/especialidades/rovers/fotografo',
+    '/especialidades/cubs/fotografo',
+  ])('%s no muestra datos de ninguna rama', async (url) => {
+    const root = await open(url);
+    expect(all(root, 'specialty-not-found')).toHaveLength(1);
+    expect(all(root, 'specialty-branch')).toHaveLength(0);
+    expect(all(root, 'requirement')).toHaveLength(0);
+  });
+
+  it('cambia de ficha al navegar entre ramas sin conservar la anterior', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/especialidades/lobatos/fotografo');
+    await settle(harness);
+    await harness.navigateByUrl('/especialidades/exploradores/fotografo');
+    await settle(harness);
+    expect(all(harness.routeNativeElement!, 'requirement')).toHaveLength(6);
+  });
+
+  it('si el contenido no carga, permite reintentar', async () => {
+    const catalog = TestBed.inject(SpecialtyCatalog);
+    vi.spyOn(catalog, 'loadBranch').mockRejectedValueOnce(
+      new TypeError('Failed to fetch dynamically imported module'),
+    );
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/especialidades/lobatos/fotografo');
+    await settle(harness);
+    const root = harness.routeNativeElement!;
+    expect(all(root, 'requirement')).toHaveLength(0);
+
+    root.querySelector<HTMLButtonElement>('[data-testid="specialty-error"] button')!.click();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(all(root, 'requirement')).toHaveLength(7);
+    });
+  });
+});

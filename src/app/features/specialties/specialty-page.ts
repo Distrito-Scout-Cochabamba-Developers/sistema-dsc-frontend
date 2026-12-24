@@ -1,0 +1,93 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  resource,
+} from '@angular/core';
+
+import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
+import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
+import { StateCard } from '@shared/components/state-card';
+
+import { LeaderInvitation } from './components/leader-invitation/leader-invitation';
+import { RequirementList } from './components/requirement-list/requirement-list';
+import { SpecialtyHeader } from './components/specialty-header/specialty-header';
+import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialty-catalog';
+
+/**
+ * Ficha pública de una especialidad (`/especialidades/:rama/:slug`).
+ *
+ * @remarks
+ * Solo busca en el catálogo de la rama de la URL: una homónima de otra rama no cuenta como resultado.
+ */
+@Component({
+  selector: 'app-specialty-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    EmptyStateComponent,
+    LeaderInvitation,
+    RequirementList,
+    SkeletonComponent,
+    SpecialtyHeader,
+    StateCard,
+  ],
+  host: { class: 'mx-auto block w-full max-w-3xl px-4 py-6 md:px-8 md:py-10' },
+  template: `
+    @if (catalog.isLoading()) {
+      <app-skeleton [lines]="8" label="Cargando la especialidad" />
+    } @else if (catalog.error()) {
+      <app-empty-state
+        data-testid="specialty-error"
+        title="No pudimos abrir la especialidad"
+        description="Revisa tu conexión a internet y vuelve a intentarlo."
+        actionLabel="Volver a intentar"
+        (action)="catalog.reload()"
+      />
+    } @else if (match(); as found) {
+      <article class="flex flex-col gap-6 md:gap-8">
+        <app-specialty-header
+          [specialty]="found.specialty"
+          [branchName]="found.branch.name"
+          [categoryName]="found.category.name"
+        />
+        <app-requirement-list [requirements]="found.specialty.requirements" />
+        <app-leader-invitation />
+      </article>
+    } @else {
+      <app-state-card
+        data-testid="specialty-not-found"
+        variant="info"
+        title="No encontramos esta especialidad"
+        ctaLabel="Ir al inicio"
+        ctaLink="/"
+      >
+        Revisa que el enlace esté completo.
+      </app-state-card>
+    }
+  `,
+})
+export class SpecialtyPage {
+  private readonly specialtyCatalog = inject(SpecialtyCatalog);
+
+  /** Segmento de rama de la URL. */
+  readonly rama = input.required<string>();
+
+  /** Segmento de especialidad de la URL. */
+  readonly slug = input.required<string>();
+
+  private readonly branch = computed(() => findBranch(this.rama()));
+
+  protected readonly catalog = resource({
+    params: () => this.branch()?.code,
+    loader: ({ params }) => this.specialtyCatalog.loadBranch(params),
+  });
+
+  protected readonly match = computed(() => {
+    const branch = this.branch();
+    if (!branch || !this.catalog.hasValue()) return undefined;
+    const found = findSpecialty(this.catalog.value(), this.slug());
+    return found && { ...found, branch };
+  });
+}
