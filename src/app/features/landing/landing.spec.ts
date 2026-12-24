@@ -190,15 +190,49 @@ describe('Landing', () => {
           { status: 'ACCEPTED', pendingSubmissionId: null },
           { status: 'PENDING' },
         ],
-        [ADVISORIES]: [{ status: 'REQUESTED' }, { status: 'ACCEPTED' }],
+        [ADVISORIES]: [
+          { status: 'REQUESTED', bookletId: 1, nextSubmission: null },
+          { status: 'ACCEPTED', bookletId: 2, nextSubmission: { number: 3, version: 1 } },
+        ],
       });
 
       expect(stepId()).toBe('submissions-to-review');
       expect(byTestId('home-step-action')?.getAttribute('href')).toBe('/formacion/revisiones/22');
       expect(all('home-task').map((task) => task.getAttribute('data-task'))).toEqual([
         'review-assignments',
+        'submissions-to-send',
         'advisory-requests',
       ]);
+    });
+
+    it.each([
+      { booklets: [7], path: '/formacion/cuadernillo/7/envios' },
+      { booklets: [7, 8], path: '/formacion/asesorias' },
+    ])('lleva al asesor a los envíos que le toca hacer: $booklets', async ({ booklets, path }) => {
+      signIn();
+      render();
+      await respond({
+        [ADVISORIES]: [
+          ...booklets.map((bookletId) => ({
+            status: 'ACCEPTED',
+            bookletId,
+            nextSubmission: { number: 3, version: 1 },
+          })),
+          { status: 'ACCEPTED', bookletId: 9, nextSubmission: null },
+        ],
+      });
+
+      expect(stepId()).toBe('submissions-to-send');
+      expect(byTestId('home-step-action')?.getAttribute('href')).toBe(path);
+    });
+
+    it('no muestra envíos por hacer si el backend todavía no los informa', async () => {
+      signIn();
+      render();
+      await respond({ [ADVISORIES]: [{ status: 'ACCEPTED', bookletId: 7 }] });
+
+      expect(stepId()).toBe('up-to-date');
+      expect(all('home-task')).toHaveLength(0);
     });
 
     it('pide confirmaciones y alertas solo a los roles que pueden verlas', async () => {

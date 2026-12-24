@@ -10,6 +10,8 @@ import type { HomeBooklets, HomeSession, HomeTask, HomeTrainingHistory } from '.
 
 interface AdvisorySummary {
   readonly status: string;
+  readonly bookletId: number;
+  readonly nextSubmission?: object | null;
 }
 
 interface AssignmentSummary {
@@ -130,15 +132,28 @@ export class HomeService {
   private advisoryTasks(): Observable<readonly HomeTask[]> {
     return this.http.get<readonly AdvisorySummary[]>(apiUrl('/api/v1/me/advisories')).pipe(
       emptyWithoutLeader<readonly AdvisorySummary[]>([]),
-      map((advisories) =>
-        countTask(
-          'advisory-requests',
-          advisories.filter(({ status }) => status === 'REQUESTED').length,
-          'solicitud de asesoría por responder',
-          'solicitudes de asesoría por responder',
-          '/formacion/asesorias',
-        ),
-      ),
+      map((advisories) => {
+        const toSend = advisories.filter(({ nextSubmission }) => nextSubmission);
+        const [only] = toSend;
+        return [
+          ...countTask(
+            'submissions-to-send',
+            toSend.length,
+            'envío por hacer',
+            'envíos por hacer',
+            toSend.length === 1 && only
+              ? `/formacion/cuadernillo/${only.bookletId}/envios`
+              : '/formacion/asesorias',
+          ),
+          ...countTask(
+            'advisory-requests',
+            advisories.filter(({ status }) => status === 'REQUESTED').length,
+            'solicitud de asesoría por responder',
+            'solicitudes de asesoría por responder',
+            '/formacion/asesorias',
+          ),
+        ];
+      }),
     );
   }
 
