@@ -11,8 +11,7 @@ import { EmptyStateComponent } from '@shared/components/feedback/empty-state/emp
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { StateCard } from '@shared/components/state-card';
 
-import { LeaderInvitation } from './components/leader-invitation/leader-invitation';
-import { RequirementList } from './components/requirement-list/requirement-list';
+import { SpecialtyChecklist } from './components/specialty-checklist/specialty-checklist';
 import { SpecialtyHeader } from './components/specialty-header/specialty-header';
 import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialty-catalog';
 
@@ -25,14 +24,7 @@ import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialt
 @Component({
   selector: 'app-specialty-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    EmptyStateComponent,
-    LeaderInvitation,
-    RequirementList,
-    SkeletonComponent,
-    SpecialtyHeader,
-    StateCard,
-  ],
+  imports: [EmptyStateComponent, SkeletonComponent, SpecialtyChecklist, SpecialtyHeader, StateCard],
   host: { class: 'mx-auto block w-full max-w-3xl px-4 py-6 md:px-8 md:py-10' },
   template: `
     @if (catalog.isLoading()) {
@@ -52,8 +44,7 @@ import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialt
           [branchName]="found.branch.name"
           [categoryName]="found.category.name"
         />
-        <app-requirement-list [requirements]="found.specialty.requirements" />
-        <app-leader-invitation />
+        <app-specialty-checklist [specialty]="found.specialty" />
       </article>
     } @else {
       <app-state-card

@@ -1,0 +1,54 @@
+<div class="flex flex-col gap-3">
+  <app-requirement-list
+    [requirements]="specialty().requirements"
+    [markedIds]="markedIds()"
+    (markChange)="mark($event)"
+  >
+    <app-progress-summary [summary]="summary()" [temporary]="temporary()" />
+  </app-requirement-list>
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    @if (!temporary()) {
+      <p data-testid="progress-privacy" class="text-sm text-dsc-muted">
+        Tu progreso se guarda solamente en este navegador. Quien lo use después de ti verá las
+        mismas marcas.
+      </p>
+    }
+    @if (summary().marked > 0) {
+      <app-button
+        data-testid="progress-reset"
+        variant="text"
+        class="-ml-4"
+        (clicked)="confirmingReset.set(true)"
+        >Reiniciar mis marcas</app-button
+      >
+    }
+  </div>
+</div>
+
+<div>
+  <div role="status">
+    @if (summary().state === 'all-marked') {
+      <app-completion-message [celebrate]="celebrate()" />
+    }
+  </div>
+  @if (summary().state !== 'all-marked') {
+    <app-leader-invitation />
+  }
+</div>
+
+<app-dialog size="sm" [open]="confirmingReset()" (closed)="confirmingReset.set(false)">
+  <h2 dialog-header class="m-0">¿Reiniciar tus marcas?</h2>
+  <p class="text-sm">
+    Se quitarán todas las marcas de esta especialidad. Las de otras especialidades no cambian.
+  </p>
+  <app-button
+    dialog-footer
+    data-testid="progress-reset-cancel"
+    variant="outline"
+    (clicked)="confirmingReset.set(false)"
+    >Cancelar</app-button
+  >
+  <app-button dialog-footer data-testid="progress-reset-confirm" color="danger" (clicked)="reset()"
+    >Reiniciar</app-button
+  >
+</app-dialog>
