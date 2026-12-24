@@ -62,6 +62,16 @@ function toPersonId(value: unknown): number | null {
   return value === null || value === undefined || value === '' ? null : numberAttribute(value);
 }
 
+/**
+ * Cuenta módulos distintos: el historial repite un módulo por cada aprobación.
+ *
+ * @param entries - Entradas del historial.
+ * @returns Cantidad de módulos sin repetir.
+ */
+function countModules(entries: readonly TrainingModuleEntryDto[]): number {
+  return new Set(entries.map(({ moduleId }) => moduleId)).size;
+}
+
 function toLoadFailure(error: unknown, ownHistory: boolean): LoadFailure {
   if (error instanceof TrainingLeaderNotFoundError) {
     return ownHistory
@@ -167,10 +177,10 @@ export class TrainingHistoryPage {
   protected readonly levels = computed(() => this.data()?.levels ?? []);
 
   protected readonly approvedCount = computed(
-    () => this.modules().filter((entry) => entry.approved).length,
+    () => countModules(this.modules().filter((entry) => entry.approved)),
   );
   protected readonly presentableCount = computed(
-    () => this.modules().filter((entry) => entry.presentableToday).length,
+    () => countModules(this.modules().filter((entry) => entry.presentableToday)),
   );
 
   protected readonly isEmpty = computed(
@@ -195,7 +205,7 @@ export class TrainingHistoryPage {
       { key: 'status', header: 'Estado', cell: this.statusCell() },
       { key: 'approvalDate', header: 'Aprobado el', cell: this.approvalDateCell() },
       { key: 'presentable', header: 'Presentable hoy', cell: this.presentableCell() },
-      { key: 'usedInLevel', header: 'Usado en nivel', cell: this.usedInLevelCell() },
+      { key: 'usedInLevel', header: 'Uso en nivel', cell: this.usedInLevelCell() },
       { key: 'origin', header: 'Origen', cell: this.moduleOriginCell() },
     ],
   );

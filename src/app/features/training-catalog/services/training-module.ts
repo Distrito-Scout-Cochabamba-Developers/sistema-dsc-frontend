@@ -16,6 +16,7 @@ import type {
   FacilityApiDto,
   InternalInstructorCandidateApiDto,
   WriteTrainingModuleDto,
+  UpdatedTrainingModuleApiDto,
   WriteTrainingModuleSessionDto,
 } from '../training-catalog.models';
 
@@ -59,8 +60,8 @@ export class TrainingModuleService {
    * @param id - Identificador del módulo.
    * @param body - Nombre, descripción y líneas.
    */
-  update(id: number, body: WriteTrainingModuleDto): Observable<TrainingModuleApiDto> {
-    return this.http.put<TrainingModuleApiDto>(apiUrl(`/api/v1/admin/modules/${id}`), body);
+  update(id: number, body: WriteTrainingModuleDto): Observable<UpdatedTrainingModuleApiDto> {
+    return this.http.put<UpdatedTrainingModuleApiDto>(apiUrl(`/api/v1/admin/modules/${id}`), body);
   }
 
   /**

@@ -67,6 +67,12 @@ export class CurriculumConfigPage implements OnInit {
   /** Requisitos actuales guardados en backend para el nivel seleccionado. */
   protected readonly currentRequirements = signal<TrainingLevelRequirementsDto | null>(null);
 
+  /** Requisito guardado cuyo mínimo no se alcanza con los elegibles de la línea del nivel, o `null`. */
+  protected readonly unreachableMinimum = computed(() => {
+    const modules = this.currentRequirements()?.modules;
+    return modules?.isMinimumReachable === false ? modules : null;
+  });
+
   /** Filtro de búsqueda textual para los módulos del catálogo de módulos. */
   protected readonly moduleSearch = signal<string>('');
 
@@ -350,8 +356,8 @@ export class CurriculumConfigPage implements OnInit {
       const ids = new Set(data.modules.mandatoryModules.map((m) => m.id));
       this.selectedModuleIds.set(ids);
     } else {
-      this.totalModulesCount.set(0);
-      this.minMandatoryModulesCount.set(0);
+      this.totalModulesCount.set(null);
+      this.minMandatoryModulesCount.set(null);
       this.selectedModuleIds.set(new Set());
     }
   }

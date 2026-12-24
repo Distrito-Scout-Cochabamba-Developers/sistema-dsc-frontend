@@ -388,6 +388,45 @@ describe('TrainingCatalogPage', () => {
     }
   });
 
+  it('advierte los niveles que dejan de alcanzar su mínimo al editar las líneas', async () => {
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const levels = () =>
+      Array.from(
+        root.querySelectorAll<HTMLElement>('[data-testid="unreachable-level"]'),
+        ({ dataset }) => dataset['levelCode'],
+      );
+    const saveEdit = async (unreachableLevels: readonly unknown[]) => {
+      root.querySelector<HTMLButtonElement>('button[aria-label="Editar"]')!.click();
+      fixture.detectChanges();
+      root
+        .querySelector<HTMLInputElement>('#catalog-name')!
+        .closest('form')!
+        .dispatchEvent(new Event('submit'));
+      const request = await vi.waitFor(() => http.expectOne('/api/v1/admin/modules/1'));
+      request.flush({ ...sample, unreachableLevels });
+      flushCatalog();
+      fixture.detectChanges();
+    };
+
+    await saveEdit([
+      {
+        code: 'IM-I-II',
+        name: 'Insignia de Madera I-II',
+        trainingLineCode: 'PJ',
+        minMandatoryModulesCount: 2,
+        eligibleInLineCount: 1,
+      },
+    ]);
+    expect(levels()).toEqual(['IM-I-II']);
+
+    await saveEdit([]);
+    expect(levels()).toEqual([]);
+  });
+
   it('elimina un módulo tras confirmar', () => {
     const fixture = TestBed.createComponent(TrainingCatalogPage);
     fixture.detectChanges();
@@ -1004,6 +1043,59 @@ describe('TrainingCatalogPage', () => {
       b.textContent?.includes('Edición bloqueada'),
     ) as HTMLButtonElement | undefined;
     expect(lockedBtn?.disabled).toBe(true);
+  });
+
+  it('muestra el rechazo del servidor y conserva la programación si ya tiene asistencia anotada', () => {
+    const session = {
+      id: 90,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo y Servicio',
+      capacity: 20,
+      enrolledCount: 3,
+      status: 'OPEN',
+      isRegistrationOpen: true,
+      startsAt: '2099-12-10T08:30:00-04:00',
+      endsAt: '2099-12-10T12:30:00-04:00',
+      isEditable: true,
+      schedules: [
+        {
+          id: 701,
+          partNumber: 1,
+          partTitle: null,
+          sessionDate: '2099-12-10',
+          startTime: '08:30:00',
+          endTime: '12:30:00',
+          facilityId: 5,
+          facilityName: 'Casa Distrital Cochabamba',
+          customLocation: null,
+          modality: 'IN_PERSON',
+          status: 'SCHEDULED',
+          cancelledAt: null,
+          cancelledBy: null,
+          cancellationReason: null,
+          instructor: null,
+        },
+      ],
+    };
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog(facilities, [session]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLElement>('[data-testid="cancel-programming"] button')!.click();
+    fixture.detectChanges();
+    const form = root.querySelector('#cancel-session-reason')!.closest('form')!;
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    const detail = 'Motivo del rechazo enviado por el servidor';
+    http
+      .expectOne('/api/v1/admin/sessions/90/cancel')
+      .flush({ status: 409, detail }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    expect(form.querySelector('[role="alert"]')?.textContent?.trim()).toBe(detail);
+    expect(root.querySelector('[data-testid="edit-programming"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="cancel-programming"]')).not.toBeNull();
   });
 
   it('cancela una sola sesión y conserva editables las demás', () => {

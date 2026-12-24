@@ -76,6 +76,8 @@ export interface TrainingModuleEntryDto {
   readonly presentableToday: boolean;
   /** Nivel en cuya aprobación se usó; `null` si no se usó. */
   readonly usedInLevel: UsedInLevelDto | null;
+  /** Nivel del cuadernillo en curso cuyo tercer envío lo incluye como voluntario; `null` si no está reservado. */
+  readonly reservedForLevelCode: string | null;
   /** Origen de la aprobación. */
   readonly origin: ModuleApprovalOrigin;
   /** Quién cargó el registro manual; `null` si el origen es el sistema. */

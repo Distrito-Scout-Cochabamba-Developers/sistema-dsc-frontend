@@ -146,6 +146,27 @@ describe('Landing', () => {
       expect(byTestId('home-step-action')).toBeNull();
     });
 
+    it('cuenta una sola vez un módulo aprobado varias veces', async () => {
+      signIn();
+      render();
+      await respond({
+        [HISTORY]: {
+          ...EMPTY_HISTORY,
+          modules: [
+            { moduleId: 1, approved: true, presentableToday: true },
+            { moduleId: 1, approved: true, presentableToday: true },
+            { moduleId: 2, approved: true, presentableToday: false },
+            { moduleId: 3, approved: false, presentableToday: false },
+          ],
+        },
+      });
+
+      const values = [...byTestId('home-training')!.querySelectorAll('dd')].map((item) =>
+        item.textContent?.trim(),
+      );
+      expect(values.slice(1)).toEqual(['2', '1']);
+    });
+
     it('pone primero los módulos en los que la persona está inscrita', async () => {
       signIn();
       render();

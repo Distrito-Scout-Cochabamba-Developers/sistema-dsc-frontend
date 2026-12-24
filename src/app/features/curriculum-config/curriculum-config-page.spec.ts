@@ -35,6 +35,8 @@ describe('CurriculumConfigPage', () => {
         { id: 1, name: 'Primeros auxilios', description: 'Básico' },
         { id: 2, name: 'Ciclo de programa', description: 'Metodología' },
       ],
+      eligibleInLineCount: 2,
+      isMinimumReachable: true,
     },
   };
 
@@ -236,6 +238,54 @@ describe('CurriculumConfigPage', () => {
     expect(component['totalModulesCount']()).toBe(8);
     expect(component['minMandatoryModulesCount']()).toBe(1);
     expect(component['selectedModuleIds']().has(3)).toBe(true);
+  });
+
+  it('un nivel sin requisito configurado no puede guardarse como requisito en cero sin escribirlo', async () => {
+    await flushInitialLoad();
+    component['onSelectLevel']('IM-III');
+    http
+      .expectOne('/api/v1/training-levels/IM-III/requirements')
+      .flush({ trainingLevelCode: 'IM-III', modules: null });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const total = root.querySelector<HTMLInputElement>('#total-modules-input')!;
+    const minimum = root.querySelector<HTMLInputElement>('#min-mandatory-input')!;
+    const submit = root.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect([total.value, minimum.value, submit.disabled]).toEqual(['', '', true]);
+
+    for (const input of [total, minimum]) {
+      input.value = '0';
+      input.dispatchEvent(new Event('input'));
+    }
+    fixture.detectChanges();
+    submit.click();
+
+    const request = http.expectOne('/api/v1/admin/training-levels/IM-III/requirements').request;
+    expect(request.body).toEqual({
+      totalModulesCount: 0,
+      minMandatoryModulesCount: 0,
+      mandatoryModuleIds: [],
+    });
+  });
+
+  it('guarda y advierte si el mínimo no se alcanza con los elegibles de la línea del nivel', async () => {
+    await flushInitialLoad();
+    const root: HTMLElement = fixture.nativeElement;
+    const warning = () => root.querySelector('[data-testid="unreachable-minimum-warning"]');
+    expect(warning()).toBeNull();
+
+    root.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    http.expectOne('/api/v1/admin/training-levels/IM-I-II/requirements').flush({
+      ...mockRequirements,
+      modules: { ...mockRequirements.modules, eligibleInLineCount: 1, isMinimumReachable: false },
+    });
+    fixture.detectChanges();
+
+    expect(warning()?.getAttribute('role')).toBe('status');
+    expect(warning()?.getAttribute('data-eligible-in-line')).toBe('1');
+    expect(root.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('no debe guardar los valores del nivel anterior si falla la carga del nuevo', async () => {

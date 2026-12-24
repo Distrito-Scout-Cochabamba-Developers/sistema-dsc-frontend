@@ -22,6 +22,7 @@ const presentableModule: TrainingModuleEntryDto = {
   approvalDate: '2025-03-15',
   presentableToday: true,
   usedInLevel: null,
+  reservedForLevelCode: null,
   origin: 'SYSTEM',
   registeredBy: null,
   certificateFileId: null,
@@ -37,6 +38,7 @@ const expiredManualModule: TrainingModuleEntryDto = {
   approvalDate: '2023-02-01',
   presentableToday: false,
   usedInLevel: { levelCode: 'GI_BASIC', confirmedOn: '2023-06-10' },
+  reservedForLevelCode: null,
   origin: 'MANUAL_REGISTRATION',
   registeredBy: { personId: 7, fullName: 'Luis Paz' },
   certificateFileId: 301,
@@ -193,6 +195,35 @@ describe('TrainingHistoryPage', () => {
 
     const row = rowsOf('modules-table')[1];
     expect(row?.querySelector('[data-column="usedInLevel"]')?.textContent).toContain('GI_BASIC');
+  });
+
+  it('indica el nivel que reserva el módulo sin darlo por usado', async () => {
+    await load({
+      ...history,
+      modules: [
+        { ...presentableModule, presentableToday: false, reservedForLevelCode: 'IM I-II' },
+        expiredManualModule,
+      ],
+    });
+
+    const [reservedRow, usedRow] = rowsOf('modules-table');
+    expect(reservedRow?.querySelector('[data-testid="module-reserved"]')?.textContent).toContain(
+      'IM I-II',
+    );
+    expect(reservedRow?.querySelector('[data-testid="module-used"]')).toBeNull();
+    expect(usedRow?.querySelector('[data-testid="module-used"]')).not.toBeNull();
+    expect(usedRow?.querySelector('[data-testid="module-reserved"]')).toBeNull();
+  });
+
+  it('lista todas las aprobaciones de un módulo pero lo cuenta una sola vez', async () => {
+    await load({
+      ...history,
+      modules: [presentableModule, { ...presentableModule, approvalDate: '2025-01-10' }],
+    });
+
+    expect(rowsOf('modules-table')).toHaveLength(2);
+    expect(byTestId('approved-count')?.textContent?.trim()).toBe('1');
+    expect(byTestId('presentable-count')?.textContent?.trim()).toBe('1');
   });
 
   it('muestra el origen del módulo y quién lo registró a mano', async () => {
