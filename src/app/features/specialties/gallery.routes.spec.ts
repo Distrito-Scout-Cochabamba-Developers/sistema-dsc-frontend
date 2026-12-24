@@ -15,6 +15,7 @@ import type { Subject } from 'rxjs';
 import { routes } from '../../app.routes';
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
+import { buildGallery } from './services/gallery-filters';
 import { SpecialtyCatalog, listSpecialties } from './services/specialty-catalog';
 import type { BranchCatalog } from './specialty.models';
 
@@ -88,11 +89,14 @@ describe('recorrido del catálogo de especialidades', () => {
   });
 
   it.each(CATALOGS)(
-    '/especialidades/$slug muestra solo sus fichas, todas y en orden',
+    '/especialidades/$slug muestra solo sus fichas, cada una una vez y por categoría',
     async ({ slug, catalog }) => {
       await open(`/especialidades/${slug}`, 'specialty-card');
 
-      const specialties = listSpecialties(catalog);
+      const specialties = buildGallery(catalog, { category: null }).groups.flatMap(
+        (group) => group.specialties,
+      );
+      expect(new Set(specialties)).toEqual(new Set(listSpecialties(catalog)));
       expect(hrefs('specialty-card')).toEqual(
         specialties.map((item) => `/especialidades/${slug}/${item.slug}`),
       );
@@ -126,7 +130,9 @@ describe('recorrido del catálogo de especialidades', () => {
     await vi.waitFor(() => {
       harness.detectChanges();
       expect(hrefs('specialty-card')).toEqual(
-        listSpecialties(SCOUTS_CATALOG).map((item) => `/especialidades/exploradores/${item.slug}`),
+        buildGallery(SCOUTS_CATALOG, { category: null }).groups.flatMap((group) =>
+          group.specialties.map((item) => `/especialidades/exploradores/${item.slug}`),
+        ),
       );
     });
   });
@@ -157,6 +163,99 @@ describe('recorrido del catálogo de especialidades', () => {
 
     all(error)[0]!.querySelector('button')!.click();
     await settle(content);
+  });
+
+  describe('filtro por categoría', () => {
+    /** Reparte unas pocas fichas reales entre dos categorías, dejando las demás vacías. */
+    const sample = (catalog: BranchCatalog): BranchCatalog => {
+      const pool = listSpecialties(catalog);
+      return {
+        ...catalog,
+        categories: catalog.categories.map((category) => ({
+          ...category,
+          specialties:
+            category.id === 'arts-expression'
+              ? pool.slice(0, 3)
+              : category.id === 'sports'
+                ? pool.slice(3, 5)
+                : [],
+        })),
+      };
+    };
+    const button = (host: HTMLElement) => host.querySelector('button')!;
+    const pressed = () =>
+      [...all('category-all'), ...all('category-option')].map(
+        (host) => button(host).getAttribute('aria-pressed') === 'true',
+      );
+    const slugs = () => hrefs('specialty-card').map((href) => href!.split('/').at(-1));
+
+    async function choose(host: HTMLElement, cards: number): Promise<void> {
+      button(host).click();
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(all('specialty-card')).toHaveLength(cards);
+      });
+    }
+
+    beforeEach(() => serve(sample(CUBS_CATALOG), sample(SCOUTS_CATALOG)));
+
+    it.each(CATALOGS)(
+      'en $slug muestra solo la categoría elegida y Todas recupera la galería',
+      async ({ slug, catalog }) => {
+        await open(`/especialidades/${slug}`, 'specialty-card');
+        const complete = slugs();
+        expect(complete).toHaveLength(5);
+        expect(all('category-group')).toHaveLength(2);
+        expect(pressed()).toEqual([true, false, false]);
+
+        await choose(all('category-option')[1]!, 2);
+        expect(new Set(slugs())).toEqual(
+          new Set(
+            listSpecialties(catalog)
+              .slice(3, 5)
+              .map((item) => item.slug),
+          ),
+        );
+        expect(all('category-group')).toHaveLength(1);
+        expect(pressed()).toEqual([false, false, true]);
+
+        await choose(all('category-all')[0]!, 5);
+        expect(slugs()).toEqual(complete);
+        expect(url()).toBe(`/especialidades/${slug}`);
+      },
+    );
+
+    it('conserva la categoría al volver de una ficha', async () => {
+      TestBed.inject(Router).setUpLocationChangeListener();
+      await open('/especialidades/lobatos', 'specialty-card');
+      await choose(all('category-option')[1]!, 2);
+      all('specialty-card')[0]!.click();
+      await settle('requirement');
+      all('back-link')[0]!.click();
+      await settle('specialty-card');
+
+      expect(all('specialty-card')).toHaveLength(2);
+      expect(pressed()).toEqual([false, false, true]);
+    });
+
+    it('conserva los demás parámetros de la URL y no añade entradas al historial', async () => {
+      await open('/especialidades/lobatos?otro=1', 'specialty-card');
+      const navigate = vi.spyOn(Location.prototype, 'replaceState');
+      await choose(all('category-option')[1]!, 2);
+
+      expect(navigate).toHaveBeenCalledOnce();
+      expect(TestBed.inject(Router).parseUrl(url()).queryParams).toEqual({
+        otro: '1',
+        categoria: 'sports',
+      });
+    });
+
+    it('ignora una categoría desconocida en la URL', async () => {
+      await open('/especialidades/lobatos?categoria=no-existe', 'specialty-card');
+
+      expect(all('specialty-card')).toHaveLength(5);
+      expect(pressed()).toEqual([true, false, false]);
+    });
   });
 
   describe('volver desde la ficha', () => {
