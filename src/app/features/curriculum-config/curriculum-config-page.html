@@ -44,6 +44,21 @@
     </aside>
   }
 
+  @if (unreachableMinimum(); as modules) {
+    <p
+      data-testid="unreachable-minimum-warning"
+      [attr.data-eligible-in-line]="modules.eligibleInLineCount"
+      role="status"
+      class="m-0 rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-ink"
+    >
+      El mínimo obligatorio de {{ selectedLevel()?.name ?? selectedLevelCode() }} no se puede alcanzar:
+      exige {{ modules.minMandatoryModulesCount }} y solo {{ modules.eligibleInLineCount }} de los
+      {{ modules.mandatoryModules.length }} elegibles
+      {{ modules.eligibleInLineCount === 1 ? 'pertenece' : 'pertenecen' }} a la línea
+      {{ selectedLevel()?.trainingLineCode }}. Agrega elegibles de esa línea o reduce el mínimo.
+    </p>
+  }
+
   @if (errorMessage(); as error) {
     <aside
       role="alert"

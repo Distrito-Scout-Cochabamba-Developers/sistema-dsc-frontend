@@ -5,7 +5,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { EMPTY, Subject, catchError, forkJoin, switchMap, tap } from 'rxjs';
+import { EMPTY, Subject, catchError, forkJoin, map, switchMap, tap } from 'rxjs';
 
 import { CAPACITY_EXPAND_ROLES, CATALOG_ADMIN_ROLES } from '@core/models/auth-roles';
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
@@ -29,6 +29,7 @@ import type {
   InternalInstructorCandidateApiDto,
   ScheduleCancellationTarget,
   TrainingSessionDraft,
+  UnreachableLevelApiDto,
   WriteTrainingModuleDto,
 } from './training-catalog.models';
 
@@ -72,6 +73,8 @@ export class TrainingCatalogPage {
   protected readonly editing = signal<TrainingModuleApiDto | null>(null);
   protected readonly saveError = signal('');
   protected readonly submitting = signal(false);
+  /** Niveles que la última edición dejó sin alcanzar su mínimo obligatorio. */
+  protected readonly unreachableLevels = signal<readonly UnreachableLevelApiDto[]>([]);
   protected readonly deleting = signal<TrainingModuleApiDto | null>(null);
   protected readonly deleteError = signal('');
   protected readonly deleteSubmitting = signal(false);
@@ -344,12 +347,15 @@ export class TrainingCatalogPage {
     this.saveError.set('');
     const current = this.editing();
     const request$ = current
-      ? this.catalog.update(current.id, draft)
-      : this.catalog.create(draft);
+      ? this.catalog
+          .update(current.id, draft)
+          .pipe(map(({ unreachableLevels }) => unreachableLevels ?? []))
+      : this.catalog.create(draft).pipe(map(() => []));
 
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
+      next: (unreachableLevels) => {
         this.submitting.set(false);
+        this.unreachableLevels.set(unreachableLevels);
         this.closeModal();
         this.load();
       },
