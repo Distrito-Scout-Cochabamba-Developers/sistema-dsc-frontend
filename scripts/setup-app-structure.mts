@@ -21,7 +21,6 @@ const DIRECTORIES: readonly string[] = [
   'src/app/shared/utils',
   'src/app/features',
   'src/app/layout',
-  'src/app/docs',
   'docs/adr',
 ];
 
