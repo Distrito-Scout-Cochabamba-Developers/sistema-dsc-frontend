@@ -131,4 +131,41 @@ describe('progreso personal en la ficha', () => {
     expect(blocked.count()).toEqual([2, 7]);
     expect((await open(LOBATOS)).count()).toEqual([0, 7]);
   });
+
+  it('avisa del cambio de requisitos hasta darlo por leído, sin perder las marcas vigentes', async () => {
+    const first = await open(LOBATOS);
+    first.toggle(1, 3, 4, 5, 7);
+    const key = Object.keys(localStorage)[0]!;
+    const stored = JSON.parse(localStorage.getItem(key)!);
+    const [replaced, added] = [stored.requirementIds[2], stored.requirementIds[5]];
+    const toPrevious = (ids: string[]) =>
+      ids.map((id) => (id === replaced ? 'sustituido' : id)).filter((id) => id !== added);
+    const previous = JSON.stringify({
+      ...stored,
+      requirementIds: [...toPrevious(stored.requirementIds), 'retirado'],
+      markedIds: toPrevious(stored.markedIds),
+    });
+    localStorage.setItem(key, previous);
+
+    const page = await open(LOBATOS);
+    expect(page.all('requirements-update')).toHaveLength(1);
+    expect(page.marked()).toEqual([true, false, false, true, true, false, true]);
+    expect(page.count()).toEqual([4, 7]);
+    expect(page.all('requirements-added')[0]!.textContent).toMatch(/\b2\b/);
+    expect(page.all('requirements-removed')[0]!.textContent).toMatch(/\b2\b/);
+    await page.go(EXPLORADORES);
+    expect(page.all('requirements-update')).toHaveLength(0);
+
+    const reopened = await open(LOBATOS);
+    reopened.toggle(3);
+    expect(reopened.all('requirements-update')).toHaveLength(1);
+    reopened.press('requirements-update-dismiss');
+    expect(reopened.all('requirements-update')).toHaveLength(0);
+    expect(document.activeElement).toBe(reopened.all('progress-count')[0]);
+    TestBed.inject(HttpTestingController).verify();
+
+    const last = await open(LOBATOS);
+    expect(last.all('requirements-update')).toHaveLength(0);
+    expect(last.count()).toEqual([5, 7]);
+  });
 });

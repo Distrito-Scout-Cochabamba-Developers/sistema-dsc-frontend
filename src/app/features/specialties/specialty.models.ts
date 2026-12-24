@@ -20,7 +20,12 @@ export interface SpecialtyBranch {
 
 /** Condición, actividad o conocimiento exigido por el manual para obtener la especialidad. */
 export interface SpecialtyRequirement {
-  /** Estable y único en la ficha; describe el contenido, nunca la posición. Las marcas personales lo usan. */
+  /**
+   * Único en la ficha; describe el contenido, nunca la posición. Las marcas personales dependen de él.
+   *
+   * Reordenar, corregir o reformular sin cambiar el sentido conserva el id. Un cambio sustancial
+   * exige un id nuevo, para que el requisito empiece sin marcar; el retirado no se reutiliza.
+   */
   readonly id: string;
   /** Solo cuando el manual le pone título. */
   readonly title?: string;
