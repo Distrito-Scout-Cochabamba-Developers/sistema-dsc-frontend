@@ -36,7 +36,7 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
     const root = harness.routeNativeElement!;
     http
       .expectOne({ method: 'GET', url: '/api/v1/calendar/sessions' })
-      .flush([{ id: 42, moduleName: 'Programación ficticia', startsAt: '2026-11-29T10:00:00-04:00' }]);
+      .flush([{ id: 42, moduleName: 'Programación ficticia', startsAt: '2026-11-29T10:00:00-04:00', isEnrollmentOpen: true }]);
     http.expectOne({ method: 'GET', url: '/api/v1/secretariat/invitations/pending' }).flush([]);
     harness.detectChanges();
     root.querySelector<HTMLButtonElement>('[aria-label="Módulos programados"] button')!.click();

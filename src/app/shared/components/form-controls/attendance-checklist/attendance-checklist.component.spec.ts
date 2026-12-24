@@ -185,6 +185,17 @@ describe('AttendanceChecklistComponent', () => {
     });
   });
 
+  it('distingue los cuatro tipos de inscrito', () => {
+    const types = ['LEADER', 'ROVER', 'ROVER_WITHOUT_ACCOUNT', 'UNKNOWN'] as const;
+    const root = setup({
+      attendees: types.map((type, id) => ({ id, fullName: 'Persona', ci: '1234567', type, present: false })),
+    });
+
+    const labels = [...root.querySelectorAll('[data-testid="attendance-checklist-type"]')];
+    expect(labels.map((label) => label.getAttribute('data-attendee-type'))).toEqual([...types]);
+    expect(new Set(labels.map((label) => label.textContent?.trim())).size).toBe(types.length);
+  });
+
   it('sin inscritos muestra el aviso de lista vacía y no ofrece marcar todos', () => {
     const root = setup({ attendees: [] });
 

@@ -1,6 +1,6 @@
 # 0006. Módulos de formación desde la API
 
-- Estado: Accepted
+- Estado: Deprecated (2026-12-24: el catálogo se lee en `GET /api/v1/training-modules`; las rutas públicas de asistencia se retiraron)
 - Fecha: 2026-10-16
 - Decisores: Equipo DSC
 - Relacionado: [0004](./0004-integracion-http-asistencia.md)

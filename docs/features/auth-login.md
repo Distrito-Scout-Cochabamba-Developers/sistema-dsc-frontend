@@ -39,7 +39,7 @@ Constantes TS: `src/app/core/models/auth-roles.ts`.
 
 El JWT se guarda en `sessionStorage` o, si «Recuérdame», en `localStorage` (`dsc.auth.session`). Al arrancar, si hay token vigente se llama a `/me`.
 
-`authGuard` / `roleGuard` se aplican en `/admin/modulos` (`ADMIN`, `DISTRICT_SECRETARY`). No se aplican a `/`, `/modulos` ni `/asistencia`: el registro de asistencia sigue siendo anónimo en la API.
+`authGuard` / `roleGuard` se aplican en `/admin/modulos` (`ADMIN`, `DISTRICT_SECRETARY`). No se aplican a `/` ni a `/calendario`, que son públicos.
 
 ## Usuarios de desarrollo
 
@@ -65,4 +65,4 @@ Contraseña local (Docker / Compose): **`1234`** (`DSC_SEED_PASSWORD`). El seede
 
 ## Pendiente de API (no bloquea este login)
 
-Logout que invalide el token, Google, registro de cuenta, Carnet de Identidad en `/me`, `[Authorize]` en asistencia. Ver [auth-backend-gaps.md](./auth-backend-gaps.md).
+Logout que invalide el token, Google, registro de cuenta, Carnet de Identidad en `/me`. Ver [auth-backend-gaps.md](./auth-backend-gaps.md).

@@ -4,8 +4,11 @@
  * `/api/v1/sessions/{scheduleId}/attendance-list` (incluidas sus correcciones).
  */
 
-/** Tipo de inscrito: dirigente con cuenta o Rover sin cuenta. */
-export type AttendeeType = 'LEADER' | 'ROVER_WITHOUT_ACCOUNT';
+/**
+ * Tipo de inscrito según su condición y su cuenta al inscribirse; no cambia si después se promueve.
+ * `UNKNOWN` si no se registró su condición.
+ */
+export type AttendeeType = 'LEADER' | 'ROVER' | 'ROVER_WITHOUT_ACCOUNT' | 'UNKNOWN';
 
 /**
  * Alcance de las sesiones a anotar: `mine` (donde el usuario es Disertante) o `all`
@@ -37,7 +40,7 @@ export interface AttendeeDto {
   readonly ciNumber: string;
   /** Extensión del Carnet de Identidad; `null` si no aplica. */
   readonly ciExtension: string | null;
-  /** Dirigente o Rover sin cuenta. */
+  /** Tipo de inscrito al inscribirse. */
   readonly attendeeType: AttendeeType;
   /** Asistió; `null` si la lista aún no está anotada. */
   readonly present: boolean | null;
@@ -133,7 +136,7 @@ export interface AttendanceCorrectionDto {
   readonly enrollmentId: number;
   /** Nombre completo del inscrito. */
   readonly attendeeFullName: string;
-  /** Dirigente o Rover sin cuenta. */
+  /** Tipo de inscrito al inscribirse. */
   readonly attendeeType: AttendeeType;
   /** Valor anterior. */
   readonly previousPresent: boolean;

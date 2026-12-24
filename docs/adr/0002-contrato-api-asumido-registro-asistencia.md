@@ -1,6 +1,6 @@
 # 0002. Contrato de API asumido para Registro de Asistencia (Módulo A / FR-REG)
 
-- Estado: Proposed
+- Estado: Deprecated (2026-12-24: el autorregistro público de asistencia se retiró; la asistencia se anota por sesión)
 - Fecha: 2026-08-04
 - Decisores: Equipo frontend DSC (propone) — pendiente de validación por Architect backend
 

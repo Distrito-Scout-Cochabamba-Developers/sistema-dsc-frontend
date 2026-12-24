@@ -187,6 +187,7 @@ describe('TrainingCatalogPage', () => {
       startTime: '08:30:00',
       endTime: '12:30:00',
       partNumber: 1,
+      modality: 'IN_PERSON',
       instructor: {
         type: 'INTERNAL',
         userId: 5,
@@ -520,6 +521,7 @@ describe('TrainingCatalogPage', () => {
       startTime: '08:30:00',
       endTime: '12:30:00',
       partNumber: 1,
+      modality: 'IN_PERSON',
       facilityId: 5,
       customLocation: 'Salón 2',
       instructor: {
@@ -703,6 +705,11 @@ describe('TrainingCatalogPage', () => {
           facilityId: 5,
           facilityName: 'Casa Distrital Cochabamba',
           customLocation: 'Salón 1',
+          modality: 'IN_PERSON',
+          status: 'SCHEDULED',
+          cancelledAt: null,
+          cancelledBy: null,
+          cancellationReason: null,
           instructor: {
             type: 'INTERNAL',
             fullName: 'Daniel Vargas',
@@ -800,6 +807,11 @@ describe('TrainingCatalogPage', () => {
           facilityId: null,
           facilityName: null,
           customLocation: 'Virtual',
+          modality: 'IN_PERSON',
+          status: 'SCHEDULED',
+          cancelledAt: null,
+          cancelledBy: null,
+          cancellationReason: null,
           instructor: {
             type: 'EXTERNAL',
             fullName: 'Dra. Elena',
@@ -871,6 +883,11 @@ describe('TrainingCatalogPage', () => {
           facilityId: null,
           facilityName: null,
           customLocation: 'Salón Histórico',
+          modality: 'IN_PERSON',
+          status: 'SCHEDULED',
+          cancelledAt: null,
+          cancelledBy: null,
+          cancellationReason: null,
           instructor: null,
         },
       ],
@@ -925,6 +942,11 @@ describe('TrainingCatalogPage', () => {
           facilityId: 5,
           facilityName: 'Casa Distrital Cochabamba',
           customLocation: null,
+          modality: 'IN_PERSON',
+          status: 'SCHEDULED',
+          cancelledAt: null,
+          cancelledBy: null,
+          cancellationReason: null,
           instructor: null,
         },
       ],
@@ -984,6 +1006,105 @@ describe('TrainingCatalogPage', () => {
     expect(lockedBtn?.disabled).toBe(true);
   });
 
+  it('cancela una sola sesión y conserva editables las demás', () => {
+    const schedule = (id: number, partNumber: number, sessionDate: string) => ({
+      id,
+      partNumber,
+      partTitle: null,
+      sessionDate,
+      startTime: '08:30:00',
+      endTime: '12:30:00',
+      facilityId: null,
+      facilityName: null,
+      customLocation: null,
+      modality: 'IN_PERSON',
+      status: 'SCHEDULED',
+      cancelledAt: null as string | null,
+      cancelledBy: null as string | null,
+      cancellationReason: null as string | null,
+      instructor: {
+        type: 'EXTERNAL',
+        fullName: 'Dra. Elena Morales',
+        phone: '70712345',
+        institution: null,
+        personId: null,
+        userId: null,
+        partNumber,
+      },
+    });
+    const schedules = [
+      schedule(801, 1, '2099-12-10'),
+      schedule(802, 2, '2099-12-11'),
+      schedule(803, 3, '2099-12-12'),
+    ];
+    const programming = {
+      id: 95,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo y Servicio',
+      capacity: 20,
+      enrolledCount: 3,
+      status: 'OPEN',
+      isRegistrationOpen: true,
+      startsAt: '2099-12-10T08:30:00-04:00',
+      endsAt: '2099-12-12T12:30:00-04:00',
+      isEditable: true,
+      schedules,
+    };
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog(facilities, [programming]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const cancelButtons = () =>
+      root.querySelectorAll<HTMLElement>('[data-testid="cancel-schedule"] button');
+    expect(cancelButtons().length).toBe(3);
+
+    cancelButtons()[1]!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLElement>('[data-testid="reason-dialog-confirm"] button')!.click();
+    const cancel = http.expectOne('/api/v1/admin/sessions/95/schedules/802/cancel');
+    expect(cancel.request.method).toBe('POST');
+    cancel.flush({
+      ...programming,
+      schedules: [
+        schedules[0],
+        { ...schedules[1], status: 'CANCELLED', cancelledAt: '2099-12-01T12:00:00Z', cancelledBy: 'Sara Vidal' },
+        schedules[2],
+      ],
+    });
+    fixture.detectChanges();
+
+    expect(root.querySelectorAll('[data-testid="schedule-cancelled"]').length).toBe(1);
+    expect(cancelButtons().length).toBe(2);
+
+    // Al editar, la cancelada no se envía y conserva su número de parte.
+    [...root.querySelectorAll('button')]
+      .find((button) => button.textContent?.includes('Editar programación'))!
+      .click();
+    fixture.detectChanges();
+    const modality = root.querySelector<HTMLSelectElement>('#extra-block-0-modality')!;
+    modality.value = 'VIRTUAL';
+    modality.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    root
+      .querySelector('app-training-catalog-session-modal form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+    const saved = http.expectOne({ method: 'PUT', url: '/api/v1/admin/sessions/95' });
+    expect(
+      saved.request.body.schedules.map(
+        (block: { id: number; partNumber: number; modality: string }) => [
+          block.id,
+          block.partNumber,
+          block.modality,
+        ],
+      ),
+    ).toEqual([
+      [801, 1, 'IN_PERSON'],
+      [803, 3, 'VIRTUAL'],
+    ]);
+    saved.flush(programming);
+  });
+
   it('muestra error RFC 7807 en el diálogo de cancelación cuando el servidor responde 409 Conflict', () => {
     const activeSession = {
       id: 91,
@@ -1007,6 +1128,11 @@ describe('TrainingCatalogPage', () => {
           facilityId: 5,
           facilityName: 'Casa Distrital Cochabamba',
           customLocation: null,
+          modality: 'IN_PERSON',
+          status: 'SCHEDULED',
+          cancelledAt: null,
+          cancelledBy: null,
+          cancellationReason: null,
           instructor: null,
         },
       ],

@@ -56,7 +56,7 @@ describe('CurriculumConfigPage', () => {
   async function flushInitialLoad(): Promise<void> {
     fixture.detectChanges();
     http.expectOne('/api/v1/training-levels').flush(mockLevels);
-    http.expectOne('/api/attendance/modules').flush(mockModules);
+    http.expectOne('/api/v1/training-modules').flush(mockModules);
     http.expectOne('/api/v1/training-levels/IM-I-II/requirements').flush(mockRequirements);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -82,7 +82,7 @@ describe('CurriculumConfigPage', () => {
   it('debe enlazar el estado vacío a la nueva ruta de requisitos de formación', () => {
     fixture.detectChanges();
     http.expectOne('/api/v1/training-levels').flush([]);
-    http.expectOne('/api/attendance/modules').flush([]);
+    http.expectOne('/api/v1/training-modules').flush([]);
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('app-state-card a')?.getAttribute('href')).toBe(

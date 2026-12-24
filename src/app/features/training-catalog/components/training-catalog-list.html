@@ -101,7 +101,26 @@
                       @for (block of session.schedules; track block.id) {
                         <li class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span class="font-medium text-dsc-text">{{ blockScheduleLabel(block) }}</span>
+                          <span>· {{ block.modality === 'VIRTUAL' ? 'Virtual' : 'Presencial' }}</span>
                           <span>· {{ blockLocation(block) }}</span>
+                          @if (block.status === 'CANCELLED') {
+                            <app-badge size="sm" variant="soft" color="danger" data-testid="schedule-cancelled">
+                              Cancelada
+                            </app-badge>
+                            @if (block.cancellationReason) {
+                              <span>{{ block.cancellationReason }}</span>
+                            }
+                          } @else if (canEditSession(session) && session.schedules.length > 1) {
+                            <app-button
+                              variant="text"
+                              color="danger"
+                              size="xs"
+                              data-testid="cancel-schedule"
+                              (clicked)="cancelSchedule.emit({ session, schedule: block })"
+                            >
+                              Cancelar sesión
+                            </app-button>
+                          }
                         </li>
                       }
                     </ul>

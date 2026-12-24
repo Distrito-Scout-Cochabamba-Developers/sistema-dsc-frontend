@@ -130,6 +130,26 @@ export class TrainingModuleService {
   }
 
   /**
+   * Cancela una sola sesión (`POST /api/v1/admin/sessions/{id}/schedules/{scheduleId}/cancel`).
+   *
+   * @param sessionId - Identificador de la programación.
+   * @param scheduleId - Identificador de la sesión.
+   * @param reason - Motivo opcional (máx. 255 caracteres).
+   */
+  cancelSchedule(
+    sessionId: number,
+    scheduleId: number,
+    reason?: string,
+  ): Observable<AdminModuleSessionApiDto> {
+    const trimmed = reason?.trim();
+    const body: CancelTrainingModuleSessionDto = trimmed ? { reason: trimmed } : {};
+    return this.http.post<AdminModuleSessionApiDto>(
+      apiUrl(`/api/v1/admin/sessions/${sessionId}/schedules/${scheduleId}/cancel`),
+      body,
+    );
+  }
+
+  /**
    * Cancela una programación activa (`POST /api/v1/admin/sessions/{id}/cancel`).
    *
    * @param sessionId - Identificador de la programación.

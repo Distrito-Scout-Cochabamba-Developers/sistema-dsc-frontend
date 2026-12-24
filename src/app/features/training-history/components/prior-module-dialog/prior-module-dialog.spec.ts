@@ -104,7 +104,7 @@ function byTestId<T extends HTMLElement = HTMLElement>(
 function openDialog(fixture: ComponentFixture<TestHost>, http: HttpTestingController): void {
   byTestId(fixture, 'opener')!.click();
   fixture.detectChanges();
-  http.expectOne('/api/attendance/modules').flush(MODULES);
+  http.expectOne('/api/v1/training-modules').flush(MODULES);
   fixture.detectChanges();
 }
 
@@ -195,7 +195,7 @@ describe('PriorModuleDialog', () => {
 
   it('cerrado no pide el catálogo; al abrirse ofrece los módulos del catálogo', () => {
     const { fixture, http } = setup();
-    http.expectNone('/api/attendance/modules');
+    http.expectNone('/api/v1/training-modules');
     expect(root(fixture).querySelector('dialog')!.open).toBe(false);
 
     openDialog(fixture, http);
@@ -420,7 +420,7 @@ describe('PriorModuleDialog', () => {
     byTestId(fixture, 'opener')!.click();
     fixture.detectChanges();
     http
-      .expectOne('/api/attendance/modules')
+      .expectOne('/api/v1/training-modules')
       .flush(null, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
 

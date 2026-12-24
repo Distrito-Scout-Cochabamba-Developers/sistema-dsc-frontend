@@ -40,6 +40,7 @@ interface SessionOption {
   readonly startsAt: string;
   readonly endsAt: string;
   readonly location: string | null;
+  readonly isEnrollmentOpen: boolean;
 }
 
 /** Campos de la coincidencia mostrados por el panel de solo lectura. */
@@ -169,7 +170,6 @@ export class SecretariatEnrollmentPanel {
             this.message.set(conflict);
           }
           else if (type === EXTENSION_REQUIRED_TYPE) this.askForComplement();
-          else if (type === 'urn:dsc:enrollment:rover-has-account') this.message.set('La persona ya tiene cuenta. No puede inscribirse como Rover sin cuenta.');
           else if (type === 'urn:dsc:secretariat:identity-changed') {
             this.participant.set(null);
             this.message.set('La identidad cambió. Vuelve a buscar antes de confirmar.');
@@ -307,7 +307,12 @@ export class SecretariatEnrollmentPanel {
     this.sessionRequest?.unsubscribe();
     this.sessionRequest = this.http.get<readonly SessionOption[]>(apiUrl('/api/v1/calendar/sessions'), { params })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: (sessions) => this.sessions.set([...sessions].sort((a, b) => a.startsAt.localeCompare(b.startsAt))),
+        next: (sessions) =>
+          this.sessions.set(
+            sessions
+              .filter((session) => session.isEnrollmentOpen)
+              .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+          ),
         error: () => this.sessionsFailed.set(true),
       });
   }

@@ -55,6 +55,7 @@
       (openSession)="openSession($event)"
       (editSession)="openEditSession($event)"
       (cancelSession)="openCancelSession($event)"
+      (cancelSchedule)="openCancelSchedule($event)"
     />
   }
 
@@ -104,4 +105,26 @@
     (closed)="closeCancelSession()"
     (confirmed)="confirmCancelSession($event)"
   />
+
+  <app-reason-dialog
+    [open]="cancellingSchedule() !== null"
+    title="Cancelar sesión"
+    [reasonRequired]="false"
+    confirmLabel="Cancelar sesión"
+    cancelLabel="Volver"
+    confirmColor="danger"
+    [busy]="cancelScheduleSubmitting()"
+    (confirmed)="confirmCancelSchedule($event)"
+    (cancelled)="closeCancelSchedule()"
+  >
+    <p class="m-0">
+      La sesión del
+      <span class="font-semibold text-dsc-text">{{ cancellingSchedule()?.schedule?.sessionDate }}</span>
+      de «{{ cancellingSchedule()?.session?.moduleName }}» dejará de contar para aprobar el módulo.
+      Las demás sesiones no cambian. No se puede deshacer.
+    </p>
+    @if (cancelScheduleError()) {
+      <p class="mt-3 mb-0 text-dsc-danger" role="alert">{{ cancelScheduleError() }}</p>
+    }
+  </app-reason-dialog>
 </section>

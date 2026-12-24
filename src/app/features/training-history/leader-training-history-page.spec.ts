@@ -20,7 +20,7 @@ const HISTORY: TrainingHistoryDto = {
   modules: [],
 };
 
-const MODULES_URL = '/api/attendance/modules';
+const MODULES_URL = '/api/v1/training-modules';
 
 /** jsdom no implementa `showModal()` ni `close()`. */
 function polyfillDialog(): void {

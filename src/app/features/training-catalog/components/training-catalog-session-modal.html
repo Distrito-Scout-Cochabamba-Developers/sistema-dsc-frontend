@@ -59,6 +59,15 @@
           (searchChange)="instructorSearchChange.emit($event)"
           (selectionChange)="onPrimaryInstructorChange($event)"
         />
+        <app-select
+          inputId="session-modality"
+          label="Modalidad"
+          [required]="true"
+          [options]="modalityOptions"
+          [value]="primaryModality()"
+          [disabled]="submitting() || isLocked()"
+          (valueChange)="onPrimaryModalityChange($event)"
+        />
         <div class="grid gap-3 sm:grid-cols-2">
           <app-select
             inputId="session-facility"
@@ -117,6 +126,15 @@
             [disabled]="submitting() || isLocked()"
             (searchChange)="instructorSearchChange.emit($event)"
             (selectionChange)="updateExtraInstructor($index, $event)"
+          />
+          <app-select
+            [inputId]="'extra-block-' + $index + '-modality'"
+            label="Modalidad"
+            [required]="true"
+            [options]="modalityOptions"
+            [value]="block.modality"
+            [disabled]="submitting() || isLocked()"
+            (valueChange)="updateExtraModality($index, $event)"
           />
           <div class="grid gap-3 sm:grid-cols-2">
             <app-select

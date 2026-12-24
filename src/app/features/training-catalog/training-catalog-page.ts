@@ -12,6 +12,7 @@ import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ReasonDialogComponent } from '@shared/components/overlays/reason-dialog/reason-dialog';
 import { StateCard } from '@shared/components/state-card';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
 
@@ -26,6 +27,7 @@ import type {
   CatalogTrainingLineDto,
   FacilityApiDto,
   InternalInstructorCandidateApiDto,
+  ScheduleCancellationTarget,
   TrainingSessionDraft,
   WriteTrainingModuleDto,
 } from './training-catalog.models';
@@ -37,6 +39,7 @@ import type {
     RouterLink,
     ButtonComponent,
     CardComponent,
+    ReasonDialogComponent,
     StateCard,
     TrainingCatalogList,
     TrainingCatalogFormModal,
@@ -80,6 +83,9 @@ export class TrainingCatalogPage {
   protected readonly cancellingSession = signal<AdminModuleSessionApiDto | null>(null);
   protected readonly cancelSessionError = signal('');
   protected readonly cancelSessionSubmitting = signal(false);
+  protected readonly cancellingSchedule = signal<ScheduleCancellationTarget | null>(null);
+  protected readonly cancelScheduleError = signal('');
+  protected readonly cancelScheduleSubmitting = signal(false);
   protected readonly instructorCandidates = signal<readonly InternalInstructorCandidateApiDto[]>(
     [],
   );
@@ -249,6 +255,58 @@ export class TrainingCatalogPage {
       });
   }
 
+  /**
+   * Abre la confirmación para cancelar una sola sesión.
+   *
+   * @param target - Sesión elegida y su programación.
+   */
+  protected openCancelSchedule(target: ScheduleCancellationTarget): void {
+    this.cancelScheduleError.set('');
+    this.sessionNotice.set('');
+    this.cancellingSchedule.set(target);
+  }
+
+  /** Cierra la confirmación sin cancelar la sesión. */
+  protected closeCancelSchedule(): void {
+    this.cancellingSchedule.set(null);
+  }
+
+  /**
+   * Cancela la sesión elegida y actualiza su programación en el listado.
+   *
+   * @param reason - Motivo opcional.
+   */
+  protected confirmCancelSchedule(reason: string): void {
+    const target = this.cancellingSchedule();
+    if (!target) {
+      return;
+    }
+
+    this.cancelScheduleSubmitting.set(true);
+    this.cancelScheduleError.set('');
+    this.catalog
+      .cancelSchedule(target.session.id, target.schedule.id, reason)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.cancelScheduleSubmitting.set(false);
+          this.sessions.update((list) =>
+            list.map((item) => (item.id === updated.id ? updated : item)),
+          );
+          this.sessionNotice.set(
+            `Sesión del ${target.schedule.sessionDate} de «${updated.moduleName}» cancelada.`,
+          );
+          this.closeCancelSchedule();
+        },
+        error: (err: unknown) => {
+          this.cancelScheduleSubmitting.set(false);
+          this.cancelScheduleError.set(
+            problemDetailMessage(err, 'No se pudo cancelar la sesión. Intenta de nuevo.'),
+          );
+        },
+      });
+  }
+
   /** `DELETE /api/v1/admin/modules/{id}`. */
   protected confirmDelete(): void {
     const current = this.deleting();
@@ -315,6 +373,8 @@ export class TrainingCatalogPage {
       return;
     }
 
+    const currentSession = this.editingSession();
+    const partNumbers = freePartNumbers(currentSession, draft.schedules.length);
     const payload = {
       isRegistrationOpen: draft.isRegistrationOpen,
       capacity: draft.capacity,
@@ -323,14 +383,14 @@ export class TrainingCatalogPage {
         sessionDate: block.sessionDate,
         startTime: toTimeApi(block.startTime),
         endTime: toTimeApi(block.endTime),
-        partNumber: index + 1,
+        partNumber: partNumbers[index]!,
+        modality: block.modality,
         instructor: block.instructor,
         ...(block.facilityId !== null ? { facilityId: block.facilityId } : {}),
         ...(block.customLocation ? { customLocation: block.customLocation } : {}),
       })),
     };
 
-    const currentSession = this.editingSession();
     this.sessionSubmitting.set(true);
     this.sessionError.set('');
 
@@ -437,6 +497,22 @@ export class TrainingCatalogPage {
         },
       });
   }
+}
+
+/** Números de parte correlativos que no usa ninguna sesión cancelada, que conserva el suyo. */
+function freePartNumbers(session: AdminModuleSessionApiDto | null, count: number): number[] {
+  const taken = new Set(
+    session?.schedules
+      .filter((block) => block.status === 'CANCELLED')
+      .map((block) => block.partNumber),
+  );
+  const free: number[] = [];
+  for (let part = 1; free.length < count; part++) {
+    if (!taken.has(part)) {
+      free.push(part);
+    }
+  }
+  return free;
 }
 
 function toTimeApi(value: string): string {

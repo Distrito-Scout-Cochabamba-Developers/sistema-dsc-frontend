@@ -128,6 +128,7 @@ describe('TrainingCalendarPage', () => {
       enrolledCount: 9,
       remainingSeats: 1,
       isEnrolled: false,
+      isEnrollmentOpen: true,
     };
 
     beforeEach(async () => {
@@ -183,6 +184,7 @@ describe('TrainingCalendarPage', () => {
         session: {
           ...openSession,
           isEnrolled: true,
+          isEnrollmentOpen: true,
           enrolledCount: 10,
           remainingSeats: 0,
           status: 'FULL',
@@ -427,6 +429,7 @@ describe('TrainingCalendarPage', () => {
           status: 'CANCELLED',
           remainingSeats: 5,
           isEnrolled: false,
+          isEnrollmentOpen: false,
         };
 
         const fixture = TestBed.createComponent(TrainingCalendarPage);

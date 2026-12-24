@@ -6,17 +6,12 @@
 | --------- | --------- |
 | [seguimiento.md](./seguimiento.md) | **Seguimiento**: hecho, en curso y pendiente |
 | [features/auth-login.md](./features/auth-login.md) | Login JWT Bearer, Signals, guards |
-| [features/auth-backend-gaps.md](./features/auth-backend-gaps.md) | Límites que quedan (logout, asistencia anónima) |
-| [features/modulos-catalogo.md](./features/modulos-catalogo.md) | Listado `/modulos`; el formulario solo al elegir un módulo |
+| [features/auth-backend-gaps.md](./features/auth-backend-gaps.md) | Límites que quedan (logout) |
 | [features/calendario-modulos.md](./features/calendario-modulos.md) | Calendario público `/calendario` e inscripción de dirigentes |
 | [features/busqueda-secretaria.md](./features/busqueda-secretaria.md) | Consulta de solo lectura por Carnet de Identidad desde una programación |
 | [features/calendario-backend-gaps.md](./features/calendario-backend-gaps.md) | GET/POST de programaciones que faltan |
 | [features/catalogo-admin-modulos.md](./features/catalogo-admin-modulos.md) | Admin `/admin/modulos` (ADMIN / secretaría) |
 | [features/catalogo-admin-backend-gaps.md](./features/catalogo-admin-backend-gaps.md) | POST/PUT y Authorize que faltan |
-| [features/asistencia-registro.md](./features/asistencia-registro.md) | Feature de registro de asistencia (frontend) |
-| [features/asistencia-registro-por-rol.md](./features/asistencia-registro-por-rol.md) | Futuro: admin/secretaría vs. autoinscripción |
-| [features/contrato-api-asistencia.md](./features/contrato-api-asistencia.md) | Contrato HTTP lookup + register |
-| [features/asistencia-backend-gaps.md](./features/asistencia-backend-gaps.md) | Límites de la API actual |
 | [adr/](./adr/) | Architecture Decision Records |
 
 ## Contratos fuera de `docs/`

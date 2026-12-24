@@ -24,6 +24,7 @@ describe('calendar-session.utils', () => {
       enrolledCount: 3,
       remainingSeats: 7,
       isEnrolled: false,
+      isEnrollmentOpen: true,
       ...partial,
     };
   }
@@ -46,8 +47,20 @@ describe('calendar-session.utils', () => {
   it('marca cupo lleno y finalizado', () => {
     expect(sessionBadge(session({ status: 'FULL', remainingSeats: 0 }), now)).toBe('full');
     expect(
-      sessionBadge(session({ startsAt: '2026-11-01T12:00:00.000Z', status: 'OPEN' }), now),
+      sessionBadge(session({ endsAt: '2026-11-01T12:00:00.000Z', status: 'OPEN' }), now),
     ).toBe('finished');
+  });
+
+  it('sigue disponible entre sesiones y se cierra al terminar la última', () => {
+    const running = session({ startsAt: '2026-11-01T12:00:00.000Z' });
+    expect(canEnroll(running, now)).toBe(true);
+    expect(sessionBadge(running, new Date(running.endsAt))).toBe('finished');
+  });
+
+  it('no ofrece inscripción si el servidor la considera cerrada', () => {
+    const closed = session({ isEnrollmentOpen: false });
+    expect(sessionBadge(closed, now)).toBe('closed');
+    expect(canEnroll(closed, now)).toBe(false);
   });
 
   it('marca cancelado con etiqueta Cancelado y deshabilita inscripción', () => {

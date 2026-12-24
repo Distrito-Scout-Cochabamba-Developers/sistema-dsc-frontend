@@ -2,7 +2,7 @@ import { safeInternalUrl } from './navigation.utils';
 
 describe('safeInternalUrl', () => {
   it('acepta rutas relativas de la app', () => {
-    expect(safeInternalUrl('/asistencia/abc')).toBe('/asistencia/abc');
+    expect(safeInternalUrl('/formacion/asistencia/1')).toBe('/formacion/asistencia/1');
   });
 
   it('rechaza open-redirects', () => {

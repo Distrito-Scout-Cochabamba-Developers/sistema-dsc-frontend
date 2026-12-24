@@ -22,6 +22,7 @@ import {
   type AdminModuleScheduleApiDto,
   type AdminModuleSessionApiDto,
   type AdminSessionInstructorApiDto,
+  type ScheduleCancellationTarget,
 } from '../training-catalog.models';
 
 interface SessionStatusDisplay {
@@ -73,6 +74,9 @@ export class TrainingCatalogList {
 
   /** Solicita cancelar una programación activa antes de su finalización. */
   readonly cancelSession = output<AdminModuleSessionApiDto>();
+
+  /** Solicita cancelar una sola sesión de una programación. */
+  readonly cancelSchedule = output<ScheduleCancellationTarget>();
 
   /** Mapa de programaciones agrupadas por id de módulo. */
   protected readonly sessionsByModule = computed(() => {
@@ -165,7 +169,11 @@ export class TrainingCatalogList {
   protected sessionInstructors(
     session: AdminModuleSessionApiDto,
   ): readonly AdminSessionInstructorApiDto[] {
-    return deduplicateInstructors(session.schedules.map((block) => block.instructor));
+    return deduplicateInstructors(
+      session.schedules
+        .filter((block) => block.status !== 'CANCELLED')
+        .map((block) => block.instructor),
+    );
   }
 
   /**
