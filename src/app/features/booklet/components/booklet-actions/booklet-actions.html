@@ -5,13 +5,13 @@
   <h2 dialog-header class="m-0">Reasignar revisor</h2>
   <div class="space-y-4">
     @if (candidates.error()) {
-      <p role="alert" class="text-danger">{{ loadError() }}</p>
+      <p role="alert" class="text-dsc-danger">{{ loadError() }}</p>
       <app-button variant="outline" (clicked)="candidates.reload()">Reintentar</app-button>
     } @else if (candidates.isLoading()) {
       <p role="status">Consultando la Comisión Revisora…</p>
     } @else if (options().length) {
       <fieldset class="min-w-0 border-0 p-0">
-        <legend class="mb-3 text-sm font-semibold text-ink">
+        <legend class="mb-3 text-sm font-semibold text-dsc-text">
           Elige un revisor para {{ detail().booklet.leader.fullName }}
         </legend>
         <app-radio-group
@@ -38,7 +38,7 @@
       </p>
     }
     @if (error()) {
-      <p role="alert" class="text-danger">{{ error() }}</p>
+      <p role="alert" class="text-dsc-danger">{{ error() }}</p>
     }
   </div>
   <app-button dialog-footer variant="outline" [disabled]="busy()" (clicked)="close()"
@@ -79,6 +79,6 @@
     >. No admitirá más envíos. Se notificará al dirigente y a su asesor, si corresponde.
   </p>
   @if (error()) {
-    <p role="alert" class="text-danger">{{ error() }}</p>
+    <p role="alert" class="text-dsc-danger">{{ error() }}</p>
   }
 </app-reason-dialog>

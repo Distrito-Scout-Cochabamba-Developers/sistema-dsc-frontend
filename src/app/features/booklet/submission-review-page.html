@@ -1,5 +1,5 @@
 <section class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
-  <header class="border-b border-border pb-5">
+  <header class="border-b border-dsc-border pb-5">
     <a
       data-testid="review-back"
       routerLink="/formacion/revisiones"
@@ -9,16 +9,16 @@
     @if (readyContext(); as ready) {
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+          <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
             Revisión: {{ title(ready.submission.number) }}, versión {{ ready.submission.version }}
           </h1>
-          <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+          <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
             Cuadernillo {{ ready.booklet.levelName }} de {{ ready.booklet.leader.fullName }}
             @if (ready.booklet.branch; as branch) {
               · Rama {{ branch.name }}
             }
           </p>
-          <p class="mt-1 mb-0 text-sm text-muted">
+          <p class="mt-1 mb-0 text-sm text-dsc-muted">
             Enviado el <span class="tabular-nums">{{ ready.submission.submittedAt | dscDate }}</span>
             por {{ ready.submission.submittedBy.fullName }}
           </p>
@@ -31,7 +31,7 @@
         </div>
       </div>
     } @else {
-      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
         Revisión del envío
       </h1>
     }
@@ -67,7 +67,7 @@
           data-testid="review-go-to-assignment"
           routerLink="/formacion/revisiones"
           [queryParams]="{ asignacion: assignment.id }"
-          class="inline-flex min-h-10 items-center justify-center rounded-lg bg-dsc-primary px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-dsc-primary-hover focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+          class="inline-flex min-h-10 items-center justify-center rounded-lg bg-dsc-primary-hover px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-dsc-dark focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2 focus-visible:outline-none"
           >Ir a aceptar la asignación</a
         >
       </div>
@@ -77,7 +77,7 @@
 
     @if (ready.submission.moduleCheck; as check) {
       <section aria-labelledby="review-modules-heading" class="flex flex-col gap-3">
-        <h2 id="review-modules-heading" class="m-0 text-xl font-bold text-ink">Módulos</h2>
+        <h2 id="review-modules-heading" class="m-0 text-xl font-bold text-dsc-text">Módulos</h2>
         @if (check.meetsRequirement === false) {
           <p
             data-testid="insufficient-modules-warning"
@@ -105,7 +105,7 @@
       </app-state-card>
 
       <section aria-labelledby="reviewed-files-heading" class="flex flex-col gap-3">
-        <h2 id="reviewed-files-heading" class="m-0 text-xl font-bold text-ink">
+        <h2 id="reviewed-files-heading" class="m-0 text-xl font-bold text-dsc-text">
           Archivos y observaciones registradas
         </h2>
         <ul class="m-0 flex list-none flex-col gap-4 p-0">
@@ -113,14 +113,14 @@
             <li
               data-testid="review-file-item"
               [attr.data-file-id]="file.id"
-              class="rounded-2xl border border-border bg-elevated p-4 md:p-5"
+              class="rounded-2xl border border-dsc-border bg-dsc-background p-4 md:p-5"
             >
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="m-0 text-xs text-muted">
+                  <p class="m-0 text-xs text-dsc-muted">
                     {{ kindLabels[file.kind] }}, {{ formatSize(file.sizeBytes) }}
                   </p>
-                  <p class="m-0 text-sm font-semibold wrap-anywhere text-ink">{{ file.name }}</p>
+                  <p class="m-0 text-sm font-semibold wrap-anywhere text-dsc-text">{{ file.name }}</p>
                 </div>
                 <app-button
                   data-testid="review-file-download"
@@ -142,7 +142,7 @@
                   <p class="mt-1 mb-0 whitespace-pre-line wrap-anywhere">{{ obs }}</p>
                 </div>
               } @else {
-                <p data-testid="file-no-observation" class="mt-3 mb-0 text-xs text-muted">
+                <p data-testid="file-no-observation" class="mt-3 mb-0 text-xs text-dsc-muted">
                   Sin observaciones en este archivo.
                 </p>
               }
@@ -153,10 +153,10 @@
     } @else {
       <section aria-labelledby="review-files-heading" class="flex flex-col gap-4">
         <div>
-          <h2 id="review-files-heading" class="m-0 text-xl font-bold text-ink">
+          <h2 id="review-files-heading" class="m-0 text-xl font-bold text-dsc-text">
             Archivos y observaciones
           </h2>
-          <p class="mt-1 mb-0 text-sm text-muted">
+          <p class="mt-1 mb-0 text-sm text-dsc-muted">
             Descarga los archivos del envío y registra tus observaciones en cada uno según
             corresponda.
           </p>
@@ -167,14 +167,14 @@
             <li
               data-testid="review-file-item"
               [attr.data-file-id]="file.id"
-              class="flex flex-col gap-4 rounded-2xl border border-border bg-elevated p-4 md:p-5"
+              class="flex flex-col gap-4 rounded-2xl border border-dsc-border bg-dsc-background p-4 md:p-5"
             >
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="m-0 text-xs text-muted">
+                  <p class="m-0 text-xs text-dsc-muted">
                     {{ kindLabels[file.kind] }}, {{ formatSize(file.sizeBytes) }}
                   </p>
-                  <p class="m-0 text-sm font-semibold wrap-anywhere text-ink">{{ file.name }}</p>
+                  <p class="m-0 text-sm font-semibold wrap-anywhere text-dsc-text">{{ file.name }}</p>
                 </div>
                 <app-button
                   data-testid="review-file-download"
@@ -205,16 +205,16 @@
 
       <section
         aria-labelledby="review-result-heading"
-        class="flex flex-col gap-4 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+        class="flex flex-col gap-4 rounded-2xl border border-dsc-border bg-dsc-background p-4 md:p-6"
       >
-        <h2 id="review-result-heading" class="m-0 text-xl font-bold text-ink">
+        <h2 id="review-result-heading" class="m-0 text-xl font-bold text-dsc-text">
           Resultado de la revisión
         </h2>
 
         @if (isFirstSubmission()) {
           <div
             data-testid="first-submission-result-note"
-            class="flex flex-wrap items-center gap-3 rounded-xl bg-dsc-soft/60 p-4 text-sm text-ink"
+            class="flex flex-wrap items-center gap-3 rounded-xl bg-dsc-soft/60 p-4 text-sm text-dsc-text"
           >
             <app-status-badge status="OBSERVED" size="md" />
             <p class="m-0 flex-1">
@@ -235,7 +235,7 @@
             <p
               data-testid="review-result-error"
               role="alert"
-              class="m-0 text-sm font-medium text-danger"
+              class="m-0 text-sm font-medium text-dsc-danger"
             >
               {{ err }}
             </p>
@@ -246,7 +246,7 @@
           <p
             data-testid="review-observations-error"
             role="alert"
-            class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm font-medium text-danger"
+            class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm font-medium text-dsc-danger"
           >
             {{ obsErr }}
           </p>
@@ -256,13 +256,13 @@
           <p
             data-testid="review-submit-error"
             role="alert"
-            class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm font-medium text-danger"
+            class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm font-medium text-dsc-danger"
           >
             {{ apiErr }}
           </p>
         }
 
-        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-dsc-border pt-4">
           <app-button
             data-testid="review-submit"
             [loading]="submitting()"
@@ -280,7 +280,7 @@
         aria-labelledby="previous-submissions-heading"
         class="flex flex-col gap-3"
       >
-        <h2 id="previous-submissions-heading" class="m-0 text-xl font-bold text-ink">
+        <h2 id="previous-submissions-heading" class="m-0 text-xl font-bold text-dsc-text">
           Versiones anteriores
         </h2>
         <app-submission-history
@@ -304,18 +304,18 @@
 >
   <h2 dialog-header class="m-0">Terminar revisión</h2>
   @if (readyContext(); as ready) {
-    <p class="m-0 text-sm text-muted">
+    <p class="m-0 text-sm text-dsc-muted">
       Se registrará el resultado
-      <strong class="text-ink">{{
+      <strong class="text-dsc-text">{{
         effectiveResult() === 'APPROVED' ? 'Aprobado' : 'Observado'
       }}</strong>
       para {{ title(ready.submission.number).toLowerCase() }} (versión
       {{ ready.submission.version }}) de
-      <strong class="text-ink">{{ ready.booklet.leader.fullName }}</strong>
+      <strong class="text-dsc-text">{{ ready.booklet.leader.fullName }}</strong>
       @if (nonEmptyObservations().length === 1) {
-        con <strong class="text-ink">1 observación</strong>.
+        con <strong class="text-dsc-text">1 observación</strong>.
       } @else if (nonEmptyObservations().length > 1) {
-        con <strong class="text-ink">{{ nonEmptyObservations().length }} observaciones</strong>.
+        con <strong class="text-dsc-text">{{ nonEmptyObservations().length }} observaciones</strong>.
       } @else {
         sin observaciones adicionales.
       }
@@ -351,7 +351,7 @@
   (closed)="resolveLeave(false)"
 >
   <h2 dialog-header class="m-0">¿Salir sin guardar las observaciones?</h2>
-  <p class="m-0 text-sm text-muted">
+  <p class="m-0 text-sm text-dsc-muted">
     Tienes observaciones escritas que todavía no enviaste. Si sales ahora, el texto se perderá.
   </p>
   <app-button

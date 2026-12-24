@@ -1,14 +1,14 @@
 <section
   data-testid="advisor-picker"
   aria-labelledby="advisor-picker-heading"
-  class="flex flex-col gap-5 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+  class="flex flex-col gap-5 rounded-2xl border border-dsc-border bg-dsc-background p-4 md:p-6"
 >
   <header>
     <h2
       #heading
       id="advisor-picker-heading"
       tabindex="-1"
-      class="m-0 text-xl font-bold text-ink outline-none"
+      class="m-0 text-xl font-bold text-dsc-text outline-none"
     >
       {{
         bookletId() !== null
@@ -16,7 +16,7 @@
           : 'Elige a tu Asesor Personal de Formación'
       }}
     </h2>
-    <p class="mt-1 mb-0 text-sm text-muted">
+    <p class="mt-1 mb-0 text-sm text-dsc-muted">
       Para tu cuadernillo {{ levelName() }}. Elige a la persona con la que ya conversaste: recibirá tu
       solicitud y podrá aceptarla.
     </p>
@@ -59,14 +59,14 @@
   (closed)="closeConfirmation()"
 >
   <h2 dialog-header class="m-0">Enviar solicitud de asesoría</h2>
-  <div class="flex flex-col gap-3 text-sm text-muted">
+  <div class="flex flex-col gap-3 text-sm text-dsc-muted">
     <p class="m-0">
       @if (bookletId() !== null) {
         Se enviará una nueva solicitud de asesoría para tu cuadernillo {{ levelName() }} a
       } @else {
         Iniciarás tu cuadernillo {{ levelName() }} y se enviará la solicitud a
       }
-      <strong data-testid="advisor-confirm-name" class="text-ink">{{ selected()?.fullName }}</strong>.
+      <strong data-testid="advisor-confirm-name" class="text-dsc-text">{{ selected()?.fullName }}</strong>.
     </p>
     @if (selected()?.secondaryText; as group) {
       <p class="m-0">Grupo scout: {{ group }}</p>
@@ -75,7 +75,7 @@
       <p
         data-testid="advisor-confirm-error"
         role="alert"
-        class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-danger"
+        class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-dsc-danger"
       >
         {{ submitError() }}
       </p>

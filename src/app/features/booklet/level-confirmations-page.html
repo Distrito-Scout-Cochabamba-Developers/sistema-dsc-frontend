@@ -1,9 +1,9 @@
 <section class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
-  <header class="border-b border-border pb-5">
-    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+  <header class="border-b border-dsc-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
       Confirmación de niveles
     </h1>
-    <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+    <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
       Cuadernillos con el tercer envío aprobado, pendientes de confirmar el otorgamiento del nivel.
       Elige <strong>Confirmar</strong> para registrar el nivel o déjalo en
       <strong>Todavía no</strong> para mantenerlo pendiente.
@@ -29,17 +29,17 @@
       />
     } @else {
       <div
-        class="flex flex-col gap-3 rounded-2xl border border-border bg-elevated p-4 sm:flex-row sm:items-center sm:justify-between"
+        class="flex flex-col gap-3 rounded-2xl border border-dsc-border bg-dsc-background p-4 sm:flex-row sm:items-center sm:justify-between"
       >
-        <p class="m-0 text-sm text-muted" aria-live="polite">
+        <p class="m-0 text-sm text-dsc-muted" aria-live="polite">
           <strong
             data-testid="confirmations-selected-count"
             [attr.data-count]="confirmedItems().length"
-            class="font-semibold text-ink tabular-nums"
+            class="font-semibold text-dsc-text tabular-nums"
             >{{ confirmedItems().length }}</strong
           >
           de
-          <span class="font-semibold text-ink tabular-nums">{{ pending().length }}</span>
+          <span class="font-semibold text-dsc-text tabular-nums">{{ pending().length }}</span>
           {{
             confirmedItems().length === 1
               ? 'seleccionado para confirmar'
@@ -74,42 +74,42 @@
 </section>
 
 <ng-template #leaderCell let-row>
-  <span class="font-semibold break-words text-ink">{{ row.leader.fullName }}</span>
+  <span class="font-semibold break-words text-dsc-text">{{ row.leader.fullName }}</span>
 </ng-template>
 
 <ng-template #levelCell let-row>
   <div class="flex flex-col gap-0.5">
-    <span class="font-medium whitespace-nowrap text-ink">{{ row.levelCode }}</span>
-    <span class="text-xs text-muted">{{ row.levelName }}</span>
+    <span class="font-medium whitespace-nowrap text-dsc-text">{{ row.levelCode }}</span>
+    <span class="text-xs text-dsc-muted">{{ row.levelName }}</span>
   </div>
 </ng-template>
 
 <ng-template #branchCell let-row>
   @if (row.branch; as branch) {
-    <span class="whitespace-nowrap text-ink">{{ branch.name }}</span>
+    <span class="whitespace-nowrap text-dsc-text">{{ branch.name }}</span>
   } @else {
-    <span class="text-muted">—</span>
+    <span class="text-dsc-muted">—</span>
   }
 </ng-template>
 
 <ng-template #scoutGroupCell let-row>
   @if (row.scoutGroup; as group) {
-    <span class="break-words text-ink">{{ group }}</span>
+    <span class="break-words text-dsc-text">{{ group }}</span>
   } @else {
-    <span class="text-muted">—</span>
+    <span class="text-dsc-muted">—</span>
   }
 </ng-template>
 
 <ng-template #advisorCell let-row>
   @if (row.advisor; as advisor) {
-    <span class="break-words text-ink">{{ advisor.fullName }}</span>
+    <span class="break-words text-dsc-text">{{ advisor.fullName }}</span>
   } @else {
-    <span class="text-xs text-muted">Sin Asesor Personal de Formación</span>
+    <span class="text-xs text-dsc-muted">Sin Asesor Personal de Formación</span>
   }
 </ng-template>
 
 <ng-template #approvedAtCell let-row>
-  <span class="whitespace-nowrap tabular-nums text-ink">{{ row.approvedAt | dscDate }}</span>
+  <span class="whitespace-nowrap tabular-nums text-dsc-text">{{ row.approvedAt | dscDate }}</span>
 </ng-template>
 
 <ng-template #moduleCheckCell let-row>
@@ -146,19 +146,19 @@
   <h2 dialog-header class="m-0">Confirmar niveles seleccionados</h2>
 
   <div class="flex flex-col gap-4">
-    <p class="m-0 text-sm text-muted">
+    <p class="m-0 text-sm text-dsc-muted">
       Cada nivel nuevo se registrará en el historial formativo con origen
-      <strong class="text-ink">Confirmación de nivel</strong>. Los módulos voluntarios presentados
+      <strong class="text-dsc-text">Confirmación de nivel</strong>. Los módulos voluntarios presentados
       quedarán como usados, el cuadernillo se cerrará y se notificará a cada dirigente y a su Asesor
       Personal de Formación.
     </p>
-    <p data-testid="confirm-dialog-existing-level" class="m-0 text-sm text-muted">
+    <p data-testid="confirm-dialog-existing-level" class="m-0 text-sm text-dsc-muted">
       Si un dirigente ya tiene el nivel vigente, se conserva con su origen anterior; su cuadernillo
       se cerrará igualmente como confirmado.
     </p>
 
     <ul
-      class="m-0 flex list-none flex-col divide-y divide-border rounded-xl border border-border bg-surface p-0"
+      class="m-0 flex list-none flex-col divide-y divide-dsc-border rounded-xl border border-dsc-border bg-dsc-surface p-0"
       aria-label="Dirigentes cuyo nivel se confirmará"
     >
       @for (item of confirmedItems(); track item.bookletId) {
@@ -168,8 +168,8 @@
           class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
         >
           <div class="min-w-0">
-            <p class="m-0 font-semibold break-words text-ink">{{ item.leader.fullName }}</p>
-            <p class="mt-0.5 mb-0 text-xs text-muted">
+            <p class="m-0 font-semibold break-words text-dsc-text">{{ item.leader.fullName }}</p>
+            <p class="mt-0.5 mb-0 text-xs text-dsc-muted">
               {{ item.levelCode }}
               @if (item.branch; as branch) {
                 · {{ branch.name }}
@@ -190,7 +190,7 @@
       <p
         data-testid="confirm-dialog-pending-count"
         [attr.data-count]="pendingItems().length"
-        class="m-0 text-xs text-muted"
+        class="m-0 text-xs text-dsc-muted"
       >
         {{
           pendingItems().length === 1
@@ -204,7 +204,7 @@
       <p
         data-testid="confirm-dialog-error"
         role="alert"
-        class="m-0 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger"
+        class="m-0 rounded-lg bg-danger-soft px-4 py-3 text-sm text-dsc-danger"
       >
         {{ message }}
       </p>

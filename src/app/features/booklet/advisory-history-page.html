@@ -1,9 +1,9 @@
 <section class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
-  <header class="border-b border-border pb-5">
-    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-ink md:text-headline-lg-desktop">
+  <header class="border-b border-dsc-border pb-5">
+    <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
       Vínculos de asesoría
     </h1>
-    <p class="mt-2 mb-0 max-w-2xl text-body text-muted">
+    <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
       Seguimiento de todos los vínculos entre dirigentes en vías de aprobación y sus Asesores
       Personales de Formación, con el historial de cada cambio.
     </p>
@@ -20,7 +20,7 @@
     @if (bookletIdFilter(); as filteredId) {
       <section
         data-testid="booklet-filter-banner"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dsc/40 bg-dsc-soft/60 px-4 py-3 text-sm"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dsc-primary/40 bg-dsc-soft/60 px-4 py-3 text-sm"
       >
         <p class="m-0 text-dsc-navy">
           Mostrando los vínculos del cuadernillo <strong>#{{ filteredId }}</strong>.
@@ -56,9 +56,9 @@
       <section
         data-testid="booklet-timeline-section"
         aria-labelledby="booklet-timeline-heading"
-        class="flex flex-col gap-4 rounded-2xl border border-border bg-elevated p-4 md:p-6"
+        class="flex flex-col gap-4 rounded-2xl border border-dsc-border bg-dsc-background p-4 md:p-6"
       >
-        <h2 id="booklet-timeline-heading" class="m-0 text-xl font-bold text-ink">
+        <h2 id="booklet-timeline-heading" class="m-0 text-xl font-bold text-dsc-text">
           Línea de tiempo del cuadernillo
         </h2>
         <app-audit-timeline
@@ -74,11 +74,11 @@
 </section>
 
 <ng-template #leaderCell let-row>
-  <span class="font-semibold text-ink">{{ row.leader.fullName }}</span>
+  <span class="font-semibold text-dsc-text">{{ row.leader.fullName }}</span>
 </ng-template>
 
 <ng-template #advisorCell let-row>
-  <span class="text-ink">{{ row.advisor.fullName }}</span>
+  <span class="text-dsc-text">{{ row.advisor.fullName }}</span>
 </ng-template>
 
 <ng-template #statusCell let-row>
@@ -92,11 +92,11 @@
 <ng-template #lastChangeCell let-row>
   @if (latestChangeOf(row); as latest) {
     <div class="flex flex-col">
-      <span class="text-ink">{{ latest.changedBy.fullName }}</span>
-      <span class="text-xs text-muted tabular-nums">{{ latest.changedAt | dscDate }}</span>
+      <span class="text-dsc-text">{{ latest.changedBy.fullName }}</span>
+      <span class="text-xs text-dsc-muted tabular-nums">{{ latest.changedAt | dscDate }}</span>
     </div>
   } @else {
-    <span class="text-muted">—</span>
+    <span class="text-dsc-muted">—</span>
   }
 </ng-template>
 
@@ -106,7 +106,7 @@
       data-testid="advisory-history-submissions-link"
       [routerLink]="['/formacion/cuadernillo', row.bookletId, 'envios']"
       [attr.aria-label]="'Ver envíos de ' + row.leader.fullName"
-      class="inline-flex min-h-8 items-center justify-center rounded-lg border border-dsc-primary px-3 py-1.5 text-sm font-medium text-dsc-primary-hover no-underline hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+      class="inline-flex min-h-8 items-center justify-center rounded-lg border border-dsc-primary px-3 py-1.5 text-sm font-medium text-dsc-primary-hover no-underline hover:bg-dsc-soft focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2 focus-visible:outline-none"
       >Ver envíos</a
     >
     <app-button
@@ -136,8 +136,8 @@
   </h2>
   @if (selectedBookletSummary(); as summary) {
     <div class="flex flex-col gap-4">
-      <p class="m-0 text-sm text-muted">
-        Cuadernillo <strong class="text-ink">{{ summary.levelCode }}</strong> ·
+      <p class="m-0 text-sm text-dsc-muted">
+        Cuadernillo <strong class="text-dsc-text">{{ summary.levelCode }}</strong> ·
         {{ summary.advisoryCount === 1 ? '1 vínculo registrado' : summary.advisoryCount + ' vínculos registrados' }}.
       </p>
       <app-audit-timeline

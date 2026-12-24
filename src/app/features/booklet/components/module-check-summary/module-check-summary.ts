@@ -32,13 +32,13 @@ function toOutcome(meetsRequirement: boolean | null): CheckOutcome {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BadgeComponent, DscDatePipe, NgTemplateOutlet, StatusBadge],
   host: {
-    class: 'block rounded-xl border border-border bg-surface p-3 md:p-4',
+    class: 'block rounded-xl border border-dsc-border bg-dsc-surface p-3 md:p-4',
     '[attr.data-meets-requirement]': 'outcome().code',
   },
   template: `
     @let current = check();
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <p class="m-0 text-sm font-semibold text-ink">
+      <p class="m-0 text-sm font-semibold text-dsc-text">
         Módulos presentados ({{ current.totalCount }} en total, {{ current.mandatoryCount }}
         {{ current.mandatoryCount === 1 ? 'obligatorio' : 'obligatorios' }})
       </p>
@@ -58,24 +58,24 @@ function toOutcome(meetsRequirement: boolean | null): CheckOutcome {
     }
     <ng-template #detail>
       @if (current.requirement; as requirement) {
-        <p class="mt-1 mb-0 text-xs text-muted tabular-nums">
+        <p class="mt-1 mb-0 text-xs text-dsc-muted tabular-nums">
           Requisito del nivel {{ current.levelCode }}: al menos {{ requirement.minMandatory }}
           {{ requirement.minMandatory === 1 ? 'obligatorio' : 'obligatorios' }} y
           {{ requirement.total }} en total (cotejo al {{ current.asOf | dscDate }}).
         </p>
       }
       @if (modules() !== 'hidden') {
-        <ul class="mt-3 mb-0 flex list-none flex-col divide-y divide-border p-0 text-xs">
+        <ul class="mt-3 mb-0 flex list-none flex-col divide-y divide-dsc-border p-0 text-xs">
           @for (module of current.modules; track module.moduleId) {
             <li data-testid="presented-module" class="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span class="min-w-0 font-medium wrap-anywhere text-ink">{{ module.name }}</span>
+              <span class="min-w-0 font-medium wrap-anywhere text-dsc-text">{{ module.name }}</span>
               <div class="flex items-center gap-2">
                 <app-status-badge [status]="module.kind" size="sm" />
-                <span class="text-muted tabular-nums">{{ module.approvalDate | dscDate }}</span>
+                <span class="text-dsc-muted tabular-nums">{{ module.approvalDate | dscDate }}</span>
               </div>
             </li>
           } @empty {
-            <li class="text-muted">No se presentaron módulos en este envío.</li>
+            <li class="text-dsc-muted">No se presentaron módulos en este envío.</li>
           }
         </ul>
       }

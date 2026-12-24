@@ -16,7 +16,7 @@ import type { KeyDateDto } from '../../booklet.models';
   template: `
     <app-status-badge [status]="status()" />
     @if (metLate()) {
-      <span data-testid="met-late" class="mt-1 block text-xs text-muted"
+      <span data-testid="met-late" class="mt-1 block text-xs text-dsc-muted"
         >Envío hecho después de la fecha</span
       >
     }
