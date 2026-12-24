@@ -23,7 +23,11 @@ import {
 } from '@shared/components/form-controls/person-search/person-search';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 
-import { bookletErrorMessage, isBookletConflictError } from '../../booklet.errors';
+import {
+  AdvisorNotEligibleError,
+  bookletErrorMessage,
+  isBookletConflictError,
+} from '../../booklet.errors';
 import { BookletService } from '../../services/booklet.service';
 
 /**
@@ -137,6 +141,9 @@ export class AdvisorPicker {
     }
     this.submitting.set(false);
     this.submitError.set(message);
+    if (error instanceof AdvisorNotEligibleError) {
+      this.advisors.reload();
+    }
   }
 
   private finish(): void {

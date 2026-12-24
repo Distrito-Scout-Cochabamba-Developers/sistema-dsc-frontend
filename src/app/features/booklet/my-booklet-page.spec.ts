@@ -344,6 +344,28 @@ describe('MyBookletPage', () => {
       expect(toastKinds()).toEqual([]);
     });
 
+    it('si el asesor perdió un nivel requerido deja de ofrecerlo en la lista', async () => {
+      await chooseLuis();
+      await click('advisor-confirm');
+      http
+        .expectOne({ method: 'POST', url: MINE_URL })
+        .flush(
+          { type: 'urn:dsc:advisory:advisor-not-eligible' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await settle();
+
+      http.expectOne(ADVISORS_URL).flush([RITA]);
+      await settle();
+      expect(byTestId('advisor-confirm-error')).not.toBeNull();
+
+      await click('advisor-confirm-cancel');
+      combobox().dispatchEvent(new Event('focus'));
+      await settle();
+      expect(options()).toHaveLength(1);
+      expect(options()[0]!.textContent).toContain('Rita Paz');
+    });
+
     it('si ya no puede iniciar avisa y actualiza el estado', async () => {
       await chooseLuis();
       await click('advisor-confirm');
