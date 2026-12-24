@@ -27,9 +27,9 @@ import type { CalendarSessionApiDto, CalendarSessionBadge } from '../training-ca
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article
-      class="flex h-full flex-col rounded-2xl border border-border bg-elevated p-5 shadow-sm"
-      [class.border-dsc]="badge() === 'available'"
-      [class.border-dsc/40]="badge() === 'enrolled'"
+      class="flex h-full flex-col rounded-2xl border border-dsc-border bg-dsc-background p-5 shadow-sm"
+      [class.border-dsc-primary]="badge() === 'available'"
+      [class.border-dsc-primary/40]="badge() === 'enrolled'"
     >
       <div class="flex flex-wrap items-start justify-between gap-2">
         <p class="m-0 text-xs font-semibold tracking-wide text-dsc-dark">
@@ -39,21 +39,21 @@ import type { CalendarSessionApiDto, CalendarSessionBadge } from '../training-ca
           {{ sessionBadgeLabel(badge()) }}
         </app-badge>
       </div>
-      <h3 class="mt-2 m-0 text-lg font-bold text-ink">{{ session().moduleName }}</h3>
-      <p class="mt-2 mb-0 text-sm text-muted">{{ formatSessionWhen(session().startsAt) }}</p>
+      <h3 class="mt-2 m-0 text-lg font-bold text-dsc-text">{{ session().moduleName }}</h3>
+      <p class="mt-2 mb-0 text-sm text-dsc-muted">{{ formatSessionWhen(session().startsAt) }}</p>
       @if (session().location) {
-        <p class="mt-1 mb-0 break-words text-sm text-muted">{{ session().location }}</p>
+        <p class="mt-1 mb-0 break-words text-sm text-dsc-muted">{{ session().location }}</p>
       }
       @for (item of assignedInstructors(); track $index) {
-        <div class="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-ink">
+        <div class="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-dsc-text">
           <span class="font-medium">{{ item.fullName }}</span>
           <app-instructor-badge [type]="item.type" size="sm" />
           @if (item.institution) {
-            <span class="text-xs text-muted">· {{ item.institution }}</span>
+            <span class="text-xs text-dsc-muted">· {{ item.institution }}</span>
           }
         </div>
       }
-      <p class="mt-2 mb-0 text-sm font-medium text-ink">{{ sessionSeatsLabel(session()) }}</p>
+      <p class="mt-2 mb-0 text-sm font-medium text-dsc-text">{{ sessionSeatsLabel(session()) }}</p>
       <div class="mt-4 flex flex-1 items-end">
         @if (canEnroll(session())) {
           <app-button (clicked)="enroll.emit(session())">Inscribirme</app-button>
