@@ -49,8 +49,8 @@ export class CurriculumRequirementsViewer {
         value: `${data.minMandatoryModulesCount} de la lista`,
       },
       {
-        label: 'Obligatorios elegibles en la lista',
-        value: `${data.mandatoryModules.length} módulos disponibles`,
+        label: `Obligatorios elegibles de la línea ${this.trainingLineCode()}`,
+        value: `${data.eligibleInLineCount} de ${data.mandatoryModules.length}`,
       },
     ];
   });

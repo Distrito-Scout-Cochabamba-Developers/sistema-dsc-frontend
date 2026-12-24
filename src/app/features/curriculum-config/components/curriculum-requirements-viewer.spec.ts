@@ -57,6 +57,13 @@ describe('CurriculumRequirementsViewer', () => {
     expect(combinationsFor(12, 2, 4, 1)).toEqual([]);
   });
 
+  it('el resumen distingue los elegibles que cuentan para la línea del nivel', () => {
+    combinationsFor(12, 2, 3, 1);
+
+    const values = (fixture.nativeElement as HTMLElement).querySelectorAll('app-summary-list dd');
+    expect(Array.from(values, (value) => value.textContent?.match(/\d+/g))).toContainEqual(['1', '3']);
+  });
+
   it('muestra los módulos obligatorios elegibles', () => {
     combinationsFor(12, 2, 2);
 
