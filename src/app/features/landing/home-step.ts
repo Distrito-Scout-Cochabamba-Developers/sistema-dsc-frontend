@@ -61,12 +61,21 @@ export function bookletStep(booklet: HomeBooklet): HomeStep {
       deadline: null,
     };
   }
-  if (booklet.branchUpdatePending) {
+  if (booklet.submissionBlocker === 'BRANCH_UPDATE_PENDING') {
     return {
       id: 'update-branch',
       title: 'Actualiza tu rama actual',
       message:
         'Tu Asesor Personal de Formación avisó que no es correcta y no puede hacer el envío.',
+      action: { label: 'Ir a Mi historial de rama', path: '/perfil/historial' },
+      deadline: null,
+    };
+  }
+  if (booklet.submissionBlocker === 'BRANCH_MISSING') {
+    return {
+      id: 'register-branch',
+      title: 'Registra tu rama actual',
+      message: 'Tu Asesor Personal de Formación la necesita para hacer el primer envío.',
       action: { label: 'Ir a Mi historial de rama', path: '/perfil/historial' },
       deadline: null,
     };

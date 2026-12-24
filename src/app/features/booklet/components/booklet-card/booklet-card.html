@@ -114,6 +114,21 @@
           >Ir a Mi historial de rama</a
         >
       </div>
+    } @else if (booklet().submissionBlocker === 'BRANCH_MISSING') {
+      <div
+        data-testid="branch-missing"
+        class="rounded-xl border border-dsc-secondary bg-warning-bg/60 p-4 text-sm text-dsc-text"
+      >
+        <p class="m-0 font-semibold">Registra tu rama actual</p>
+        <p class="mt-1 mb-0">
+          Tu Asesor Personal de Formación la necesita para hacer el primer envío.
+        </p>
+        <a
+          routerLink="/perfil/historial"
+          class="mt-2 inline-flex min-h-10 items-center font-semibold text-dsc-primary-hover"
+          >Ir a Mi historial de rama</a
+        >
+      </div>
     }
     <app-submission-stepper [submissions]="booklet().submissions" [closed]="!active()" />
     <div>

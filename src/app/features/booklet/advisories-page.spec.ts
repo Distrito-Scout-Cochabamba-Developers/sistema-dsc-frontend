@@ -209,6 +209,27 @@ describe('AdvisoriesPage', () => {
       ).toEqual(['3', undefined, undefined]);
     });
 
+    it('distingue el envío impedido por la rama del dirigente de no tener nada que hacer', async () => {
+      const advisories: readonly MyAdvisoryDto[] = [
+        { ...ACTIVE_ADVISORY, submissionBlocker: 'BRANCH_MISSING' },
+        { ...ACTIVE_ADVISORY, id: 96, bookletId: 9, submissionBlocker: 'BRANCH_UPDATE_PENDING' },
+        { ...ACTIVE_ADVISORY, id: 97, bookletId: 10 },
+      ];
+      await load(advisories);
+
+      const rows = rowsOf('active-advisories-table');
+      expect(
+        rows.map((row) =>
+          byTestId('advisory-submission-blocker', row)?.getAttribute('data-blocker'),
+        ),
+      ).toEqual(['BRANCH_MISSING', 'BRANCH_UPDATE_PENDING', undefined]);
+      expect(rows.map((row) => byTestId('advisory-next-submission', row))).toEqual([
+        null,
+        null,
+        null,
+      ]);
+    });
+
     it('muestra estados vacíos cuando no tiene solicitudes ni dirigentes activos', async () => {
       await load([]);
 
