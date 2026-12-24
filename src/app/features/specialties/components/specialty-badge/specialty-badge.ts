@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  input,
+} from '@angular/core';
 
 import { badgeUrl } from '../../services/specialty-catalog';
 import type { Specialty } from '../../specialty.models';
@@ -17,6 +23,7 @@ import type { Specialty } from '../../specialty.models';
     <img
       data-testid="specialty-badge"
       class="size-full object-contain"
+      [attr.loading]="lazy() ? 'lazy' : null"
       [src]="src()"
       [alt]="decorative() ? '' : 'Insignia de ' + specialty().name"
     />
@@ -26,7 +33,10 @@ export class SpecialtyBadge {
   readonly specialty = input.required<Specialty>();
 
   /** `true` cuando el nombre ya acompaña a la imagen en el mismo enlace. */
-  readonly decorative = input(false);
+  readonly decorative = input(false, { transform: booleanAttribute });
+
+  /** `true` en listas largas: descarga la imagen al acercarse a la pantalla. */
+  readonly lazy = input(false, { transform: booleanAttribute });
 
   protected readonly src = computed(() => badgeUrl(this.specialty()));
 }

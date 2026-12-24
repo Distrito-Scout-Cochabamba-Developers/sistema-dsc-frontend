@@ -20,6 +20,7 @@ colors:
   danger-soft: "#fef2f2"
   warning-bg: "#fef3c7"
   warning-ink: "#92400e"
+  branch-scouts: "#293d9b"
 typography:
   display:
     fontFamily: "Segoe UI, Helvetica Neue, sans-serif"
@@ -168,6 +169,13 @@ Azul y amarillo institucionales sobre neutros fríos y muy claros. La fuente de 
 ### Secondary
 
 - **Amarillo Distrito** (#fac101, `dsc-secondary`): acento de marca. Aparece en la acción principal de la portada y en el filete del motivo en el historial. Lleva siempre texto Azul Noche.
+
+### Ramas
+
+Color oficial de cada rama en el Programa de Jóvenes. Solo identifica a la rama, junto a su emblema y su nombre; nunca marca una acción ni un estado.
+
+- **Lobatos**: Amarillo Distrito (`dsc-secondary`) con emblema y texto Azul Noche.
+- **Exploradores** (#293d9b, `branch-scouts`): azul con emblema y texto blancos (9,4:1).
 
 ### Neutral
 
