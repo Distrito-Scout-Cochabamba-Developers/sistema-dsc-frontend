@@ -30,7 +30,6 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
         id: 'dos-modelos-de-aeronaves',
         title: 'Construcción de Modelos',
         text: 'Construye dos tipos de modelos de aeronaves, un planeador y un modelo propulsado, utilizando técnicas seguras y materiales adecuados.',
-        safetyExcerpt: 'utilizando técnicas seguras',
       },
       {
         id: 'simulaciones-de-vuelo',
@@ -188,8 +187,6 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
         id: 'seguridad-en-internet',
         title: 'Seguridad en Internet',
         text: 'Conozco y practico las reglas básicas de seguridad en línea, incluyendo la creación de contraseñas seguras, la protección de información personal y la identificación de sitios web seguros.',
-        safetyExcerpt:
-          'practico las reglas básicas de seguridad en línea, incluyendo la creación de contraseñas seguras, la protección de información personal y la identificación de sitios web seguros',
       },
       {
         id: 'solucion-de-problemas-informaticos',
@@ -232,14 +229,12 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
         id: 'proyecto-de-carpinteria-basica',
         title: 'Proyecto de Carpintería Básica',
         text: 'Diseño y construyo un proyecto sencillo de carpintería, como una caja, un estante o un taburete, utilizando técnicas seguras y materiales adecuados.',
-        safetyExcerpt: 'utilizando técnicas seguras',
       },
       {
         id: 'seguridad-en-el-taller',
         title: 'Seguridad en el Taller',
         text: 'Aprendo y practico las normas de seguridad en el uso de herramientas y en el taller, incluyendo el uso de equipo de protección personal y el mantenimiento de un área de trabajo ordenada.',
-        safetyExcerpt:
-          'practico las normas de seguridad en el uso de herramientas y en el taller, incluyendo el uso de equipo de protección personal',
+        safetyExcerpt: 'el uso de equipo de protección personal',
       },
       {
         id: 'estructura-pequena',
@@ -297,7 +292,6 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
         id: 'proyecto-electrico-basico',
         title: 'Proyecto Eléctrico Básico',
         text: 'Realizo un proyecto eléctrico sencillo, como una lámpara de escritorio, una alarma básica o un dispositivo que funcione con baterías, siguiendo un esquema y aplicando técnicas seguras.',
-        safetyExcerpt: 'aplicando técnicas seguras',
       },
       {
         id: 'diagnostico-y-reparacion',
@@ -443,8 +437,7 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
         id: 'seguridad-en-el-laboratorio',
         title: 'Seguridad en el Laboratorio',
         text: 'Conozco y practico las normas de seguridad en el laboratorio, incluyendo el uso adecuado de equipos de protección personal y el manejo seguro de sustancias químicas.',
-        safetyExcerpt:
-          'practico las normas de seguridad en el laboratorio, incluyendo el uso adecuado de equipos de protección personal y el manejo seguro de sustancias químicas',
+        safetyExcerpt: 'el uso adecuado de equipos de protección personal',
       },
       {
         id: 'tres-experimentos-simples',
@@ -483,8 +476,8 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
       'nubes',
       'tormentas',
       'viento',
-      'temperatura',
-      'pronóstico',
+      'cielo',
+      'cambio climático',
       'termómetro',
     ],
     requirements: [
@@ -549,8 +542,6 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
         id: 'herramientas-y-seguridad',
         title: 'Herramientas y Seguridad',
         text: 'Identifico y explico el uso adecuado de las herramientas básicas de mecánica y practico las normas de seguridad esenciales al trabajar con vehículos y maquinaria.',
-        safetyExcerpt:
-          'practico las normas de seguridad esenciales al trabajar con vehículos y maquinaria',
       },
       {
         id: 'mantenimiento-del-vehiculo',
@@ -603,8 +594,6 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
         id: 'seguridad-y-privacidad',
         title: 'Seguridad y Privacidad en Línea',
         text: 'Conozco y practico las normas básicas de seguridad en línea, incluyendo la creación de contraseñas seguras, la protección de información personal y la configuración de privacidad en las plataformas sociales.',
-        safetyExcerpt:
-          'practico las normas básicas de seguridad en línea, incluyendo la creación de contraseñas seguras, la protección de información personal y la configuración de privacidad en las plataformas sociales',
       },
       {
         id: 'contenido-atractivo',
@@ -657,8 +646,6 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
         id: 'herramientas-y-seguridad',
         title: 'Herramientas y Seguridad',
         text: 'Identifico y explico el uso adecuado de herramientas básicas de construcción y practico las normas de seguridad al trabajar con componentes electrónicos y mecánicos.',
-        safetyExcerpt:
-          'practico las normas de seguridad al trabajar con componentes electrónicos y mecánicos',
       },
       {
         id: 'robot-simple',
@@ -708,8 +695,6 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
         id: 'herramientas-y-seguridad',
         title: 'Herramientas y Seguridad',
         text: 'Identifico y explico el uso adecuado de las herramientas básicas de plomería y practico las normas de seguridad esenciales al trabajar con sistemas de agua.',
-        safetyExcerpt:
-          'practico las normas de seguridad esenciales al trabajar con sistemas de agua',
       },
       {
         id: 'reparaciones-basicas',
@@ -720,7 +705,6 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
         id: 'instalacion-de-componentes',
         title: 'Instalación de Componentes de Plomería',
         text: 'Aprendo a instalar componentes simples de plomería, como una llave de paso, un fregadero o un inodoro, siguiendo las instrucciones y prácticas seguras.',
-        safetyExcerpt: 'siguiendo las instrucciones y prácticas seguras',
       },
       {
         id: 'mantenimiento-de-un-sistema',

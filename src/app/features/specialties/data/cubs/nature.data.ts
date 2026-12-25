@@ -215,7 +215,7 @@ export const CUBS_NATURE: readonly Specialty[] = [
       'reciclar',
       'basura',
       'limpieza',
-      'planeta',
+      'cuidar el planeta',
       'contaminación',
       'ecología',
     ],
@@ -409,7 +409,7 @@ export const CUBS_NATURE: readonly Specialty[] = [
     badge: 'jardinero.svg',
     description:
       'Cuidar un jardín es una actividad divertida y educativa que te permite estar en contacto con la naturaleza. Como jardinero, puedes aprender sobre diferentes plantas, cómo crecen y cómo cuidarlas.',
-    keywords: ['plantas', 'flores', 'jardín', 'regar', 'macetas', 'podar', 'arbustos'],
+    keywords: ['plantas', 'flores', 'jardín', 'sembrar', 'regar', 'macetas', 'podar', 'arbustos'],
     requirements: [
       {
         id: 'seguridad-e-higiene',

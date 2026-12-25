@@ -4,39 +4,28 @@
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import { basename, dirname, extname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import type {
   PagePreview,
   PreviewImage,
 } from '../src/app/features/specialties/specialty-previews.ts';
-
-export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+import { CATALOGS, ROOT } from './specialty-catalog.mts';
 
 /** Carpeta pública de las imágenes generadas. */
 export const IMAGES_PATH = '/assets/vistas-previas';
 
-// Los imports de la app no llevan extensión y Node la exige.
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const fromApp = context.parentURL?.includes('/src/app/') && specifier.startsWith('.');
-    return nextResolve(fromApp ? `${specifier}.ts` : specifier, context);
-  },
-});
-
 const previews = await import('../src/app/features/specialties/specialty-previews.ts');
-const { CUBS_CATALOG } = await import('../src/app/features/specialties/data/cubs/cubs.catalog.ts');
-const { SCOUTS_CATALOG } =
-  await import('../src/app/features/specialties/data/scouts/scouts.catalog.ts');
-
 export const { PREVIEW_IMAGE_SIZE, renderPagePreview } = previews;
 
-export const PAGES: readonly PagePreview[] = previews.listPagePreviews([
-  CUBS_CATALOG,
-  SCOUTS_CATALOG,
-]);
+/**
+ * Páginas con vista previa del catálogo versionado.
+ *
+ * @throws {Error} Si una dirección anterior no lleva a una ficha de su rama.
+ */
+export function listPages(): readonly PagePreview[] {
+  return previews.listPagePreviews(CATALOGS);
+}
 
 /**
  * Archivo PNG de una imagen, relativo a `IMAGES_PATH`.

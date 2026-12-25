@@ -1,5 +1,5 @@
 import type { BranchCatalog, Specialty } from '../specialty.models';
-import { listSpecialties } from './specialty-catalog';
+import { listSpecialties } from './branch-specialties';
 
 /** Máximo de sugerencias al final de una ficha. */
 export const MAX_RELATED_SPECIALTIES = 3;
@@ -83,13 +83,14 @@ function contains(a: Words, b: Words): boolean {
   return short.size > 0 && [...short].every((word) => long.has(word));
 }
 
-/** Palabras sin tildes, mayúsculas, conectores ni marca de plural. */
+/** Palabras sin tildes, mayúsculas, conectores ni marca de plural; «ordeñar» no es «ordenar». */
 function significantWords(keyword: string): Words {
   const words = keyword
     .toLowerCase()
     .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .split(/[^a-z0-9]+/);
+    .replace(/(?<!n)\u0303|(?!\u0303)\p{M}/gu, '')
+    .normalize('NFC')
+    .split(/[^a-zñ0-9]+/);
   return new Set(
     words.filter((word) => word && !CONNECTORS.has(word)).map((word) => word.replace(/e?s?$/, '')),
   );

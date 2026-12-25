@@ -1,24 +1,24 @@
-import type { SpecialtyPages } from '../specialty-source.models';
+import type { SourceCards } from '../specialty-source.models';
 
-/** Página física del PDF de Exploradores para cada ficha de Arte, Expresión y Cultura. */
-export const SCOUTS_ARTS_EXPRESSION_PAGES: SpecialtyPages = {
-  'scouts-actor': 21,
-  'scouts-carpintero': 22,
-  'scouts-cinefilo': 23,
-  'scouts-cosplayer': 24,
-  'scouts-creador': 25,
-  'scouts-diseno-grafico': 26,
-  'scouts-escritor': 27,
-  'scouts-dibujante': 28,
-  'scouts-filatelista': 29,
-  'scouts-folklore': 30,
-  'scouts-game-master': 31,
-  'scouts-lector': 32,
-  'scouts-marroquinero': 33,
-  'scouts-musico': 34,
-  'scouts-numismatica': 35,
-  'scouts-origami': 36,
-  'scouts-periodista': 37,
-  'scouts-pintor': 38,
-  'scouts-serigrafista': 39,
+/** Página física del PDF y requisitos de Exploradores para cada ficha de Arte, Expresión y Cultura. */
+export const SCOUTS_ARTS_EXPRESSION_CARDS: SourceCards = {
+  'scouts-actor': { page: 21, requirements: 6 },
+  'scouts-carpintero': { page: 22, requirements: 6 },
+  'scouts-cinefilo': { page: 23, requirements: 6 },
+  'scouts-cosplayer': { page: 24, requirements: 5 },
+  'scouts-creador': { page: 25, requirements: 7 },
+  'scouts-diseno-grafico': { page: 26, requirements: 6 },
+  'scouts-escritor': { page: 27, requirements: 6 },
+  'scouts-dibujante': { page: 28, requirements: 6 },
+  'scouts-filatelista': { page: 29, requirements: 6 },
+  'scouts-folklore': { page: 30, requirements: 6 },
+  'scouts-game-master': { page: 31, requirements: 5 },
+  'scouts-lector': { page: 32, requirements: 6 },
+  'scouts-marroquinero': { page: 33, requirements: 6 },
+  'scouts-musico': { page: 34, requirements: 6 },
+  'scouts-numismatica': { page: 35, requirements: 6 },
+  'scouts-origami': { page: 36, requirements: 6 },
+  'scouts-periodista': { page: 37, requirements: 6 },
+  'scouts-pintor': { page: 38, requirements: 6 },
+  'scouts-serigrafista': { page: 39, requirements: 6 },
 };

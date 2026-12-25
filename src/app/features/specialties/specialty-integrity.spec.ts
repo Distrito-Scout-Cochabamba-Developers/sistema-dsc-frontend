@@ -1,9 +1,3 @@
-import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
-import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
-import { badgeUrl } from './services/specialty-catalog';
-import { CUBS_SOURCE } from './sources/cubs/cubs.source';
-import { SCOUTS_SOURCE } from './sources/scouts/scouts.source';
-import type { BranchSource } from './sources/specialty-source.models';
 import { findCatalogIssues, type CatalogIssueCode } from './specialty-integrity';
 import type {
   BranchCatalog,
@@ -12,14 +6,6 @@ import type {
   SpecialtyAlias,
   SpecialtyRequirement,
 } from './specialty.models';
-
-interface FileSystem {
-  existsSync(path: string): boolean;
-}
-
-const { existsSync } = (
-  globalThis as unknown as { process: { getBuiltinModule(id: string): FileSystem } }
-).process.getBuiltinModule('node:fs');
 
 const requirement = (over: Partial<SpecialtyRequirement> = {}): SpecialtyRequirement => ({
   id: 'nudo-llano',
@@ -46,30 +32,15 @@ const catalog = (...specialties: Specialty[]): BranchCatalog => ({
 });
 
 const other = (over: Partial<Specialty> = {}) =>
-  specialty({ id: 'cubs-pionerias', slug: 'pionerias', badge: 'pionerias.svg', ...over });
+  specialty({
+    id: 'cubs-pionerias',
+    slug: 'pionerias',
+    name: 'Pionerías',
+    badge: 'pionerias.svg',
+    ...over,
+  });
 
 const issuesOf = (...catalogs: BranchCatalog[]) => findCatalogIssues(catalogs, () => true);
-
-describe('integridad del catálogo publicado', () => {
-  it('no tiene fichas con datos inconsistentes ni insignias ausentes', () => {
-    const issues = findCatalogIssues([CUBS_CATALOG, SCOUTS_CATALOG], (item) =>
-      existsSync(`public${badgeUrl(item)}`),
-    );
-    expect(issues).toEqual([]);
-  });
-
-  it.each<[string, BranchCatalog, BranchSource]>([
-    ['CUBS', CUBS_CATALOG, CUBS_SOURCE],
-    ['SCOUTS', SCOUTS_CATALOG, SCOUTS_SOURCE],
-  ])('%s registra la página de cada ficha y sigue el orden del manual', (_, published, source) => {
-    for (const { id, specialties } of published.categories) {
-      const { pages } = source.categories[id];
-      expect(Object.keys(pages).sort()).toEqual(specialties.map((item) => item.id).sort());
-      const order = specialties.map((item) => pages[item.id]!);
-      expect(order).toEqual([...order].sort((a, b) => a - b));
-    }
-  });
-});
 
 describe('findCatalogIssues', () => {
   it('acepta un catálogo correcto, con homónimas en ramas distintas', () => {
@@ -99,6 +70,7 @@ describe('findCatalogIssues', () => {
     ['invalid-slug', { slug: 'pionerías' }],
     ['duplicate-slug', { slug: 'cabuyeria' }],
     ['empty-name', { name: ' ' }],
+    ['duplicate-name', { name: 'Cabuyería' }],
     ['wrong-branch', { branch: 'SCOUTS' }],
     ['wrong-category', { category: 'sports' }],
     ['invalid-badge', { badge: '../exploradores/pionerias.svg' }],

@@ -187,7 +187,16 @@ export const CUBS_ARTS_EXPRESSION: readonly Specialty[] = [
     badge: 'costurero.svg',
     description:
       'El costurero sabe crear y reparar prendas y otros artículos de tela. El costurero combina técnicas de costura tradicionales con enfoques creativos para diseñar proyectos únicos y funcionales.',
-    keywords: ['coser', 'costura', 'ropa', 'aguja', 'hilo', 'telas', 'botones', 'máquina de coser'],
+    keywords: [
+      'coser',
+      'costura',
+      'ropa',
+      'aguja',
+      'disfraces',
+      'telas',
+      'manualidades',
+      'máquina de coser',
+    ],
     requirements: [
       {
         id: 'herramientas-de-costura',
@@ -234,7 +243,6 @@ export const CUBS_ARTS_EXPRESSION: readonly Specialty[] = [
       'influencer',
       'celular',
       'grabar',
-      'fotos',
     ],
     requirements: [
       {

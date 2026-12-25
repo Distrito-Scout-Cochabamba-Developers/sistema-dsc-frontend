@@ -12,6 +12,7 @@ export type CatalogIssueCode =
   | 'invalid-slug'
   | 'duplicate-slug'
   | 'empty-name'
+  | 'duplicate-name'
   | 'wrong-branch'
   | 'wrong-category'
   | 'invalid-badge'
@@ -53,7 +54,7 @@ const isBlank = (value: string | undefined) => value !== undefined && value.trim
 /**
  * Comprueba la integridad de los catálogos publicados.
  *
- * No exige recuentos por rama: valida lo que ya está cargado.
+ * Valida lo que ya está cargado; `findPublicationIssues` comprueba además que esté completo.
  *
  * @param catalogs - Catálogos que se publican juntos.
  * @param badgeExists - Indica si el archivo de la insignia está entre los recursos públicos.
@@ -78,7 +79,12 @@ function branchIssues(
 ): CatalogIssue[] {
   const issues: CatalogIssue[] = [];
   const knownIds = new Set(categories.flatMap((c) => c.specialties.map((s) => s.id)));
-  const seen = { id: new Set<string>(), slug: new Set<string>(), badge: new Set<string>() };
+  const seen = {
+    id: new Set<string>(),
+    slug: new Set<string>(),
+    badge: new Set<string>(),
+    name: new Set<string>(),
+  };
 
   const isRepeated = (field: keyof typeof seen, value: string) => {
     const repeated = seen[field].has(value);
@@ -101,6 +107,7 @@ function branchIssues(
     for (const specialty of category.specialties) {
       const report = reporterFor(specialty.id);
       reportIdentity(specialty, report);
+      if (isRepeated('name', specialty.name)) report('duplicate-name', specialty.name);
       if (specialty.branch !== branch) report('wrong-branch', specialty.branch);
       if (specialty.category !== category.id) {
         report('wrong-category', `${specialty.category} dentro de ${category.id}`);

@@ -40,6 +40,8 @@ pnpm start       # http://localhost:4200/
 
 `pnpm build:prod` escribe un HTML por ficha con sus metadatos, a partir del catálogo versionado. Al añadir una ficha o cambiar una insignia, ejecuta `pnpm previews` y versiona los PNG de `public/assets/vistas-previas`; si falta alguno, el build falla e indica la ficha.
 
+Antes de compilar, `pnpm build:prod` ejecuta las mismas comprobaciones del catálogo que las pruebas y se detiene con la ficha y el motivo. La lista de fichas y sus requisitos esperados está solo en `src/app/features/specialties/sources/`: si una edición añade o quita alguno, actualiza ahí su línea.
+
 Si el nombre de una ficha cambia su dirección, añade la anterior a `aliases` en `<rama>.catalog.ts`; si se retira, pásala a `retired`. En ambos casos conserva su `id`. Los enlaces y QR ya repartidos seguirán funcionando.
 
 Los enlaces absolutos usan `https://sistema-dsc-pruebas.pages.dev`. Para publicar en otra dirección, define `DSC_PUBLIC_ORIGIN` al compilar (en Docker, como `--build-arg`):
