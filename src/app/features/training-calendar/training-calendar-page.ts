@@ -72,7 +72,6 @@ export class TrainingCalendarPage {
   protected readonly enrollError = signal('');
   protected readonly submitting = signal(false);
 
-  protected readonly usingFixtures = this.calendar.isUsingFixtures();
   protected readonly isAuthenticated = this.auth.isAuthenticated;
   protected readonly canOpenSessions = computed(() =>
     TRAINING_CATALOG_ROLES.some((role) => this.auth.hasRole(role)),
@@ -219,7 +218,7 @@ export class TrainingCalendarPage {
   }
 
   /**
-   * Pide el listado de programaciones (API o fixtures).
+   * Pide el listado de programaciones.
    */
   private load(): void {
     this.loading.set(true);

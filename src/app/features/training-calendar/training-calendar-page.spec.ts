@@ -6,7 +6,6 @@ import { provideRouter } from '@angular/router';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 
-import { TRAINING_CALENDAR_API_ENABLED } from './services/training-calendar';
 import { TrainingCalendarPage } from './training-calendar-page';
 import type { CalendarSessionApiDto } from './training-calendar.models';
 
@@ -14,102 +13,6 @@ describe('TrainingCalendarPage', () => {
   function textOf(fixture: { nativeElement: HTMLElement }): string {
     return fixture.nativeElement.textContent ?? '';
   }
-
-  describe('fixtures (API aún no publicada)', () => {
-    beforeEach(async () => {
-      await TestBed.configureTestingModule({
-        imports: [TrainingCalendarPage],
-        providers: [
-          provideRouter([]),
-          provideHttpClient(),
-          provideHttpClientTesting(),
-          { provide: TRAINING_CALENDAR_API_ENABLED, useValue: false },
-        ],
-      }).compileComponents();
-    });
-
-    it('muestra el mes, la lista de próximos y el aviso de demostración', () => {
-      const fixture = TestBed.createComponent(TrainingCalendarPage);
-      fixture.detectChanges();
-
-      const text = textOf(fixture);
-      expect(text).toContain('Calendario de módulos');
-      expect(text).toContain('Módulos próximos');
-      expect(text).toContain('demostración');
-      expect(text).toContain('Módulo de Liderazgo y Servicio');
-      expect(text).toContain('Mes');
-      expect(text).toContain('Lista');
-    });
-
-    it('el diálogo toma su nombre accesible del título', () => {
-      const fixture = TestBed.createComponent(TrainingCalendarPage);
-      fixture.detectChanges();
-      const root = fixture.nativeElement as HTMLElement;
-      const dialog = root.querySelector('dialog')!;
-      const titleId = dialog.getAttribute('aria-labelledby');
-      expect(titleId).toBeTruthy();
-      expect(root.querySelector(`#${titleId}`)?.textContent).toContain('Confirmar inscripción');
-    });
-
-    it('en pantallas pequeñas arranca en la vista Lista', () => {
-      const original = globalThis.matchMedia;
-      globalThis.matchMedia = ((query: string) => ({ matches: true, media: query })) as typeof matchMedia;
-      try {
-        const fixture = TestBed.createComponent(TrainingCalendarPage);
-        fixture.detectChanges();
-        const pressed = (fixture.nativeElement as HTMLElement).querySelector('button[aria-pressed="true"]');
-        expect(pressed?.textContent).toContain('Lista');
-      } finally {
-        globalThis.matchMedia = original;
-      }
-    });
-
-    it('abre el modal al pulsar Inscribirme y pide login si no hay sesión', () => {
-      const fixture = TestBed.createComponent(TrainingCalendarPage);
-      fixture.detectChanges();
-
-      const buttons = [
-        ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-      ] as HTMLButtonElement[];
-      buttons.find((button) => button.textContent?.includes('Inscribirme'))?.click();
-      fixture.detectChanges();
-
-      const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog');
-      expect(dialog?.textContent).toContain('Confirmar inscripción');
-      expect(dialog?.textContent).toContain('Iniciar sesión');
-    });
-
-    it('marca la tarjeta como Inscrito tras confirmar con sesión activa', () => {
-      TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
-        id: 2,
-        personId: 2,
-        username: 'pablo.rocha',
-        email: 'pablo.rocha@example.test',
-        roles: ['ADMIN'],
-        displayName: 'pablo.rocha',
-      });
-
-      const fixture = TestBed.createComponent(TrainingCalendarPage);
-      fixture.detectChanges();
-
-      const buttons = [
-        ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-      ] as HTMLButtonElement[];
-      buttons.find((button) => button.textContent?.includes('Inscribirme'))?.click();
-      fixture.detectChanges();
-
-      const confirm = [
-        ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-      ].find((button) => button.textContent?.includes('Confirmar inscripción')) as
-        | HTMLButtonElement
-        | undefined;
-      confirm?.click();
-      fixture.detectChanges();
-
-      expect(textOf(fixture)).toContain('Inscrito');
-      expect(textOf(fixture)).toContain('Ya estás inscrito');
-    });
-  });
 
   describe('contrato HTTP', () => {
     let http: HttpTestingController;
@@ -138,7 +41,6 @@ describe('TrainingCalendarPage', () => {
           provideRouter([]),
           provideHttpClient(),
           provideHttpClientTesting(),
-          { provide: TRAINING_CALENDAR_API_ENABLED, useValue: true },
         ],
       }).compileComponents();
       http = TestBed.inject(HttpTestingController);

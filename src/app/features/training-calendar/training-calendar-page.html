@@ -40,14 +40,6 @@
     </div>
   </header>
 
-  @if (usingFixtures) {
-    <p class="mt-4 rounded-xl border border-dsc-primary/30 bg-dsc-soft px-4 py-3 text-sm text-dsc-dark" role="status">
-      Vista preparada para la API. Mientras no existan
-      <code class="font-mono text-xs">GET/POST /api/v1/calendar/sessions</code>,
-      se muestran programaciones de demostración.
-    </p>
-  }
-
   @if (loading()) {
     <p class="mt-6 text-sm text-dsc-muted" role="status">Cargando calendario…</p>
   } @else if (error()) {
