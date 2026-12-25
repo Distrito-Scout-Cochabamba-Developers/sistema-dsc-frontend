@@ -10,34 +10,30 @@ export interface EmptyGalleryMessage {
 }
 
 /**
- * Explica por qué la galería quedó vacía y qué hacer.
+ * Traduce el motivo de vacío decidido en el filtrado al mensaje y sugerencia de la página.
  *
- * @param context.hiddenByProgress - Sin el filtro de progreso habría resultados.
- * @param context.anyStarted - Alguna ficha de la rama tiene marcas.
+ * @param branchName - Nombre visible de la rama.
+ * @param gallery - Resultado del filtrado con su `emptyReason`.
+ * @returns Mensaje para el estado vacío, o `null` si la galería tiene resultados.
  */
-export function describeEmptyGallery({
-  branchName,
-  gallery: { categories, category, search, progress },
-  hiddenByProgress,
-  anyStarted,
-}: {
-  readonly branchName: string;
-  readonly gallery: Gallery;
-  readonly hiddenByProgress: boolean;
-  readonly anyStarted: boolean;
-}): EmptyGalleryMessage {
+export function describeEmptyGallery(
+  branchName: string,
+  { categories, category, search, progress, emptyReason }: Gallery,
+): EmptyGalleryMessage | null {
+  if (!emptyReason) return null;
+
   const categoryName = categories.find(({ id }) => id === category)?.name;
   const place = [branchName, categoryName].filter(Boolean).join(' · ');
   const label = progress && PROGRESS_LABELS[progress];
 
-  if (!hiddenByProgress) {
+  if (emptyReason === 'search') {
     return {
       cause: 'search',
       title: `No encontramos «${search}»`,
       hint: `Buscaste en ${[place, label].filter(Boolean).join(' · ')}. Prueba con otra palabra.`,
     };
   }
-  if (!anyStarted) {
+  if (emptyReason === 'no-started') {
     return {
       cause: 'progress',
       title: 'Aún no empezaste ninguna especialidad',

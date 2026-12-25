@@ -4,6 +4,7 @@ import type {
   SpecialtyCategory,
   SpecialtyCategoryId,
 } from '../specialty.models';
+import { describeEmptyGallery } from './empty-gallery';
 import { type GalleryFilters, buildGallery } from './gallery-filters';
 import type { ProgressState } from './specialty-progress.service';
 
@@ -123,8 +124,99 @@ describe('buildGallery', () => {
     const gallery = build({ progress: 'in-progress', category: 'sports', search: 'nud' });
 
     expect(names(gallery)).toEqual([['sports', ['Nudos']]]);
+    expect(gallery.matches).toBe(1);
+    expect(gallery.emptyReason).toBeNull();
     expect(gallery.categories.map(({ id }) => id)).toEqual(['sports', 'arts-expression']);
     expect(names(build({ progress: 'all-marked', category: 'arts-expression' }))).toEqual([]);
     expect(names(build({ progress: 'in-progress', search: 'ajedrez' }))).toEqual([]);
+  });
+
+  describe('motivo del vacío y mensajes combinados', () => {
+    it('devuelve el total de coincidencias y sin motivo de vacío cuando hay resultados', () => {
+      const gallery = build({ search: 'nudos', progress: 'in-progress' });
+
+      expect(gallery.matches).toBe(1);
+      expect(gallery.emptyReason).toBeNull();
+      expect(describeEmptyGallery('Lobatos', gallery)).toBeNull();
+    });
+
+    it('indica progreso cuando la búsqueda coincide pero el filtro de progreso oculta el resultado', () => {
+      const gallery = build({ search: 'pintor', progress: 'in-progress' });
+
+      expect(gallery.matches).toBe(0);
+      expect(gallery.emptyReason).toBe('progress');
+      expect(describeEmptyGallery('Lobatos', gallery)).toEqual({
+        cause: 'progress',
+        title: 'Ninguna especialidad en «En progreso»',
+        hint: 'Buscamos en Lobatos con el texto «pintor».',
+      });
+    });
+
+    it('indica que aún no hay actividad si ninguna ficha de la rama tiene marcas', () => {
+      const gallery = buildGallery(
+        CATALOG,
+        { category: null, search: 'pintor', progress: 'in-progress' },
+        () => 'not-started',
+      );
+
+      expect(gallery.matches).toBe(0);
+      expect(gallery.emptyReason).toBe('no-started');
+      expect(describeEmptyGallery('Lobatos', gallery)).toEqual({
+        cause: 'progress',
+        title: 'Aún no empezaste ninguna especialidad',
+        hint: 'Abre una ficha de Lobatos y marca los requisitos que ya cumpliste.',
+      });
+    });
+
+    it('considera la actividad en otra categoría de la rama al explicar un vacío por progreso', () => {
+      const onlySportsStarted: Readonly<Record<string, ProgressState>> = { Nudos: 'in-progress' };
+      const gallery = buildGallery(
+        CATALOG,
+        { category: 'arts-expression', search: 'pintor', progress: 'in-progress' },
+        ({ name }) => onlySportsStarted[name] ?? 'not-started',
+      );
+
+      expect(gallery.emptyReason).toBe('progress');
+      expect(describeEmptyGallery('Lobatos', gallery)).toEqual({
+        cause: 'progress',
+        title: 'Ninguna especialidad en «En progreso»',
+        hint: 'Buscamos en Lobatos · arts-expression con el texto «pintor».',
+      });
+    });
+
+    it('indica búsqueda si el texto no coincide aunque se quite el filtro de progreso', () => {
+      const gallery = build({ category: 'sports', search: 'zzzz', progress: 'in-progress' });
+
+      expect(gallery.matches).toBe(0);
+      expect(gallery.emptyReason).toBe('search');
+      expect(describeEmptyGallery('Lobatos', gallery)).toEqual({
+        cause: 'search',
+        title: 'No encontramos «zzzz»',
+        hint: 'Buscaste en Lobatos · sports · En progreso. Prueba con otra palabra.',
+      });
+    });
+
+    it('si no hay texto y el progreso elegido no tiene fichas pero sí existe otro estado, sugiere quitar progreso', () => {
+      const gallery = build({ category: 'arts-expression', progress: 'all-marked' });
+
+      expect(gallery.emptyReason).toBe('progress');
+      expect(describeEmptyGallery('Lobatos', gallery)).toEqual({
+        cause: 'progress',
+        title: 'Ninguna especialidad en «Todos marcados»',
+        hint: 'Buscamos en Lobatos · arts-expression.',
+      });
+    });
+
+    it('en un catálogo sin fichas no inventa un motivo de vacío', () => {
+      const gallery = buildGallery(
+        { branch: 'CUBS', categories: [] },
+        { category: null, search: 'foto', progress: 'in-progress' },
+        () => 'not-started',
+      );
+
+      expect(gallery.matches).toBe(0);
+      expect(gallery.emptyReason).toBeNull();
+      expect(describeEmptyGallery('Lobatos', gallery)).toBeNull();
+    });
   });
 });

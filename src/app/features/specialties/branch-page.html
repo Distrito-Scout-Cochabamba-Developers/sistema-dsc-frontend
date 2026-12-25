@@ -52,7 +52,7 @@
         data-testid="search-status"
         role="status"
         class="m-0 text-sm text-dsc-muted"
-        [class.sr-only]="!found.status || found.matches === 0"
+        [class.sr-only]="!found.status || found.gallery.matches === 0"
       >
         {{ found.status }}
       </p>

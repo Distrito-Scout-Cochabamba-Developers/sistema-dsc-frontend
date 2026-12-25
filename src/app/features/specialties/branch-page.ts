@@ -21,13 +21,12 @@ import { SpecialtyGallery } from './components/specialty-gallery/specialty-galle
 import { SpecialtySearch } from './components/specialty-search/specialty-search';
 import { SurpriseMe } from './components/surprise-me/surprise-me';
 import { describeEmptyGallery } from './services/empty-gallery';
-import { type Gallery, buildGallery } from './services/gallery-filters';
+import { buildGallery } from './services/gallery-filters';
 import { GalleryFiltersService } from './services/gallery-filters.service';
 import { listSpecialties } from './services/branch-specialties';
 import { SpecialtyCatalogService, findBranch } from './services/specialty-catalog.service';
 import { emblemUrl } from './services/specialty-urls';
 import { SpecialtyProgressService } from './services/specialty-progress.service';
-import type { Specialty } from './specialty.models';
 
 /**
  * Galería pública de una rama (`/especialidades/:rama`).
@@ -75,13 +74,9 @@ export class BranchPage {
     const specialties = listSpecialties(catalog);
     const count = specialties.length;
     if (count === 0) return undefined;
-    const filters = this.filterState.filters();
-    const stateOf = (specialty: Specialty) => this.progress.summary(specialty).state;
-    const gallery = buildGallery(catalog, filters, stateOf);
-    const matches = countMatches(gallery);
-    const hiddenByProgress =
-      matches === 0 &&
-      countMatches(buildGallery(catalog, { ...filters, progress: null }, stateOf)) > 0;
+    const gallery = buildGallery(catalog, this.filterState.filters(), (specialty) =>
+      this.progress.summary(specialty).state,
+    );
     return {
       name: branch.name,
       theme: BRANCH_THEME[branch.code],
@@ -89,20 +84,11 @@ export class BranchPage {
       count,
       specialties,
       gallery,
-      matches,
       status:
         gallery.search || gallery.progress
-          ? `${matches} ${matches === 1 ? 'especialidad encontrada' : 'especialidades encontradas'}`
+          ? `${gallery.matches} ${gallery.matches === 1 ? 'especialidad encontrada' : 'especialidades encontradas'}`
           : '',
-      empty:
-        matches === 0
-          ? describeEmptyGallery({
-              branchName: branch.name,
-              gallery,
-              hiddenByProgress,
-              anyStarted: specialties.some((item) => stateOf(item) !== 'not-started'),
-            })
-          : null,
+      empty: describeEmptyGallery(branch.name, gallery),
     };
   });
 
@@ -122,8 +108,4 @@ export class BranchPage {
     this.filterState.update({ progress: null });
     this.progressFilter()?.focusAll();
   }
-}
-
-function countMatches({ groups }: Gallery): number {
-  return groups.reduce((total, { specialties }) => total + specialties.length, 0);
 }
