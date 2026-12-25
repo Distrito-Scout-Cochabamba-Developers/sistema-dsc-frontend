@@ -36,7 +36,7 @@ type FailedAction = 'share' | 'copy';
   host: {
     // En móvil el icono va sobre el texto para que las tres acciones quepan en una fila.
     class:
-      'flex gap-2 max-sm:w-full max-sm:*:flex-auto max-sm:[&_app-button]:block max-sm:[&_app-button>button]:w-full max-sm:[&_app-button>button]:flex-col max-sm:[&_app-button>button]:gap-1 max-sm:[&_app-button>button]:px-2 print:contents',
+      'flex gap-2 max-sm:w-full max-sm:*:flex-auto not-print:max-sm:[&_app-button]:block not-print:max-sm:[&_app-button>button]:w-full not-print:max-sm:[&_app-button>button]:flex-col not-print:max-sm:[&_app-button>button]:gap-1 not-print:max-sm:[&_app-button>button]:px-2 print:contents',
   },
   templateUrl: './specialty-actions.html',
 })
