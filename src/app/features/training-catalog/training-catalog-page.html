@@ -15,7 +15,7 @@
   </header>
 
   @if (sessionNotice()) {
-    <p class="m-0 rounded-xl border border-dsc-primary/30 bg-dsc-soft px-4 py-3 text-sm text-dsc-dark" role="status">
+    <p #sessionNoticeBox class="m-0 rounded-xl border border-dsc-primary/30 bg-dsc-soft px-4 py-3 text-sm text-dsc-dark" role="status">
       {{ sessionNotice() }}
       <a class="ml-2 font-semibold text-dsc-dark no-underline hover:underline" routerLink="/calendario">
         Ver calendario
@@ -24,7 +24,7 @@
   }
 
   @if (unreachableLevels().length > 0) {
-    <div role="status" class="flex flex-col gap-2 rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-ink">
+    <div #unreachableBox role="status" class="flex flex-col gap-2 rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-ink">
       <p class="m-0">El módulo se guardó, pero estos niveles ya no pueden alcanzar su mínimo obligatorio:</p>
       <ul class="m-0 pl-5">
         @for (level of unreachableLevels(); track level.code) {
@@ -102,7 +102,6 @@
     [module]="sessionModule()"
     [session]="editingSession()"
     [facilities]="facilities()"
-    [canExpandCapacity]="canExpandCapacity()"
     [instructorCandidates]="instructorCandidates()"
     [searchingInstructors]="searchingInstructors()"
     [instructorSearchError]="instructorSearchError()"
@@ -112,6 +111,7 @@
     (closed)="closeSession()"
     (saved)="saveSession($event)"
     (cancelRequested)="openCancelSession($event)"
+    (facilitySaved)="onFacilitySaved($event)"
   />
 
   <app-training-catalog-cancel-session-dialog

@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
@@ -19,7 +21,6 @@ import { TrainingCatalogSessionModal } from './training-catalog-session-modal';
       [module]="module()"
       [session]="session()"
       [facilities]="facilities()"
-      [canExpandCapacity]="canExpandCapacity()"
       (saved)="lastSaved.set($event)"
       (cancelRequested)="lastCancelRequested.set($event)"
     />
@@ -34,30 +35,33 @@ class TestHostComponent {
     trainingLines: [{ id: 1, code: 'AE', name: 'Adultos en el Escultismo', description: null }],
   });
   readonly session = signal<AdminModuleSessionApiDto | null>(null);
-  readonly canExpandCapacity = signal(true);
   readonly facilities = signal<readonly FacilityApiDto[]>([
     {
       id: 5,
-      code: 'CASA',
       name: 'Casa Distrital',
-      physicalAddress: 'Av. Heroínas',
       capacity: 25,
-      facilityTypeCode: 'SEDE',
-      facilityTypeName: 'Sede distrital',
+      isActive: true,
+      isUsed: true,
     },
     {
       id: 6,
-      code: 'CAMPO',
       name: 'Campo Escuela',
-      physicalAddress: 'Quillacollo',
       capacity: null,
-      facilityTypeCode: 'SEDE',
-      facilityTypeName: 'Sede distrital',
+      isActive: true,
+      isUsed: true,
     },
+    { id: 7, name: 'Salón Pequeño', capacity: 10, isActive: true, isUsed: true },
+    { id: 8, name: 'Local Antiguo', capacity: 5, isActive: false, isUsed: true },
   ]);
   readonly lastSaved = signal<TrainingSessionDraft | null>(null);
   readonly lastCancelRequested = signal<AdminModuleSessionApiDto | null>(null);
 }
+
+beforeEach(() => {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting()],
+  });
+});
 
 describe('TrainingCatalogSessionModal (modo edición y bloqueo)', () => {
   it('precarga horarios, lugar, cupo y disertante en modo edición y valida cupo >= inscritos', () => {
@@ -334,9 +338,8 @@ describe('TrainingCatalogSessionModal (modo edición y bloqueo)', () => {
     });
   });
 
-  it('impide en cliente que Secretaría Distrital envíe cupo ilimitado o superior al tope de la sede', () => {
+  it('impide un cupo sin límite o mayor que la capacidad del lugar', () => {
     const fixture = TestBed.createComponent(TestHostComponent);
-    fixture.componentInstance.canExpandCapacity.set(false);
     fixture.componentInstance.session.set({
       id: 46,
       trainingModuleId: 1,
@@ -391,7 +394,7 @@ describe('TrainingCatalogSessionModal (modo edición y bloqueo)', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.lastSaved()).toBeNull();
-    expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('25 plazas');
+    expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('25');
 
     capacityInput.value = '';
     capacityInput.dispatchEvent(new Event('input'));
@@ -461,7 +464,7 @@ describe('TrainingCatalogSessionModal (alta)', () => {
     expect(invalid()).toEqual(['session-instructor-external-phone']);
   });
 
-  it('descarta la sede y su cupo al pasar la sesión a virtual', () => {
+  it('descarta el lugar y su cupo al pasar la sesión a virtual', () => {
     const { root, type, valueOf, submit, fillExternal } = setup();
     fillExternal();
     type('#session-facility', '5', 'change');
@@ -472,6 +475,50 @@ describe('TrainingCatalogSessionModal (alta)', () => {
     const saved = submit();
     expect(saved?.capacity).toBeNull();
     expect(saved?.schedules[0]).toMatchObject({ modality: 'VIRTUAL', facilityId: null });
+  });
+
+  it('limita el cupo al lugar más pequeño y no ofrece los desactivados', () => {
+    const { root, type, valueOf, submit, fillExternal, addBlock } = setup();
+    fillExternal();
+    const offered = [...root.querySelectorAll<HTMLOptionElement>('#session-facility option')];
+    expect(offered.map((option) => option.value)).not.toContain('8');
+
+    type('#session-facility', '5', 'change');
+    addBlock();
+    type('#extra-block-0-facility', '7', 'change');
+    expect(valueOf('#session-capacity')).toBe('10');
+
+    type('#session-capacity', '11');
+    expect(submit()).toBeNull();
+    type('#session-capacity', '6');
+    expect(submit()?.capacity).toBe(6);
+  });
+
+  it('pide los detalles solo cuando hay un lugar elegido', () => {
+    const { root, type } = setup();
+    expect(root.querySelector('#session-custom-location')).toBeNull();
+
+    type('#session-facility', '5', 'change');
+    expect(root.querySelector('#session-custom-location')).not.toBeNull();
+  });
+
+  it('registra un lugar sin salir del formulario y lo deja elegido con su capacidad', () => {
+    const { root, fixture, type, valueOf, submit, fillExternal } = setup();
+    fillExternal();
+    root.querySelector<HTMLButtonElement>('[data-testid="add-facility"] button')!.click();
+    fixture.detectChanges();
+    type('#facility-name', 'Parque Tunari');
+    type('#facility-capacity', '15');
+    root.querySelector<HTMLButtonElement>('[data-testid="facility-save"] button')!.click();
+
+    const req = TestBed.inject(HttpTestingController).expectOne('/api/v1/admin/facilities');
+    expect(req.request.body).toEqual({ name: 'Parque Tunari', capacity: 15 });
+    req.flush({ id: 9, name: 'Parque Tunari', capacity: 15, isActive: true, isUsed: false });
+    fixture.detectChanges();
+
+    expect(valueOf('#session-facility')).toBe('9');
+    expect(valueOf('#session-capacity')).toBe('15');
+    expect(submit()?.schedules[0]?.facilityId).toBe(9);
   });
 
   it('añade otra sesión con el lugar y el disertante de la anterior, y permite quitarla', () => {
@@ -543,5 +590,66 @@ describe('TrainingCatalogSessionModal (inscripciones)', () => {
     root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
 
     expect(fixture.componentInstance.lastSaved()?.isRegistrationOpen).toBe(false);
+  });
+
+  it('conserva un lugar desactivado y un cupo que ya superaba su capacidad hasta que se cambien', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentInstance.session.set({
+      id: 50,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo',
+      capacity: 30,
+      enrolledCount: 0,
+      status: 'SCHEDULED',
+      isRegistrationOpen: true,
+      startsAt: '2099-12-05T08:30:00-04:00',
+      endsAt: '2099-12-05T12:30:00-04:00',
+      isEditable: true,
+      schedules: [
+        {
+          id: 300,
+          partNumber: 1,
+          partTitle: null,
+          sessionDate: '2099-12-05',
+          startTime: '08:30:00',
+          endTime: '12:30:00',
+          facilityId: 8,
+          facilityName: 'Local Antiguo',
+          customLocation: null,
+          modality: 'IN_PERSON',
+          status: 'SCHEDULED',
+          cancelledAt: null,
+          cancelledBy: null,
+          cancellationReason: null,
+          instructor: {
+            type: 'INTERNAL',
+            fullName: 'Daniel Vargas',
+            phone: null,
+            institution: null,
+            personId: 7,
+            userId: 7,
+            partNumber: 1,
+          },
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const submit = () => {
+      root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      fixture.detectChanges();
+    };
+    expect(root.querySelector<HTMLSelectElement>('#session-facility')!.value).toBe('8');
+    submit();
+    expect(fixture.componentInstance.lastSaved()?.capacity).toBe(30);
+
+    fixture.componentInstance.lastSaved.set(null);
+    const capacity = root.querySelector<HTMLInputElement>('#session-capacity')!;
+    capacity.value = '20';
+    capacity.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    submit();
+    expect(fixture.componentInstance.lastSaved()).toBeNull();
   });
 });

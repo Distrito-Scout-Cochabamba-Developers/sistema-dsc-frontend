@@ -104,6 +104,7 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
       const modal = page.getByRole('dialog').filter({ hasText: 'Editar programación' });
       await expect(modal).toBeVisible();
       await modal.locator('#session-date').fill(editedDate);
+      await modal.locator('#session-facility').selectOption({ index: 1 });
       await modal.locator('#session-custom-location').fill('Salón E2E Actualizado');
       await modal.getByRole('button', { name: 'Guardar cambios' }).click();
       await expect(modal).toBeHidden();

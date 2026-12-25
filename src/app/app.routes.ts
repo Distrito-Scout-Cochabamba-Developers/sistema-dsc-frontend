@@ -2,7 +2,7 @@
  * Rutas raíz de la aplicación.
  * Las features se cargan de forma diferida; no importar features de forma eager.
  * Auth vive fuera del shell para coincidir con el login a pantalla completa.
- * `/admin/modulos` usa `authGuard` + `roleGuard` (ADMIN / DISTRICT_SECRETARY / ADULT_RESOURCES_COORDINATOR).
+ * `/admin/modulos` y `/admin/lugares` usan `authGuard` + `roleGuard` (ADMIN / DISTRICT_SECRETARY / ADULT_RESOURCES_COORDINATOR).
  * `/perfil/historial` (Mi historial de rama) y `/formacion/asistencia` solo exigen `authGuard`: el
  * Disertante no tiene rol y la API filtra sus sesiones. `/formacion/historial` (Mi historial
  * formativo) también: la API devuelve solo el historial de la sesión. `/formacion/cuadernillo`
@@ -73,6 +73,14 @@ export const routes: Routes = [
         loadChildren: () =>
           import('@features/training-catalog/training-catalog.routes').then(
             (m) => m.TRAINING_CATALOG_ROUTES,
+          ),
+      },
+      {
+        path: 'admin/lugares',
+        canActivate: [authGuard, roleGuard(...TRAINING_CATALOG_ROLES)],
+        loadChildren: () =>
+          import('@features/training-catalog/training-catalog.routes').then(
+            (m) => m.FACILITIES_ROUTES,
           ),
       },
       {

@@ -7,15 +7,36 @@ import type { TrainingLineApiDto, TrainingModuleApiDto } from '@core/models/atte
 /** Alias del DTO de línea usado en el select/checkboxes. */
 export type CatalogTrainingLineDto = TrainingLineApiDto;
 
-/** Sede o ambiente disponible para programar sesiones (`GET /api/v1/admin/facilities`). */
+/** Lugar donde se realizan sesiones presenciales (`/api/v1/admin/facilities`). */
 export interface FacilityApiDto {
   readonly id: number;
-  readonly code: string | null;
   readonly name: string;
-  readonly physicalAddress: string | null;
+  /** Personas que caben; `null` si no limita el cupo. */
   readonly capacity: number | null;
-  readonly facilityTypeCode: string | null;
-  readonly facilityTypeName: string | null;
+  /** Desactivado: no se ofrece al programar, pero conserva su historial. */
+  readonly isActive: boolean;
+  /** Ya se usó: solo puede desactivarse. */
+  readonly isUsed: boolean;
+}
+
+/** Programación vigente cuyo cupo supera la capacidad de su lugar. */
+export interface ExceedingSessionApiDto {
+  readonly id: number;
+  readonly moduleName: string;
+  readonly startsAt: string;
+  readonly capacity: number | null;
+}
+
+/** Respuesta de `PUT /api/v1/admin/facilities/{id}`; las programaciones solo se avisan, no cambian. */
+export interface UpdatedFacilityApiDto extends FacilityApiDto {
+  readonly exceedingSessions?: readonly ExceedingSessionApiDto[];
+}
+
+/** Body de alta o edición de un lugar. */
+export interface WriteFacilityDto {
+  readonly name: string;
+  readonly capacity: number | null;
+  readonly isActive?: boolean;
 }
 
 /** Nivel cuyo mínimo obligatorio supera los elegibles que quedan en su línea. */

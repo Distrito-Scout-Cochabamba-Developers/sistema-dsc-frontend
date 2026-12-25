@@ -1,0 +1,65 @@
+<app-dialog [open]="open()" [dismissible]="!submitting()" (closed)="closed.emit()">
+  <h2 dialog-header class="m-0 text-lg font-bold">{{ facility() ? 'Editar lugar' : 'Nuevo lugar' }}</h2>
+
+  <form id="facility-form" data-testid="facility-form" class="flex flex-col gap-4" novalidate (submit)="onSubmit($event)">
+    <app-text-field
+      inputId="facility-name"
+      label="Nombre"
+      placeholder="Ej. Casa Distrital"
+      [required]="true"
+      [maxLength]="150"
+      [value]="name()"
+      [errorMessage]="nameError()"
+      [disabled]="submitting()"
+      (valueChange)="onNameChange($event)"
+    />
+
+    @if (inactiveMatch(); as match) {
+      <div
+        role="status"
+        class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning-ink"
+      >
+        <span>«{{ match.name }}» ya existe, pero está desactivado.</span>
+        <app-button
+          size="sm"
+          variant="outline"
+          data-testid="facility-reactivate"
+          [disabled]="submitting()"
+          (clicked)="reactivate(match)"
+        >
+          Reactivar
+        </app-button>
+      </div>
+    }
+
+    <app-capacity-selector
+      idPrefix="facility"
+      label="Capacidad (opcional)"
+      hint="Cuántas personas caben. El cupo de los módulos programados aquí no podrá superarla."
+      [value]="capacity()"
+      [errorMessage]="capacityError()"
+      [disabled]="submitting()"
+      (capacityChange)="capacity.set($event)"
+      (invalidChange)="capacityInvalid.set($event)"
+    />
+
+    @if (saveError()) {
+      <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
+        {{ saveError() }}
+      </p>
+    }
+  </form>
+
+  <app-button dialog-footer variant="outline" [disabled]="submitting()" (clicked)="closed.emit()">
+    Cancelar
+  </app-button>
+  <app-button
+    dialog-footer
+    data-testid="facility-save"
+    [loading]="submitting()"
+    [disabled]="submitting()"
+    (clicked)="save()"
+  >
+    {{ submitting() ? 'Guardando…' : 'Guardar lugar' }}
+  </app-button>
+</app-dialog>

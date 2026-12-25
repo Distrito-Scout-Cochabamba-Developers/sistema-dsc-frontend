@@ -1,0 +1,137 @@
+<ng-template #nameCell let-facility>
+  <span class="flex flex-wrap items-center gap-2">
+    <span class="text-base font-semibold text-dsc-text md:text-sm md:font-medium">{{ facility.name }}</span>
+    @if (!facility.isActive) {
+      <app-badge size="sm" variant="soft" color="default">Desactivado</app-badge>
+    }
+  </span>
+</ng-template>
+
+<ng-template #capacityCell let-facility>
+  @if (facility.capacity === null) {
+    <span class="text-dsc-muted">Sin límite</span>
+  } @else {
+    {{ facility.capacity }} {{ facility.capacity === 1 ? 'persona' : 'personas' }}
+  }
+</ng-template>
+
+<ng-template #actionsCell let-facility>
+  <div class="flex flex-wrap items-center gap-1 -ml-4 md:-my-2.5 md:ml-0 md:flex-nowrap md:justify-end">
+    <app-button
+      variant="text"
+      data-testid="edit-facility"
+      [ariaLabel]="'Editar ' + facility.name"
+      (clicked)="openForm(facility)"
+    >
+      Editar
+    </app-button>
+    <app-button
+      variant="text"
+      data-testid="toggle-facility"
+      [ariaLabel]="(facility.isActive ? 'Desactivar ' : 'Reactivar ') + facility.name"
+      [disabled]="busyId() === facility.id"
+      (clicked)="toggle(facility)"
+    >
+      {{ facility.isActive ? 'Desactivar' : 'Reactivar' }}
+    </app-button>
+    @if (!facility.isUsed) {
+      <app-button
+        variant="text"
+        color="danger"
+        data-testid="delete-facility"
+        [ariaLabel]="'Eliminar ' + facility.name"
+        (clicked)="deleting.set(facility)"
+      >
+        Eliminar
+      </app-button>
+    }
+  </div>
+</ng-template>
+
+<section class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 md:gap-8 md:px-8 md:py-10">
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-dsc-border pb-5">
+    <div>
+      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
+        Lugares
+      </h1>
+      <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
+        Espacios donde se realizan las sesiones presenciales de los módulos.
+      </p>
+    </div>
+    @if (!error()) {
+      <app-button data-testid="new-facility" (clicked)="openForm(null)">Nuevo lugar</app-button>
+    }
+  </header>
+
+  @if (error()) {
+    <div class="flex flex-col gap-4">
+      <app-state-card title="No se pudieron cargar los lugares">{{ error() }}</app-state-card>
+      <div><app-button variant="outline" (clicked)="load()">Reintentar</app-button></div>
+    </div>
+  } @else {
+    <div>
+      <app-filter-bar
+        ariaLabel="Buscar lugares"
+        [filters]="filters"
+        [initialValues]="filterValues()"
+        (filterChange)="filterValues.set($event)"
+      />
+      <app-data-table
+        class="mt-4"
+        caption="Lugares"
+        [loading]="loading()"
+        [columns]="columns()"
+        [rows]="visible()"
+        [trackBy]="trackFacility"
+        [emptyTitle]="facilities().length === 0 ? 'Todavía no hay lugares' : 'Ningún lugar coincide'"
+        [emptyDescription]="
+          facilities().length === 0
+            ? 'Registra el primero para poder elegirlo al programar un módulo.'
+            : 'Prueba con otra palabra o limpia los filtros.'
+        "
+      />
+    </div>
+  }
+</section>
+
+<app-facility-form-dialog
+  [open]="formOpen()"
+  [facility]="editing()"
+  [facilities]="facilities()"
+  (saved)="onSaved($event)"
+  (closed)="formOpen.set(false)"
+/>
+
+<app-dialog [open]="deleting() !== null" size="sm" [dismissible]="!removing()" (closed)="deleting.set(null)">
+  <h2 dialog-header class="m-0 text-lg font-bold">Eliminar lugar</h2>
+  <p class="m-0 text-sm text-dsc-muted">
+    Se eliminará <span class="font-semibold text-dsc-text">{{ deleting()?.name }}</span>. No se puede deshacer.
+  </p>
+  <app-button dialog-footer variant="outline" [disabled]="removing()" (clicked)="deleting.set(null)">Cancelar</app-button>
+  <app-button
+    dialog-footer
+    color="danger"
+    data-testid="confirm-delete-facility"
+    [loading]="removing()"
+    [disabled]="removing()"
+    (clicked)="remove()"
+  >
+    Eliminar lugar
+  </app-button>
+</app-dialog>
+
+<app-dialog [open]="exceeding().length > 0" (closed)="exceeding.set([])">
+  <h2 dialog-header class="m-0 text-lg font-bold">Hay programaciones que superan la capacidad</h2>
+  <p class="m-0 text-sm text-dsc-muted">
+    El lugar se guardó y nadie pierde su inscripción. Revisa el cupo de estas programaciones:
+  </p>
+  <ul class="mt-3 mb-0 flex flex-col gap-2 pl-5 text-sm text-dsc-text">
+    @for (session of exceeding(); track session.id) {
+      <li data-testid="exceeding-session">
+        {{ session.moduleName }} · {{ session.startsAt.slice(0, 10) | dscDate }} ·
+        {{ session.capacity === null ? 'sin límite de cupo' : 'cupo ' + session.capacity }}
+      </li>
+    }
+  </ul>
+  <app-button dialog-footer (clicked)="exceeding.set([])">Entendido</app-button>
+</app-dialog>

@@ -177,6 +177,7 @@ export class MainLayout {
             'Inscripción a módulos de formación',
           ),
           ...only(this.canManageCatalog(), '/admin/modulos', 'Módulos de formación'),
+          ...only(this.canManageCatalog(), '/admin/lugares', 'Lugares'),
           ...only(this.canManageCurriculum(), '/admin/requisitos-formacion', 'Requisitos de formación'),
         ],
       },

@@ -5,16 +5,18 @@
  * @param query - Palabras separadas por espacios; vacío coincide siempre.
  */
 export function matchesSearch(text: string, query: string): boolean {
-  const haystack = fold(text);
-  return fold(query)
-    .split(/\s+/)
+  const haystack = foldText(text);
+  return foldText(query)
+    .split(' ')
     .every((term) => haystack.includes(term));
 }
 
-function fold(value: string): string {
+/** Texto sin tildes, mayúsculas ni espacios repetidos, para comparar nombres. */
+export function foldText(value: string): string {
   return value
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
-    .trim();
+    .trim()
+    .replace(/\s+/g, ' ');
 }

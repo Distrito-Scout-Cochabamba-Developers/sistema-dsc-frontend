@@ -18,7 +18,7 @@
       </p>
     </header>
 
-    <div #body class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 sm:px-6">
+    <div #body class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto scroll-pb-24 px-5 py-5 sm:px-6">
       @if (isLocked()) {
         <p class="m-0 rounded-md border border-dsc-warning/30 bg-warning-bg px-3 py-2 text-sm text-warning-ink" role="alert">
           {{ immutabilityReason() }}
@@ -87,29 +87,48 @@
               [disabled]="submitting() || isLocked()"
               (valueChange)="onModalityChange($index, $event)"
             />
-            @if (showsFacility(block)) {
-              <app-select
-                [inputId]="blockPrefix($index) + '-facility'"
-                label="Sede (opcional)"
-                placeholder="Sin sede registrada"
-                [allowEmpty]="true"
-                [options]="facilityOptions()"
-                [value]="block.facilityId"
+            @if (block.modality === 'IN_PERSON') {
+              <div class="flex flex-col items-start gap-1">
+                <app-select
+                  class="w-full"
+                  [inputId]="blockPrefix($index) + '-facility'"
+                  label="Lugar (opcional)"
+                  placeholder="Por confirmar"
+                  [allowEmpty]="true"
+                  [options]="facilityOptions()"
+                  [value]="block.facilityId"
+                  [disabled]="submitting() || isLocked()"
+                  (valueChange)="onFacilityChange($index, $event)"
+                />
+                <app-button
+                  class="-ml-2.5"
+                  variant="text"
+                  size="xs"
+                  data-testid="add-facility"
+                  [disabled]="submitting() || isLocked()"
+                  (clicked)="addingFacilityFor.set($index)"
+                >
+                  Añadir lugar
+                </app-button>
+              </div>
+            }
+            @if (showsDetails(block)) {
+              <app-text-field
+                [class.sm:col-span-2]="block.modality === 'IN_PERSON'"
+                [inputId]="blockPrefix($index) + '-custom-location'"
+                [label]="block.modality === 'VIRTUAL' ? 'Enlace (opcional)' : 'Detalles del lugar (opcional)'"
+                [placeholder]="
+                  block.modality === 'VIRTUAL'
+                    ? 'https://meet.google.com/…'
+                    : 'Ej. Piso 2B, primera puerta a la izquierda'
+                "
+                [maxLength]="200"
+                [value]="block.customLocation"
+                [errorMessage]="blockErrors()[$index]?.location ?? ''"
                 [disabled]="submitting() || isLocked()"
-                (valueChange)="onFacilityChange($index, $event)"
+                (valueChange)="onCustomLocationChange($index, $event)"
               />
             }
-            <app-text-field
-              [class.sm:col-span-2]="showsFacility(block)"
-              [inputId]="blockPrefix($index) + '-custom-location'"
-              [label]="block.modality === 'VIRTUAL' ? 'Enlace (opcional)' : 'Salón o dirección (opcional)'"
-              [placeholder]="block.modality === 'VIRTUAL' ? 'https://meet.google.com/…' : 'Ej. Salón B'"
-              [maxLength]="200"
-              [value]="block.customLocation"
-              [errorMessage]="blockErrors()[$index]?.location ?? ''"
-              [disabled]="submitting() || isLocked()"
-              (valueChange)="onCustomLocationChange($index, $event)"
-            />
           </div>
         </div>
       }
@@ -130,6 +149,8 @@
         <app-capacity-selector
           idPrefix="session"
           [value]="capacity()"
+          [label]="limitingFacility() ? 'Cupo máximo' : 'Cupo máximo (opcional)'"
+          [placeholder]="limitingFacility() ? '' : 'Sin límite'"
           [hint]="capacityHint()"
           [errorMessage]="capacityError()"
           [disabled]="submitting() || isLocked()"
@@ -179,3 +200,10 @@
     </footer>
   </form>
 </dialog>
+
+<app-facility-form-dialog
+  [open]="addingFacilityFor() !== null"
+  [facilities]="allFacilities()"
+  (saved)="onFacilitySaved($event)"
+  (closed)="addingFacilityFor.set(null)"
+/>

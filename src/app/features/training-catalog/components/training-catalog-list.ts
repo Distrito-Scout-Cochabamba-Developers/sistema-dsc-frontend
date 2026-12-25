@@ -232,7 +232,7 @@ export class TrainingCatalogList {
   }
 
   /**
-   * Lugar formateado de un bloque horario (`Sede · Ubicación`).
+   * Lugar formateado de un bloque horario (`Lugar · Detalles`).
    *
    * @param block - Bloque horario de la programación.
    */
@@ -240,7 +240,11 @@ export class TrainingCatalogList {
     const parts = [block.facilityName?.trim(), block.customLocation?.trim()].filter(
       (part): part is string => Boolean(part && part.length > 0),
     );
-    return parts.length > 0 ? parts.join(' · ') : 'Sin lugar definido';
+    return parts.length > 0
+      ? parts.join(' · ')
+      : block.modality === 'VIRTUAL'
+        ? 'Enlace por confirmar'
+        : 'Lugar por confirmar';
   }
 
   /**

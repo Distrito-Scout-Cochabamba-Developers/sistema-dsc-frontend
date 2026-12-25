@@ -40,6 +40,7 @@ import {
 } from '@shared/components/form-controls/session-schedule-picker/session-schedule-picker.component';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
 
+import { FacilityFormDialog } from './facility-form-dialog';
 import {
   isAdminSessionEditable,
   sessionImmutabilityMessage,
@@ -126,6 +127,7 @@ export function isPastBoliviaSchedule(
     ButtonComponent,
     CapacitySelectorComponent,
     CheckboxComponent,
+    FacilityFormDialog,
     InstructorSelectorComponent,
     SelectComponent,
     SessionSchedulePickerComponent,
@@ -151,11 +153,8 @@ export class TrainingCatalogSessionModal {
   /** Programación existente cuando el modal se abre en modo edición; `null` para alta. */
   readonly session = input<AdminModuleSessionApiDto | null>(null);
 
-  /** Sedes activas disponibles desde el catálogo de la API. */
+  /** Lugares registrados, también los desactivados. */
   readonly facilities = input<readonly FacilityApiDto[]>([]);
-
-  /** Indica si el rol actual puede ampliar el cupo por encima de la sede o quitar el límite. */
-  readonly canExpandCapacity = input(true);
 
   /** Candidatos internos devueltos por la búsqueda de dirigentes activos. */
   readonly instructorCandidates = input<readonly InstructorCandidateOption[]>([]);
@@ -183,6 +182,9 @@ export class TrainingCatalogSessionModal {
 
   /** Solicitud de cancelación explícita desde el modo edición. */
   readonly cancelRequested = output<AdminModuleSessionApiDto>();
+
+  /** Lugar registrado o reactivado desde este formulario. */
+  readonly facilitySaved = output<FacilityApiDto>();
 
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
@@ -217,39 +219,69 @@ export class TrainingCatalogSessionModal {
     return current ? sessionImmutabilityMessage(current) : '';
   });
 
-  protected readonly facilityOptions = computed<SelectOption[]>(() =>
-    this.facilities().map((facility) => ({
-      value: String(facility.id),
-      label:
-        facility.capacity !== null
-          ? `${facility.name} (${facility.capacity} plazas)`
-          : facility.name,
-    })),
+  /** Lugares registrados desde este formulario, hasta que el padre los incluya. */
+  private readonly addedFacilities = signal<readonly FacilityApiDto[]>([]);
+  protected readonly allFacilities = computed(() => {
+    const known = this.facilities();
+    const added = this.addedFacilities();
+    return [...known.filter((item) => !added.some(({ id }) => id === item.id)), ...added].sort(
+      (a, b) => a.name.localeCompare(b.name, 'es'),
+    );
+  });
+
+  /** Sesión para la que se está registrando un lugar. */
+  protected readonly addingFacilityFor = signal<number | null>(null);
+
+  /** Lugares que la programación ya tenía: se ofrecen aunque estén desactivados. */
+  private readonly savedFacilityIds = computed(
+    () =>
+      new Set(
+        (this.session()?.schedules ?? [])
+          .filter((block) => block.status !== 'CANCELLED' && block.facilityId !== null)
+          .map((block) => String(block.facilityId)),
+      ),
   );
 
-  /** Primera sede seleccionada en orden de bloque (define el tope referencial). */
-  protected readonly effectiveCapacityFacility = computed<FacilityApiDto | null>(() => {
-    for (const { facilityId: rawId } of this.blocks()) {
-      const id = Number.parseInt(rawId, 10);
-      if (!Number.isFinite(id)) {
-        continue;
-      }
-      const match = this.facilities().find((item) => item.id === id);
-      if (match) {
-        return match;
-      }
-    }
-    return null;
+  protected readonly facilityOptions = computed<SelectOption[]>(() =>
+    this.allFacilities()
+      .filter((facility) => facility.isActive || this.savedFacilityIds().has(String(facility.id)))
+      .map((facility) => ({
+        value: String(facility.id),
+        label:
+          facility.capacity !== null
+            ? `${facility.name} (${facility.capacity} personas)`
+            : facility.name,
+      })),
+  );
+
+  /** Lugar con menos capacidad entre las sesiones: la inscripción las comprende todas. */
+  protected readonly limitingFacility = computed(() => {
+    const chosen = new Set(this.blocks().map((block) => block.facilityId));
+    return this.allFacilities()
+      .filter((facility) => chosen.has(String(facility.id)))
+      .reduce<{ name: string; capacity: number } | null>(
+        (smallest, { name, capacity }) =>
+          capacity !== null && (!smallest || capacity < smallest.capacity)
+            ? { name, capacity }
+            : smallest,
+        null,
+      );
   });
 
   protected readonly capacityHint = computed(() => {
-    const facility = this.effectiveCapacityFacility();
-    if (!facility || facility.capacity === null) {
-      return '';
+    const limit = this.limitingFacility();
+    return limit ? `Hasta ${limit.capacity}, la capacidad de ${limit.name}.` : '';
+  });
+
+  /** Como en el servidor, el límite solo se exige si cambia el cupo o algún lugar. */
+  private readonly enforcesLimit = computed(() => {
+    const session = this.session();
+    if (!session || this.capacity() !== session.capacity) {
+      return true;
     }
-    return this.canExpandCapacity()
-      ? `Capacidad de la sede: ${facility.capacity} plazas.`
-      : `La sede admite hasta ${facility.capacity} plazas.`;
+    const chosen = new Set(this.blocks().flatMap(({ facilityId }) => facilityId || []));
+    const saved = this.savedFacilityIds();
+    return chosen.size !== saved.size || [...chosen].some((id) => !saved.has(id));
   });
 
   protected readonly capacityError = computed(() => {
@@ -258,18 +290,11 @@ export class TrainingCatalogSessionModal {
     if (capacity !== null && capacity < enrolled) {
       return `Ya hay ${enrolled} inscritos; el cupo no puede ser menor.`;
     }
-    if (this.canExpandCapacity()) {
+    const limit = this.limitingFacility();
+    if (!limit || !this.enforcesLimit() || (capacity !== null && capacity <= limit.capacity)) {
       return '';
     }
-    const facilityCap = this.effectiveCapacityFacility()?.capacity ?? null;
-    if (facilityCap === null) {
-      return '';
-    }
-    const current = this.capacity();
-    if (current === null || current > facilityCap) {
-      return `Secretaría Distrital no puede superar el tope de la sede (${facilityCap} plazas) ni dejar el cupo sin límite.`;
-    }
-    return '';
+    return `En ${limit.name} caben ${limit.capacity} personas; indica un cupo de hasta ${limit.capacity}.`;
   });
 
   constructor() {
@@ -284,6 +309,7 @@ export class TrainingCatalogSessionModal {
       const existing = this.session();
       this.minDate.set(boliviaIsoDate());
       this.attemptedAt.set(null);
+      this.addingFacilityFor.set(null);
       this.isRegistrationOpen.set(existing?.isRegistrationOpen ?? true);
       this.capacity.set(existing?.capacity ?? null);
       this.capacityInvalid.set(false);
@@ -389,26 +415,21 @@ export class TrainingCatalogSessionModal {
   }
 
   /**
-   * Cambia la modalidad; una sesión virtual no conserva la sede.
+   * Cambia la modalidad; el lugar y el enlace no se conservan porque no significan lo mismo.
    *
    * @param index - Posición de la sesión.
    * @param value - Código elegido en el selector.
    */
   protected onModalityChange(index: number, value: string): void {
-    const modality = toModality(value);
-    if (modality === 'VIRTUAL') {
-      this.patchBlock(index, { modality, facilityId: '' });
-      this.syncCapacityAfterFacilityChange();
-      return;
-    }
-    this.patchBlock(index, { modality });
+    this.patchBlock(index, { modality: toModality(value), facilityId: '', customLocation: '' });
+    this.syncCapacityAfterFacilityChange();
   }
 
   /**
-   * Actualiza la sede y sugiere su cupo si aplica.
+   * Actualiza el lugar y sugiere su capacidad como cupo.
    *
    * @param index - Posición de la sesión.
-   * @param facilityId - Identificador de sede en texto o vacío.
+   * @param facilityId - Identificador del lugar en texto o vacío.
    */
   protected onFacilityChange(index: number, facilityId: string): void {
     this.patchBlock(index, { facilityId });
@@ -416,7 +437,7 @@ export class TrainingCatalogSessionModal {
   }
 
   /**
-   * Actualiza el lugar o enlace de una sesión.
+   * Actualiza los detalles del lugar o el enlace.
    *
    * @param index - Posición de la sesión.
    * @param customLocation - Texto ingresado.
@@ -426,12 +447,30 @@ export class TrainingCatalogSessionModal {
   }
 
   /**
-   * La sede se ofrece en sesiones presenciales y en las virtuales que ya tenían una guardada.
+   * Los detalles acompañan a un lugar elegido; también se muestran si ya había texto guardado.
    *
    * @param block - Sesión evaluada.
    */
-  protected showsFacility(block: SessionBlock): boolean {
-    return block.modality === 'IN_PERSON' || block.facilityId !== '';
+  protected showsDetails(block: SessionBlock): boolean {
+    return block.modality === 'VIRTUAL' || block.facilityId !== '' || block.customLocation !== '';
+  }
+
+  /**
+   * Elige el lugar recién registrado en la sesión desde la que se pidió.
+   *
+   * @param facility - Lugar guardado.
+   */
+  protected onFacilitySaved(facility: FacilityApiDto): void {
+    const index = this.addingFacilityFor();
+    this.addingFacilityFor.set(null);
+    this.addedFacilities.update((items) => [
+      ...items.filter((item) => item.id !== facility.id),
+      facility,
+    ]);
+    this.facilitySaved.emit(facility);
+    if (index !== null) {
+      this.onFacilityChange(index, String(facility.id));
+    }
   }
 
   /** El usuario cerró el diálogo nativo. */
@@ -476,32 +515,22 @@ export class TrainingCatalogSessionModal {
         endTime: toTimeInput(schedule.endTime),
       },
       instructor: toInstructorSelection(schedule.instructor),
-      facilityId: toFacilityInput(schedule.facilityId),
+      facilityId: schedule.modality === 'VIRTUAL' ? '' : toFacilityInput(schedule.facilityId),
       customLocation: schedule.customLocation ?? '',
       modality: schedule.modality,
     };
   }
 
   private syncCapacityAfterFacilityChange(): void {
-    const facility = this.effectiveCapacityFacility();
-    if (facility && facility.capacity !== null) {
-      const current = this.capacity();
-      const shouldPrefill =
-        !this.capacityManuallyEdited() ||
-        (!this.canExpandCapacity() && (current === null || current > facility.capacity));
-      if (shouldPrefill) {
-        this.capacity.set(facility.capacity);
-        this.capacitySelector()?.reset(facility.capacity);
-        this.capacityInvalid.set(false);
-      }
+    const limit = this.limitingFacility()?.capacity ?? null;
+    const current = this.capacity();
+    const exceeds = limit !== null && (current === null || current > limit);
+    if (this.capacityManuallyEdited() && !exceeds) {
       return;
     }
-
-    if (!this.capacityManuallyEdited()) {
-      this.capacity.set(null);
-      this.capacitySelector()?.reset(null);
-      this.capacityInvalid.set(false);
-    }
+    this.capacity.set(limit);
+    this.capacitySelector()?.reset(limit);
+    this.capacityInvalid.set(false);
   }
 
   /**
@@ -541,10 +570,14 @@ export class TrainingCatalogSessionModal {
       this.capacityError()
     ) {
       afterNextRender(
-        () =>
-          this.body()
-            ?.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')
-            ?.focus(),
+        () => {
+          const field = this.body()?.nativeElement.querySelector<HTMLElement>(
+            '[aria-invalid="true"]',
+          );
+          field?.focus();
+          // Centrado, para que el mensaje bajo el campo no quede tras los botones.
+          field?.scrollIntoView?.({ block: 'center' });
+        },
         { injector: this.injector },
       );
       return;

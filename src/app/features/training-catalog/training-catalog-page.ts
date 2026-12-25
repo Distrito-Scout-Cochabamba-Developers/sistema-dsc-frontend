@@ -2,12 +2,22 @@
  * Administración del catálogo de módulos de formación y alta de programaciones
  * (`ADMIN`, `DISTRICT_SECRETARY` y `ADULT_RESOURCES_COORDINATOR` para programar).
  */
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, forkJoin, map, switchMap, tap } from 'rxjs';
 
-import { CAPACITY_EXPAND_ROLES, CATALOG_ADMIN_ROLES } from '@core/models/auth-roles';
+import { CATALOG_ADMIN_ROLES } from '@core/models/auth-roles';
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
@@ -22,6 +32,7 @@ import { TrainingCatalogDeleteDialog } from './components/training-catalog-delet
 import { TrainingCatalogFormModal } from './components/training-catalog-form-modal';
 import { TrainingCatalogList } from './components/training-catalog-list';
 import { TrainingCatalogSessionModal } from './components/training-catalog-session-modal';
+import { FacilityService } from './services/facility';
 import { TrainingModuleService } from './services/training-module';
 import type {
   AdminModuleSessionApiDto,
@@ -53,14 +64,12 @@ import type {
 })
 export class TrainingCatalogPage {
   private readonly catalog = inject(TrainingModuleService);
+  private readonly facilityService = inject(FacilityService);
   private readonly auth = inject(AuthSessionService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly canEditCatalog = computed(
     () => !this.auth.isAuthenticated() || this.auth.hasAnyRole(...CATALOG_ADMIN_ROLES),
-  );
-  protected readonly canExpandCapacity = computed(
-    () => !this.auth.isAuthenticated() || this.auth.hasAnyRole(...CAPACITY_EXPAND_ROLES),
   );
 
   protected readonly modules = signal<readonly TrainingModuleApiDto[]>([]);
@@ -97,11 +106,24 @@ export class TrainingCatalogPage {
   protected readonly searchingInstructors = signal(false);
   protected readonly instructorSearchError = signal('');
 
+  private readonly sessionNoticeBox = viewChild<ElementRef<HTMLElement>>('sessionNoticeBox');
+  private readonly unreachableBox = viewChild<ElementRef<HTMLElement>>('unreachableBox');
+
   private readonly instructorSearch$ = new Subject<string>();
 
   constructor() {
     this.watchInstructorSearch();
     this.load();
+
+    // Los avisos están arriba y la acción suele hacerse desde una fila lejana.
+    effect(() => {
+      this.sessionNotice();
+      this.sessionNoticeBox()?.nativeElement.scrollIntoView?.({ block: 'center' });
+    });
+    effect(() => {
+      this.unreachableLevels();
+      this.unreachableBox()?.nativeElement.scrollIntoView?.({ block: 'center' });
+    });
   }
 
   /** Recarga tras un error transitorio. */
@@ -195,6 +217,18 @@ export class TrainingCatalogPage {
    */
   protected searchInstructors(query: string): void {
     this.instructorSearch$.next(query);
+  }
+
+  /**
+   * Añade o reemplaza un lugar registrado desde el formulario de programación.
+   *
+   * @param facility - Lugar guardado.
+   */
+  protected onFacilitySaved(facility: FacilityApiDto): void {
+    this.facilities.update((items) => [
+      ...items.filter((item) => item.id !== facility.id),
+      facility,
+    ]);
   }
 
   /** Cierra el modal de programación. */
@@ -484,7 +518,7 @@ export class TrainingCatalogPage {
     forkJoin({
       modules: this.catalog.list(),
       lines: this.catalog.listLines(),
-      facilities: this.catalog.listFacilities(),
+      facilities: this.facilityService.list(),
       sessions: this.catalog.listSessions(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))

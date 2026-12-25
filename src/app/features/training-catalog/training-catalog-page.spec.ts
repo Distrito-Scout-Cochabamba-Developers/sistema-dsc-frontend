@@ -23,21 +23,17 @@ describe('TrainingCatalogPage', () => {
   const facilities = [
     {
       id: 5,
-      code: 'CASA',
       name: 'Casa Distrital Cochabamba',
-      physicalAddress: 'Av. Heroínas',
       capacity: 25,
-      facilityTypeCode: 'SEDE',
-      facilityTypeName: 'Sede distrital',
+      isActive: true,
+      isUsed: true,
     },
     {
       id: 6,
-      code: 'PATIO',
       name: 'Campo Escuela',
-      physicalAddress: 'Quillacollo',
       capacity: null,
-      facilityTypeCode: 'SEDE',
-      facilityTypeName: 'Sede distrital',
+      isActive: true,
+      isUsed: true,
     },
   ];
 
@@ -48,7 +44,7 @@ describe('TrainingCatalogPage', () => {
   ): void {
     http.expectOne('/api/v1/admin/modules').flush(moduleItems);
     http.expectOne('/api/v1/admin/training-lines').flush(lines);
-    http.expectOne('/api/v1/admin/facilities').flush(facilityItems);
+    http.expectOne('/api/v1/admin/facilities?includeInactive=true').flush(facilityItems);
     http.expectOne('/api/v1/admin/sessions').flush(sessionItems);
   }
 
@@ -129,7 +125,7 @@ describe('TrainingCatalogPage', () => {
 
     const modulesReq = http.expectOne('/api/v1/admin/modules');
     const linesReq = http.expectOne('/api/v1/admin/training-lines');
-    const facilitiesReq = http.expectOne('/api/v1/admin/facilities');
+    const facilitiesReq = http.expectOne('/api/v1/admin/facilities?includeInactive=true');
     const sessionsReq = http.expectOne('/api/v1/admin/sessions');
     linesReq.flush([]);
     facilitiesReq.flush([]);
@@ -493,7 +489,7 @@ describe('TrainingCatalogPage', () => {
       .flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/v1/admin/modules').flush([]);
     http.expectOne('/api/v1/admin/training-lines').flush([]);
-    http.expectOne('/api/v1/admin/facilities').flush([]);
+    http.expectOne('/api/v1/admin/facilities?includeInactive=true').flush([]);
     http.expectOne('/api/v1/admin/sessions').flush([]);
     fixture.detectChanges();
 
@@ -524,7 +520,7 @@ describe('TrainingCatalogPage', () => {
     expect(root.querySelector('button[aria-label="Eliminar"]')).toBeNull();
   });
 
-  it('permite elegir sede, ubicación libre y cupo finito al programar módulo', () => {
+  it('permite elegir lugar, detalles y cupo finito al programar módulo', () => {
     TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
       id: 7,
       personId: 7,
@@ -559,7 +555,7 @@ describe('TrainingCatalogPage', () => {
     expect(capacityInput.disabled).toBe(false);
     expect(capacityInput.value).toBe('25');
 
-    capacityInput.value = '30';
+    capacityInput.value = '20';
     capacityInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
@@ -589,7 +585,7 @@ describe('TrainingCatalogPage', () => {
 
     const req = http.expectOne('/api/v1/admin/modules/1/sessions');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body.capacity).toBe(30);
+    expect(req.request.body.capacity).toBe(20);
     expect(req.request.body.schedules[0]).toEqual({
       sessionDate: expect.any(String),
       startTime: '08:30:00',
@@ -610,7 +606,7 @@ describe('TrainingCatalogPage', () => {
     fixture.detectChanges();
   });
 
-  it('valida cupo negativo y tope de sede en cliente para Secretaría, y muestra error HTTP 403 si el servidor rechaza', () => {
+  it('valida en cliente el cupo negativo o mayor que la capacidad del lugar, y muestra el rechazo del servidor', () => {
     TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
       id: 8,
       personId: 8,
@@ -667,17 +663,15 @@ describe('TrainingCatalogPage', () => {
     expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('entero');
     http.expectNone('/api/v1/admin/modules/1/sessions');
 
-    // Cupo superior al de la sede (25) se bloquea en cliente sin enviar POST 403
     capacityInput.value = '40';
     capacityInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     publish.click();
     fixture.detectChanges();
 
-    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('25 plazas');
+    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('25');
     http.expectNone('/api/v1/admin/modules/1/sessions');
 
-    // Cupo dentro del tope (20) sí se envía; si el servidor responde 403 se muestra el detalle
     capacityInput.value = '20';
     capacityInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
@@ -687,18 +681,18 @@ describe('TrainingCatalogPage', () => {
     const req = http.expectOne('/api/v1/admin/modules/1/sessions');
     req.flush(
       {
-        title: 'Acceso denegado',
-        status: 403,
-        detail: 'Solo ADMIN o CAE pueden ampliar el cupo o establecerlo sin límite cuando la sede tiene tope.',
+        title: 'Solicitud Inválida',
+        status: 400,
+        detail: 'El lugar está desactivado.',
       },
-      { status: 403, statusText: 'Forbidden' },
+      { status: 400, statusText: 'Bad Request' },
     );
     fixture.detectChanges();
 
-    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('ampliar el cupo');
+    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('El lugar está desactivado.');
   });
 
-  it('permite programar sin sede con enlace virtual (>200 rechazado) y "Sin cupo límite"', () => {
+  it('permite programar una sesión virtual con enlace (>200 rechazado) y "Sin cupo límite"', () => {
     const fixture = TestBed.createComponent(TrainingCatalogPage);
     fixture.detectChanges();
     flushCatalog();
@@ -725,6 +719,11 @@ describe('TrainingCatalogPage', () => {
     extName.dispatchEvent(new Event('input'));
     extPhone.value = '70799887';
     extPhone.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const modality = sessionDialog.querySelector('#session-modality') as HTMLSelectElement;
+    modality.value = 'VIRTUAL';
+    modality.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     const customLoc = sessionDialog.querySelector('#session-custom-location') as HTMLInputElement;
@@ -830,7 +829,7 @@ describe('TrainingCatalogPage', () => {
     customLoc.value = 'Salón Renovado';
     customLoc.dispatchEvent(new Event('input'));
     const capInput = sessionDialog.querySelector('#session-capacity') as HTMLInputElement;
-    capInput.value = '30';
+    capInput.value = '20';
     capInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
@@ -842,20 +841,20 @@ describe('TrainingCatalogPage', () => {
 
     const putReq = http.expectOne('/api/v1/admin/sessions/77');
     expect(putReq.request.method).toBe('PUT');
-    expect(putReq.request.body.capacity).toBe(30);
+    expect(putReq.request.body.capacity).toBe(20);
     expect(putReq.request.body.schedules[0].id).toBe(501);
     expect(putReq.request.body.schedules[0].customLocation).toBe('Salón Renovado');
 
     const updatedSession = {
       ...editableSession,
-      capacity: 30,
+      capacity: 20,
       schedules: [{ ...editableSession.schedules[0], customLocation: 'Salón Renovado' }],
     };
     putReq.flush(updatedSession);
     fixture.detectChanges();
 
     expect(root.textContent).toContain('Salón Renovado');
-    expect(root.textContent).toContain('4 / 30 inscritos');
+    expect(root.textContent).toContain('4 / 20 inscritos');
   });
 
   it('muestra error HTTP ProblemDetails si falla el guardado en edición', () => {

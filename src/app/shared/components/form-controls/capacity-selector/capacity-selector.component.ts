@@ -32,7 +32,7 @@ const INVALID_CAPACITY_MESSAGE =
       inputMode="numeric"
       autocomplete="off"
       [label]="label()"
-      placeholder="Sin límite"
+      [placeholder]="placeholder()"
       [hint]="hint()"
       [value]="rawInput()"
       [disabled]="disabled()"
@@ -51,6 +51,9 @@ export class CapacitySelectorComponent {
 
   /** Etiqueta del campo. */
   readonly label = input<string>('Cupo máximo (opcional)');
+
+  /** Texto del campo vacío. */
+  readonly placeholder = input<string>('Sin límite');
 
   /** Texto de ayuda debajo del campo. */
   readonly hint = input<string>('');

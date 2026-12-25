@@ -10,3 +10,10 @@ export const TRAINING_CATALOG_ROUTES: Routes = [
       import('./training-catalog-page').then((m) => m.TrainingCatalogPage),
   },
 ];
+
+export const FACILITIES_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./facilities-page').then((m) => m.FacilitiesPage),
+  },
+];
