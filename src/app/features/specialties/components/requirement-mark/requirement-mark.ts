@@ -17,7 +17,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       <input
         type="checkbox"
         data-testid="requirement-mark"
-        class="relative z-1 m-0 size-6 scroll-mt-[calc(var(--header-height)+8.25rem)] scroll-mb-8 cursor-pointer accent-dsc-primary-hover outline-none"
+        class="relative z-1 m-0 size-6 scroll-mt-[calc(var(--header-height)+9.25rem)] scroll-mb-8 cursor-pointer accent-dsc-primary-hover outline-none"
         [attr.aria-labelledby]="labelledBy()"
         [checked]="marked()"
         (change)="markedChange.emit($any($event.target).checked)"

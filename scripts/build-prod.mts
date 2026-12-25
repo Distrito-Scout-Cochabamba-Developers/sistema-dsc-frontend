@@ -79,7 +79,7 @@ for (const { page, imagePath } of pages) {
 console.log(`Vistas previas: ${pages.length} páginas para ${origin}`);
 if (!process.env['DSC_PUBLIC_ORIGIN']?.trim()) {
   console.warn(
-    `\nAVISO: falta DSC_PUBLIC_ORIGIN. Los códigos QR, los enlaces compartidos y las vistas previas\n` +
+    `\nAVISO: falta DSC_PUBLIC_ORIGIN. Las direcciones impresas, los enlaces compartidos y las vistas previas\n` +
       `llevarán a ${origin}. Si publicas en otra dirección, define la variable y repite el build.\n`,
   );
 }

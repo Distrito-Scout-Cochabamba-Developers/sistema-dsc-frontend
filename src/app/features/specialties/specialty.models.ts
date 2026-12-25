@@ -68,7 +68,7 @@ export interface SpecialtyCategory {
 }
 
 /**
- * Dirección anterior de una ficha renombrada, para que los enlaces y QR ya repartidos sigan sirviendo.
+ * Dirección anterior de una ficha renombrada, para que los enlaces ya repartidos sigan sirviendo.
  *
  * Lleva siempre a la dirección definitiva: si la ficha cambia otra vez, se actualizan también sus
  * alias previos en lugar de encadenarlos.

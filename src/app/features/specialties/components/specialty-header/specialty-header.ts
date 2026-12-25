@@ -1,5 +1,14 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 
+import { BadgeFlightService } from '../../services/badge-flight.service';
 import type { Specialty } from '../../specialty.models';
 import { SpecialtyBadge } from '../specialty-badge/specialty-badge';
 
@@ -13,7 +22,11 @@ import { SpecialtyBadge } from '../specialty-badge/specialty-badge';
     <header
       class="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:gap-8 sm:text-left print:flex-row print:items-start print:gap-6 print:text-left"
     >
-      <app-specialty-badge class="size-36 md:size-44 print:size-32" [specialty]="specialty()" />
+      <app-specialty-badge
+        #badge
+        class="relative size-36 md:size-44 print:size-32"
+        [specialty]="specialty()"
+      />
       <div class="flex min-w-0 flex-col gap-4">
         <h1
           class="text-headline-lg font-bold tracking-tight text-balance text-dsc-text md:text-headline-lg-desktop"
@@ -43,4 +56,11 @@ export class SpecialtyHeader {
   readonly specialty = input.required<Specialty>();
   readonly branchName = input.required<string>();
   readonly categoryName = input.required<string>();
+
+  private readonly badge = viewChild.required('badge', { read: ElementRef<HTMLElement> });
+
+  constructor() {
+    const flight = inject(BadgeFlightService);
+    afterRenderEffect(() => flight.arrive(this.specialty(), this.badge().nativeElement));
+  }
 }
