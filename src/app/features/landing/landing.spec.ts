@@ -799,23 +799,25 @@ describe('Landing', () => {
       expect(stepId()).toBe('up-to-date');
     });
 
-    it.each<[AuthRoleCode, string[]]>([
-      [
-        'DISTRICT_SECRETARY',
-        ['/secretaria/inscripciones', '/admin/modulos', '/admin/requisitos-formacion'],
-      ],
-      ['ADULT_RESOURCES_COORDINATOR', ['/admin/modulos', '/admin/requisitos-formacion']],
-    ])('muestra a %s sus accesos de gestión', async (role, paths) => {
-      signIn(role);
+    it('no ofrece inscribirse hasta que lo de arriba termina de cargar', async () => {
+      signIn();
+      render();
+      http.expectOne(SESSIONS).flush([session(1, 25)]);
+      // Sin `settle`: las demás peticiones siguen abiertas y no habría estabilidad.
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+      expect(sessionIds()).toEqual([]);
+
+      await respond();
+      expect(sessionIds()).toEqual(['1']);
+    });
+
+    it('no repite los accesos de gestión, que ya están en la navegación', async () => {
+      signIn('ADMIN', 'DISTRICT_SECRETARY');
       render();
       await respond();
 
-      const shown = [
-        '/secretaria/inscripciones',
-        '/admin/modulos',
-        '/admin/requisitos-formacion',
-      ].filter((path) => root.querySelector(`a[href="${path}"]`));
-      expect(shown).toEqual(paths);
+      expect(root.querySelector('a[href^="/admin/"], a[href^="/secretaria/"]')).toBeNull();
     });
   });
 });

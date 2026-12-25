@@ -53,7 +53,7 @@ const MAX_OTHER_SESSIONS = 4;
           >Ver calendario</a
         >
       </div>
-      @if (sessions.isLoading() && !sessions.hasValue()) {
+      @if (waiting() || (sessions.isLoading() && !sessions.hasValue())) {
         <app-skeleton class="mt-3" [lines]="4" label="Cargando los próximos módulos" />
       } @else if (sessions.error()) {
         <p role="alert" data-testid="home-sessions-error" class="mt-3 mb-3 text-sm text-dsc-danger">
@@ -102,6 +102,11 @@ export class ModuleEnrollment {
 
   /** Ids de los módulos que la persona aprobó y puede presentar hoy. */
   readonly approved = input.required<ReadonlySet<number>>();
+
+  /**
+   * Lo que va encima todavía carga: mostrar ya la lista la movería bajo el dedo, y un toque inscribe.
+   */
+  readonly waiting = input(false);
 
   protected readonly sessions = refreshableResource({
     stream: () => this.service.getUpcomingSessions(),

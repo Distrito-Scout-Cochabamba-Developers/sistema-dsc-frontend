@@ -8,7 +8,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideAward, lucideCalendar, lucideCircleCheck, lucideMapPin } from '@ng-icons/lucide';
+import { lucideAward, lucideCircleCheck } from '@ng-icons/lucide';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import {
@@ -68,7 +68,7 @@ function seatsLabel({ remainingSeats }: HomeSession): string {
   selector: 'app-upcoming-modules',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BadgeComponent, ButtonComponent, NgIcon],
-  providers: [provideIcons({ lucideAward, lucideCalendar, lucideCircleCheck, lucideMapPin })],
+  providers: [provideIcons({ lucideAward, lucideCircleCheck })],
   host: { class: '@container block' },
   templateUrl: './upcoming-modules.html',
 })

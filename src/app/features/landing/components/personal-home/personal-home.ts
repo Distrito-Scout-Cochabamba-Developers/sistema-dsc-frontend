@@ -3,13 +3,11 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowRight, lucideChevronRight } from '@ng-icons/lucide';
 
-import { CURRICULUM_CONFIG_ROLES, TRAINING_CATALOG_ROLES } from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { SubmissionStepper } from '@shared/components/indicators/submission-stepper/submission-stepper';
-import { SummaryList, type SummaryItem } from '@shared/components/summary-list';
 import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 import { countModules } from '@shared/utils/count-modules';
@@ -20,11 +18,10 @@ import { HomeService } from '../../services/home.service';
 import { ModuleEnrollment } from '../module-enrollment/module-enrollment';
 import { SpecialtiesCard } from '../specialties-card/specialties-card';
 
-/** Acceso a una herramienta de gestión. */
-interface ManagementLink {
-  readonly path: string;
-  readonly title: string;
-  readonly description: string;
+/** Dato de la formación de la persona. */
+interface TrainingFact {
+  readonly label: string;
+  readonly value: string;
 }
 
 /**
@@ -47,7 +44,6 @@ interface ManagementLink {
     SpecialtiesCard,
     StatusBadge,
     SubmissionStepper,
-    SummaryList,
   ],
   providers: [provideIcons({ lucideArrowRight, lucideChevronRight })],
   host: { class: 'block' },
@@ -90,6 +86,11 @@ export class PersonalHome {
     () => this.booklets.error() !== undefined || this.tasks.error() !== undefined,
   );
 
+  /** Sin nada que atender: se dice en una línea, sin ocupar el lugar destacado. */
+  protected readonly upToDate = computed(
+    () => !this.stepFailed() && this.steps()[0]?.id === 'up-to-date',
+  );
+
   /** Pendientes que no se muestran ya como acción principal. */
   protected readonly otherTasks = computed(() =>
     this.allTasks().filter(({ id }) => !this.steps().some((step) => step.id === id)),
@@ -111,7 +112,7 @@ export class PersonalHome {
       )[0] ?? null,
   );
 
-  protected readonly training = computed<readonly SummaryItem[]>(() => {
+  protected readonly training = computed<readonly TrainingFact[]>(() => {
     const modules = this.myHistory()?.modules ?? [];
     return [
       { label: 'Último nivel obtenido', value: this.lastLevel()?.levelName ?? 'Ninguno todavía' },
@@ -141,36 +142,6 @@ export class PersonalHome {
           .map(({ moduleId }) => moduleId),
       ),
   );
-
-  protected readonly management = computed<readonly ManagementLink[]>(() => [
-    ...(this.auth.hasRole('DISTRICT_SECRETARY')
-      ? [
-          {
-            path: '/secretaria/inscripciones',
-            title: 'Inscripción a módulos de formación',
-            description: 'Inscribe participantes por Carnet de Identidad.',
-          },
-        ]
-      : []),
-    ...(this.auth.hasAnyRole(...TRAINING_CATALOG_ROLES)
-      ? [
-          {
-            path: '/admin/modulos',
-            title: 'Módulos de formación',
-            description: 'Administra el catálogo y abre programaciones.',
-          },
-        ]
-      : []),
-    ...(this.auth.hasAnyRole(...CURRICULUM_CONFIG_ROLES)
-      ? [
-          {
-            path: '/admin/requisitos-formacion',
-            title: 'Requisitos de formación',
-            description: 'Define los módulos que pide cada nivel.',
-          },
-        ]
-      : []),
-  ]);
 
   protected retryStep(): void {
     if (this.booklets.error()) {

@@ -1,121 +1,112 @@
-<div class="flex flex-col gap-6">
-  <h1
-    data-testid="home-greeting"
-    class="m-0 text-headline-lg font-bold tracking-tight break-words text-dsc-text md:text-headline-lg-desktop"
-  >
-    {{ greeting() }}
-  </h1>
+<div class="flex flex-col gap-8">
+  <div class="flex flex-col gap-1">
+    <h1
+      data-testid="home-greeting"
+      class="m-0 text-headline-lg font-bold tracking-tight break-words text-dsc-text md:text-headline-lg-desktop"
+    >
+      {{ greeting() }}
+    </h1>
+    @if (stepLoading()) {
+      <app-skeleton class="max-w-48" [lines]="1" label="Cargando lo que sigue" />
+    } @else if (upToDate()) {
+      <p data-testid="home-step" data-step="up-to-date" class="m-0 text-base text-dsc-muted">
+        No tienes pendientes.
+      </p>
+    }
+  </div>
 
-  <section
-    class="relative overflow-hidden rounded-2xl bg-dsc-navy p-6 text-white md:p-8"
-    aria-label="Lo que sigue"
-  >
-    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <div class="absolute -top-28 -right-16 size-72 rounded-full bg-dsc-primary/25"></div>
-    </div>
-
-    @if (stepFailed()) {
-      <div class="relative flex min-h-24 flex-col justify-between gap-6 md:flex-row md:items-center">
-        <p role="alert" data-testid="home-step-error" class="m-0 text-base">
-          No se pudo cargar lo que tienes pendiente. Revisa tu conexión e inténtalo de nuevo.
-        </p>
-        <button
-          type="button"
-          data-testid="home-step-retry"
-          class="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-dsc-soft/45 bg-white/10 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          (click)="retryStep()"
-        >
-          Reintentar
-        </button>
-      </div>
-    } @else if (stepLoading()) {
-      <div class="relative flex min-h-24 flex-col justify-between gap-6 md:flex-row md:items-center">
-        <div
-          role="status"
-          aria-busy="true"
-          aria-label="Cargando lo que sigue"
-          class="w-full max-w-xl flex flex-col gap-3"
-        >
-          <div
-            class="h-7 w-2/3 animate-pulse rounded-md bg-white/20 motion-reduce:animate-none"
-          ></div>
-          <div
-            class="h-4 w-full animate-pulse rounded-md bg-white/20 motion-reduce:animate-none"
-          ></div>
-        </div>
-      </div>
-    } @else {
-      <div class="relative flex flex-col gap-6">
-        @for (step of steps(); track step.booklet?.id ?? step.id; let first = $first) {
-          <div
-            data-testid="home-step"
-            [attr.data-step]="step.id"
-            class="flex flex-col justify-between gap-6 md:min-h-24 md:flex-row md:items-center"
-            [class.min-h-24]="steps().length === 1"
-            [class.border-t]="!first"
-            [class.border-dsc-soft/25]="!first"
-            [class.pt-6]="!first"
+  @if (!stepLoading() && !upToDate()) {
+    <section
+      class="rounded-2xl bg-dsc-navy p-5 text-white md:p-6"
+      aria-label="Lo que sigue"
+    >
+      @if (stepFailed()) {
+        <div class="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+          <p role="alert" data-testid="home-step-error" class="m-0 text-base">
+            No se pudo cargar lo que tienes pendiente. Revisa tu conexión e inténtalo de nuevo.
+          </p>
+          <button
+            type="button"
+            data-testid="home-step-retry"
+            class="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-dsc-soft/45 bg-white/10 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            (click)="retryStep()"
           >
-            <div class="min-w-0">
-              @if (step.booklet; as booklet) {
-                <p
-                  data-testid="home-step-level"
-                  [id]="'inicio-paso-' + booklet.id"
-                  class="mt-0 mb-1 text-sm font-semibold text-dsc-soft"
+            Reintentar
+          </button>
+        </div>
+      } @else {
+        <div class="flex flex-col gap-5">
+          @for (step of steps(); track step.booklet?.id ?? step.id; let first = $first) {
+            <div
+              data-testid="home-step"
+              [attr.data-step]="step.id"
+              class="flex flex-col justify-between gap-5 md:flex-row md:items-center"
+              [class.border-t]="!first"
+              [class.border-dsc-soft/25]="!first"
+              [class.pt-5]="!first"
+            >
+              <div class="min-w-0">
+                @if (step.booklet; as booklet) {
+                  <p
+                    data-testid="home-step-level"
+                    [id]="'inicio-paso-' + booklet.id"
+                    class="mt-0 mb-1 text-sm font-semibold text-dsc-soft"
+                  >
+                    {{ booklet.levelName }}
+                  </p>
+                }
+                <h2 class="m-0 text-xl font-bold text-balance">{{ step.title }}</h2>
+                <p class="mt-1 mb-0 max-w-2xl text-sm text-dsc-soft">{{ step.message }}</p>
+                @if (step.deadline; as deadline) {
+                  <p
+                    data-testid="home-deadline"
+                    class="mt-3 mb-0 flex flex-wrap items-center gap-2 text-sm text-dsc-soft"
+                  >
+                    Fecha límite estimada:
+                    <span class="font-semibold text-white tabular-nums">{{
+                      deadline.date | dscDate
+                    }}</span>
+                    @if (deadline.overdue || deadline.status !== 'UPCOMING') {
+                      <app-status-badge [status]="deadline.overdue ? 'OVERDUE' : deadline.status" />
+                    }
+                  </p>
+                }
+              </div>
+              @if (step.action; as action) {
+                <a
+                  data-testid="home-step-action"
+                  [routerLink]="action.path"
+                  [queryParams]="action.queryParams"
+                  [attr.aria-describedby]="step.booklet ? 'inicio-paso-' + step.booklet.id : null"
+                  class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-5 text-sm font-bold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                  [class]="
+                    first
+                      ? 'bg-dsc-secondary text-dsc-navy hover:bg-yellow-300 focus-visible:outline-dsc-secondary'
+                      : 'border border-dsc-soft/45 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white'
+                  "
                 >
-                  {{ booklet.levelName }}
-                </p>
-              }
-              <h2 class="m-0 text-xl font-bold text-balance md:text-2xl">{{ step.title }}</h2>
-              <p class="mt-2 mb-0 max-w-2xl text-base text-dsc-soft">{{ step.message }}</p>
-              @if (step.deadline; as deadline) {
-                <p
-                  data-testid="home-deadline"
-                  class="mt-3 mb-0 flex flex-wrap items-center gap-2 text-sm text-dsc-soft"
-                >
-                  Fecha límite estimada:
-                  <span class="font-semibold text-white tabular-nums">{{
-                    deadline.date | dscDate
-                  }}</span>
-                  @if (deadline.overdue || deadline.status !== 'UPCOMING') {
-                    <app-status-badge [status]="deadline.overdue ? 'OVERDUE' : deadline.status" />
-                  }
-                </p>
+                  {{ action.label }}
+                  <ng-icon name="lucideArrowRight" size="16" aria-hidden="true" />
+                </a>
               }
             </div>
-            @if (step.action; as action) {
-              <a
-                data-testid="home-step-action"
-                [routerLink]="action.path"
-                [queryParams]="action.queryParams"
-                [attr.aria-describedby]="step.booklet ? 'inicio-paso-' + step.booklet.id : null"
-                class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-lg px-5 text-sm font-bold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-                [class]="
-                  first
-                    ? 'bg-dsc-secondary text-dsc-navy hover:bg-yellow-300 focus-visible:outline-dsc-secondary'
-                    : 'border border-dsc-soft/45 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white'
-                "
-              >
-                {{ action.label }}
-                <ng-icon name="lucideArrowRight" size="16" aria-hidden="true" />
-              </a>
-            }
-          </div>
-        }
-      </div>
-    }
-  </section>
+          }
+        </div>
+      }
+    </section>
+  }
 
-  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-    <div class="flex flex-col gap-6">
-      <app-module-enrollment [levels]="pursuedLevels()" [approved]="approvedModules()" />
+  <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] xl:gap-12 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="flex min-w-0 flex-col gap-8">
+      <app-module-enrollment
+        [levels]="pursuedLevels()"
+        [approved]="approvedModules()"
+        [waiting]="stepLoading()"
+      />
 
       @if (!stepFailed() && !stepLoading() && otherTasks().length > 0) {
-        <section
-          class="overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background"
-          aria-labelledby="inicio-pendientes"
-        >
-          <h2 id="inicio-pendientes" class="m-0 px-5 pt-5 pb-2 text-lg font-bold text-dsc-text">
+        <section class="flex flex-col gap-2" aria-labelledby="inicio-pendientes">
+          <h2 id="inicio-pendientes" class="m-0 text-lg font-bold text-dsc-text">
             También te espera
           </h2>
           <ul class="m-0 list-none divide-y divide-dsc-border p-0">
@@ -125,7 +116,7 @@
                   data-testid="home-task"
                   [attr.data-task]="task.id"
                   [routerLink]="task.path"
-                  class="flex min-h-12 items-center justify-between gap-3 px-5 py-3 text-sm font-medium text-dsc-text no-underline transition-colors hover:bg-dsc-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dsc-primary"
+                  class="-mx-3 flex min-h-12 items-center justify-between gap-3 rounded-lg px-3 text-sm font-medium text-dsc-text no-underline transition-colors hover:bg-dsc-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dsc-primary"
                 >
                   {{ task.text }}
                   <ng-icon
@@ -145,7 +136,7 @@
         <section
           data-testid="home-booklet"
           [attr.data-booklet-id]="current.id"
-          class="flex flex-col gap-5 rounded-2xl border border-dsc-border bg-dsc-background p-5"
+          class="flex flex-col gap-5"
           [attr.aria-labelledby]="'inicio-cuadernillo-' + current.id + ' inicio-nivel-' + current.id"
         >
           <header class="flex flex-wrap items-start justify-between gap-3">
@@ -180,47 +171,13 @@
           }
         </section>
       }
-
-      @if (management().length > 0) {
-        <section
-          class="overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background"
-          aria-labelledby="inicio-gestion"
-        >
-          <h2 id="inicio-gestion" class="m-0 px-5 pt-5 pb-2 text-lg font-bold text-dsc-text">
-            Gestión
-          </h2>
-          <ul class="m-0 list-none divide-y divide-dsc-border p-0">
-            @for (link of management(); track link.path) {
-              <li>
-                <a
-                  [routerLink]="link.path"
-                  class="flex items-center justify-between gap-3 px-5 py-3 text-sm no-underline transition-colors hover:bg-dsc-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dsc-primary"
-                >
-                  <span class="min-w-0">
-                    <span class="block font-semibold text-dsc-text">{{ link.title }}</span>
-                    <span class="mt-0.5 block text-dsc-muted">{{ link.description }}</span>
-                  </span>
-                  <ng-icon
-                    name="lucideChevronRight"
-                    size="18"
-                    class="shrink-0 text-dsc-muted"
-                    aria-hidden="true"
-                  />
-                </a>
-              </li>
-            }
-          </ul>
-        </section>
-      }
     </div>
 
-    <div class="flex flex-col gap-6">
+    <div class="flex min-w-0 flex-col gap-8 lg:pt-5">
       @if (history.isLoading() && !history.hasValue()) {
-        <div class="rounded-2xl border border-dsc-border bg-dsc-background p-5">
-          <app-skeleton [lines]="4" label="Cargando tu formación" />
-        </div>
+        <app-skeleton [lines]="4" label="Cargando tu formación" />
       } @else if (history.error()) {
-        <section class="flex flex-col gap-3 rounded-2xl border border-dsc-border bg-dsc-background p-5">
+        <section class="flex flex-col items-start gap-3">
           <p role="alert" data-testid="home-history-error" class="m-0 text-sm text-dsc-danger">
             No se pudo cargar tu formación.
           </p>
@@ -231,18 +188,27 @@
       } @else if (myHistory()) {
         <section
           data-testid="home-training"
-          class="flex flex-col gap-2 rounded-2xl border border-dsc-border bg-dsc-background p-5"
+          class="flex flex-col gap-1"
           aria-labelledby="inicio-formacion"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 id="inicio-formacion" class="m-0 text-lg font-bold text-dsc-text">Mi formación</h2>
             <a
               routerLink="/formacion/historial"
-              class="inline-flex min-h-10 items-center text-sm font-semibold text-dsc-primary-hover no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
-              >Ver historial formativo</a
+              class="inline-flex min-h-11 items-center text-sm font-semibold text-dsc-primary-hover no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
+              >Ver historial</a
             >
           </div>
-          <app-summary-list [items]="training()" />
+          <dl class="m-0 flex flex-col gap-3 text-sm">
+            @for (item of training(); track item.label) {
+              <div class="flex justify-between gap-4">
+                <dt class="text-dsc-muted">{{ item.label }}</dt>
+                <dd class="m-0 text-right font-semibold text-dsc-text tabular-nums">
+                  {{ item.value }}
+                </dd>
+              </div>
+            }
+          </dl>
         </section>
       } @else {
         <section
@@ -257,7 +223,7 @@
           </p>
         </section>
       }
-      <app-specialties-card />
+      <app-specialties-card [compact]="true" />
     </div>
   </div>
 </div>
