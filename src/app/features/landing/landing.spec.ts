@@ -124,6 +124,13 @@ describe('Landing', () => {
       expect(root.querySelector('a[href="/auth/login"]')).not.toBeNull();
     });
 
+    it('ofrece un acceso directo a Especialidades', async () => {
+      render();
+      await respond();
+
+      expect(byTestId('home-specialties')?.getAttribute('href')).toBe('/especialidades');
+    });
+
     it('conserva la portada si el calendario falla', async () => {
       render();
       await respond({ [SESSIONS]: 500 });
@@ -144,6 +151,19 @@ describe('Landing', () => {
       expect(calendarLinks()).toHaveLength(1);
       expect(stepId()).toBe('up-to-date');
       expect(byTestId('home-step-action')).toBeNull();
+    });
+
+    it('ofrece un acceso directo a Especialidades después de lo que sigue', async () => {
+      signIn();
+      render();
+      await respond();
+
+      const [link, ...others] = all('home-specialties');
+      expect(others).toHaveLength(0);
+      expect(link?.getAttribute('href')).toBe('/especialidades');
+      expect(
+        byTestId('home-step')!.compareDocumentPosition(link!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     it('cuenta una sola vez un módulo aprobado varias veces', async () => {

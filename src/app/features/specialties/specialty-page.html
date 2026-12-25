@@ -1,0 +1,60 @@
+@if (catalog.isLoading() || aliasTarget()) {
+  <app-skeleton [lines]="8" label="Cargando la especialidad" />
+} @else if (catalog.error()) {
+  <app-empty-state
+    data-testid="specialty-error"
+    title="No pudimos abrir la especialidad"
+    description="Revisa tu conexión a internet y vuelve a intentarlo."
+    actionLabel="Volver a intentar"
+    (action)="catalog.reload()"
+  />
+} @else if (match(); as found) {
+  <div class="flex flex-col gap-4 print:grid print:grid-cols-[1fr_auto] print:gap-x-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 print:contents">
+      <app-back-link class="print:hidden" [to]="branchPath(found.branch)">
+        Especialidades de {{ found.branch.name }}
+      </app-back-link>
+      <app-specialty-actions [specialty]="found.specialty">
+        <app-specialty-print
+          class="print:col-start-2 print:row-start-1"
+          [specialty]="found.specialty"
+        />
+      </app-specialty-actions>
+    </div>
+    <article data-print-sheet class="flex flex-col gap-6 md:gap-8 print:contents">
+      <app-specialty-header
+        [specialty]="found.specialty"
+        [branchName]="found.branch.name"
+        [categoryName]="found.category.name"
+      />
+      @if (found.prerequisites.length) {
+        <app-prerequisite-notice
+          class="print:col-span-full"
+          [prerequisites]="found.prerequisites"
+        />
+      }
+      <app-specialty-checklist class="print:col-span-full" [specialty]="found.specialty" />
+      <app-related-specialties [catalog]="catalog.value()!" [specialty]="found.specialty" />
+    </article>
+  </div>
+} @else if (retired(); as specialty) {
+  <app-state-card
+    data-testid="specialty-retired"
+    variant="info"
+    [title]="specialty.name + ' ya no es una especialidad vigente'"
+    [ctaLabel]="'Ver las especialidades de ' + branch()!.name"
+    [ctaLink]="branchPath(branch()!)"
+  >
+    Fue retirada del catálogo oficial. Puedes elegir otra especialidad de tu rama.
+  </app-state-card>
+} @else {
+  <app-state-card
+    data-testid="specialty-not-found"
+    variant="info"
+    title="No encontramos esta especialidad"
+    [ctaLabel]="branch() ? 'Ver las especialidades de ' + branch()!.name : 'Elegir una rama'"
+    [ctaLink]="branch() ? branchPath(branch()!) : '/especialidades'"
+  >
+    Revisa que el enlace esté completo.
+  </app-state-card>
+}

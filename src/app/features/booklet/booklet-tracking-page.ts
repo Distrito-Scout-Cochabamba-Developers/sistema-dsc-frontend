@@ -342,6 +342,7 @@ export class BookletTrackingPage {
       relativeTo: this.route,
       queryParams,
       queryParamsHandling: 'merge',
+      scroll: 'manual',
     });
   }
 

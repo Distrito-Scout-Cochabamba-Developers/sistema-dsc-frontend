@@ -12,7 +12,7 @@
  * `/formacion/vinculos` y `/formacion/seguimiento` (panel y detalle) exigen `BOOKLET_SUPERVISION_ROLES`.
  * `/formacion/confirmacion-niveles` exige `LEVEL_CONFIRMATION_ROLES` (`DISTRICT_TRAINING_MANAGER`).
  * `/formacion/dirigentes` (historial formativo de otros dirigentes) exige `TRAINING_HISTORY_READER_ROLES`.
- * `/calendario` sigue público.
+ * `/calendario` y `/especialidades` son públicos.
  */
 import { isDevMode } from '@angular/core';
 import { Routes } from '@angular/router';
@@ -53,6 +53,11 @@ export const routes: Routes = [
           import('@features/training-calendar/training-calendar.routes').then(
             (m) => m.TRAINING_CALENDAR_ROUTES,
           ),
+      },
+      {
+        path: 'especialidades',
+        loadChildren: () =>
+          import('@features/specialties/specialties.routes').then((m) => m.SPECIALTIES_ROUTES),
       },
       {
         path: 'secretaria/convocatorias',

@@ -20,6 +20,7 @@ colors:
   danger-soft: "#fef2f2"
   warning-bg: "#fef3c7"
   warning-ink: "#92400e"
+  branch-scouts: "#293d9b"
 typography:
   display:
     fontFamily: "Segoe UI, Helvetica Neue, sans-serif"
@@ -168,6 +169,13 @@ Azul y amarillo institucionales sobre neutros fríos y muy claros. La fuente de 
 ### Secondary
 
 - **Amarillo Distrito** (#fac101, `dsc-secondary`): acento de marca. Aparece en la acción principal de la portada y en el filete del motivo en el historial. Lleva siempre texto Azul Noche.
+
+### Ramas
+
+Color oficial de cada rama en el Programa de Jóvenes. Solo identifica a la rama, junto a su emblema y su nombre; nunca marca una acción ni un estado.
+
+- **Lobatos**: Amarillo Distrito (`dsc-secondary`) con emblema y texto Azul Noche.
+- **Exploradores** (#293d9b, `branch-scouts`): azul con emblema y texto blancos (9,4:1).
 
 ### Neutral
 
@@ -327,7 +335,7 @@ Historial vertical con línea de 2px y puntos azules. El valor anterior va tacha
 
 ### Feedback
 
-Esqueletos para la carga, un estado vacío con ícono, explicación y acción opcional, y avisos emergentes abajo en móvil o abajo a la derecha en escritorio. Las transiciones duran 150 a 300ms y solo comunican cambios de estado. Los esqueletos dejan de animarse con movimiento reducido.
+Esqueletos para la carga, un estado vacío con ícono, explicación y acción opcional, y avisos emergentes abajo en móvil o abajo a la derecha en escritorio. Las transiciones duran 150 a 300ms y solo comunican cambios de estado. Los esqueletos dejan de animarse con movimiento reducido. Excepción: la celebración al marcar todos los requisitos de una especialidad dura 500 y 900ms, una sola vez.
 
 ## Do's and Don'ts
 

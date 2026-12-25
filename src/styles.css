@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Al imprimir una página que contiene `data-print-sheet`, el shell se retira y queda solo la hoja. */
+@custom-variant print-sheet {
+  @media print {
+    :root:has([data-print-sheet]) & {
+      @slot;
+    }
+  }
+}
+
 @theme {
   /* Paleta de marca (fuente de verdad: sistema de diseño DSC) */
   --color-dsc-dark: #005a87;
@@ -33,6 +42,9 @@
   --color-dsc-primary-hover: #006a9b;
   --color-dsc-secondary: #fac101;
 
+  /* Ramas: azul de Exploradores; Lobatos usa el amarillo institucional */
+  --color-branch-scouts: #293d9b;
+
   /* Textos */
   --color-dsc-text: #14243a;
   --color-dsc-muted: #64748b;
@@ -53,6 +65,36 @@
   --radius-dsc-md: 0.5rem;
   --radius-dsc-lg: 0.75rem;
 
+  /* Celebración al marcar todos los requisitos de una especialidad */
+  --animate-celebrate-pop: celebrate-pop 500ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-celebrate-burst: celebrate-burst 900ms ease-out both;
+
+  @keyframes celebrate-pop {
+    from {
+      transform: scale(0.4);
+    }
+  }
+
+  @keyframes celebrate-burst {
+    from {
+      opacity: 1;
+      transform: rotate(var(--angle)) translateY(-0.5rem);
+    }
+    to {
+      opacity: 0;
+      transform: rotate(var(--angle)) translateY(-3rem);
+    }
+  }
+}
+
+/* Alto del encabezado fijo. `MainLayout` lo sustituye por el medido. */
+:root {
+  --header-height: 3.75rem;
+}
+
+/* Alto del encabezado fijo. `MainLayout` lo sustituye por el medido. */
+:root {
+  --header-height: 3.75rem;
 }
 
 html,
@@ -66,6 +108,10 @@ body {
   background: var(--color-dsc-surface);
   color: var(--color-dsc-text);
   caret-color: var(--color-dsc-dark);
+
+  @variant print-sheet {
+    background: white;
+  }
 }
 
 ::selection {

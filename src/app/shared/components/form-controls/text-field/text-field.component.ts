@@ -131,6 +131,12 @@ export class TextFieldComponent implements FormValueControl<string> {
   // APARIENCIA
   // ==========================================
 
+  /** Tamaño del campo; `lg` alcanza el área táctil y evita el zoom de iOS al enfocar. */
+  readonly size = input<'md' | 'lg'>('md');
+
+  /** Nombre accesible del botón que vacía el campo; si se omite, no se ofrece. */
+  readonly clearLabel = input<string>('');
+
   /** Estado visual del campo. */
   readonly status = input<TextFieldStatus>('default');
 
@@ -226,6 +232,22 @@ export class TextFieldComponent implements FormValueControl<string> {
    */
   focus(options?: FocusOptions): void {
     this.inputElement().nativeElement.focus(options);
+  }
+
+  /**
+   * Enfoca el input y selecciona todo su contenido, listo para copiarlo.
+   */
+  select(): void {
+    this.focus();
+    this.inputElement().nativeElement.select();
+  }
+
+  /**
+   * Vacía el campo y le devuelve el foco, porque el botón desaparece.
+   */
+  clear(): void {
+    this.value.set('');
+    this.focus();
   }
 
   /**

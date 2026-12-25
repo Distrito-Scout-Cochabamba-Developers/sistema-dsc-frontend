@@ -10,7 +10,9 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --config.dangerouslyAllowAllBuilds=true
 
 COPY . .
-RUN pnpm build:prod
+# Origen público de los enlaces compartidos; vacío usa el valor por defecto de la aplicación.
+ARG DSC_PUBLIC_ORIGIN=
+RUN DSC_PUBLIC_ORIGIN="$DSC_PUBLIC_ORIGIN" pnpm build:prod
 
 FROM nginx:1.27-alpine AS runtime
 COPY nginx.conf /etc/nginx/conf.d/default.conf
