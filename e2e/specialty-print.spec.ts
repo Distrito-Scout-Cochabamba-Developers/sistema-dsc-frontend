@@ -21,7 +21,6 @@ test('con marcas puestas, la hoja sale limpia y las marcas siguen después', asy
   const [marked, unmarked] = [0, 1].map((i) => page.getByTestId('requirement').nth(i));
   const background = (el: Element) => getComputedStyle(el).backgroundColor;
   expect(await marked!.evaluate(background)).toBe(await unmarked!.evaluate(background));
-  await expect(page.getByTestId('print-qr')).toBeVisible();
   await expect(page.getByTestId('print-address')).toBeVisible();
   await expect(page.getByTestId('specialty-badge').first()).toBeVisible();
   for (const hidden of [
@@ -37,7 +36,7 @@ test('con marcas puestas, la hoja sale limpia y las marcas siguen después', asy
   }
 
   await page.emulateMedia({ media: 'screen' });
-  await expect(page.getByTestId('print-qr')).toBeHidden();
+  await expect(page.getByTestId('print-address')).toBeHidden();
   await expect(marks.nth(0)).toBeChecked();
   await expect(marks.nth(4)).toBeChecked();
   await expect(page.getByTestId('requirement-mark').and(page.locator(':checked'))).toHaveCount(2);
@@ -48,9 +47,9 @@ test('en papel más angosto que un teléfono apaisado tampoco salen los botones'
 }) => {
   await page.setViewportSize({ width: 559, height: 794 });
   await open(page, FICHA);
-  await expect(page.getByTestId('print-qr')).toBeAttached();
+  await expect(page.getByTestId('print-address')).toBeAttached();
   await page.emulateMedia({ media: 'print' });
-  await expect(page.getByTestId('print-qr')).toBeVisible();
+  await expect(page.getByTestId('print-address')).toBeVisible();
   await expect(page.locator('button').filter({ visible: true })).toHaveCount(0);
 });
 

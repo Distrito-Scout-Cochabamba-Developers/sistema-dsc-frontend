@@ -109,8 +109,8 @@ describe('continuidad de los enlaces al actualizar el catálogo', () => {
 
   it('la redirección conserva los parámetros y el fragmento del enlace', async () => {
     const page = await start(RENAMED);
-    await page.open(`${OLD_URL}?origen=qr#requisitos`);
-    expect(page.url()).toBe(`${NEW_URL}?origen=qr#requisitos`);
+    await page.open(`${OLD_URL}?origen=grupo#requisitos`);
+    expect(page.url()).toBe(`${NEW_URL}?origen=grupo#requisitos`);
   });
 
   it('atrás vuelve a la página previa y no a la dirección anterior', async () => {
