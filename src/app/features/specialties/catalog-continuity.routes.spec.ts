@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../../app.routes';
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
+import { buildGallery } from './services/gallery-filters';
 import { SpecialtyCatalog, findSpecialty } from './services/specialty-catalog';
 import { retiredTitle } from './specialty-previews';
 import type { BranchCatalog, Specialty } from './specialty.models';
@@ -160,7 +161,7 @@ describe('continuidad de los enlaces al actualizar el catálogo', () => {
     },
   );
 
-  it('una ficha retirada no figura en la galería, el recuento ni las sugerencias', async () => {
+  it('una ficha retirada no figura en la galería, el recuento, la búsqueda ni las sugerencias', async () => {
     const total = CUBS_CATALOG.categories.flatMap((category) => category.specialties).length;
     const page = await start(RETIRED);
     const links = () => page.all('specialty-card').map((card) => card.getAttribute('href'));
@@ -169,6 +170,11 @@ describe('continuidad de los enlaces al actualizar el catálogo', () => {
     expect(links()).toHaveLength(total - 1);
     expect(links()).not.toContain(OLD_URL);
     expect(page.all('branch-count')[0]!.textContent).toContain(String(total - 1));
+
+    const found = buildGallery(RETIRED, { category: null, search: 'fotógrafo' });
+    expect(
+      found.groups.flatMap(({ specialties }) => specialties).map(({ id }) => id),
+    ).not.toContain(PHOTOGRAPHER.id);
 
     for (const { slug } of RETIRED.categories.find(({ id }) => id === PHOTOGRAPHER.category)!
       .specialties) {

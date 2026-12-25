@@ -88,3 +88,16 @@ export function findRetired(catalog: BranchCatalog, slug: string): RetiredSpecia
 export function findAliasTarget(catalog: BranchCatalog, slug: string): string | undefined {
   return catalog.aliases?.find((alias) => alias.slug === slug)?.targetSlug;
 }
+
+/**
+ * Especialidades que los requisitos de una ficha exigen de forma explícita, sin repetir.
+ *
+ * @param catalog - Catálogo de la misma rama que la ficha.
+ */
+export function findPrerequisites(
+  catalog: BranchCatalog,
+  { requirements }: Specialty,
+): readonly Specialty[] {
+  const ids = new Set(requirements.flatMap(({ prerequisiteIds }) => prerequisiteIds ?? []));
+  return listSpecialties(catalog).filter(({ id }) => ids.has(id));
+}

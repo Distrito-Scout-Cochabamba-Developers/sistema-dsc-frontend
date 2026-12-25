@@ -5,6 +5,7 @@ import {
   inject,
   input,
   resource,
+  viewChild,
 } from '@angular/core';
 
 import { restoreScrollWhen } from '@core/utils/restore-scroll';
@@ -16,6 +17,7 @@ import { BackLink } from './components/back-link/back-link';
 import { BRANCH_THEME } from './components/branch-theme';
 import { CategoryFilter } from './components/category-filter/category-filter';
 import { SpecialtyGallery } from './components/specialty-gallery/specialty-gallery';
+import { SpecialtySearch } from './components/specialty-search/specialty-search';
 import { GalleryFilterState, buildGallery } from './services/gallery-filters';
 import {
   SpecialtyCatalog,
@@ -39,6 +41,7 @@ import {
     EmptyStateComponent,
     SkeletonComponent,
     SpecialtyGallery,
+    SpecialtySearch,
     StateCard,
   ],
   providers: [GalleryFilterState],
@@ -80,7 +83,32 @@ import {
           [selected]="found.gallery.category"
           (selectedChange)="filterState.update({ category: $event })"
         />
-        <app-specialty-gallery [groups]="found.gallery.groups" />
+        <div class="flex flex-col gap-4 pointer-coarse:min-h-svh">
+          <app-specialty-search
+            [query]="filterState.filters().search ?? ''"
+            (queryChange)="filterState.update({ search: $event })"
+          />
+          <p
+            data-testid="search-status"
+            role="status"
+            class="m-0 text-sm text-dsc-muted"
+            [class.sr-only]="!found.status || found.matches === 0"
+          >
+            {{ found.status }}
+          </p>
+          @if (found.matches > 0) {
+            <app-specialty-gallery [groups]="found.gallery.groups" />
+          } @else {
+            <app-empty-state
+              data-testid="search-empty"
+              icon="search"
+              [title]="'No encontramos «' + found.gallery.search + '»'"
+              [description]="found.emptyHint"
+              actionLabel="Borrar la búsqueda"
+              (action)="clearSearch()"
+            />
+          }
+        </div>
       </div>
     } @else {
       <app-state-card
@@ -115,16 +143,32 @@ export class BranchPage {
     const catalog = this.catalog.value();
     const count = listSpecialties(catalog).length;
     if (count === 0) return undefined;
+    const gallery = buildGallery(catalog, this.filterState.filters());
+    const matches = gallery.groups.reduce((total, group) => total + group.specialties.length, 0);
+    const category = gallery.categories.find(({ id }) => id === gallery.category);
+    const scope = [branch.name, category?.name].filter(Boolean).join(' · ');
     return {
       name: branch.name,
       theme: BRANCH_THEME[branch.code],
       emblem: emblemUrl(branch),
       count,
-      gallery: buildGallery(catalog, this.filterState.filters()),
+      gallery,
+      matches,
+      status: gallery.search
+        ? `${matches} ${matches === 1 ? 'insignia encontrada' : 'insignias encontradas'}`
+        : '',
+      emptyHint: `Buscaste en ${scope}. Prueba con otra palabra.`,
     };
   });
 
+  private readonly search = viewChild(SpecialtySearch);
+
   constructor() {
     restoreScrollWhen(() => this.view() !== undefined);
+  }
+
+  protected clearSearch(): void {
+    this.filterState.update({ search: null });
+    this.search()?.focus();
   }
 }
