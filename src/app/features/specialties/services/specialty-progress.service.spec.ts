@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import type { Specialty, SpecialtyBranchCode } from '../specialty.models';
-import { SpecialtyProgress, progressStorageKey } from './specialty-progress';
+import { SpecialtyProgressService, progressStorageKey } from './specialty-progress.service';
 
 function card(branch: SpecialtyBranchCode, id: string, requirementIds: string[]): Specialty {
   return {
@@ -24,9 +24,9 @@ const CUBS = card('CUBS', 'cubs-fotografo', ['camara', 'fotos', 'album']);
 const SCOUTS = card('SCOUTS', 'scouts-fotografo', ['camara', 'fotos']);
 
 /** Servicio recién creado, como tras recargar la página. */
-function reload(): SpecialtyProgress {
+function reload(): SpecialtyProgressService {
   TestBed.resetTestingModule();
-  return TestBed.inject(SpecialtyProgress);
+  return TestBed.inject(SpecialtyProgressService);
 }
 
 /** Cambio hecho en otra pestaña: el valor ya está guardado cuando llega el evento. */
@@ -36,10 +36,10 @@ function changeInOtherTab(key: string, value: string | null): void {
   window.dispatchEvent(new StorageEvent('storage', { key, newValue: value }));
 }
 
-const marks = (progress: SpecialtyProgress, specialty: Specialty) =>
+const marks = (progress: SpecialtyProgressService, specialty: Specialty) =>
   [...progress.markedIds(specialty)].sort();
 
-describe('SpecialtyProgress', () => {
+describe('SpecialtyProgressService', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.restoreAllMocks());
 

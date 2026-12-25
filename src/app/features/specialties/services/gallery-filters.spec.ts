@@ -5,7 +5,7 @@ import type {
   SpecialtyCategoryId,
 } from '../specialty.models';
 import { type GalleryFilters, buildGallery } from './gallery-filters';
-import type { ProgressState } from './specialty-progress';
+import type { ProgressState } from './specialty-progress.service';
 
 const specialty = (name: string, category: SpecialtyCategoryId): Specialty => ({
   id: name,

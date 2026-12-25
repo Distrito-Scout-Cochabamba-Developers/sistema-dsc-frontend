@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from
 
 import { ProgressBarComponent } from '@shared/components/indicators/progress-bar/progress-bar.component';
 
-import type { ProgressSummary as Summary } from '../../services/specialty-progress';
+import type { ProgressSummary as Summary } from '../../services/specialty-progress.service';
 
 /** Contador «X de Y», barra y aviso de marcas temporales; sigue a la vista al bajar (presentational). */
 @Component({

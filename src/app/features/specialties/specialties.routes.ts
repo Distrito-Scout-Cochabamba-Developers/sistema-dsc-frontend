@@ -2,7 +2,7 @@ import type { Routes } from '@angular/router';
 
 import { TITLE_SET_BY_PAGE } from '@core/services/page-title.strategy';
 
-import { findBranch } from './services/specialty-catalog';
+import { findBranch } from './services/specialty-catalog.service';
 import { branchTitle } from './specialty-previews';
 
 /** Rutas públicas de `/especialidades`; `:rama` y `:slug` llegan a las páginas como inputs. */

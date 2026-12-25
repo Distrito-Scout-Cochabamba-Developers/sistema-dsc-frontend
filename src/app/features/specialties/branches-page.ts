@@ -4,7 +4,7 @@ import { EmptyStateComponent } from '@shared/components/feedback/empty-state/emp
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 
 import { BranchCard } from './components/branch-card/branch-card';
-import { SpecialtyCatalog } from './services/specialty-catalog';
+import { SpecialtyCatalogService } from './services/specialty-catalog.service';
 
 /** Elección de rama del catálogo público (`/especialidades`). */
 @Component({
@@ -43,7 +43,7 @@ import { SpecialtyCatalog } from './services/specialty-catalog';
   `,
 })
 export class BranchesPage {
-  private readonly catalog = inject(SpecialtyCatalog);
+  private readonly catalog = inject(SpecialtyCatalogService);
 
   protected readonly branches = resource({ loader: () => this.catalog.loadBranchCounts() });
 }

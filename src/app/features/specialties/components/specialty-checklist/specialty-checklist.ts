@@ -13,7 +13,7 @@ import {
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 
-import { SpecialtyProgress } from '../../services/specialty-progress';
+import { SpecialtyProgressService } from '../../services/specialty-progress.service';
 import type { Specialty } from '../../specialty.models';
 import { CompletionMessage } from '../completion-message/completion-message';
 import { LeaderInvitation } from '../leader-invitation/leader-invitation';
@@ -41,7 +41,7 @@ import { RequirementsUpdateNotice } from '../requirements-update-notice/requirem
   templateUrl: './specialty-checklist.html',
 })
 export class SpecialtyChecklist {
-  private readonly progress = inject(SpecialtyProgress);
+  private readonly progress = inject(SpecialtyProgressService);
   private readonly injector = inject(Injector);
 
   readonly specialty = input.required<Specialty>();

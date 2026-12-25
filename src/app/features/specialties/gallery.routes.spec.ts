@@ -16,8 +16,8 @@ import { routes } from '../../app.routes';
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
 import { buildGallery } from './services/gallery-filters';
-import { SpecialtyCatalog, listSpecialties } from './services/specialty-catalog';
-import { SpecialtyProgress } from './services/specialty-progress';
+import { SpecialtyCatalogService, listSpecialties } from './services/specialty-catalog.service';
+import { SpecialtyProgressService } from './services/specialty-progress.service';
 import { preloadSpecialtyRoutes } from './specialties-routes.testing';
 import type { BranchCatalog } from './specialty.models';
 
@@ -67,7 +67,7 @@ describe('recorrido del catálogo de especialidades', () => {
   }
 
   function serve(cubs: BranchCatalog, scouts: BranchCatalog): void {
-    vi.spyOn(TestBed.inject(SpecialtyCatalog), 'loadBranch').mockImplementation(async (code) =>
+    vi.spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranch').mockImplementation(async (code) =>
       code === 'CUBS' ? cubs : scouts,
     );
   }
@@ -161,7 +161,7 @@ describe('recorrido del catálogo de especialidades', () => {
     ['/especialidades', 'branch-card', 'branches-error'],
     ['/especialidades/lobatos', 'specialty-card', 'branch-error'],
   ])('si %s no carga, permite reintentar', async (path, content, error) => {
-    vi.spyOn(TestBed.inject(SpecialtyCatalog), 'loadBranch').mockRejectedValueOnce(
+    vi.spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranch').mockRejectedValueOnce(
       new TypeError('Failed to fetch dynamically imported module'),
     );
     await open(path, error);
@@ -370,7 +370,7 @@ describe('recorrido del catálogo de especialidades', () => {
       const { catalog } = CATALOGS.find((item) => item.slug === slug)!;
       const specialty = listSpecialties(catalog).find((item) => item.slug === card)!;
       for (const { id } of specialty.requirements.slice(0, count)) {
-        TestBed.inject(SpecialtyProgress).setMark(specialty, id, true);
+        TestBed.inject(SpecialtyProgressService).setMark(specialty, id, true);
       }
     }
 
@@ -517,7 +517,7 @@ describe('recorrido del catálogo de especialidades', () => {
     it('recupera la posición cuando la galería ya tiene contenido', async () => {
       const scroll = vi.spyOn(TestBed.inject(ViewportScroller), 'scrollToPosition');
       let resolve!: (catalog: BranchCatalog) => void;
-      vi.spyOn(TestBed.inject(SpecialtyCatalog), 'loadBranch').mockReturnValue(
+      vi.spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranch').mockReturnValue(
         new Promise((done) => (resolve = done)),
       );
       await open('/especialidades/lobatos', 'skeleton');

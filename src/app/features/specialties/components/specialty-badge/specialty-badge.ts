@@ -6,7 +6,7 @@ import {
   input,
 } from '@angular/core';
 
-import { badgeUrl } from '../../services/specialty-catalog';
+import { badgeUrl } from '../../services/specialty-catalog.service';
 import type { Specialty } from '../../specialty.models';
 
 /**

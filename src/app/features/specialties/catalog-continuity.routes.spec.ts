@@ -8,7 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { buildGallery } from './services/gallery-filters';
-import { SpecialtyCatalog, findSpecialty } from './services/specialty-catalog';
+import { SpecialtyCatalogService, findSpecialty } from './services/specialty-catalog.service';
 import { preloadSpecialtyRoutes } from './specialties-routes.testing';
 import { retiredTitle } from './specialty-previews';
 import type { BranchCatalog, Specialty } from './specialty.models';
@@ -53,7 +53,7 @@ async function start(cubs: BranchCatalog = CUBS_CATALOG) {
       provideHttpClientTesting(),
     ],
   });
-  const catalog = TestBed.inject(SpecialtyCatalog);
+  const catalog = TestBed.inject(SpecialtyCatalogService);
   const loadBranch = catalog.loadBranch.bind(catalog);
   vi.spyOn(catalog, 'loadBranch').mockImplementation((branch) =>
     branch === 'CUBS' ? Promise.resolve(cubs) : loadBranch(branch),

@@ -65,6 +65,7 @@ export function summarizeSource({ branch, categories }: BranchSource): string {
   return `${branch}: ${cards.flat().length} fichas (${perCategory}), ${requirements} requisitos`;
 }
 
+/** Diferencias entre lo publicado en una rama y lo que registra su manual. */
 function sourceIssues(
   { branch, categories }: BranchSource,
   catalog: BranchCatalog | undefined,
@@ -130,6 +131,7 @@ function orphanBadges(
     .map((file) => ({ branch, code: 'orphan-badge', detail: file }));
 }
 
+/** Sugerencias repetidas, ajenas a la rama o que apuntan a la propia ficha. */
 function suggestionIssues(
   catalog: BranchCatalog,
   suggest: typeof relatedSpecialties,

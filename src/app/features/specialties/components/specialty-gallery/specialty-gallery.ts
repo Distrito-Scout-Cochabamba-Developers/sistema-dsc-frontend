@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
-import { SpecialtyProgress } from '../../services/specialty-progress';
+import { SpecialtyProgressService } from '../../services/specialty-progress.service';
 import type { SpecialtyCategory } from '../../specialty.models';
 import { SpecialtyCard } from '../specialty-card/specialty-card';
 
@@ -35,7 +35,7 @@ import { SpecialtyCard } from '../specialty-card/specialty-card';
   `,
 })
 export class SpecialtyGallery {
-  private readonly specialtyProgress = inject(SpecialtyProgress);
+  private readonly specialtyProgress = inject(SpecialtyProgressService);
 
   readonly groups = input.required<readonly SpecialtyCategory[]>();
 

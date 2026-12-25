@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { specialtyPath } from '../../services/specialty-catalog';
+import { specialtyPath } from '../../services/specialty-catalog.service';
 import type { Specialty } from '../../specialty.models';
 import { SpecialtyBadge } from '../specialty-badge/specialty-badge';
 

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output, viewChild } from '@a
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 
-import { PROGRESS_LABELS, type StartedState } from '../../services/specialty-progress';
+import { PROGRESS_LABELS, type StartedState } from '../../services/specialty-progress.service';
 
 /** Selector de un estado del progreso personal o de todos (presentational). */
 @Component({

@@ -6,7 +6,7 @@ import {
   findSpecialty,
   listSpecialties,
   specialtyPath,
-} from './services/specialty-catalog';
+} from './services/specialty-catalog.service';
 import { CUBS_SOURCE } from './sources/cubs/cubs.source';
 import { SCOUTS_SOURCE } from './sources/scouts/scouts.source';
 import {

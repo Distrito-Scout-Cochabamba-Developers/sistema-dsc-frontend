@@ -8,7 +8,7 @@ import { routes } from '../../app.routes';
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
 import { RANDOM_SOURCE } from './services/random-specialty';
-import { SpecialtyCatalog, listSpecialties } from './services/specialty-catalog';
+import { SpecialtyCatalogService, listSpecialties } from './services/specialty-catalog.service';
 import { preloadSpecialtyRoutes } from './specialties-routes.testing';
 import type { BranchCatalog } from './specialty.models';
 
@@ -71,7 +71,7 @@ describe('abrir una especialidad al azar', () => {
       })),
       retired: pool.slice(size, size + 3).map(({ id, slug, name }) => ({ id, slug, name })),
     };
-    vi.spyOn(TestBed.inject(SpecialtyCatalog), 'loadBranch').mockResolvedValue(catalog);
+    vi.spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranch').mockResolvedValue(catalog);
   }
 
   it.each([

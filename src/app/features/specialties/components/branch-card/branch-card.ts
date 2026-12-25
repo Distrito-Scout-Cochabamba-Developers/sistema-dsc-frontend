@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { emblemUrl } from '../../services/specialty-catalog';
+import { emblemUrl } from '../../services/specialty-catalog.service';
 import type { SpecialtyBranch } from '../../specialty.models';
 import { BRANCH_THEME } from '../branch-theme';
 

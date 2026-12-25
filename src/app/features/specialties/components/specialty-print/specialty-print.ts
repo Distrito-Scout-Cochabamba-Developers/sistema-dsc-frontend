@@ -11,7 +11,7 @@ import {
 import { publicUrl } from '@core/utils/public-url.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 
-import { specialtyPath } from '../../services/specialty-catalog';
+import { specialtyPath } from '../../services/specialty-catalog.service';
 import type { Specialty } from '../../specialty.models';
 
 /** Módulos blancos alrededor del código que exige el estándar QR. */

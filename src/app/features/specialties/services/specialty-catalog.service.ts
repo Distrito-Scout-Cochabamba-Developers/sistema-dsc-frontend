@@ -33,7 +33,7 @@ export interface BranchCount {
  * por otra vía: el contenido acabaría en otro bundle.
  */
 @Injectable({ providedIn: 'root' })
-export class SpecialtyCatalog {
+export class SpecialtyCatalogService {
   /**
    * Descarga el catálogo de una rama.
    *

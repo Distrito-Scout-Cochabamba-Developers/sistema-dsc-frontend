@@ -8,7 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { PageTitleStrategy } from '@core/services/page-title.strategy';
 
 import { routes } from '../../app.routes';
-import { SpecialtyCatalog, findSpecialty } from './services/specialty-catalog';
+import { SpecialtyCatalogService, findSpecialty } from './services/specialty-catalog.service';
 import { preloadSpecialtyRoutes } from './specialties-routes.testing';
 
 /** Abre una URL con las rutas reales de la aplicación, sin sesión, y espera a que cargue la ficha. */
@@ -200,7 +200,7 @@ describe('ficha pública de especialidad', () => {
   });
 
   it('sin especialidades relacionadas no muestra la sección', async () => {
-    const catalog = TestBed.inject(SpecialtyCatalog);
+    const catalog = TestBed.inject(SpecialtyCatalogService);
     const cubs = await catalog.loadBranch('CUBS');
     const { specialty, category } = findSpecialty(cubs, 'fotografo')!;
     vi.spyOn(catalog, 'loadBranch').mockResolvedValue({
@@ -238,7 +238,7 @@ describe('ficha pública de especialidad', () => {
   });
 
   it('si el contenido no carga, permite reintentar', async () => {
-    const catalog = TestBed.inject(SpecialtyCatalog);
+    const catalog = TestBed.inject(SpecialtyCatalogService);
     vi.spyOn(catalog, 'loadBranch').mockRejectedValueOnce(
       new TypeError('Failed to fetch dynamically imported module'),
     );

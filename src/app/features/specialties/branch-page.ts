@@ -20,14 +20,15 @@ import { ProgressFilter } from './components/progress-filter/progress-filter';
 import { SpecialtyGallery } from './components/specialty-gallery/specialty-gallery';
 import { SpecialtySearch } from './components/specialty-search/specialty-search';
 import { SurpriseMe } from './components/surprise-me/surprise-me';
-import { type Gallery, GalleryFilterState, buildGallery } from './services/gallery-filters';
+import { type Gallery, buildGallery } from './services/gallery-filters';
+import { GalleryFiltersService } from './services/gallery-filters.service';
 import {
-  SpecialtyCatalog,
+  SpecialtyCatalogService,
   emblemUrl,
   findBranch,
   listSpecialties,
-} from './services/specialty-catalog';
-import { PROGRESS_LABELS, SpecialtyProgress } from './services/specialty-progress';
+} from './services/specialty-catalog.service';
+import { PROGRESS_LABELS, SpecialtyProgressService } from './services/specialty-progress.service';
 import type { Specialty } from './specialty.models';
 
 /**
@@ -50,14 +51,14 @@ import type { Specialty } from './specialty.models';
     StateCard,
     SurpriseMe,
   ],
-  providers: [GalleryFilterState],
+  providers: [GalleryFiltersService],
   host: { class: 'mx-auto block w-full max-w-6xl px-4 py-6 md:px-8 md:py-10' },
   templateUrl: './branch-page.html',
 })
 export class BranchPage {
-  private readonly specialtyCatalog = inject(SpecialtyCatalog);
-  private readonly progress = inject(SpecialtyProgress);
-  protected readonly filterState = inject(GalleryFilterState);
+  private readonly specialtyCatalog = inject(SpecialtyCatalogService);
+  private readonly progress = inject(SpecialtyProgressService);
+  protected readonly filterState = inject(GalleryFiltersService);
 
   /** Segmento de rama de la URL. */
   readonly rama = input.required<string>();

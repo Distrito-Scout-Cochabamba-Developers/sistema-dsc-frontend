@@ -73,6 +73,7 @@ export function findCatalogIssues(
   ]);
 }
 
+/** Problemas de las fichas vigentes y retiradas de una rama. */
 function branchIssues(
   { branch, categories, retired = [] }: BranchCatalog,
   badgeExists: (specialty: Specialty) => boolean,
@@ -124,6 +125,7 @@ function branchIssues(
   return issues;
 }
 
+/** Problemas de las direcciones anteriores de una rama, que deben llevar a una ficha suya. */
 function aliasIssues(catalog: BranchCatalog, others: readonly BranchCatalog[]): CatalogIssue[] {
   const { branch, aliases = [] } = catalog;
   const issues: CatalogIssue[] = [];
