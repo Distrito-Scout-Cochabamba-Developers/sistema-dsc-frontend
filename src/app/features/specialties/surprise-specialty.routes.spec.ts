@@ -9,14 +9,15 @@ import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
 import { RANDOM_SOURCE } from './services/random-specialty';
 import { SpecialtyCatalog, listSpecialties } from './services/specialty-catalog';
+import { preloadSpecialtyRoutes } from './specialties-routes.testing';
 import type { BranchCatalog } from './specialty.models';
-
-const LAZY_LOAD_WAIT = { timeout: 4000 };
 
 /** Mayor valor que puede devolver `Math.random`. */
 const HIGHEST_RANDOM = 1 - Number.EPSILON / 2;
 
 describe('abrir una especialidad al azar', () => {
+  beforeAll(preloadSpecialtyRoutes, 30_000);
+
   let harness: RouterTestingHarness;
   let random: number;
 
@@ -48,7 +49,7 @@ describe('abrir una especialidad al azar', () => {
     await vi.waitFor(() => {
       harness.detectChanges();
       expect(find(id)).not.toBeNull();
-    }, LAZY_LOAD_WAIT);
+    });
   }
 
   async function surprise(gallery: string, value: number): Promise<string> {

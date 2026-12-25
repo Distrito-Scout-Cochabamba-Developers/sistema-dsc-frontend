@@ -18,10 +18,8 @@ import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
 import { buildGallery } from './services/gallery-filters';
 import { SpecialtyCatalog, listSpecialties } from './services/specialty-catalog';
 import { SpecialtyProgress } from './services/specialty-progress';
+import { preloadSpecialtyRoutes } from './specialties-routes.testing';
 import type { BranchCatalog } from './specialty.models';
-
-/** La primera carga diferida del catálogo supera el segundo por defecto con la suite completa. */
-const LAZY_LOAD_WAIT = { timeout: 4000 };
 
 /** Galería sin filtros ni marcas. */
 const fullGallery = (catalog: BranchCatalog) =>
@@ -33,6 +31,8 @@ const CATALOGS = [
 ];
 
 describe('recorrido del catálogo de especialidades', () => {
+  beforeAll(preloadSpecialtyRoutes, 30_000);
+
   let harness: RouterTestingHarness;
 
   beforeEach(async () => {
@@ -58,7 +58,7 @@ describe('recorrido del catálogo de especialidades', () => {
     await vi.waitFor(() => {
       harness.detectChanges();
       expect(all(id).length).toBeGreaterThan(0);
-    }, LAZY_LOAD_WAIT);
+    });
   }
 
   async function open(path: string, id: string): Promise<void> {
