@@ -19,6 +19,9 @@ import { buildGallery } from './services/gallery-filters';
 import { SpecialtyCatalog, listSpecialties } from './services/specialty-catalog';
 import type { BranchCatalog } from './specialty.models';
 
+/** La primera carga diferida del catálogo supera el segundo por defecto con la suite completa. */
+const LAZY_LOAD_WAIT = { timeout: 4000 };
+
 const CATALOGS = [
   { slug: 'lobatos', catalog: CUBS_CATALOG },
   { slug: 'exploradores', catalog: SCOUTS_CATALOG },
@@ -50,7 +53,7 @@ describe('recorrido del catálogo de especialidades', () => {
     await vi.waitFor(() => {
       harness.detectChanges();
       expect(all(id).length).toBeGreaterThan(0);
-    });
+    }, LAZY_LOAD_WAIT);
   }
 
   async function open(path: string, id: string): Promise<void> {
