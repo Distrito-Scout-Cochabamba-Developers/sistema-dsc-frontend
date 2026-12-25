@@ -6,7 +6,7 @@ import { Router, provideRouter, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../../app.routes';
-import { SpecialtyCatalog } from './services/specialty-catalog';
+import { SpecialtyCatalog, findSpecialty } from './services/specialty-catalog';
 
 /** Abre una URL con las rutas reales de la aplicación, sin sesión, y espera a que cargue la ficha. */
 async function open(url: string): Promise<HTMLElement> {
@@ -167,7 +167,44 @@ describe('ficha pública de especialidad', () => {
 
     expect(all(root, 'requirement').some((el) => /nudos/i.test(el.textContent ?? ''))).toBe(true);
     expect(all(root, 'prerequisite-notice')).toHaveLength(0);
-    expect(root.querySelectorAll('app-specialty-page a[href*="cabuyeria"]')).toHaveLength(0);
+    expect(root.querySelectorAll('app-specialty-checklist a[href*="cabuyeria"]')).toHaveLength(0);
+  });
+
+  it('Fotógrafo de Lobatos sugiere fichas de su rama, con insignia y nombre, que se pueden abrir', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/especialidades/lobatos/fotografo');
+    await settle(harness);
+    const root = harness.routeNativeElement!;
+    const cards = all(all(root, 'related-specialties')[0]!, 'specialty-card');
+    const paths = cards.map((card) => card.getAttribute('href')!);
+
+    expect(new Set(paths).size).toBe(3);
+    for (const [index, path] of paths.entries()) {
+      expect(path).toMatch(/^\/especialidades\/lobatos\/(?!fotografo$)/);
+      expect(all(cards[index]!, 'specialty-badge')).toHaveLength(1);
+    }
+
+    const name = cards[0]!.textContent!.trim();
+    cards[0]!.click();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(root.querySelector('h1')?.textContent?.trim()).toBe(name);
+    });
+    expect(TestBed.inject(Router).url).toBe(paths[0]);
+  });
+
+  it('sin especialidades relacionadas no muestra la sección', async () => {
+    const catalog = TestBed.inject(SpecialtyCatalog);
+    const cubs = await catalog.loadBranch('CUBS');
+    const { specialty, category } = findSpecialty(cubs, 'fotografo')!;
+    vi.spyOn(catalog, 'loadBranch').mockResolvedValue({
+      ...cubs,
+      categories: [{ ...category, specialties: [specialty] }],
+    });
+    const root = await open('/especialidades/lobatos/fotografo');
+
+    expect(all(root, 'requirement')).toHaveLength(7);
+    expect(all(root, 'related-specialties')).toHaveLength(0);
   });
 
   it('el título del documento sigue a la ficha, a la rama y a una ficha inexistente', async () => {

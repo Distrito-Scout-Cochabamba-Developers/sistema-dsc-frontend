@@ -15,6 +15,7 @@ import { StateCard } from '@shared/components/state-card';
 
 import { BackLink } from './components/back-link/back-link';
 import { PrerequisiteNotice } from './components/prerequisite-notice/prerequisite-notice';
+import { RelatedSpecialties } from './components/related-specialties/related-specialties';
 import { SpecialtyChecklist } from './components/specialty-checklist/specialty-checklist';
 import { SpecialtyHeader } from './components/specialty-header/specialty-header';
 import {
@@ -38,6 +39,7 @@ import { branchTitle, specialtyTitle } from './specialty-previews';
     BackLink,
     EmptyStateComponent,
     PrerequisiteNotice,
+    RelatedSpecialties,
     SkeletonComponent,
     SpecialtyChecklist,
     SpecialtyHeader,
@@ -69,6 +71,7 @@ import { branchTitle, specialtyTitle } from './specialty-previews';
           <app-prerequisite-notice [prerequisites]="found.prerequisites" />
         }
         <app-specialty-checklist [specialty]="found.specialty" />
+        <app-related-specialties [catalog]="catalog.value()!" [specialty]="found.specialty" />
       </article>
     } @else {
       <app-state-card
