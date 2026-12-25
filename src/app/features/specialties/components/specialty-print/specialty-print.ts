@@ -66,7 +66,11 @@ const QUIET_ZONE = 4;
           <path fill="#000" [attr.d]="qr.value().path" />
         </svg>
       }
-      <p data-testid="print-address" class="text-xs leading-tight wrap-anywhere">{{ url() }}</p>
+      <p data-testid="print-address" class="text-xs leading-tight wrap-anywhere">
+        @for (part of addressParts(); track $index) {
+          <span class="inline-block max-w-full">{{ part }}</span>
+        }
+      </p>
     </div>
   `,
 })
@@ -74,6 +78,9 @@ export class SpecialtyPrint {
   readonly specialty = input.required<Specialty>();
 
   protected readonly url = computed(() => publicUrl(specialtyPath(this.specialty())));
+  /** La dirección cortada tras cada «/», para partirla ahí al escribirla en varias líneas. */
+  protected readonly addressParts = computed(() => this.url().split(/(?<=[^/]\/)(?=[^/])/));
+
   protected readonly qr = resource({
     params: () => this.url(),
     loader: ({ params }) => draw(params),
