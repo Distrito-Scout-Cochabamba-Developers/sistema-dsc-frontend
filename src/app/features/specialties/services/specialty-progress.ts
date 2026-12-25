@@ -11,7 +11,7 @@ type ProgressCard = Pick<Specialty, 'branch' | 'id' | 'requirements'>;
 /** Progreso de una ficha tal como se guarda: solo ids de contenido, nada de quien la usa. */
 export interface StoredProgress {
   readonly version: typeof FORMAT_VERSION;
-  /** Requisitos vigentes al guardar; comparados con los actuales revelan altas y retiros. */
+  /** Última edición que el visitante dio por vista; frente a la vigente revela altas y retiros. */
   readonly requirementIds: readonly string[];
   readonly markedIds: readonly string[];
 }
@@ -24,6 +24,12 @@ export interface ProgressSummary {
   readonly marked: number;
   readonly total: number;
   readonly state: ProgressState;
+}
+
+/** Diferencia entre la última edición vista y la vigente; una sustitución suma un alta y un retiro. */
+export interface RequirementsUpdate {
+  readonly added: number;
+  readonly removed: number;
 }
 
 /** Clave de una ficha en `localStorage`; hay una por ficha para que dos pestañas no se pisen. */
@@ -82,29 +88,51 @@ export class SpecialtyProgress {
     return this.blocked() || this.unsaved().has(progressStorageKey(card));
   }
 
+  /** Cambio de requisitos que el visitante con progreso aún no dio por visto; `null` si no hay. */
+  pendingUpdate(card: ProgressCard): RequirementsUpdate | null {
+    const stored = this.cards().get(progressStorageKey(card));
+    if (!stored) return null;
+    const known = new Set(stored.requirementIds);
+    const current = new Set(card.requirements.map(({ id }) => id));
+    const added = [...current].filter((id) => !known.has(id)).length;
+    const removed = [...known].filter((id) => !current.has(id)).length;
+    return added || removed ? { added, removed } : null;
+  }
+
+  /** Da por visto el cambio de requisitos y descarta las marcas de los retirados. */
+  acknowledgeUpdate(card: ProgressCard): void {
+    this.refresh(card);
+    const markedIds = [...this.markedIds(card)];
+    const requirementIds = card.requirements.map(({ id }) => id);
+    this.save(card, markedIds.length ? { requirementIds, markedIds } : undefined);
+  }
+
   /** Pone o quita la marca personal de un requisito. */
   setMark(card: ProgressCard, requirementId: string, marked: boolean): void {
-    if (!this.isTemporary(card)) this.loadCard(progressStorageKey(card));
-    const markedIds = new Set(this.markedIds(card));
+    this.refresh(card);
+    const stored = this.cards().get(progressStorageKey(card));
+    // Se conservan los ids ajenos a esta edición: otra pestaña puede tener abierta una más nueva.
+    const markedIds = new Set(stored?.markedIds);
     if (marked) markedIds.add(requirementId);
     else markedIds.delete(requirementId);
-    this.save(card, markedIds);
+    const keep = markedIds.size > 0 || this.pendingUpdate(card) !== null;
+    const requirementIds = stored?.requirementIds ?? card.requirements.map(({ id }) => id);
+    this.save(card, keep ? { requirementIds, markedIds: [...markedIds] } : undefined);
   }
 
   /** Quita todas las marcas de la ficha sin tocar las demás. */
   reset(card: ProgressCard): void {
-    this.save(card, new Set());
+    this.save(card, undefined);
   }
 
-  private save(card: ProgressCard, markedIds: ReadonlySet<string>): void {
+  /** Recoge lo que otra pestaña haya guardado, salvo que haya cambios solo en memoria. */
+  private refresh(card: ProgressCard): void {
+    if (!this.isTemporary(card)) this.loadCard(progressStorageKey(card));
+  }
+
+  private save(card: ProgressCard, content: Omit<StoredProgress, 'version'> | undefined): void {
     const key = progressStorageKey(card);
-    const progress: StoredProgress | undefined = markedIds.size
-      ? {
-          version: FORMAT_VERSION,
-          requirementIds: card.requirements.map(({ id }) => id),
-          markedIds: [...markedIds],
-        }
-      : undefined;
+    const progress: StoredProgress | undefined = content && { version: FORMAT_VERSION, ...content };
     this.setCard(key, progress);
     try {
       if (progress) localStorage.setItem(key, JSON.stringify(progress));

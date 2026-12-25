@@ -170,4 +170,148 @@ describe('SpecialtyProgress', () => {
     progress.setMark(CUBS, 'fotos', true);
     expect(marks(progress, CUBS)).toEqual(['album', 'camara', 'fotos']);
   });
+
+  describe('al cambiar la edición de los requisitos', () => {
+    const FIRST = card('CUBS', 'cubs-fotografo', ['a', 'b', 'c', 'd', 'e', 'f', 'g']);
+    /** `c` y `a` cambian de lugar, `b` se sustituye por `b2`, `d` se retira y `h` se agrega. */
+    const SECOND = card('CUBS', 'cubs-fotografo', ['c', 'a', 'b2', 'e', 'f', 'g', 'h']);
+
+    function markInFirst(...ids: string[]): void {
+      const progress = reload();
+      for (const id of ids) progress.setMark(FIRST, id, true);
+    }
+
+    function failWrites() {
+      return vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      });
+    }
+
+    it('reordenar o corregir textos conserva las marcas y no avisa', () => {
+      markInFirst('a', 'b', 'c', 'd', 'e');
+      const corrected: Specialty = {
+        ...FIRST,
+        requirements: [...FIRST.requirements]
+          .reverse()
+          .map((requirement) => ({ ...requirement, text: `${requirement.text} corregido` })),
+      };
+      const progress = reload();
+      expect(marks(progress, corrected)).toEqual(['a', 'b', 'c', 'd', 'e']);
+      expect(progress.pendingUpdate(corrected)).toBeNull();
+    });
+
+    it('cuenta solo los requisitos vigentes aunque la ficha no se haya abierto', () => {
+      markInFirst('a', 'b', 'c', 'd', 'e');
+      const progress = reload();
+      expect(progress.summary(SECOND)).toEqual({ marked: 3, total: 7, state: 'in-progress' });
+      expect(progress.pendingUpdate(SECOND)).toEqual({ added: 2, removed: 2 });
+    });
+
+    it('recalcula el estado cuando se agrega o se retira lo que faltaba', () => {
+      const partial = card('SCOUTS', 'scouts-fotografo', ['camara', 'fotos', 'album']);
+      reload().setMark(SCOUTS, 'camara', true);
+      reload().setMark(SCOUTS, 'fotos', true);
+      expect(reload().summary(partial).state).toBe('in-progress');
+
+      const shorter = card('SCOUTS', 'scouts-fotografo', ['camara']);
+      expect(reload().summary(shorter)).toEqual({ marked: 1, total: 1, state: 'all-marked' });
+    });
+
+    it('sin marcas previas no hay nada que avisar', () => {
+      markInFirst('a');
+      reload().setMark(FIRST, 'a', false);
+      expect(reload().pendingUpdate(SECOND)).toBeNull();
+    });
+
+    it('marcar, desmarcar o recargar no da el aviso por visto', () => {
+      markInFirst('a', 'b');
+      const progress = reload();
+      progress.setMark(SECOND, 'h', true);
+      progress.setMark(SECOND, 'h', false);
+      progress.setMark(SECOND, 'a', false);
+      expect(progress.pendingUpdate(SECOND)).toEqual({ added: 2, removed: 2 });
+      const reopened = reload();
+      expect(reopened.pendingUpdate(SECOND)).toEqual({ added: 2, removed: 2 });
+      expect(reopened.summary(SECOND).state).toBe('not-started');
+    });
+
+    it('dado por visto no vuelve, descarta lo retirado y conserva lo vigente', () => {
+      markInFirst('a', 'b', 'c', 'd', 'e');
+      const progress = reload();
+      progress.setMark(SECOND, 'h', true);
+      progress.acknowledgeUpdate(SECOND);
+      expect(progress.pendingUpdate(SECOND)).toBeNull();
+
+      const reopened = reload();
+      expect(reopened.pendingUpdate(SECOND)).toBeNull();
+      expect(marks(reopened, SECOND)).toEqual(['a', 'c', 'e', 'h']);
+      expect(marks(reopened, FIRST)).toEqual(['a', 'c', 'e']);
+    });
+
+    it('avisa aunque se hayan retirado todas las marcas y, una vez visto, no guarda nada', () => {
+      markInFirst('b', 'd');
+      const progress = reload();
+      expect(progress.summary(SECOND).state).toBe('not-started');
+      expect(progress.pendingUpdate(SECOND)).toEqual({ added: 2, removed: 2 });
+      progress.acknowledgeUpdate(SECOND);
+      expect(progress.pendingUpdate(SECOND)).toBeNull();
+      expect(localStorage.getItem(progressStorageKey(SECOND))).toBeNull();
+    });
+
+    it('reiniciar la ficha también retira el aviso', () => {
+      markInFirst('a');
+      reload().reset(SECOND);
+      expect(reload().pendingUpdate(SECOND)).toBeNull();
+    });
+
+    it('no toca la ficha homónima de otra rama', () => {
+      markInFirst('a');
+      reload().setMark(SCOUTS, 'camara', true);
+      const before = localStorage.getItem(progressStorageKey(SCOUTS));
+      const progress = reload();
+      progress.acknowledgeUpdate(SECOND);
+      expect(localStorage.getItem(progressStorageKey(SCOUTS))).toBe(before);
+      expect(progress.pendingUpdate(SCOUTS)).toBeNull();
+    });
+
+    it('una pestaña con la edición anterior no borra las marcas de los requisitos nuevos', () => {
+      markInFirst('a');
+      const progress = reload();
+      progress.acknowledgeUpdate(SECOND);
+      progress.setMark(SECOND, 'h', true);
+      reload().setMark(FIRST, 'g', true);
+      expect(marks(reload(), SECOND)).toEqual(['a', 'g', 'h']);
+      expect(reload().pendingUpdate(SECOND)).toBeNull();
+    });
+
+    it('si no se puede guardar, el aviso visto no reaparece hasta recargar', () => {
+      markInFirst('a', 'b');
+      const progress = reload();
+      const full = failWrites();
+      progress.acknowledgeUpdate(SECOND);
+      progress.setMark(SECOND, 'h', true);
+      expect(progress.pendingUpdate(SECOND)).toBeNull();
+      expect(marks(progress, SECOND)).toEqual(['a', 'h']);
+      full.mockRestore();
+      expect(reload().pendingUpdate(SECOND)).toEqual({ added: 2, removed: 2 });
+      expect(marks(reload(), SECOND)).toEqual(['a']);
+    });
+
+    it('con el almacenamiento bloqueado no avisa ni pierde lo guardado antes', () => {
+      markInFirst('a', 'b');
+      const blocked = vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
+        throw new DOMException('Access is denied', 'SecurityError');
+      });
+      const progress = reload();
+      expect(progress.pendingUpdate(SECOND)).toBeNull();
+      progress.setMark(SECOND, 'h', true);
+      expect(progress.pendingUpdate(SECOND)).toBeNull();
+      expect(progress.summary(SECOND)).toEqual({ marked: 1, total: 7, state: 'in-progress' });
+
+      blocked.mockRestore();
+      const restored = reload();
+      expect(marks(restored, SECOND)).toEqual(['a']);
+      expect(restored.pendingUpdate(SECOND)).toEqual({ added: 2, removed: 2 });
+    });
+  });
 });

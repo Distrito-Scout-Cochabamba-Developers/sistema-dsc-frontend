@@ -1,3 +1,7 @@
+@if (update(); as change) {
+  <app-requirements-update-notice [update]="change" (dismissed)="acknowledgeUpdate()" />
+}
+
 <div class="flex flex-col gap-3">
   <app-requirement-list
     [requirements]="specialty().requirements"

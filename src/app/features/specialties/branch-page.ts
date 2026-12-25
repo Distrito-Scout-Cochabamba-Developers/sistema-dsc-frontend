@@ -14,7 +14,9 @@ import { StateCard } from '@shared/components/state-card';
 
 import { BackLink } from './components/back-link/back-link';
 import { BRANCH_THEME } from './components/branch-theme';
+import { CategoryFilter } from './components/category-filter/category-filter';
 import { SpecialtyGallery } from './components/specialty-gallery/specialty-gallery';
+import { GalleryFilterState, buildGallery } from './services/gallery-filters';
 import {
   SpecialtyCatalog,
   emblemUrl,
@@ -31,7 +33,15 @@ import {
 @Component({
   selector: 'app-branch-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BackLink, EmptyStateComponent, SkeletonComponent, SpecialtyGallery, StateCard],
+  imports: [
+    BackLink,
+    CategoryFilter,
+    EmptyStateComponent,
+    SkeletonComponent,
+    SpecialtyGallery,
+    StateCard,
+  ],
+  providers: [GalleryFilterState],
   host: { class: 'mx-auto block w-full max-w-6xl px-4 py-6 md:px-8 md:py-10' },
   template: `
     @if (catalog.isLoading()) {
@@ -60,13 +70,17 @@ import {
                 Especialidades de {{ found.name }}
               </h1>
               <p data-testid="branch-count" class="mt-1 mb-0 text-body">
-                {{ found.specialties.length }}
-                {{ found.specialties.length === 1 ? 'insignia' : 'insignias' }}
+                {{ found.count }} {{ found.count === 1 ? 'insignia' : 'insignias' }}
               </p>
             </div>
           </header>
         </div>
-        <app-specialty-gallery [specialties]="found.specialties" />
+        <app-category-filter
+          [categories]="found.gallery.categories"
+          [selected]="found.gallery.category"
+          (selectedChange)="filterState.update({ category: $event })"
+        />
+        <app-specialty-gallery [groups]="found.gallery.groups" />
       </div>
     } @else {
       <app-state-card
@@ -83,6 +97,7 @@ import {
 })
 export class BranchPage {
   private readonly specialtyCatalog = inject(SpecialtyCatalog);
+  protected readonly filterState = inject(GalleryFilterState);
 
   /** Segmento de rama de la URL. */
   readonly rama = input.required<string>();
@@ -97,13 +112,15 @@ export class BranchPage {
   protected readonly view = computed(() => {
     const branch = this.branch();
     if (!branch || !this.catalog.hasValue()) return undefined;
-    const specialties = listSpecialties(this.catalog.value());
-    if (specialties.length === 0) return undefined;
+    const catalog = this.catalog.value();
+    const count = listSpecialties(catalog).length;
+    if (count === 0) return undefined;
     return {
       name: branch.name,
       theme: BRANCH_THEME[branch.code],
       emblem: emblemUrl(branch),
-      specialties,
+      count,
+      gallery: buildGallery(catalog, this.filterState.filters()),
     };
   });
 
