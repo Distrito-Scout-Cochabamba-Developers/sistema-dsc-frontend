@@ -31,7 +31,7 @@ describe('Consulta de Secretaría', () => {
       roles: ['DISTRICT_SECRETARY'],
       displayName: 'Secretaría ficticia',
     });
-    const harness = await RouterTestingHarness.create('/secretaria/convocatorias');
+    const harness = await RouterTestingHarness.create('/secretaria/inscripciones');
     const root = harness.routeNativeElement!;
     http
       .expectOne({ method: 'GET', url: '/api/v1/calendar/sessions' })
@@ -285,7 +285,7 @@ describe('Consulta de Secretaría', () => {
     TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
       id: 1, personId: 1, username: 'test-secretaria', email: 'secretaria@example.test', roles: ['DISTRICT_SECRETARY'], displayName: 'Secretaría ficticia',
     });
-    const harness = await RouterTestingHarness.create('/secretaria/convocatorias');
+    const harness = await RouterTestingHarness.create('/secretaria/inscripciones');
     const root = harness.routeNativeElement!;
     http.expectOne({ method: 'GET', url: '/api/v1/calendar/sessions' }).flush([]);
     http.expectOne({ method: 'GET', url: pendingPath }).flush([
@@ -371,7 +371,7 @@ describe('Consulta de Secretaría', () => {
       roles: ['ADMIN'],
       displayName: 'Admin ficticio',
     });
-    const harness = await RouterTestingHarness.create('/secretaria/convocatorias');
+    const harness = await RouterTestingHarness.create('/secretaria/inscripciones');
     expect(
       harness.routeNativeElement!.querySelector('app-secretariat-enrollment-panel'),
     ).toBeNull();

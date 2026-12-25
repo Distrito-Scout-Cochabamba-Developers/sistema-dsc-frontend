@@ -60,11 +60,6 @@ export const routes: Routes = [
           import('@features/specialties/specialties.routes').then((m) => m.SPECIALTIES_ROUTES),
       },
       {
-        path: 'secretaria/convocatorias',
-        redirectTo: 'secretaria/inscripciones',
-        pathMatch: 'full',
-      },
-      {
         path: 'secretaria/inscripciones',
         canActivate: [roleGuard('DISTRICT_SECRETARY')],
         loadComponent: () =>

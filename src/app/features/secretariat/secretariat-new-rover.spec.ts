@@ -32,7 +32,7 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
       roles: ['DISTRICT_SECRETARY'],
       displayName: 'Secretaría ficticia',
     });
-    const harness = await RouterTestingHarness.create('/secretaria/convocatorias');
+    const harness = await RouterTestingHarness.create('/secretaria/inscripciones');
     const root = harness.routeNativeElement!;
     http
       .expectOne({ method: 'GET', url: '/api/v1/calendar/sessions' })
