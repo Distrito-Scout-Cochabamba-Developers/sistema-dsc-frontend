@@ -337,7 +337,7 @@ describe('recorrido del catálogo de especialidades', () => {
       all('specialty-card')[0]!.click();
       await settle('requirement');
       all('back-link')[0]!.click();
-      await settle('specialty-card');
+      await settle('category-group');
 
       expect(field().value).toBe('nudos');
       expect(slugs()).toEqual(['cabuyeria']);
