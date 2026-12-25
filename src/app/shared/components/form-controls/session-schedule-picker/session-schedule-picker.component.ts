@@ -96,7 +96,7 @@ export class SessionSchedulePickerComponent {
     }
     return [...minutes]
       .sort((a, b) => a - b)
-      .map((value) => ({ value: toTime(value), label: toTimeLabel(value) }));
+      .map(toTime);
   });
 
   /**
@@ -153,12 +153,4 @@ function toMinutes(time: string): number | null {
 function toTime(minutes: number): string {
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-}
-
-/** Usa el idioma del navegador, igual que el campo nativo de hora de inicio. */
-function toTimeLabel(minutes: number): string {
-  return new Date(2000, 0, 1, 0, minutes).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }

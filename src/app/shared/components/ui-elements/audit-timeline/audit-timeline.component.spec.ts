@@ -69,7 +69,7 @@ describe('AuditTimelineComponent', () => {
     const time = field(item, 'audit-timeline-at');
     expect(time?.tagName).toBe('TIME');
     expect(time?.getAttribute('datetime')).toBe('2026-12-01T14:00:00.000Z');
-    expect(time?.textContent).toContain('01/12/2026 10:00');
+    expect(time?.textContent).toContain('mar 01/12/26, 10:00');
   });
 
   it('muestra el valor anterior, el nuevo y el motivo cuando existen', () => {

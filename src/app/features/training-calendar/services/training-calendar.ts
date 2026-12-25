@@ -49,4 +49,16 @@ export class TrainingCalendarService {
       {},
     );
   }
+
+  /**
+   * Cancela la inscripción propia. 404 si no hay inscripción; 409 si ya no se puede cancelar.
+   *
+   * @param sessionId - Identificador de la programación.
+   * @returns La programación actualizada.
+   */
+  cancelEnrollment(sessionId: number): Observable<CalendarSessionApiDto> {
+    return this.http.delete<CalendarSessionApiDto>(
+      apiUrl(`${SESSIONS_PATH}/${sessionId}/enrollments/me`),
+    );
+  }
 }

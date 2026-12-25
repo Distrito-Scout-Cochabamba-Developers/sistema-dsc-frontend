@@ -2,6 +2,8 @@
  * Utilidades de calendario gregoriano en zona local (semana inicia el lunes).
  */
 
+import { boliviaDate } from '@shared/utils/bolivia-today';
+
 /** Día de la grilla mensual. */
 export interface CalendarDay {
   readonly date: Date;
@@ -27,21 +29,12 @@ export function toIsoDateLocal(date: Date): string {
 }
 
 /**
- * Extrae el día local de un instante ISO.
+ * Día en Bolivia de un instante ISO, el mismo que muestran las tarjetas.
  *
  * @param isoDateTime - Fecha/hora ISO-8601.
  */
 export function isoDateTimeToLocalDate(isoDateTime: string): string {
-  return toIsoDateLocal(new Date(isoDateTime));
-}
-
-/**
- * Inicio del día local (00:00:00.000).
- *
- * @param date - Referencia.
- */
-export function startOfLocalDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  return boliviaDate(new Date(isoDateTime));
 }
 
 /**
@@ -70,21 +63,6 @@ export function formatMonthTitle(year: number, monthIndex: number): string {
   const date = new Date(year, monthIndex, 1);
   const raw = new Intl.DateTimeFormat('es-BO', { month: 'long', year: 'numeric' }).format(date);
   return raw.charAt(0).toUpperCase() + raw.slice(1);
-}
-
-/**
- * Formatea fecha y hora de una programación para tarjetas y el modal.
- *
- * @param isoDateTime - Instante ISO-8601.
- */
-export function formatSessionWhen(isoDateTime: string): string {
-  return new Intl.DateTimeFormat('es-BO', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(isoDateTime));
 }
 
 /**

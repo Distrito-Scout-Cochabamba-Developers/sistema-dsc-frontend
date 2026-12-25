@@ -4,6 +4,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
+import { nativeDateInput } from '@shared/components/form-controls/date-picker/date-picker.testing';
 
 import type {
   AdminModuleSessionApiDto,
@@ -109,7 +110,7 @@ describe('TrainingCatalogSessionModal (modo edición y bloqueo)', () => {
 
     const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
     expect(dialog.textContent).toContain('Editar programación');
-    expect((dialog.querySelector('#session-date') as HTMLInputElement).value).toBe('2099-12-05');
+    expect(nativeDateInput(dialog, 'session-date').value).toBe('2099-12-05');
     expect((dialog.querySelector('#session-start') as HTMLInputElement).value).toBe('08:30');
     expect((dialog.querySelector('#session-end') as HTMLInputElement).value).toBe('12:30');
     expect((dialog.querySelector('#session-facility') as HTMLSelectElement).value).toBe('5');

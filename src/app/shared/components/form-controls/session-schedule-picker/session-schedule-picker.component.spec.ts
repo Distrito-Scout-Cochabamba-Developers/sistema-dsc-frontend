@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { nativeDateInput, typeDate } from '../date-picker/date-picker.testing';
 import {
   SessionSchedulePickerComponent,
   type SessionScheduleErrors,
@@ -41,7 +42,7 @@ describe('SessionSchedulePickerComponent', () => {
       minDate: '2099-12-01',
     });
 
-    const dateInput = root.querySelector<HTMLInputElement>('#session-date')!;
+    const dateInput = nativeDateInput(root, 'session-date');
     const startInput = root.querySelector<HTMLInputElement>('#session-start')!;
     const endInput = root.querySelector<HTMLInputElement>('#session-end')!;
 
@@ -68,9 +69,7 @@ describe('SessionSchedulePickerComponent', () => {
     endInput.value = '13:00';
     endInput.dispatchEvent(new Event('input'));
 
-    const dateInput = root.querySelector<HTMLInputElement>('#session-date')!;
-    dateInput.value = '2099-12-06';
-    dateInput.dispatchEvent(new Event('input'));
+    typeDate(root, 'session-date', '2099-12-06');
 
     expect(fixture.componentInstance.value()).toEqual({
       sessionDate: '2099-12-06',

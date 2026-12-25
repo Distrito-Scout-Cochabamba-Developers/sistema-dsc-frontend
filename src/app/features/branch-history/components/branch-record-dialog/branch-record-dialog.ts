@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormField, form, required, submit, validate } from '@angular/forms/signals';
+import { type FieldState, FormField, form, required, submit, validate } from '@angular/forms/signals';
 import { type Observable, firstValueFrom, map, throwError } from 'rxjs';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -23,6 +23,8 @@ import {
   SelectComponent,
   type SelectOption,
 } from '@shared/components/form-controls/select/select.component';
+import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
+import { boliviaToday } from '@shared/utils/bolivia-today';
 
 import type {
   BranchCode,
@@ -74,7 +76,14 @@ const EMPTY_MODEL: BranchRecordFormModel = {
 @Component({
   selector: 'app-branch-record-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormField, ButtonComponent, CheckboxComponent, DatePickerComponent, SelectComponent],
+  imports: [
+    FormField,
+    ButtonComponent,
+    CheckboxComponent,
+    DatePickerComponent,
+    DscDatePipe,
+    SelectComponent,
+  ],
   templateUrl: './branch-record-dialog.html',
   styles: `
     :host {
@@ -158,6 +167,9 @@ export class BranchRecordDialog {
     });
   });
 
+  protected readonly startDateError = computed(() => visibleError(this.recordForm.startDate()));
+  protected readonly endDateError = computed(() => visibleError(this.recordForm.endDate()));
+
   protected readonly submitting = signal(false);
 
   /** Error de la API del último intento de guardar. */
@@ -237,6 +249,10 @@ export class BranchRecordDialog {
   }
 }
 
+function visibleError(field: FieldState<string>): string {
+  return field.touched() ? (field.errors()[0]?.message ?? '') : '';
+}
+
 function toOptions<T>(source: Observable<readonly T[]>, toOption: (item: T) => SelectOption) {
   return toSignal(source.pipe(map((items) => items.map(toOption))), {
     initialValue: [] as SelectOption[],
@@ -269,14 +285,4 @@ function toWriteDto(value: BranchRecordFormModel): WriteBranchRecordDto {
     endDate: value.endDate || null,
     isPrimary: value.isPrimary,
   };
-}
-
-// TODO(#190): reemplazar por la utilidad de fecha compartida.
-/**
- * Fecha de hoy en Bolivia, la misma referencia que usa el backend para rechazar fechas futuras.
- *
- * @returns Fecha en formato `yyyy-MM-dd`.
- */
-function boliviaToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz' }).format(new Date());
 }

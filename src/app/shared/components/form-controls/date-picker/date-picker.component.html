@@ -20,23 +20,41 @@
   <!-- Selector de fecha -->
   <div class="relative">
 
+    <!-- Solo abre el calendario del navegador, que se ancla aquí: su formato visible depende del idioma. -->
     <input
-      #dateInput
-      [id]="inputId()"
+      #nativeInput
       type="date"
+      tabindex="-1"
+      aria-hidden="true"
+      data-testid="date-picker-native"
+      class="pointer-events-none absolute inset-0 h-full w-full opacity-0"
       [value]="value()"
-      [min]="minDate() ?? min() ?? null"
-      [max]="maxDate() ?? max() ?? null"
+      [min]="minLimit() ?? null"
+      [max]="maxLimit() ?? null"
+      [disabled]="disabled()"
+      (input)="onPick($event)"
+      (change)="onPick($event)"
+    />
+
+    <input
+      #textInput
+      [id]="inputId()"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      placeholder="dd/mm/aa"
+      [value]="text()"
       [required]="required()"
       [disabled]="disabled()"
       [attr.aria-describedby]="describedBy()"
-      [attr.aria-invalid]="errorMessage() ? 'true' : null"
-      [class.border-dsc-border]="!errorMessage()"
-      [class.border-dsc-danger]="errorMessage()"
-      class="w-full rounded-xl border
+      [attr.aria-invalid]="error() ? 'true' : null"
+      [class.border-dsc-border]="!error()"
+      [class.border-dsc-danger]="error()"
+      class="relative w-full rounded-xl border
              bg-dsc-background py-3 pl-3 pr-10
-             text-sm text-dsc-text shadow-sm
+             text-sm text-dsc-text tabular-nums shadow-sm
              outline-none transition-all duration-200
+             placeholder:text-dsc-muted
              hover:border-dsc-muted
              focus:border-dsc-primary
              focus:ring-4 focus:ring-dsc-primary/10
@@ -44,15 +62,13 @@
              disabled:border-dsc-border
              disabled:bg-dsc-surface
              disabled:text-dsc-muted
-             disabled:shadow-none
-             [&::-webkit-calendar-picker-indicator]:appearance-none
-             [&::-webkit-calendar-picker-indicator]:hidden"
-      (input)="onDateChange($event)"
-      (change)="onDateChange($event)"
-      (blur)="onBlur()"
+             disabled:shadow-none"
+      (input)="onType($event)"
+      (change)="commit($event)"
+      (keydown.enter)="commit($event)"
+      (blur)="onBlur($event)"
     />
 
-    <!-- Único icono de calendario (reemplaza el indicador nativo oculto) -->
     <button
       type="button"
       aria-label="Abrir selector de fecha"
@@ -90,9 +106,14 @@
     </p>
   }
 
-  @if (errorMessage()) {
-    <p class="m-0 text-xs leading-relaxed text-dsc-danger" [id]="inputId() + '-error'" role="alert">
-      {{ errorMessage() }}
+  @if (error()) {
+    <p
+      class="m-0 text-xs leading-relaxed text-dsc-danger"
+      [id]="inputId() + '-error'"
+      [attr.data-testid]="inputId() + '-error'"
+      role="alert"
+    >
+      {{ error() }}
     </p>
   }
 

@@ -63,10 +63,8 @@
       (blur)="onTouch()"
     >
       <option value="" disabled [selected]="value().endTime === ''">--:--</option>
-      @for (option of endOptions(); track option.value) {
-        <option [value]="option.value" [selected]="option.value === value().endTime">
-          {{ option.label }}
-        </option>
+      @for (option of endOptions(); track option) {
+        <option [value]="option" [selected]="option === value().endTime">{{ option }}</option>
       }
     </select>
     <svg

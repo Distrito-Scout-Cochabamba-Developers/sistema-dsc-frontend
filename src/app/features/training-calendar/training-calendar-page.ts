@@ -6,9 +6,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
+  viewChild,
+  viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -19,15 +24,14 @@ import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { CancelEnrollmentDialog } from '@shared/components/overlays/cancel-enrollment-dialog/cancel-enrollment-dialog';
 import { StateCard } from '@shared/components/state-card';
+import { boliviaToday } from '@shared/utils/bolivia-today';
+import { formatDateTime } from '@shared/utils/format-date';
+import { sessionWhen } from '@shared/utils/session-when';
 
-import {
-  formatSessionWhen,
-  isoDateTimeToLocalDate,
-  shiftMonth,
-  startOfLocalDay,
-} from './calendar-month.utils';
-import { canEnroll } from './calendar-session.utils';
+import { isoDateTimeToLocalDate, shiftMonth } from './calendar-month.utils';
+import { canEnroll, sessionsOnDay } from './calendar-session.utils';
 import { TrainingCalendarEnrollDialog } from './components/training-calendar-enroll-dialog';
 import { TrainingCalendarMonth } from './components/training-calendar-month';
 import { TrainingCalendarSessionCard } from './components/training-calendar-session-card';
@@ -42,6 +46,7 @@ import type {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonComponent,
+    CancelEnrollmentDialog,
     RouterLink,
     StateCard,
     TrainingCalendarEnrollDialog,
@@ -56,6 +61,10 @@ export class TrainingCalendarPage {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly toasts = inject(NotificationToastService);
+  private readonly injector = inject(Injector);
+
+  private readonly listHeading = viewChild<ElementRef<HTMLElement>>('listHeading');
+  private readonly sessionItems = viewChildren<ElementRef<HTMLElement>>('sessionItem');
 
   private readonly now = new Date();
 
@@ -72,6 +81,14 @@ export class TrainingCalendarPage {
   protected readonly enrollError = signal('');
   protected readonly submitting = signal(false);
 
+  /** Programación cuya inscripción se pide cancelar; abre su diálogo. */
+  protected readonly cancelling = signal<CalendarSessionApiDto | null>(null);
+  protected readonly cancelBusy = signal(false);
+  protected readonly cancellingDates = computed(() => {
+    const session = this.cancelling();
+    return session ? sessionWhen(session) : [];
+  });
+
   protected readonly isAuthenticated = this.auth.isAuthenticated;
   protected readonly canOpenSessions = computed(() =>
     TRAINING_CATALOG_ROLES.some((role) => this.auth.hasRole(role)),
@@ -79,9 +96,9 @@ export class TrainingCalendarPage {
 
   /** Programaciones que terminan hoy o después, también las ya empezadas (incluye canceladas para mantener coherencia con el mes). */
   protected readonly visibleSessions = computed(() => {
-    const start = startOfLocalDay(new Date()).getTime();
+    const today = boliviaToday();
     return this.sessions()
-      .filter((session) => new Date(session.endsAt).getTime() >= start)
+      .filter((session) => isoDateTimeToLocalDate(session.endsAt) >= today)
       .slice()
       .sort((left, right) => left.startsAt.localeCompare(right.startsAt));
   });
@@ -89,10 +106,7 @@ export class TrainingCalendarPage {
   protected readonly upcoming = computed(() => {
     const selected = this.selectedIsoDate();
     const list = this.visibleSessions();
-    if (!selected) {
-      return list;
-    }
-    return list.filter((session) => isoDateTimeToLocalDate(session.startsAt) === selected);
+    return selected ? sessionsOnDay(list, selected) : list;
   });
 
   constructor() {
@@ -193,8 +207,9 @@ export class TrainingCalendarPage {
           this.replaceSession(result.session);
           this.submitting.set(false);
           this.pending.set(null);
+          this.recoverFocus(session.id);
           this.toasts.success(
-            `Inscripción confirmada: ${result.session.moduleName} · ${formatSessionWhen(result.session.startsAt)}`,
+            `Inscripción confirmada: ${result.session.moduleName} · ${formatDateTime(result.session.startsAt, 'long')}`,
           );
         },
         error: (err: unknown) => {
@@ -215,6 +230,75 @@ export class TrainingCalendarPage {
           );
         },
       });
+  }
+
+  /**
+   * Cancela la inscripción propia y actualiza la tarjeta.
+   * Un 404 o 409 indica que la tarjeta estaba desactualizada: se recarga la lista.
+   */
+  protected confirmCancel(): void {
+    const session = this.cancelling();
+    if (!session || this.cancelBusy()) {
+      return;
+    }
+
+    this.cancelBusy.set(true);
+    this.calendar
+      .cancelEnrollment(session.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.replaceSession(updated);
+          this.closeCancel(session.id);
+          this.toasts.success(`Inscripción cancelada: ${updated.moduleName}`);
+        },
+        error: (err: unknown) => {
+          this.closeCancel(session.id);
+          this.toasts.error(
+            problemDetailMessage(err, 'No se pudo cancelar la inscripción. Intenta de nuevo.'),
+          );
+          if (err instanceof HttpErrorResponse && (err.status === 404 || err.status === 409)) {
+            this.refresh(session.id);
+          }
+        },
+      });
+  }
+
+  private closeCancel(sessionId: number): void {
+    this.cancelBusy.set(false);
+    this.cancelling.set(null);
+    this.recoverFocus(sessionId);
+  }
+
+  /** Actualiza la lista sin ocultarla; si falla, se conserva la que está a la vista. */
+  private refresh(sessionId: number): void {
+    this.calendar
+      .listSessions()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (items) => {
+          this.sessions.set(items);
+          this.recoverFocus(sessionId);
+        },
+        error: () => undefined,
+      });
+  }
+
+  /** Si el botón enfocado desapareció, lleva el foco a su programación o, si ya no está, al título de la lista. */
+  private recoverFocus(sessionId: number): void {
+    afterNextRender(
+      () => {
+        const active = document.activeElement;
+        if (active && active !== document.body && !active.closest('dialog:not([open])')) {
+          return;
+        }
+        const item = this.sessionItems().find(
+          ({ nativeElement }) => nativeElement.dataset['sessionId'] === String(sessionId),
+        );
+        (item ?? this.listHeading())?.nativeElement.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   /**
@@ -246,9 +330,9 @@ export class TrainingCalendarPage {
   }
 
   /**
-   * Sustituye una sesión en el array (inscripción exitosa).
+   * Sustituye una sesión en el array.
    *
-   * @param updated - DTO devuelto por el POST.
+   * @param updated - DTO devuelto por la API.
    */
   private replaceSession(updated: CalendarSessionApiDto): void {
     this.sessions.update((items) =>

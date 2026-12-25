@@ -3,13 +3,15 @@
  */
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
+import { boliviaToday } from '@shared/utils/bolivia-today';
+import { formatDate } from '@shared/utils/format-date';
+
 import {
   CALENDAR_WEEKDAY_LABELS,
   buildMonthGrid,
   formatMonthTitle,
-  isoDateTimeToLocalDate,
-  toIsoDateLocal,
 } from '../calendar-month.utils';
+import { sessionDays } from '../calendar-session.utils';
 import type { CalendarSessionApiDto } from '../training-calendar.models';
 
 @Component({
@@ -45,24 +47,36 @@ export class TrainingCalendarMonth {
 
   protected readonly grid = computed(() => buildMonthGrid(this.year(), this.monthIndex()));
 
-  protected readonly todayIso = toIsoDateLocal(new Date());
+  protected readonly todayIso = boliviaToday();
 
   protected readonly sessionsByDay = computed(() => {
     const grouped = new Map<string, CalendarSessionApiDto[]>();
     for (const session of this.sessions()) {
-      const day = isoDateTimeToLocalDate(session.startsAt);
-      const bucket = grouped.get(day);
-      if (bucket) {
-        bucket.push(session);
-      } else {
-        grouped.set(day, [session]);
+      for (const day of sessionDays(session)) {
+        const bucket = grouped.get(day);
+        if (bucket) {
+          bucket.push(session);
+        } else {
+          grouped.set(day, [session]);
+        }
       }
     }
     return grouped;
   });
 
   /**
-   * Sesiones de un día de la grilla.
+   * Nombre accesible de un día: fecha completa y programaciones con sesión ese día.
+   *
+   * @param isoDate - `YYYY-MM-DD`.
+   */
+  protected dayLabel(isoDate: string): string {
+    const count = this.sessionsOn(isoDate).length;
+    const date = formatDate(isoDate, 'long');
+    return count ? `${date}, ${count} ${count === 1 ? 'programación' : 'programaciones'}` : date;
+  }
+
+  /**
+   * Programaciones con sesión en un día de la grilla.
    *
    * @param isoDate - `YYYY-MM-DD` local.
    */

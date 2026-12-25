@@ -220,6 +220,8 @@ Las tablas usan cifras tabulares en todo el sistema.
 
 ### Named Rules
 
+**The Día y Fecha Rule.** Toda fecha visible lleva el día de la semana y `dd/mm/yy`, con hora de Bolivia en 24 h: «vie 25/12/26, 21:00». El día va abreviado en tablas y texto corrido, y completo donde la persona decide, como al inscribirse o elegir una sesión («Viernes 25/12/26, 21:00 a 22:30»). El formato sale siempre de `@shared/utils/format-date` o de los pipes `dscDate` y `dscDateTime`; una fecha nunca se corta en dos líneas. Los títulos de mes y la cuadrícula del calendario quedan aparte: la columna ya da el día, y cada celda lo dice completo en su nombre accesible.
+
 **The Un Título Rule.** Cada página tiene un solo título Headline o Display. El resto de la jerarquía se resuelve con Section, Title, peso y espacio.
 
 ## Layout
@@ -314,6 +316,7 @@ Campos claros, con la etiqueta siempre visible encima.
 - **Success:** borde, ícono y mensaje en `dsc-success`; el azul queda solo para el foco.
 - **Error:** borde, etiqueta, ícono y mensaje en rojo; el color nunca va solo.
 - **Disabled:** fondo gris claro, texto atenuado y cursor bloqueado.
+- **Fecha:** `app-date-picker` muestra «vie 25/12/26», se escribe (`dd/mm/aa`) o se elige en el calendario del botón. Si el texto no es una fecha, se conserva con un error que explica cómo escribirla. No se usa `<input type="date">` suelto: su formato depende del navegador.
 
 ### Navigation
 

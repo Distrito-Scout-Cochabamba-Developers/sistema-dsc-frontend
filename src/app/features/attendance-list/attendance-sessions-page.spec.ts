@@ -113,7 +113,7 @@ describe('AttendanceSessionsPage', () => {
       'upcoming',
     ]);
     expect(sessionLinks()[0]!.textContent).toContain(pending.moduleName);
-    expect(sessionLinks()[0]!.textContent).toContain('03/12/2026');
+    expect(sessionLinks()[0]!.textContent).toContain('03/12/26');
   });
 
   it('sin sesiones muestra el estado vacío', async () => {

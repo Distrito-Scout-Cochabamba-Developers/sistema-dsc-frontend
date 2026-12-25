@@ -18,8 +18,8 @@
       @if (isClose()) {
         <p class="m-0 text-sm text-dsc-muted">
           <span class="font-semibold text-dsc-text">{{ record()?.branchName }}</span>
-          en {{ record()?.scoutGroupName }}, desde {{ record()?.startDate }}.
-          <!-- TODO(#190): mostrar la fecha con el pipe compartido. -->
+          en {{ record()?.scoutGroupName }}, desde
+          <span class="whitespace-nowrap tabular-nums">{{ record()?.startDate | dscDate }}</span>.
           Para cambiar de rama, cierra este registro y luego agrega uno nuevo.
         </p>
       } @else {
@@ -63,31 +63,23 @@
             <p class="mt-1 text-sm text-dsc-danger" role="alert">{{ error.message }}</p>
           }
         </div>
-        <div>
-          <app-date-picker
-            inputId="branch-record-start"
-            label="Fecha de inicio"
-            [maxDate]="today()"
-            [formField]="recordForm.startDate"
-          />
-          @if (recordForm.startDate().touched() && recordForm.startDate().errors()[0]; as error) {
-            <p class="mt-1 text-sm text-dsc-danger" role="alert">{{ error.message }}</p>
-          }
-        </div>
-      }
-      <div>
         <app-date-picker
-          inputId="branch-record-end"
-          [label]="isClose() ? 'Fecha de fin' : 'Fecha de fin (opcional)'"
-          [hint]="isClose() ? '' : 'Déjala vacía si el registro sigue vigente.'"
-          [minDate]="model().startDate || undefined"
+          inputId="branch-record-start"
+          label="Fecha de inicio"
           [maxDate]="today()"
-          [formField]="recordForm.endDate"
+          [errorMessage]="startDateError()"
+          [formField]="recordForm.startDate"
         />
-        @if (recordForm.endDate().touched() && recordForm.endDate().errors()[0]; as error) {
-          <p class="mt-1 text-sm text-dsc-danger" role="alert">{{ error.message }}</p>
-        }
-      </div>
+      }
+      <app-date-picker
+        inputId="branch-record-end"
+        [label]="isClose() ? 'Fecha de fin' : 'Fecha de fin (opcional)'"
+        [hint]="isClose() ? '' : 'Déjala vacía si el registro sigue vigente.'"
+        [minDate]="model().startDate || undefined"
+        [maxDate]="today()"
+        [errorMessage]="endDateError()"
+        [formField]="recordForm.endDate"
+      />
       @if (!isClose()) {
         <app-checkbox
           label="Registro principal"

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { typeDate } from '@shared/components/form-controls/date-picker/date-picker.testing';
 
 import { TrainingCatalogPage } from './training-catalog-page';
 
@@ -167,11 +168,9 @@ describe('TrainingCatalogPage', () => {
     );
     expect(sessionDialog).toBeTruthy();
 
-    const date = sessionDialog?.querySelector('#session-date') as HTMLInputElement;
     const start = sessionDialog?.querySelector('#session-start') as HTMLInputElement;
     const end = sessionDialog?.querySelector('#session-end') as HTMLInputElement;
-    date.value = '2099-12-01';
-    date.dispatchEvent(new Event('input'));
+    typeDate(sessionDialog!, 'session-date', '2099-12-01');
     start.value = '08:30';
     start.dispatchEvent(new Event('input'));
     end.value = '12:30';
@@ -246,9 +245,7 @@ describe('TrainingCatalogPage', () => {
       ...(fixture.nativeElement as HTMLElement).querySelectorAll('dialog'),
     ].find((dialog) => dialog.textContent?.includes('Programar módulo'))!;
 
-    const date = sessionDialog.querySelector('#session-date') as HTMLInputElement;
-    date.value = '2099-12-01';
-    date.dispatchEvent(new Event('input'));
+    typeDate(sessionDialog!, 'session-date', '2099-12-01');
 
     const externalRadio = [...sessionDialog.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(
       (btn) => btn.textContent?.includes('Externo'),
@@ -297,9 +294,7 @@ describe('TrainingCatalogPage', () => {
       ...(fixture.nativeElement as HTMLElement).querySelectorAll('dialog'),
     ].find((dialog) => dialog.textContent?.includes('Programar módulo'))!;
 
-    const date = sessionDialog.querySelector('#session-date') as HTMLInputElement;
-    date.value = '2099-12-01';
-    date.dispatchEvent(new Event('input'));
+    typeDate(sessionDialog!, 'session-date', '2099-12-01');
 
     const publish = [...sessionDialog.querySelectorAll('button')].find((button) =>
       button.textContent?.includes('Publicar en el calendario'),
@@ -348,7 +343,6 @@ describe('TrainingCatalogPage', () => {
         ...(fixture.nativeElement as HTMLElement).querySelectorAll('dialog'),
       ].find((dialog) => dialog.textContent?.includes('Programar módulo'))!;
 
-      const date = sessionDialog.querySelector('#session-date') as HTMLInputElement;
       const start = sessionDialog.querySelector('#session-start') as HTMLInputElement;
       const end = sessionDialog.querySelector('#session-end') as HTMLInputElement;
       const publish = [...sessionDialog.querySelectorAll('button')].find((button) =>
@@ -356,8 +350,7 @@ describe('TrainingCatalogPage', () => {
       )!;
 
       // 1. Fecha pasada en Cochabamba
-      date.value = '2026-11-30';
-      date.dispatchEvent(new Event('input'));
+      typeDate(sessionDialog, 'session-date', '2026-11-30');
       start.value = '08:30';
       start.dispatchEvent(new Event('input'));
       end.value = '12:30';
@@ -368,8 +361,7 @@ describe('TrainingCatalogPage', () => {
       http.expectNone('/api/v1/admin/modules/1/sessions');
 
       // 2. Hoy con hora de inicio ya transcurrida en -04:00
-      date.value = '2026-12-01';
-      date.dispatchEvent(new Event('input'));
+      typeDate(sessionDialog, 'session-date', '2026-12-01');
       start.value = '09:30';
       start.dispatchEvent(new Event('input'));
       end.value = '12:30';
@@ -388,10 +380,8 @@ describe('TrainingCatalogPage', () => {
       addBlockBtn.click();
       fixture.detectChanges();
 
-      const extraDate = sessionDialog.querySelector('#extra-block-0-date') as HTMLInputElement;
-      expect(extraDate).not.toBeNull();
-      extraDate.value = '';
-      extraDate.dispatchEvent(new Event('input'));
+      expect(sessionDialog.querySelector('#extra-block-0-date')).not.toBeNull();
+      typeDate(sessionDialog, 'extra-block-0-date', '');
       publish.click();
       fixture.detectChanges();
       expect(sessionDialog.querySelector('#extra-block-0-date')?.getAttribute('aria-invalid')).toBe('true');

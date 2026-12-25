@@ -68,7 +68,11 @@
 
     <div>
       <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="m-0 text-xl font-bold text-dsc-text">
+        <h2
+          #listHeading
+          tabindex="-1"
+          class="m-0 text-xl font-bold text-dsc-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
+        >
           {{ selectedIsoDate() ? 'Programaciones del día' : 'Módulos próximos' }}
         </h2>
         @if (selectedIsoDate()) {
@@ -78,7 +82,7 @@
 
       @if (upcoming().length === 0) {
         <p class="rounded-2xl border border-dsc-border bg-dsc-background p-6 text-sm text-dsc-muted">
-          No hay programaciones próximas en este filtro.
+          {{ selectedIsoDate() ? 'No hay programaciones próximas con sesión este día.' : 'No hay programaciones próximas.' }}
           @if (canOpenSessions()) {
             <a class="ml-1 font-semibold text-dsc-dark underline-offset-4 hover:underline" routerLink="/admin/programaciones">
               Programar un módulo
@@ -88,8 +92,18 @@
       } @else {
         <ul class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
           @for (session of upcoming(); track session.id) {
-            <li>
-              <app-training-calendar-session-card [session]="session" (enroll)="openEnroll($event)" />
+            <li
+              #sessionItem
+              tabindex="-1"
+              [attr.data-session-id]="session.id"
+              class="rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
+            >
+              <app-training-calendar-session-card
+                [session]="session"
+                [day]="selectedIsoDate()"
+                (enroll)="openEnroll($event)"
+                (cancelEnrollment)="cancelling.set($event)"
+              />
             </li>
           }
         </ul>
@@ -106,5 +120,14 @@
     (closed)="closeEnroll()"
     (confirmed)="confirmEnroll()"
     (loginRequested)="goLogin()"
+  />
+
+  <app-cancel-enrollment-dialog
+    [open]="cancelling() !== null"
+    [moduleName]="cancelling()?.moduleName ?? ''"
+    [dates]="cancellingDates()"
+    [busy]="cancelBusy()"
+    (confirmed)="confirmCancel()"
+    (dismissed)="cancelling.set(null)"
   />
 </section>

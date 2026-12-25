@@ -582,7 +582,7 @@ describe('SubmissionsPage', () => {
       expect(moduleBox(11)?.checked).toBe(true);
       expect(result()).toBe('true');
       expect(byTestId('module-selection-warning')).toBeNull();
-      expect(byTestId('submission-deadline')?.textContent).toContain('30/01/2028');
+      expect(byTestId('submission-deadline')?.textContent).toContain('dom 30/01/28');
 
       const request = await fillAndSend();
       expect((request.request.body as FormData).get('expectedNumber')).toBe('3');

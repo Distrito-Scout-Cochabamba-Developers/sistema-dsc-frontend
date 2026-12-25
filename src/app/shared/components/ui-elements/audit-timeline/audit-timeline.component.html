@@ -14,8 +14,8 @@
         <p class="mt-0.5 flex flex-wrap gap-x-2 text-sm text-dsc-muted">
           <span data-testid="audit-timeline-actor" class="break-words">{{ event.actor }}</span>
           <span aria-hidden="true">·</span>
-          <time data-testid="audit-timeline-at" [attr.datetime]="event.at.toISOString()">
-            {{ event.at | date: 'dd/MM/yyyy HH:mm' : '-0400' }}
+          <time data-testid="audit-timeline-at" class="whitespace-nowrap tabular-nums" [attr.datetime]="event.at">
+            {{ event.at | dscDateTime }}
           </time>
         </p>
 

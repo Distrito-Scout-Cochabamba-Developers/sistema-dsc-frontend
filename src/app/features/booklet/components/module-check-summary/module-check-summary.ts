@@ -61,7 +61,8 @@ function toOutcome(meetsRequirement: boolean | null): CheckOutcome {
         <p class="mt-1 mb-0 text-xs text-dsc-muted tabular-nums">
           Requisito del nivel {{ current.levelCode }}: al menos {{ requirement.minMandatory }}
           {{ requirement.minMandatory === 1 ? 'obligatorio' : 'obligatorios' }} y
-          {{ requirement.total }} en total (cotejo al {{ current.asOf | dscDate }}).
+          {{ requirement.total }} en total (cotejo al
+          <span class="whitespace-nowrap">{{ current.asOf | dscDate }}</span>).
         </p>
       }
       @if (modules() !== 'hidden') {
@@ -71,7 +72,7 @@ function toOutcome(meetsRequirement: boolean | null): CheckOutcome {
               <span class="min-w-0 font-medium wrap-anywhere text-dsc-text">{{ module.name }}</span>
               <div class="flex items-center gap-2">
                 <app-status-badge [status]="module.kind" size="sm" />
-                <span class="text-dsc-muted tabular-nums">{{ module.approvalDate | dscDate }}</span>
+                <span class="whitespace-nowrap text-dsc-muted tabular-nums">{{ module.approvalDate | dscDate }}</span>
               </div>
             </li>
           } @empty {

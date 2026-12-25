@@ -1,0 +1,62 @@
+<article
+  class="flex h-full flex-col rounded-2xl border border-dsc-border bg-dsc-background p-5 shadow-sm"
+  [class.border-dsc-primary]="badge() === 'available'"
+  [class.border-dsc-primary/40]="badge() === 'enrolled'"
+>
+  <div class="flex flex-wrap items-start justify-between gap-2">
+    @if (lines().length > 0) {
+      <app-training-calendar-lines [lines]="lines()" />
+    }
+    <app-badge data-testid="session-status" class="ml-auto" size="sm" [variant]="badgeStyle().variant" [color]="badgeStyle().color">
+      {{ sessionBadgeLabel(badge()) }}
+    </app-badge>
+  </div>
+  <h3 class="mt-2 m-0 text-lg font-bold text-dsc-text">{{ session().moduleName }}</h3>
+  @if (mandatoryLevels(); as levels) {
+    <p data-testid="session-mandatory" class="mt-1 mb-0 text-sm text-dsc-muted">
+      Obligatorio para {{ levels }}
+    </p>
+  }
+  <ul class="mt-2 mb-0 flex list-none flex-col gap-0.5 p-0 text-sm font-medium text-dsc-text tabular-nums">
+    @for (line of when(); track $index) {
+      <li data-testid="session-when" [class.font-bold]="line.onDay">
+        {{ line.text }}
+        @if (line.onDay) {
+          <span data-testid="session-on-day" class="whitespace-nowrap text-dsc-dark">· Este día</span>
+        }
+      </li>
+    }
+  </ul>
+  @if (session().location) {
+    <p class="mt-1 mb-0 break-words text-sm text-dsc-muted">{{ session().location }}</p>
+  }
+  @for (item of assignedInstructors(); track $index) {
+    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-dsc-text">
+      <span class="font-medium">{{ item.fullName }}</span>
+      <app-instructor-badge [type]="item.type" size="sm" />
+      @if (item.institution) {
+        <span class="text-xs text-dsc-muted">· {{ item.institution }}</span>
+      }
+    </div>
+  }
+  <p class="mt-2 mb-0 text-sm font-medium text-dsc-text">{{ sessionSeatsLabel(session()) }}</p>
+  <div class="mt-4 flex flex-1 items-end">
+    @if (canEnroll(session())) {
+      <app-button (clicked)="enroll.emit(session())">Inscribirme</app-button>
+    } @else if (badge() === 'enrolled') {
+      <div class="flex flex-wrap items-center gap-x-2">
+        <p class="m-0 text-sm font-semibold text-dsc-text">Ya estás inscrito</p>
+        @if (canCancelEnrollment(session())) {
+          <app-button
+            data-testid="cancel-enrollment"
+            class="[&>button]:min-h-11"
+            variant="text"
+            [ariaLabel]="'Cancelar inscripción en ' + session().moduleName"
+            (clicked)="cancelEnrollment.emit(session())"
+            >Cancelar inscripción</app-button
+          >
+        }
+      </div>
+    }
+  </div>
+</article>

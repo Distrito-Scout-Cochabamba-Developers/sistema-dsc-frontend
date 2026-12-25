@@ -19,7 +19,7 @@
             }
           </p>
           <p class="mt-1 mb-0 text-sm text-dsc-muted">
-            Enviado el <span class="tabular-nums">{{ ready.submission.submittedAt | dscDate }}</span>
+            Enviado el <span class="whitespace-nowrap tabular-nums">{{ ready.submission.submittedAt | dscDate }}</span>
             por {{ ready.submission.submittedBy.fullName }}
           </p>
         </div>
@@ -98,7 +98,7 @@
         title="Esta revisión ya terminó"
       >
         @if (ready.submission.review; as review) {
-          Revisado el {{ review.finishedAt | dscDate }} por {{ review.reviewer.fullName }}.
+          Revisado el <span class="whitespace-nowrap tabular-nums">{{ review.finishedAt | dscDate }}</span> por {{ review.reviewer.fullName }}.
         } @else {
           Este envío ya no admite nuevas observaciones.
         }

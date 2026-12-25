@@ -1,17 +1,33 @@
-import { DscDatePipe } from './dsc-date.pipe';
+import { DscDatePipe, DscDateTimePipe } from './dsc-date.pipe';
 
 describe('DscDatePipe', () => {
   const pipe = new DscDatePipe();
 
-  it('formatea una fecha yyyy-MM-dd como dd/MM/yyyy sin desplazarla por zona horaria', () => {
-    expect(pipe.transform('2025-01-01')).toBe('01/01/2025');
+  it('formatea una fecha yyyy-MM-dd sin desplazarla por zona horaria', () => {
+    expect(pipe.transform('2025-01-01')).toBe('mié 01/01/25');
   });
 
   it('formatea un instante ISO en hora de Bolivia', () => {
-    expect(pipe.transform('2026-12-05T02:30:00Z')).toBe('04/12/2026');
+    expect(pipe.transform('2026-12-05T02:30:00Z')).toBe('vie 04/12/26');
+  });
+
+  it('admite el día completo', () => {
+    expect(pipe.transform('2025-01-01', 'long')).toBe('Miércoles 01/01/25');
   });
 
   it('devuelve cadena vacía sin fecha', () => {
     expect(pipe.transform(null)).toBe('');
+  });
+});
+
+describe('DscDateTimePipe', () => {
+  const pipe = new DscDateTimePipe();
+
+  it('formatea fecha y hora de Bolivia', () => {
+    expect(pipe.transform('2026-12-05T02:30:00Z')).toBe('vie 04/12/26, 22:30');
+  });
+
+  it('devuelve cadena vacía sin valor', () => {
+    expect(pipe.transform(undefined)).toBe('');
   });
 });

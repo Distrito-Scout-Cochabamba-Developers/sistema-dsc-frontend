@@ -1,5 +1,5 @@
 /**
- * Tarjeta de programación: estado, disertante, cupos y CTA de inscripción.
+ * Tarjeta de programación: estado, sesiones, disertante, cupos e inscripción propia.
  */
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
@@ -10,66 +10,40 @@ import {
   type BadgeVariant,
 } from '@shared/components/ui-elements/badge/badge.component';
 import { InstructorBadgeComponent } from '@shared/components/ui-elements/instructor-badge/instructor-badge.component';
+import { sessionWhen } from '@shared/utils/session-when';
 
+import { isoDateTimeToLocalDate } from '../calendar-month.utils';
 import {
   assignedCalendarInstructors,
+  canCancelEnrollment,
   canEnroll,
+  mandatoryLevelNames,
   sessionBadge,
   sessionBadgeLabel,
+  sessionLines,
   sessionSeatsLabel,
 } from '../calendar-session.utils';
-import { formatSessionWhen } from '../calendar-month.utils';
 import type { CalendarSessionApiDto, CalendarSessionBadge } from '../training-calendar.models';
+import { TrainingCalendarLines } from './training-calendar-lines';
 
 @Component({
   selector: 'app-training-calendar-session-card',
-  imports: [BadgeComponent, ButtonComponent, InstructorBadgeComponent],
+  imports: [BadgeComponent, ButtonComponent, InstructorBadgeComponent, TrainingCalendarLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <article
-      class="flex h-full flex-col rounded-2xl border border-dsc-border bg-dsc-background p-5 shadow-sm"
-      [class.border-dsc-primary]="badge() === 'available'"
-      [class.border-dsc-primary/40]="badge() === 'enrolled'"
-    >
-      <div class="flex flex-wrap items-start justify-between gap-2">
-        <p class="m-0 text-xs font-semibold tracking-wide text-dsc-dark">
-          {{ session().moduleTypeName }}
-        </p>
-        <app-badge size="sm" [variant]="badgeStyle().variant" [color]="badgeStyle().color">
-          {{ sessionBadgeLabel(badge()) }}
-        </app-badge>
-      </div>
-      <h3 class="mt-2 m-0 text-lg font-bold text-dsc-text">{{ session().moduleName }}</h3>
-      <p class="mt-2 mb-0 text-sm text-dsc-muted">{{ formatSessionWhen(session().startsAt) }}</p>
-      @if (session().location) {
-        <p class="mt-1 mb-0 break-words text-sm text-dsc-muted">{{ session().location }}</p>
-      }
-      @for (item of assignedInstructors(); track $index) {
-        <div class="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-dsc-text">
-          <span class="font-medium">{{ item.fullName }}</span>
-          <app-instructor-badge [type]="item.type" size="sm" />
-          @if (item.institution) {
-            <span class="text-xs text-dsc-muted">· {{ item.institution }}</span>
-          }
-        </div>
-      }
-      <p class="mt-2 mb-0 text-sm font-medium text-dsc-text">{{ sessionSeatsLabel(session()) }}</p>
-      <div class="mt-4 flex flex-1 items-end">
-        @if (canEnroll(session())) {
-          <app-button (clicked)="enroll.emit(session())">Inscribirme</app-button>
-        } @else if (badge() === 'enrolled') {
-          <p class="m-0 text-sm font-semibold text-dsc-dark">Ya estás inscrito</p>
-        }
-      </div>
-    </article>
-  `,
+  templateUrl: './training-calendar-session-card.html',
 })
 export class TrainingCalendarSessionCard {
   /** Programación a mostrar. */
   readonly session = input.required<CalendarSessionApiDto>();
 
+  /** Día elegido (`YYYY-MM-DD`): señala qué sesiones caen en él si la programación tiene varias. */
+  readonly day = input<string | null>(null);
+
   /** El usuario quiere inscribirse. */
   readonly enroll = output<CalendarSessionApiDto>();
+
+  /** El usuario quiere cancelar su inscripción. */
+  readonly cancelEnrollment = output<CalendarSessionApiDto>();
 
   protected readonly badge = computed(() => sessionBadge(this.session()));
 
@@ -78,10 +52,22 @@ export class TrainingCalendarSessionCard {
     assignedCalendarInstructors(this.session()),
   );
 
-  protected readonly formatSessionWhen = formatSessionWhen;
+  protected readonly lines = computed(() => sessionLines(this.session()));
+  protected readonly mandatoryLevels = computed(() => mandatoryLevelNames(this.session()));
+
+  /** Una línea por sesión. */
+  protected readonly when = computed(() => {
+    const schedules = this.session().schedules ?? [];
+    const day = schedules.length > 1 ? this.day() : null;
+    return sessionWhen(this.session()).map((text, index) => ({
+      text,
+      onDay: day !== null && isoDateTimeToLocalDate(schedules[index]!.startsAt) === day,
+    }));
+  });
   protected readonly sessionBadgeLabel = sessionBadgeLabel;
   protected readonly sessionSeatsLabel = sessionSeatsLabel;
   protected readonly canEnroll = canEnroll;
+  protected readonly canCancelEnrollment = canCancelEnrollment;
 
   protected readonly badgeStyle = computed(() => this.badgeStyleFor(this.badge()));
 

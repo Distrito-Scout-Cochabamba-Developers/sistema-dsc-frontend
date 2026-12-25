@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -22,6 +21,7 @@ import { TextFieldComponent } from '@shared/components/form-controls/text-field/
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { BadgeComponent } from '@shared/components/ui-elements/badge/badge.component';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
+import { sessionWhen, type SessionSchedule } from '@shared/utils/session-when';
 import {
   EXTENSION_REQUIRED_MESSAGE,
   EXTENSION_REQUIRED_TYPE,
@@ -39,6 +39,7 @@ interface SessionOption {
   readonly moduleName: string;
   readonly startsAt: string;
   readonly endsAt: string;
+  readonly schedules?: readonly SessionSchedule[];
   readonly location: string | null;
   readonly isEnrollmentOpen: boolean;
 }
@@ -68,7 +69,6 @@ const RETRY_RESOLUTIONS: ReadonlyMap<string, string> = new Map([
   selector: 'app-secretariat-enrollment-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
     DatePickerComponent,
     SelectComponent,
     SecretariatNewRoverForm,
@@ -94,6 +94,7 @@ export class SecretariatEnrollmentPanel {
   ];
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly sessionWhen = sessionWhen;
   protected readonly auth = inject(AuthSessionService);
   protected readonly sessions = signal<readonly SessionOption[] | null>(null);
   protected readonly sessionsFailed = signal(false);

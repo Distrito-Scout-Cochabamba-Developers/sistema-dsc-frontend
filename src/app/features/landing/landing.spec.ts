@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 
 import type { AuthRoleCode } from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { NotificationToastService } from '@core/services/notification-toast.service';
 
 import { Landing } from './landing';
 
@@ -22,12 +23,15 @@ const EMPTY_HISTORY = { leader: { fullName: 'Ana Rojas' }, levels: [], modules: 
 function session(id: number, day: number, extra: object = {}) {
   return {
     id,
+    moduleCode: `${id}`,
     moduleName: `Módulo ${id}`,
     startsAt: `2099-11-${day}T08:30:00-04:00`,
     endsAt: `2099-11-${day}T12:30:00-04:00`,
     location: null,
     status: 'OPEN',
+    remainingSeats: null,
     isEnrolled: false,
+    isEnrollmentOpen: true,
     ...extra,
   };
 }
@@ -98,6 +102,21 @@ describe('Landing', () => {
   const stepId = () => byTestId('home-step')?.getAttribute('data-step');
   const sessionIds = () =>
     all('upcoming-module').map((item) => item.getAttribute('data-session-id'));
+  const row = (id: number) => root.querySelector<HTMLElement>(`[data-session-id="${id}"]`)!;
+  const rowState = (id: number) => row(id).getAttribute('data-state');
+  const inRow = (id: number, testId: string) => [
+    ...row(id).querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`),
+  ];
+  const enrollButton = (id: number) => row(id).querySelector<HTMLButtonElement>('button');
+  const lineCodes = (id: number) =>
+    inRow(id, 'upcoming-module-line').map((line) => line.textContent?.trim());
+  const cancelButton = (id: number) =>
+    row(id).querySelector<HTMLButtonElement>('[data-testid="upcoming-module-cancel"] button');
+  const cancelDialog = () =>
+    byTestId('cancel-enrollment-confirm')!.closest<HTMLDialogElement>('dialog')!;
+  const cancellationUrl = (id: number) => `${SESSIONS}/${id}/enrollments/me`;
+  const enrollmentUrl = (id: number) => `${SESSIONS}/${id}/enrollments`;
+  const toasts = () => TestBed.inject(NotificationToastService).toasts();
 
   describe('sin sesión', () => {
     it('muestra las tres programaciones más cercanas, el acceso y un solo enlace al calendario', async () => {
@@ -122,6 +141,31 @@ describe('Landing', () => {
       expect(sessionIds()).toEqual(['7', '2', '3']);
       expect(calendarLinks()).toHaveLength(1);
       expect(root.querySelector('a[href="/auth/login"]')).not.toBeNull();
+    });
+
+    it('informa línea, nivel y fecha de cada programación sin ofrecer la inscripción', async () => {
+      render();
+      await respond({
+        [SESSIONS]: [
+          session(1, 25, {
+            lines: [
+              { code: 'PJ', name: 'Programa de Jóvenes' },
+              { code: 'AE', name: 'Adultos en el Escultismo' },
+            ],
+            mandatoryLevels: [{ code: 'IM_III', name: 'Insignia de Madera III' }],
+          }),
+          session(2, 26, { isEnrollmentOpen: false }),
+          session(3, 27, { isEnrolled: true, canCancelEnrollment: true }),
+        ],
+      });
+
+      expect(root.querySelectorAll('[data-testid="upcoming-module"] button')).toHaveLength(0);
+      expect(lineCodes(1)).toEqual(['PJ', 'AE']);
+      expect(inRow(1, 'upcoming-module-requirement')[0]?.textContent).toContain(
+        'Insignia de Madera III',
+      );
+      expect(inRow(1, 'upcoming-module-date')[0]?.textContent).toContain('25/11/99');
+      expect([rowState(1), rowState(2)]).toEqual(['open', 'closed']);
     });
 
     it('ofrece un acceso directo a Especialidades', async () => {
@@ -195,6 +239,370 @@ describe('Landing', () => {
       expect(sessionIds()).toEqual(['2', '1']);
     });
 
+    it('muestra todas las inscritas y hasta cuatro más, con prioridad para las que admiten inscripción', async () => {
+      signIn();
+      render();
+      await respond({
+        [SESSIONS]: [
+          session(1, 10, { isEnrollmentOpen: false }),
+          session(2, 11),
+          session(3, 12),
+          session(4, 13),
+          session(5, 14),
+          ...[6, 7, 8, 9, 10].map((id) => session(id, 15 + id, { isEnrolled: true })),
+        ],
+      });
+
+      expect(sessionIds()).toEqual(['6', '7', '8', '9', '10', '2', '3', '4', '5']);
+    });
+
+    it('inscribe en un clic y actualiza la fila sin moverla ni perder el foco', async () => {
+      signIn();
+      render();
+      await respond({ [SESSIONS]: [session(1, 25), session(2, 26), session(3, 27)] });
+
+      expect(enrollButton(2)!.getAttribute('aria-label')).toContain('Módulo 2');
+      expect(enrollButton(2)!.getAttribute('aria-label')).toContain('26/11/99');
+      enrollButton(2)!.click();
+      fixture.detectChanges();
+
+      expect(enrollButton(2)!.disabled).toBe(true);
+      expect(enrollButton(1)!.disabled).toBe(false);
+      const request = http.expectOne({ method: 'POST', url: enrollmentUrl(2) });
+      request.flush({ enrollmentId: 5, session: session(2, 26, { isEnrolled: true }) });
+      await settle();
+
+      expect(sessionIds()).toEqual(['1', '2', '3']);
+      expect(rowState(2)).toBe('enrolled');
+      expect(enrollButton(2)).toBeNull();
+      expect(document.activeElement).toBe(row(2));
+      expect(toasts()).toHaveLength(1);
+      expect(toasts()[0]).toMatchObject({ kind: 'success' });
+      expect(toasts()[0]?.message).toContain('Módulo 2');
+      expect(toasts()[0]?.message).toContain('26/11/99');
+    });
+
+    it('un doble clic envía una sola inscripción y otra fila puede inscribirse a la vez', async () => {
+      signIn();
+      render();
+      await respond({ [SESSIONS]: [session(1, 25), session(2, 26)] });
+
+      enrollButton(1)!.click();
+      enrollButton(1)!.click();
+      enrollButton(2)!.click();
+      fixture.detectChanges();
+
+      const first = http.expectOne(enrollmentUrl(1));
+      const second = http.expectOne(enrollmentUrl(2));
+      second.flush({ enrollmentId: 6, session: session(2, 26, { isEnrolled: true }) });
+      await settle();
+      expect(enrollButton(1)!.disabled).toBe(true);
+      expect(rowState(2)).toBe('enrolled');
+
+      first.flush({ enrollmentId: 7, session: session(1, 25, { isEnrolled: true }) });
+      await settle();
+      expect(rowState(1)).toBe('enrolled');
+    });
+
+    it('un 409 informa el motivo y vuelve a pedir las programaciones', async () => {
+      signIn();
+      render();
+      await respond({ [SESSIONS]: [session(1, 25), session(2, 26)] });
+
+      enrollButton(2)!.click();
+      http
+        .expectOne(enrollmentUrl(2))
+        .flush({ detail: 'Motivo del servidor' }, { status: 409, statusText: 'Conflict' });
+      // La recarga queda pendiente: `whenStable` no terminaría.
+      fixture.detectChanges();
+      await respond({
+        [SESSIONS]: [
+          session(1, 25),
+          session(2, 26, { status: 'FULL', remainingSeats: 0, isEnrollmentOpen: false }),
+        ],
+      });
+
+      expect(toasts()[0]).toMatchObject({ kind: 'error', message: 'Motivo del servidor' });
+      expect(sessionIds()).toEqual(['1', '2']);
+      expect(rowState(2)).toBe('full');
+      expect(enrollButton(2)).toBeNull();
+    });
+
+    it('otro error deja el botón listo para reintentar, sin volver a pedir las programaciones', async () => {
+      signIn();
+      render();
+      await respond({ [SESSIONS]: [session(1, 25)] });
+
+      enrollButton(1)!.click();
+      http.expectOne(enrollmentUrl(1)).flush(null, { status: 500, statusText: 'Error' });
+      await settle();
+
+      http.expectNone(SESSIONS);
+      expect(toasts()[0]?.kind).toBe('error');
+      expect(enrollButton(1)!.disabled).toBe(false);
+    });
+
+    describe('cancelar la inscripción', () => {
+      const enrolled = { isEnrolled: true, canCancelEnrollment: true };
+
+      function openDialog(id: number): void {
+        cancelButton(id)!.focus();
+        cancelButton(id)!.click();
+        fixture.detectChanges();
+      }
+
+      function decide(choice: 'confirm' | 'keep'): void {
+        byTestId(`cancel-enrollment-${choice}`)!.querySelector('button')!.click();
+        fixture.detectChanges();
+      }
+
+      async function renderWith(...sessions: object[]): Promise<void> {
+        signIn();
+        render();
+        await respond({ [SESSIONS]: sessions });
+      }
+
+      it('pide confirmación, envía una sola petición y conserva el lugar de una inscrita al cargar', async () => {
+        await renderWith(
+          ...[1, 2, 3, 4, 5].map((id) => session(id, 10 + id)),
+          session(6, 20, enrolled),
+          session(7, 21, enrolled),
+        );
+        expect(sessionIds()).toEqual(['6', '7', '1', '2', '3', '4']);
+        expect(cancelButton(7)!.getAttribute('aria-label')).toContain('Módulo 7');
+        expect(cancelButton(7)!.getAttribute('aria-label')).toContain('21/11/99');
+
+        openDialog(7);
+        http.expectNone(cancellationUrl(7));
+        expect(cancelDialog().open).toBe(true);
+        expect(cancelDialog().textContent).toContain('Módulo 7');
+        expect(cancelDialog().textContent).toContain('21/11/99');
+
+        decide('confirm');
+        decide('confirm');
+        http
+          .expectOne({ method: 'DELETE', url: cancellationUrl(7) })
+          .flush(session(7, 21, { canCancelEnrollment: false }));
+        await settle();
+
+        expect(cancelDialog().open).toBe(false);
+        expect(sessionIds()).toEqual(['6', '7', '1', '2', '3', '4']);
+        expect(rowState(7)).toBe('open');
+        expect(cancelButton(7)).toBeNull();
+        expect(document.activeElement).toBe(row(7));
+        expect(toasts()).toHaveLength(1);
+        expect(toasts()[0]).toMatchObject({ kind: 'success' });
+        expect(toasts()[0]?.message).toContain('Módulo 7');
+
+        enrollButton(7)!.click();
+        http
+          .expectOne({ method: 'POST', url: enrollmentUrl(7) })
+          .flush({ enrollmentId: 8, session: session(7, 21, enrolled) });
+        await settle();
+        expect(sessionIds()).toEqual(['6', '7', '1', '2', '3', '4']);
+        expect(cancelButton(7)).not.toBeNull();
+      });
+
+      it('deshace una inscripción recién hecha sin mover la fila y permite repetirla', async () => {
+        await renderWith(session(1, 25), session(2, 26), session(3, 27));
+
+        for (let round = 0; round < 2; round++) {
+          enrollButton(2)!.click();
+          http
+            .expectOne({ method: 'POST', url: enrollmentUrl(2) })
+            .flush({ enrollmentId: 5, session: session(2, 26, enrolled) });
+          await settle();
+          expect(rowState(2)).toBe('enrolled');
+
+          openDialog(2);
+          decide('confirm');
+          http.expectOne({ method: 'DELETE', url: cancellationUrl(2) }).flush(session(2, 26));
+          await settle();
+          expect(sessionIds()).toEqual(['1', '2', '3']);
+          expect(rowState(2)).toBe('open');
+          expect(enrollButton(2)!.disabled).toBe(false);
+        }
+      });
+
+      it('conservar la inscripción no envía nada y devuelve el foco a la acción', async () => {
+        await renderWith(session(1, 25, enrolled));
+
+        openDialog(1);
+        decide('keep');
+        await settle();
+
+        http.expectNone(cancellationUrl(1));
+        expect(cancelDialog().open).toBe(false);
+        expect(rowState(1)).toBe('enrolled');
+        expect(document.activeElement).toBe(cancelButton(1));
+      });
+
+      it('sin permiso para cancelar no ofrece la acción', async () => {
+        await renderWith(
+          session(1, 25, { isEnrolled: true }),
+          session(2, 26, { isEnrolled: true, canCancelEnrollment: false }),
+          session(3, 27),
+        );
+
+        expect([1, 2, 3].map(cancelButton)).toEqual([null, null, null]);
+      });
+
+      it.each([
+        { status: 409, reloaded: { isEnrolled: true }, state: 'enrolled' },
+        { status: 404, reloaded: {}, state: 'open' },
+      ])(
+        'un $status informa el motivo y vuelve a pedir las programaciones',
+        async ({ status, reloaded, state }) => {
+          await renderWith(session(1, 25), session(2, 26, enrolled));
+
+          openDialog(2);
+          decide('confirm');
+          http
+            .expectOne(cancellationUrl(2))
+            .flush({ detail: 'Motivo del servidor' }, { status, statusText: 'Error' });
+          // La recarga queda pendiente: `whenStable` no terminaría.
+          fixture.detectChanges();
+          expect(cancelDialog().open).toBe(false);
+          await respond({ [SESSIONS]: [session(1, 25), session(2, 26, reloaded)] });
+
+          expect(toasts()[0]).toMatchObject({ kind: 'error', message: 'Motivo del servidor' });
+          expect(sessionIds()).toEqual(['2', '1']);
+          expect(rowState(2)).toBe(state);
+          expect(cancelButton(2)).toBeNull();
+          expect(document.activeElement).toBe(row(2));
+        },
+      );
+
+      it('otro error cierra el diálogo y deja la acción lista para reintentar', async () => {
+        await renderWith(session(1, 25, enrolled));
+
+        openDialog(1);
+        decide('confirm');
+        http.expectOne(cancellationUrl(1)).flush(null, { status: 500, statusText: 'Error' });
+        await settle();
+
+        http.expectNone(SESSIONS);
+        expect(toasts()[0]?.kind).toBe('error');
+        expect(cancelDialog().open).toBe(false);
+        expect(cancelButton(1)!.disabled).toBe(false);
+        expect(document.activeElement).toBe(cancelButton(1));
+      });
+
+      it('salir de la portada no interrumpe la cancelación', async () => {
+        await renderWith(session(1, 25, enrolled));
+
+        openDialog(1);
+        decide('confirm');
+        const request = http.expectOne(cancellationUrl(1));
+        fixture.destroy();
+
+        expect(request.cancelled).toBe(false);
+        request.flush(session(1, 25));
+        expect(toasts()[0]).toMatchObject({ kind: 'success' });
+      });
+    });
+
+    it('sin cupo o con la inscripción cerrada no ofrece el botón', async () => {
+      signIn();
+      render();
+      await respond({
+        [SESSIONS]: [
+          session(1, 25, { status: 'FULL', isEnrollmentOpen: false }),
+          session(2, 26, { remainingSeats: 0, isEnrollmentOpen: false }),
+          session(3, 27, { isEnrollmentOpen: false }),
+          session(4, 28, { isEnrolled: true, isEnrollmentOpen: false }),
+        ],
+      });
+
+      expect([1, 2, 3, 4].map(rowState)).toEqual(['full', 'full', 'closed', 'enrolled']);
+      expect([1, 2, 3, 4].map(enrollButton)).toEqual([null, null, null, null]);
+    });
+
+    it('muestra todas las líneas y sesiones, y usa los datos anteriores si faltan', async () => {
+      signIn();
+      render();
+      await respond({
+        [SESSIONS]: [
+          session(1, 20, {
+            lines: [
+              { code: 'PJ', name: 'Programa de Jóvenes' },
+              { code: 'GI', name: 'Gestión Institucional' },
+              { code: 'AE', name: 'Adultos en el Escultismo' },
+            ],
+            schedules: [20, 21, 27].map((day) => ({
+              startsAt: `2099-11-${day}T21:00:00-04:00`,
+              endsAt: `2099-11-${day}T22:30:00-04:00`,
+            })),
+          }),
+          session(2, 28, { lines: [], moduleTypeCode: 'GI', moduleTypeName: 'Línea anterior' }),
+          session(3, 29),
+        ],
+      });
+
+      const dates = inRow(1, 'upcoming-module-date').map((item) => item.textContent);
+      expect(dates).toHaveLength(3);
+      ['20/11/99', '21/11/99', '27/11/99'].forEach((date, index) =>
+        expect(dates[index]).toContain(date),
+      );
+      expect(lineCodes(1)).toEqual(['PJ', 'GI', 'AE']);
+      expect(inRow(1, 'upcoming-module-lines')[0]?.textContent).toContain('Gestión Institucional');
+      expect(lineCodes(2)).toEqual(['GI']);
+      expect(inRow(3, 'upcoming-module-lines')).toHaveLength(0);
+      expect(inRow(2, 'upcoming-module-date')).toHaveLength(1);
+    });
+
+    it('distingue lo obligatorio para el nivel de la persona, para otro nivel y lo ya aprobado', async () => {
+      const own = { code: 'IM_I_II', name: 'Insignia de Madera I-II' };
+      const next = { code: 'IM_III', name: 'Insignia de Madera III' };
+      const other = { code: 'GROUP', name: 'Nivel Grupo' };
+      signIn();
+      render();
+      await respond({
+        [BOOKLETS]: {
+          start: { canStart: true, levelCode: next.code, levelName: next.name },
+          booklets: [
+            {
+              id: 9,
+              levelCode: own.code,
+              levelName: own.name,
+              status: 'IN_PROGRESS',
+              submissions: [],
+            },
+            {
+              id: 8,
+              levelCode: other.code,
+              levelName: other.name,
+              status: 'LEVEL_CONFIRMED',
+              submissions: [],
+            },
+          ],
+        },
+        [HISTORY]: {
+          ...EMPTY_HISTORY,
+          modules: [
+            { moduleId: 4, approved: true, presentableToday: true },
+            { moduleId: 1, approved: true, presentableToday: false },
+          ],
+        },
+        [SESSIONS]: [
+          session(1, 24, { mandatoryLevels: [other, own], isEnrolled: true }),
+          session(2, 25, { mandatoryLevels: [next] }),
+          session(3, 26, { mandatoryLevels: [other] }),
+          session(4, 27, { mandatoryLevels: [own] }),
+          session(5, 28, { mandatoryLevels: [] }),
+        ],
+      });
+
+      const requirement = (id: number) => inRow(id, 'upcoming-module-requirement')[0];
+      expect(
+        [1, 2, 3, 4, 5].map((id) => requirement(id)?.getAttribute('data-requirement')),
+      ).toEqual(['own', 'own', 'other', 'approved', undefined]);
+      expect(requirement(1)?.textContent).toContain(own.name);
+      expect(requirement(1)?.textContent).not.toContain(other.name);
+      expect(requirement(3)?.textContent).toContain(other.name);
+      expect(enrollButton(4)).not.toBeNull();
+    });
+
     it('muestra el cuadernillo abierto con su siguiente paso y fecha límite', async () => {
       signIn();
       render();
@@ -224,7 +632,7 @@ describe('Landing', () => {
       expect(byTestId('home-step-action')?.getAttribute('href')).toBe(
         '/formacion/cuadernillo/9/envios',
       );
-      expect(byTestId('home-deadline')?.textContent).toContain('08/05/2027');
+      expect(byTestId('home-deadline')?.textContent).toContain('08/05/27');
       expect(byTestId('home-deadline')?.querySelector('[data-status="OVERDUE"]')).not.toBeNull();
       expect(byTestId('home-booklet')?.textContent).toContain('Daniel Vargas');
     });

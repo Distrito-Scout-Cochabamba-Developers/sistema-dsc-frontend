@@ -17,15 +17,21 @@ import {
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SummaryList, type SummaryItem } from '@shared/components/summary-list';
 import { InstructorBadgeComponent } from '@shared/components/ui-elements/instructor-badge/instructor-badge.component';
+import { sessionWhen } from '@shared/utils/session-when';
 
-import { formatSessionWhen } from '../calendar-month.utils';
-import { assignedCalendarInstructors, sessionSeatsLabel } from '../calendar-session.utils';
+import {
+  assignedCalendarInstructors,
+  mandatoryLevelNames,
+  sessionLines,
+  sessionSeatsLabel,
+} from '../calendar-session.utils';
 import type { CalendarSessionApiDto } from '../training-calendar.models';
+import { TrainingCalendarLines } from './training-calendar-lines';
 
 @Component({
   selector: 'app-training-calendar-enroll-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, InstructorBadgeComponent, SummaryList],
+  imports: [ButtonComponent, InstructorBadgeComponent, SummaryList, TrainingCalendarLines],
   templateUrl: './training-calendar-enroll-dialog.html',
   styles: `
     :host {
@@ -67,21 +73,25 @@ export class TrainingCalendarEnrollDialog {
     return session ? assignedCalendarInstructors(session) : [];
   });
 
+  protected readonly lines = computed(() => {
+    const session = this.session();
+    return session ? sessionLines(session) : [];
+  });
+
   protected readonly summaryItems = computed<readonly SummaryItem[]>(() => {
     const session = this.session();
     if (!session) {
       return [];
     }
 
+    const mandatoryLevels = mandatoryLevelNames(session);
     const items: SummaryItem[] = [
       { label: 'Módulo', value: session.moduleName },
-      { label: 'Cuando', value: formatSessionWhen(session.startsAt) },
+      ...(mandatoryLevels ? [{ label: 'Obligatorio para', value: mandatoryLevels }] : []),
+      { label: 'Cuándo', value: sessionWhen(session) },
+      ...(session.location ? [{ label: 'Lugar', value: session.location }] : []),
       { label: 'Cupos', value: sessionSeatsLabel(session) },
     ];
-
-    if (session.location) {
-      items.splice(2, 0, { label: 'Lugar', value: session.location });
-    }
 
     return items;
   });

@@ -163,7 +163,7 @@ describe('TrainingHistoryPage', () => {
     const row = rowsOf('modules-table')[0];
     expect(statusesIn(row, 'status')).toEqual(['APPROVED']);
     expect(statusesIn(row, 'presentable')).toEqual(['PRESENTABLE']);
-    expect(row?.querySelector('[data-column="approvalDate"]')?.textContent).toContain('15/03/2025');
+    expect(row?.querySelector('[data-column="approvalDate"]')?.textContent).toContain('sáb 15/03/25');
   });
 
   it('marca aprobado pero No presentable un módulo de hace más de 2 años', async () => {
@@ -242,7 +242,7 @@ describe('TrainingHistoryPage', () => {
     expect(statusesIn(manualRow, 'origin')).toEqual(['MANUAL_REGISTRATION']);
     expect(statusesIn(confirmedRow, 'origin')).toEqual(['LEVEL_CONFIRMATION']);
     expect(manualRow?.querySelector('[data-column="grantedOn"]')?.textContent).toContain(
-      '10/08/2025',
+      'dom 10/08/25',
     );
   });
 

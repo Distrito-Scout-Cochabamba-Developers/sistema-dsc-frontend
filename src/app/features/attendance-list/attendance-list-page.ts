@@ -25,14 +25,13 @@ import {
 } from '@shared/components/form-controls/attendance-checklist/attendance-checklist.component';
 import { StateCard } from '@shared/components/state-card';
 import { ReasonDialogComponent } from '@shared/components/overlays/reason-dialog/reason-dialog';
+import { DscDatePipe, DscDateTimePipe } from '@shared/pipes/dsc-date.pipe';
 
 import { AttendanceAlreadyRecordedError, attendanceListErrorMessage } from './attendance-list.errors';
 import type { AttendanceListDto } from './attendance-list.models';
 import { CorrectionHistoryComponent } from './components/correction-history/correction-history.component';
 import {
   ATTENDANCE_SESSIONS_PATH,
-  formatBoliviaInstant,
-  formatSessionDate,
   toAttendanceEntries,
   toChecklistAttendees,
 } from './attendance-list.presentation';
@@ -66,6 +65,8 @@ export type AttendanceListMode = 'record' | 'readonly' | 'unavailable';
     AttendanceChecklistComponent,
     StateCard,
     CorrectionHistoryComponent,
+    DscDatePipe,
+    DscDateTimePipe,
     ReasonDialogComponent,
   ],
   templateUrl: './attendance-list-page.html',
@@ -125,8 +126,6 @@ export class AttendanceListPage implements OnInit {
   });
 
   protected readonly sessionsPath = ATTENDANCE_SESSIONS_PATH;
-  protected readonly formatSessionDate = formatSessionDate;
-  protected readonly formatBoliviaInstant = formatBoliviaInstant;
 
   ngOnInit(): void {
     this.reload();

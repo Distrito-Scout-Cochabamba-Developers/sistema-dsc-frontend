@@ -6,7 +6,15 @@ import { BOOKLET_SUPERVISION_ROLES, LEVEL_CONFIRMATION_ROLES } from '@core/model
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { apiUrl } from '@core/utils/api-url.utils';
 
-import type { HomeBooklets, HomeSession, HomeTask, HomeTrainingHistory } from '../home.models';
+import type {
+  HomeBooklets,
+  HomeEnrollment,
+  HomeSession,
+  HomeTask,
+  HomeTrainingHistory,
+} from '../home.models';
+
+const SESSIONS_PATH = '/api/v1/calendar/sessions';
 
 interface AdvisorySummary {
   readonly status: string;
@@ -43,7 +51,7 @@ function countTask(
 }
 
 /**
- * Reúne en modo lectura los datos de la portada.
+ * Reúne los datos de la portada y gestiona las inscripciones de la persona de la sesión.
  *
  * @remarks
  * Usa modelos mínimos propios para no depender de otras features.
@@ -60,7 +68,7 @@ export class HomeService {
     const from = startOfToday.getTime();
 
     return this.http
-      .get<readonly HomeSession[]>(apiUrl('/api/v1/calendar/sessions'))
+      .get<readonly HomeSession[]>(apiUrl(SESSIONS_PATH))
       .pipe(
         map((sessions) =>
           sessions
@@ -71,6 +79,26 @@ export class HomeService {
             .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
         ),
       );
+  }
+
+  /**
+   * Inscribe a la persona de la sesión en todas las sesiones de una programación.
+   *
+   * @param sessionId - Id de la programación.
+   * @returns La inscripción con la programación actualizada; 409 si ya no se puede inscribir.
+   */
+  enroll(sessionId: number): Observable<HomeEnrollment> {
+    return this.http.post<HomeEnrollment>(apiUrl(`${SESSIONS_PATH}/${sessionId}/enrollments`), {});
+  }
+
+  /**
+   * Cancela la inscripción propia a una programación.
+   *
+   * @param sessionId - Id de la programación.
+   * @returns La programación actualizada; 404 si no hay inscripción, 409 si ya no se puede cancelar.
+   */
+  cancelEnrollment(sessionId: number): Observable<HomeSession> {
+    return this.http.delete<HomeSession>(apiUrl(`${SESSIONS_PATH}/${sessionId}/enrollments/me`));
   }
 
   /** Cuadernillos propios; `null` si la cuenta no tiene un dirigente asociado. */

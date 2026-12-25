@@ -17,13 +17,14 @@
         {{ current.moduleName }}
       </h1>
       <p class="mt-1 mb-0 text-body text-dsc-muted" data-testid="attendance-list-date">
-        Sesión del {{ formatSessionDate(current.sessionDate) }}
+        Sesión del
+        <span class="whitespace-nowrap tabular-nums">{{ current.sessionDate | dscDate: 'long' }}</span>
       </p>
       @if (current.recordedBy; as author) {
         <p class="mt-2 mb-0 text-sm text-dsc-muted" data-testid="attendance-list-recorded-by">
           Anotada por <span class="font-semibold text-dsc-text">{{ author.fullName }}</span>
           @if (current.recordedAt; as recordedAt) {
-            el {{ formatBoliviaInstant(recordedAt) }}
+            el <span class="whitespace-nowrap tabular-nums">{{ recordedAt | dscDateTime }}</span>
           }
         </p>
       }

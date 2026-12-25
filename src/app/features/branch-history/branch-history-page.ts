@@ -14,6 +14,7 @@ import { onSameUrlNavigation } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { BadgeComponent } from '@shared/components/ui-elements/badge/badge.component';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
+import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 
 import {
   BranchRecordDialog,
@@ -38,19 +39,6 @@ export interface BranchRecordDialogRequest {
   readonly record?: BranchRecordDto;
 }
 
-// TODO(#190): migrar a la utilidad/pipe de fecha compartida.
-/**
- * Formatea una fecha ISO `yyyy-MM-dd` como `dd/MM/yyyy` sin pasar por `Date`,
- * para no desplazarla por zona horaria.
- *
- * @param isoDate - Fecha `yyyy-MM-dd`.
- * @returns La fecha en formato `dd/MM/yyyy`.
- */
-export function formatIsoDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-');
-  return `${day}/${month}/${year}`;
-}
-
 /**
  * Pantalla "Mi historial de rama" del perfil: registros de rama del dirigente autenticado
  * y su rama actual destacada.
@@ -62,7 +50,7 @@ export function formatIsoDate(isoDate: string): string {
 @Component({
   selector: 'app-branch-history-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, BadgeComponent, BranchRecordDialog, CardComponent],
+  imports: [ButtonComponent, BadgeComponent, BranchRecordDialog, CardComponent, DscDatePipe],
   templateUrl: './branch-history-page.html',
 })
 export class BranchHistoryPage implements OnInit {
@@ -90,8 +78,6 @@ export class BranchHistoryPage implements OnInit {
 
   /** Rama del registro principal vigente. */
   protected readonly currentBranch = computed(() => this.history()?.currentBranch ?? null);
-
-  protected readonly formatIsoDate = formatIsoDate;
 
   constructor() {
     onSameUrlNavigation(() => this.reload());

@@ -18,10 +18,11 @@ import {
   BadgeComponent,
   type BadgeColor,
 } from '@shared/components/ui-elements/badge/badge.component';
+import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 
 import { attendanceListErrorMessage } from './attendance-list.errors';
 import type { AttendanceSessionDto } from './attendance-list.models';
-import { ATTENDANCE_SESSIONS_PATH, formatSessionDate } from './attendance-list.presentation';
+import { ATTENDANCE_SESSIONS_PATH } from './attendance-list.presentation';
 import { AttendanceListService } from './services/attendance-list.service';
 
 /** Estado de una sesión respecto de su lista de asistencia. */
@@ -59,7 +60,14 @@ export function attendanceSessionStatus(session: AttendanceSessionDto): Attendan
 @Component({
   selector: 'app-attendance-sessions-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, BadgeComponent, EmptyStateComponent, SkeletonComponent, StateCard],
+  imports: [
+    RouterLink,
+    BadgeComponent,
+    DscDatePipe,
+    EmptyStateComponent,
+    SkeletonComponent,
+    StateCard,
+  ],
   templateUrl: './attendance-sessions-page.html',
 })
 export class AttendanceSessionsPage implements OnInit {
@@ -74,7 +82,6 @@ export class AttendanceSessionsPage implements OnInit {
   protected readonly loadError = signal<string | null>(null);
 
   protected readonly sessionsPath = ATTENDANCE_SESSIONS_PATH;
-  protected readonly formatSessionDate = formatSessionDate;
   protected readonly statusOf = attendanceSessionStatus;
   protected readonly badges = STATUS_BADGES;
 

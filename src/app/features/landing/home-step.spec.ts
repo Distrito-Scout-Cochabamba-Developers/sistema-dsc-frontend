@@ -11,6 +11,7 @@ const TASK: HomeTask = {
 
 const BOOKLET: HomeBooklet = {
   id: 2,
+  levelCode: 'IM_I_II',
   levelName: 'Insignia de Madera I-II',
   status: 'IN_PROGRESS',
   advisory: { status: 'ACCEPTED', advisor: { fullName: 'Daniel Vargas' } },

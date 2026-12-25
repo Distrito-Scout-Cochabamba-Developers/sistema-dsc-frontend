@@ -128,7 +128,8 @@
   <ul class="mt-3 mb-0 flex flex-col gap-2 pl-5 text-sm text-dsc-text">
     @for (session of exceeding(); track session.id) {
       <li data-testid="exceeding-session">
-        {{ session.moduleName }} · {{ session.startsAt.slice(0, 10) | dscDate }} ·
+        {{ session.moduleName }} ·
+        <span class="whitespace-nowrap tabular-nums">{{ session.startsAt | dscDate }}</span> ·
         {{ session.capacity === null ? 'sin límite de cupo' : 'cupo ' + session.capacity }}
       </li>
     }

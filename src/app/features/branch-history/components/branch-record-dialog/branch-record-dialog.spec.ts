@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { nativeDateInput, typeDate } from '@shared/components/form-controls/date-picker/date-picker.testing';
 
 import type { BranchRecordDto } from '../../branch-history.models';
 import {
@@ -88,10 +89,8 @@ function choose(fixture: ComponentFixture<TestHost>, id: string, value: string):
   fixture.detectChanges();
 }
 
-function typeDate(fixture: ComponentFixture<TestHost>, id: string, value: string): void {
-  const input = root(fixture).querySelector<HTMLInputElement>(`input#${id}`)!;
-  input.value = value;
-  input.dispatchEvent(new Event('input'));
+function enterDate(fixture: ComponentFixture<TestHost>, id: string, value: string): void {
+  typeDate(root(fixture), id, value);
   fixture.detectChanges();
 }
 
@@ -116,7 +115,7 @@ describe('BranchRecordDialog', () => {
     choose(fixture, 'branch-record-group', '2');
     choose(fixture, 'branch-record-branch', 'SCOUTS');
     choose(fixture, 'branch-record-position', '3');
-    typeDate(fixture, 'branch-record-start', '2024-02-01');
+    enterDate(fixture, 'branch-record-start', '2024-02-01');
     await submitForm(fixture);
 
     const req = http.expectOne('/api/v1/me/branch-history');
@@ -141,7 +140,7 @@ describe('BranchRecordDialog', () => {
       choose(ctx.fixture, 'branch-record-group', '1');
       choose(ctx.fixture, 'branch-record-branch', 'CUBS');
       choose(ctx.fixture, 'branch-record-position', '4');
-      typeDate(ctx.fixture, 'branch-record-start', '2024-03-01');
+      enterDate(ctx.fixture, 'branch-record-start', '2024-03-01');
       await submitForm(ctx.fixture);
       return ctx;
     }
@@ -173,7 +172,7 @@ describe('BranchRecordDialog', () => {
     choose(fixture, 'branch-record-group', '1');
     choose(fixture, 'branch-record-branch', 'ROVERS');
     choose(fixture, 'branch-record-position', '4');
-    typeDate(fixture, 'branch-record-start', '2024-03-01');
+    enterDate(fixture, 'branch-record-start', '2024-03-01');
     const checkbox = root(fixture).querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     checkbox.checked = false;
     checkbox.dispatchEvent(new Event('change'));
@@ -191,9 +190,7 @@ describe('BranchRecordDialog', () => {
     expect(
       root(fixture).querySelector<HTMLSelectElement>('select#branch-record-group')!.value,
     ).toBe('2');
-    expect(root(fixture).querySelector<HTMLInputElement>('input#branch-record-start')!.value).toBe(
-      '2024-02-01',
-    );
+    expect(nativeDateInput(root(fixture), 'branch-record-start').value).toBe('2024-02-01');
     choose(fixture, 'branch-record-position', '4');
     await submitForm(fixture);
 
@@ -220,7 +217,7 @@ describe('BranchRecordDialog', () => {
 
       expect(root(fixture).querySelector('select')).toBeNull();
       expect(root(fixture).textContent).toContain('Grupo San Martín');
-      typeDate(fixture, 'branch-record-end', '2025-06-30');
+      enterDate(fixture, 'branch-record-end', '2025-06-30');
       await submitForm(fixture);
 
       const req = http.expectOne('/api/v1/me/branch-history/7/close');
@@ -245,7 +242,7 @@ describe('BranchRecordDialog', () => {
     it('no acepta un fin anterior al inicio del registro', async () => {
       const { fixture, http } = setup('close', CURRENT_RECORD);
 
-      typeDate(fixture, 'branch-record-end', '2024-01-31');
+      enterDate(fixture, 'branch-record-end', '2024-01-31');
       await submitForm(fixture);
 
       http.expectNone('/api/v1/me/branch-history/7/close');
@@ -304,12 +301,12 @@ describe('BranchRecordDialog', () => {
     vi.setSystemTime(new Date('2026-06-15T02:00:00Z'));
     try {
       const { fixture } = setup();
-      const start = root(fixture).querySelector<HTMLInputElement>('input#branch-record-start')!;
-      const end = root(fixture).querySelector<HTMLInputElement>('input#branch-record-end')!;
+      const start = nativeDateInput(root(fixture), 'branch-record-start');
+      const end = nativeDateInput(root(fixture), 'branch-record-end');
 
       expect(start.max).toBe('2026-06-14');
       expect(end.max).toBe('2026-06-14');
-      typeDate(fixture, 'branch-record-start', '2024-02-01');
+      enterDate(fixture, 'branch-record-start', '2024-02-01');
       expect(end.min).toBe('2024-02-01');
     } finally {
       vi.useRealTimers();
@@ -319,7 +316,7 @@ describe('BranchRecordDialog', () => {
   it('en cierre sin registro no crea uno nuevo', async () => {
     const { fixture, http, host } = setup('close', null);
 
-    typeDate(fixture, 'branch-record-end', '2025-06-30');
+    enterDate(fixture, 'branch-record-end', '2025-06-30');
     await submitForm(fixture);
 
     http.expectNone('/api/v1/me/branch-history');
@@ -340,9 +337,9 @@ describe('BranchRecordDialog', () => {
       choose(ctx.fixture, 'branch-record-group', '1');
       choose(ctx.fixture, 'branch-record-branch', 'CUBS');
       choose(ctx.fixture, 'branch-record-position', '4');
-      typeDate(ctx.fixture, 'branch-record-start', start);
+      enterDate(ctx.fixture, 'branch-record-start', start);
       if (end) {
-        typeDate(ctx.fixture, 'branch-record-end', end);
+        enterDate(ctx.fixture, 'branch-record-end', end);
       }
       await submitForm(ctx.fixture);
       return ctx;
@@ -354,6 +351,13 @@ describe('BranchRecordDialog', () => {
       http.expectNone('/api/v1/me/branch-history');
       expect(alerts(fixture)).toHaveLength(1);
       expect(host.saved()).toBeNull();
+    });
+
+    it('no envía un fin opcional que no es una fecha', async () => {
+      const { fixture, http } = await submitWithDates('2024-05-10', '31/02/25');
+
+      http.expectNone('/api/v1/me/branch-history');
+      expect(alerts(fixture)).toHaveLength(1);
     });
 
     it('no envía un fin futuro', async () => {

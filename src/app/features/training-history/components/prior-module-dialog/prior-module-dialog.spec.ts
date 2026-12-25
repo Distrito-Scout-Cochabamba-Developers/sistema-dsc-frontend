@@ -8,6 +8,7 @@ import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
+import { typeDate } from '@shared/components/form-controls/date-picker/date-picker.testing';
 
 import type { PriorModuleRecordDto } from '../../training-history.models';
 import { PriorModuleDialog } from './prior-module-dialog';
@@ -117,7 +118,7 @@ function moduleSelect(fixture: ComponentFixture<TestHost>): HTMLSelectElement {
 }
 
 function dateInput(fixture: ComponentFixture<TestHost>): HTMLInputElement {
-  return root(fixture).querySelector<HTMLInputElement>('input[type="date"]')!;
+  return root(fixture).querySelector<HTMLInputElement>('input#prior-module-date')!;
 }
 
 function chooseModule(fixture: ComponentFixture<TestHost>, value: string): void {
@@ -127,10 +128,8 @@ function chooseModule(fixture: ComponentFixture<TestHost>, value: string): void 
   fixture.detectChanges();
 }
 
-function typeDate(fixture: ComponentFixture<TestHost>, value: string): void {
-  const input = dateInput(fixture);
-  input.value = value;
-  input.dispatchEvent(new Event('input'));
+function enterDate(fixture: ComponentFixture<TestHost>, value: string): void {
+  typeDate(root(fixture), 'prior-module-date', value);
   fixture.detectChanges();
 }
 
@@ -155,7 +154,7 @@ function certificate(): File {
 function fillValidForm(fixture: ComponentFixture<TestHost>): File {
   const file = certificate();
   chooseModule(fixture, '18');
-  typeDate(fixture, '2023-02-01');
+  enterDate(fixture, '2023-02-01');
   pickFile(fixture, file);
   return file;
 }
@@ -225,7 +224,7 @@ describe('PriorModuleDialog', () => {
     const { fixture, http } = setup();
     openDialog(fixture, http);
     fillValidForm(fixture);
-    typeDate(fixture, '2999-01-01');
+    enterDate(fixture, '2999-01-01');
     typeNotes(fixture, 'x'.repeat(501));
 
     await submitForm(fixture);
@@ -245,7 +244,7 @@ describe('PriorModuleDialog', () => {
     const { fixture, http } = setup();
     openDialog(fixture, http);
     fillValidForm(fixture);
-    typeDate(fixture, '2999-01-01');
+    enterDate(fixture, '2999-01-01');
 
     await submitForm(fixture);
 
@@ -366,7 +365,7 @@ describe('PriorModuleDialog', () => {
     expect(apiError?.getAttribute('role')).toBe('alert');
     expect(host.registered).toEqual([]);
 
-    typeDate(fixture, '2023-02-02');
+    enterDate(fixture, '2023-02-02');
     await submitForm(fixture);
     http.expectNone('/api/v1/files');
     const retry = http.expectOne(PRIOR_MODULES_URL);

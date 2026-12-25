@@ -108,6 +108,8 @@
 
   <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
     <div class="flex flex-col gap-6">
+      <app-module-enrollment [levels]="pursuedLevels()" [approved]="approvedModules()" />
+
       @if (!stepFailed() && !stepLoading() && otherTasks().length > 0) {
         <section
           class="overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background"
@@ -210,7 +212,9 @@
           </ul>
         </section>
       }
+    </div>
 
+    <div class="flex flex-col gap-6">
       @if (history.isLoading() && !history.hasValue()) {
         <div class="rounded-2xl border border-dsc-border bg-dsc-background p-5">
           <app-skeleton [lines]="4" label="Cargando tu formación" />
@@ -253,43 +257,6 @@
           </p>
         </section>
       }
-    </div>
-
-    <div class="flex flex-col gap-6">
-      <section
-        class="rounded-2xl border border-dsc-border bg-dsc-background p-5"
-        aria-labelledby="inicio-modulos"
-      >
-        <div class="flex flex-wrap items-center justify-between gap-x-3">
-          <h2 id="inicio-modulos" class="m-0 text-lg font-bold text-dsc-text">Próximos módulos</h2>
-          <a
-            data-testid="home-calendar-link"
-            routerLink="/calendario"
-            class="inline-flex min-h-10 items-center text-sm font-semibold text-dsc-primary-hover no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
-            >Ver calendario</a
-          >
-        </div>
-        @if (sessions.isLoading() && !sessions.hasValue()) {
-          <app-skeleton class="mt-3" [lines]="4" label="Cargando los próximos módulos" />
-        } @else if (sessions.error()) {
-          <p
-            role="alert"
-            data-testid="home-sessions-error"
-            class="mt-3 mb-3 text-sm text-dsc-danger"
-          >
-            No se pudieron cargar los módulos.
-          </p>
-          <app-button variant="outline" size="sm" (clicked)="sessions.reload()"
-            >Reintentar</app-button
-          >
-        } @else if (upcoming().length > 0) {
-          <app-upcoming-modules class="mt-1 -mb-3" [sessions]="upcoming()" />
-        } @else {
-          <p data-testid="home-sessions-empty" class="mt-3 mb-0 text-sm text-dsc-muted">
-            Todavía no hay módulos programados.
-          </p>
-        }
-      </section>
       <app-specialties-card />
     </div>
   </div>

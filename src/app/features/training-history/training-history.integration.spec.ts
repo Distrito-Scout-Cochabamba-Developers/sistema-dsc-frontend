@@ -183,7 +183,7 @@ describe('Historial formativo (integración de rutas)', () => {
     expect(statusesIn(expired, 'status')).toEqual(['APPROVED']);
     expect(statusesIn(expired, 'presentable')).toEqual(['NOT_PRESENTABLE']);
     expect(expired?.querySelector('[data-column="approvalDate"]')?.textContent).toContain(
-      '15/06/2024',
+      'sáb 15/06/24',
     );
     expect(statusesIn(manual, 'origin')).toEqual(['MANUAL_REGISTRATION']);
     expect(statusesIn(manual, 'presentable')).toEqual(['PRESENTABLE']);
@@ -203,7 +203,7 @@ describe('Historial formativo (integración de rutas)', () => {
     expect(statusesIn(approved, 'status')).toEqual(['APPROVED']);
     expect(statusesIn(approved, 'kind')).toEqual(['MANDATORY']);
     expect(approved?.querySelector('[data-column="approvalDate"]')?.textContent).toContain(
-      '28/11/2026',
+      'sáb 28/11/26',
     );
     expect(byTestId('levels-count')?.textContent?.trim()).toBe('1');
     expect(byTestId('history-leader')).toBeNull();

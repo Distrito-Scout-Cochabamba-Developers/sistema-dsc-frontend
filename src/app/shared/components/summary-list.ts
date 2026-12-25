@@ -8,7 +8,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 /** Un par clave/valor a mostrar en la lista. */
 export interface SummaryItem {
   readonly label: string;
-  readonly value: string;
+  /** Un valor, o varios en líneas aparte. */
+  readonly value: string | readonly string[];
 }
 
 @Component({
@@ -18,9 +19,13 @@ export interface SummaryItem {
   template: `
     <dl class="flex flex-col gap-3 rounded-xl bg-dsc-surface p-4 text-sm">
       @for (item of items(); track item.label) {
-        <div class="flex justify-between gap-4">
+        <div class="flex justify-between gap-3">
           <dt class="text-dsc-muted">{{ item.label }}</dt>
-          <dd class="font-semibold text-dsc-text">{{ item.value }}</dd>
+          <dd class="text-right font-semibold text-dsc-text tabular-nums">
+            @for (line of linesOf(item); track $index) {
+              <span class="block text-balance">{{ line }}</span>
+            }
+          </dd>
         </div>
       }
       <ng-content />
@@ -30,4 +35,8 @@ export interface SummaryItem {
 export class SummaryList {
   /** Pares clave/valor a renderizar en orden. */
   readonly items = input.required<readonly SummaryItem[]>();
+
+  protected linesOf({ value }: SummaryItem): readonly string[] {
+    return typeof value === 'string' ? [value] : value;
+  }
 }

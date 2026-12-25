@@ -68,7 +68,7 @@
           <app-status-badge [status]="closure.status" size="md" />
         </div>
         <p class="mt-2 mb-0 text-sm text-dsc-text">
-          Cerrado el <span class="font-medium tabular-nums">{{ closure.closedAt | dscDate }}</span>
+          Cerrado el <span class="whitespace-nowrap font-medium tabular-nums">{{ closure.closedAt | dscDate }}</span>
           por <span class="font-medium">{{ closure.closedBy.fullName }}</span
           >.
         </p>
@@ -103,7 +103,7 @@
         </div>
         <div>
           <dt class="text-xs font-semibold tracking-wide text-dsc-muted uppercase">Inicio</dt>
-          <dd class="m-0 mt-1 font-medium text-dsc-text tabular-nums">
+          <dd class="whitespace-nowrap m-0 mt-1 font-medium text-dsc-text tabular-nums">
             {{ loaded.booklet.startedAt | dscDate }}
           </dd>
         </div>
@@ -163,7 +163,7 @@
               <div class="min-w-0">
                 <p class="m-0 font-semibold break-words text-dsc-text">{{ advisory.advisor.fullName }}</p>
                 <p class="m-0 text-xs text-dsc-muted tabular-nums">
-                  Solicitado el {{ advisory.requestedAt | dscDate }}
+                  Solicitado el <span class="whitespace-nowrap tabular-nums">{{ advisory.requestedAt | dscDate }}</span>
                 </p>
               </div>
               <app-status-badge [status]="advisory.status" />
@@ -195,7 +195,7 @@
                   {{ assignment.reviewer.fullName }}
                 </p>
                 <p class="m-0 text-xs text-dsc-muted tabular-nums">
-                  Asignado el {{ assignment.assignedAt | dscDate }}
+                  Asignado el <span class="whitespace-nowrap tabular-nums">{{ assignment.assignedAt | dscDate }}</span>
                 </p>
               </div>
               <app-status-badge [status]="assignment.status" />

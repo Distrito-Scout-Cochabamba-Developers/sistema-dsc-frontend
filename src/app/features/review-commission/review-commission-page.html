@@ -48,17 +48,19 @@
 </ng-template>
 
 <ng-template #invitedCell let-row>
-  {{ row.membership.invitedAt | dscDate }}
+  <span class="whitespace-nowrap tabular-nums">{{ row.membership.invitedAt | dscDate }}</span>
   @if (row.invitedBy) {
     <span class="block text-xs text-dsc-muted">por {{ row.invitedBy }}</span>
   }
 </ng-template>
 
-<ng-template #expiresCell let-row>{{ row.membership.expiresAt | dscDate }}</ng-template>
+<ng-template #expiresCell let-row>
+  <span class="whitespace-nowrap tabular-nums">{{ row.membership.expiresAt | dscDate }}</span>
+</ng-template>
 
 <ng-template #outcomeCell let-row>
   @if (row.outcome; as outcome) {
-    {{ outcome.changedAt | dscDate }}
+    <span class="whitespace-nowrap tabular-nums">{{ outcome.changedAt | dscDate }}</span>
     @if (outcome.changedBy && outcome.changedBy.personId !== row.membership.person.personId) {
       <span class="block text-xs text-dsc-muted">por {{ outcome.changedBy.fullName }}</span>
     }

@@ -118,7 +118,7 @@ describe('LevelConfirmationsPage', () => {
     expect(firstRow.textContent).toContain('Lobatos');
     expect(firstRow.textContent).toContain('La Salle');
     expect(firstRow.textContent).toContain('Luis Paz');
-    expect(firstRow.textContent).toContain('25/11/2027');
+    expect(firstRow.textContent).toContain('jue 25/11/27');
     expect(
       byTestId('confirmation-module-check', firstRow)?.getAttribute('data-meets-requirement'),
     ).toBe('true');

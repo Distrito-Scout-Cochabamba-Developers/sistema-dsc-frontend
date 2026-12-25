@@ -68,7 +68,8 @@
         <div>
           <h2 id="modules-heading" class="m-0 text-xl font-bold text-dsc-text">Módulos</h2>
           <p class="mt-1 mb-0 max-w-3xl text-sm text-dsc-muted">
-            Un módulo aprobado es presentable si no tiene más de 2 años al {{ loaded.asOf | dscDate }}
+            Un módulo aprobado es presentable si no tiene más de 2 años al
+            <span class="whitespace-nowrap tabular-nums">{{ loaded.asOf | dscDate }}</span>
             y, si es voluntario, no se usó en un nivel vigente ni está reservado en el tercer envío de
             un cuadernillo en curso. Al hacer el tercer envío se muestran los que corresponden a ese nivel.
           </p>
@@ -118,7 +119,7 @@
   @if (entry.usedInLevel; as used) {
     <div data-testid="module-used">
       <span class="block">{{ used.levelCode }}</span>
-      <span class="block text-xs text-dsc-muted tabular-nums">{{ used.confirmedOn | dscDate }}</span>
+      <span class="whitespace-nowrap block text-xs text-dsc-muted tabular-nums">{{ used.confirmedOn | dscDate }}</span>
     </div>
   } @else if (entry.reservedForLevelCode; as levelCode) {
     <div data-testid="module-reserved">

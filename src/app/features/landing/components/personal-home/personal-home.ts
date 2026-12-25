@@ -17,10 +17,8 @@ import { countModules } from '@shared/utils/count-modules';
 import { homeSteps, isClosed, openBooklets } from '../../home-step';
 import type { HomeBooklet } from '../../home.models';
 import { HomeService } from '../../services/home.service';
+import { ModuleEnrollment } from '../module-enrollment/module-enrollment';
 import { SpecialtiesCard } from '../specialties-card/specialties-card';
-import { UpcomingModules } from '../upcoming-modules/upcoming-modules';
-
-const MAX_SESSIONS = 4;
 
 /** Acceso a una herramienta de gestión. */
 interface ManagementLink {
@@ -30,8 +28,8 @@ interface ManagementLink {
 }
 
 /**
- * Portada con sesión: lo que sigue, los pendientes, los cuadernillos, la formación y los módulos
- * próximos de la persona.
+ * Portada con sesión: lo que sigue, la inscripción a los próximos módulos, los pendientes, los
+ * cuadernillos y la formación de la persona.
  *
  * @remarks
  * Cada bloque carga y falla por separado, para que un error no oculte el resto.
@@ -42,6 +40,7 @@ interface ManagementLink {
   imports: [
     ButtonComponent,
     DscDatePipe,
+    ModuleEnrollment,
     NgIcon,
     RouterLink,
     SkeletonComponent,
@@ -49,7 +48,6 @@ interface ManagementLink {
     StatusBadge,
     SubmissionStepper,
     SummaryList,
-    UpcomingModules,
   ],
   providers: [provideIcons({ lucideArrowRight, lucideChevronRight })],
   host: { class: 'block' },
@@ -62,9 +60,6 @@ export class PersonalHome {
   protected readonly booklets = refreshableResource({ stream: () => this.service.getMyBooklets() });
   protected readonly history = refreshableResource({ stream: () => this.service.getMyHistory() });
   protected readonly tasks = refreshableResource({ stream: () => this.service.getTasks() });
-  protected readonly sessions = refreshableResource({
-    stream: () => this.service.getUpcomingSessions(),
-  });
 
   private readonly myBooklets = computed(() =>
     this.booklets.hasValue() ? this.booklets.value() : null,
@@ -128,14 +123,24 @@ export class PersonalHome {
     ];
   });
 
-  /** Primero los módulos en los que la persona está inscrita; después, los demás. */
-  protected readonly upcoming = computed(() => {
-    const sessions = this.sessions.hasValue() ? this.sessions.value() : [];
-    return [
-      ...sessions.filter((session) => session.isEnrolled),
-      ...sessions.filter((session) => !session.isEnrolled),
-    ].slice(0, MAX_SESSIONS);
+  /** Niveles que la persona busca obtener: los de sus cuadernillos abiertos y el que puede iniciar. */
+  protected readonly pursuedLevels = computed<ReadonlySet<string>>(() => {
+    const mine = this.myBooklets();
+    const codes = openBooklets(mine?.booklets ?? []).map(({ levelCode }) => levelCode);
+    return new Set(
+      mine?.start.canStart && mine.start.levelCode ? [...codes, mine.start.levelCode] : codes,
+    );
   });
+
+  /** Módulos aprobados que hoy se pueden presentar. */
+  protected readonly approvedModules = computed<ReadonlySet<number>>(
+    () =>
+      new Set(
+        (this.myHistory()?.modules ?? [])
+          .filter(({ approved, presentableToday }) => approved && presentableToday)
+          .map(({ moduleId }) => moduleId),
+      ),
+  );
 
   protected readonly management = computed<readonly ManagementLink[]>(() => [
     ...(this.auth.hasRole('DISTRICT_SECRETARY')

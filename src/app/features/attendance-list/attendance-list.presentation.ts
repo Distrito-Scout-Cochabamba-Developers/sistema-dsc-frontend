@@ -7,30 +7,6 @@ import type { AttendanceEntryDto, AttendeeDto } from './attendance-list.models';
 export const ATTENDANCE_SESSIONS_PATH = '/formacion/asistencia';
 
 /**
- * Formatea una fecha `yyyy-MM-dd` como `dd/MM/yyyy` sin pasar por `Date`, para no desplazarla
- * por zona horaria.
- *
- * @param isoDate - Fecha `yyyy-MM-dd`.
- */
-export function formatSessionDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-');
-  return `${day}/${month}/${year}`;
-}
-
-/**
- * Formatea un instante ISO-8601 UTC en fecha y hora de Bolivia.
- *
- * @param instant - Instante ISO-8601.
- */
-export function formatBoliviaInstant(instant: string): string {
-  return new Date(instant).toLocaleString('es-BO', {
-    timeZone: 'America/La_Paz',
-    dateStyle: 'short',
-    timeStyle: 'short',
-  });
-}
-
-/**
  * Adapta los inscritos de la API a las filas de `app-attendance-checklist`; una lista sin anotar
  * (`present: null`) empieza con todos ausentes.
  *

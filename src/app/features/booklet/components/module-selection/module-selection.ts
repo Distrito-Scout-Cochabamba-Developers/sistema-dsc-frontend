@@ -28,7 +28,7 @@ const KIND_LABELS: Readonly<Record<TrainingModuleKind, string>> = {
     @if (presentable().modules.length > 0) {
       <p class="m-0 text-sm text-dsc-muted">
         Módulos presentables de {{ leaderName() }} al
-        <span class="tabular-nums">{{ presentable().asOf | dscDate }}</span
+        <span class="whitespace-nowrap tabular-nums">{{ presentable().asOf | dscDate }}</span
         >. Desmarca los que no quieras presentar en este envío.
       </p>
       <ul class="m-0 flex list-none flex-col divide-y divide-dsc-border p-0">

@@ -94,7 +94,7 @@
                 >
                   <span class="block leading-snug">{{ item.text }}</span>
                   @if (item.createdAt) {
-                    <span class="mt-1 block text-xs text-dsc-muted">{{ item.createdAt | dscDate }}</span>
+                    <span class="whitespace-nowrap mt-1 block text-xs text-dsc-muted tabular-nums">{{ item.createdAt | dscDate }}</span>
                   }
                 </a>
               } @else {
@@ -109,7 +109,7 @@
                 >
                   <span class="block leading-snug">{{ item.text }}</span>
                   @if (item.createdAt) {
-                    <span class="mt-1 block text-xs text-dsc-muted">{{ item.createdAt | dscDate }}</span>
+                    <span class="whitespace-nowrap mt-1 block text-xs text-dsc-muted tabular-nums">{{ item.createdAt | dscDate }}</span>
                   }
                 </button>
               }

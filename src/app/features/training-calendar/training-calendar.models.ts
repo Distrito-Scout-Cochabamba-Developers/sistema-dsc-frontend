@@ -3,6 +3,8 @@
  * `moduleCode` es el id del módulo en texto (el catálogo de módulos ya no tiene `code`).
  */
 
+import type { SessionSchedule } from '@shared/utils/session-when';
+
 /** Estado de programación alineado a `TrainingModuleSessionStatus`. */
 export type CalendarSessionStatus =
   | 'SCHEDULED'
@@ -28,6 +30,12 @@ export interface CalendarSessionInstructorApiDto {
   readonly partNumber?: number | null;
 }
 
+/** Línea o nivel de formación. */
+export interface CalendarCodeNameApiDto {
+  readonly code: string;
+  readonly name: string;
+}
+
 /**
  * Sesión visible en el calendario (`GET /api/v1/calendar/sessions`).
  * `isEnrolled` solo es significativo con Bearer; anónimo siempre `false`.
@@ -48,6 +56,14 @@ export interface CalendarSessionApiDto {
   readonly isEnrolled: boolean;
   /** Mismo criterio que valida la inscripción en el servidor (fin, cierre, cupo y asistencia). */
   readonly isEnrollmentOpen: boolean;
+  /** Si la persona inscrita todavía puede cancelar su inscripción; ausente equivale a `false`. */
+  readonly canCancelEnrollment?: boolean;
+  /** Sesiones no canceladas, en orden cronológico. */
+  readonly schedules?: readonly SessionSchedule[];
+  /** Todas las líneas de formación del módulo; `moduleTypeName` solo trae la primera. */
+  readonly lines?: readonly CalendarCodeNameApiDto[];
+  /** Niveles de formación en los que el módulo es obligatorio. */
+  readonly mandatoryLevels?: readonly CalendarCodeNameApiDto[];
   readonly instructor?: CalendarSessionInstructorApiDto | null;
   readonly instructors?: readonly CalendarSessionInstructorApiDto[];
 }

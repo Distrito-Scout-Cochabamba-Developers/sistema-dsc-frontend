@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { typeDate } from '@shared/components/form-controls/date-picker/date-picker.testing';
 
 import type { BranchHistoryDto, BranchRecordDto } from './branch-history.models';
 import { BranchHistoryPage } from './branch-history-page';
@@ -102,13 +103,18 @@ describe('Historia 3.2: historial de grupo, rama y cargo', () => {
     fixture.detectChanges();
   }
 
+  function setDate(inputId: string, value: string): void {
+    typeDate(root, inputId, value);
+    fixture.detectChanges();
+  }
+
   function fillRecord(branchCode: string, startDate: string, endDate = ''): void {
     set('select#branch-record-group', '1');
     set('select#branch-record-branch', branchCode);
     set('select#branch-record-position', '2');
-    set('input#branch-record-start', startDate);
+    setDate('branch-record-start', startDate);
     if (endDate) {
-      set('input#branch-record-end', endDate);
+      setDate('branch-record-end', endDate);
     }
   }
 
@@ -177,7 +183,7 @@ describe('Historia 3.2: historial de grupo, rama y cargo', () => {
 
     click('close-record', row('Lobatos'));
     flushCatalogs();
-    set('input#branch-record-end', '2024-01-31');
+    setDate('branch-record-end', '2024-01-31');
     await submitDialog();
     const close = http.expectOne({ method: 'POST', url: `${HISTORY_URL}/11/close` });
     expect(close.request.body).toEqual({ endDate: '2024-01-31' });
@@ -208,7 +214,7 @@ describe('Historia 3.2: historial de grupo, rama y cargo', () => {
     expect(currentBranchCard()).not.toContain('Lobatos');
     expect(highlightedRows()).toEqual(['Rovers']);
     const pastCubs = row('Lobatos');
-    expect(pastCubs.textContent).toContain('31/01/2024');
+    expect(pastCubs.textContent).toContain('mié 31/01/24');
   });
 
   it('Escenario 3: Fechas inválidas', async () => {

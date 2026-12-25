@@ -130,15 +130,15 @@
                   </td>
                   <td
                     data-label="Inicio"
-                    class="block whitespace-nowrap md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-dsc-muted before:content-[attr(data-label)] md:before:content-none"
+                    class="block whitespace-nowrap tabular-nums md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-dsc-muted before:content-[attr(data-label)] md:before:content-none"
                   >
-                    {{ formatIsoDate(record.startDate) }}
+                    {{ record.startDate | dscDate }}
                   </td>
                   <td
                     data-label="Fin"
-                    class="block whitespace-nowrap md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-dsc-muted before:content-[attr(data-label)] md:before:content-none"
+                    class="block whitespace-nowrap tabular-nums md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-dsc-muted before:content-[attr(data-label)] md:before:content-none"
                   >
-                    {{ record.endDate ? formatIsoDate(record.endDate) : 'Vigente' }}
+                    {{ record.endDate ? (record.endDate | dscDate) : 'Vigente' }}
                   </td>
                   <td
                     data-label="Estado"

@@ -28,8 +28,9 @@
         Si aceptas, se te podrán asignar cuadernillos de otros dirigentes para revisar sus envíos.
       </p>
       <p class="m-0 text-sm text-dsc-muted">
-        Invitación del {{ pending.invitedAt | dscDate }}. Puedes responder hasta el
-        <strong class="text-dsc-text">{{ pending.expiresAt | dscDate }}</strong>.
+        Invitación del
+        <span class="whitespace-nowrap tabular-nums">{{ pending.invitedAt | dscDate }}</span>. Puedes responder hasta el
+        <strong class="whitespace-nowrap text-dsc-text tabular-nums">{{ pending.expiresAt | dscDate }}</strong>.
       </p>
       @if (submitError()) {
         <p data-testid="invitation-error" role="alert" class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger">

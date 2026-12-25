@@ -1,7 +1,7 @@
 /**
  * E2E móvil (perfil `mobile-chromium`, Pixel 7) del flujo del dirigente:
- * encontrar una programación de un módulo de formación, inscribirse y
- * reconocer la confirmación. Real: navegador + frontend + backend + Postgres.
+ * encontrar una programación de un módulo de formación, inscribirse,
+ * reconocer la confirmación y cancelar la inscripción. Real: navegador + frontend + backend + Postgres.
  *
  * Prerrequisitos:
  * - Backend en :5090 con al menos una programación abierta y futura.
@@ -10,7 +10,7 @@
  *     $env:E2E_DIRIGENTE_IDENTIFIER = "<usuario o correo>"
  *     $env:E2E_DIRIGENTE_PASSWORD = "<contraseña-local>"
  *   Sin estas variables esa prueba se omite. La prueba crea una inscripción
- *   real en la programación elegida.
+ *   real en la programación elegida y la cancela si todavía se puede.
  *
  * Ejecutar: pnpm exec playwright test --project=mobile-chromium --reporter=line
  */
@@ -100,7 +100,7 @@ test.describe('Dirigente en móvil: inscripción a una programación de un módu
     });
 
     await test.step('el encabezado cabe en una línea', async () => {
-      const header = await page.locator('header').boundingBox();
+      const header = await page.getByRole('banner').boundingBox();
       expect(header!.height, 'el encabezado con sesión no debe partirse en dos líneas').toBeLessThan(90);
     });
 
@@ -149,6 +149,33 @@ test.describe('Dirigente en móvil: inscripción a una programación de un módu
       const aviso = page.getByRole('status').filter({ hasText: 'Inscripción confirmada' });
       await expect(aviso).toContainText(moduleName);
       await expect(aviso).toBeInViewport();
+    });
+
+    await test.step('cancela la inscripción desde la misma tarjeta', async () => {
+      const cancelar = page
+        .getByRole('main')
+        .getByRole('listitem')
+        .filter({ has: page.getByRole('heading', { name: moduleName, exact: true, level: 3 }) })
+        .getByTestId('cancel-enrollment')
+        .getByRole('button')
+        .first();
+      // Una programación ya empezada admite inscripciones, pero no cancelarlas.
+      if (!(await cancelar.isVisible())) {
+        return;
+      }
+      await cancelar.click();
+
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByTestId('cancel-enrollment-module')).toHaveText(moduleName);
+      await expectInsideViewportWidth(page, dialog);
+      const respuesta = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'DELETE' && response.url().endsWith('/enrollments/me'),
+      );
+      await dialog.getByTestId('cancel-enrollment-confirm').getByRole('button').click();
+      expect((await respuesta).status()).toBe(200);
+      await expect(dialog).toBeHidden();
+      await expectNoHorizontalOverflow(page);
     });
   });
 });

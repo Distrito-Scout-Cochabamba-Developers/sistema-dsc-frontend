@@ -39,6 +39,9 @@
       @let daySessions = sessionsOn(day.isoDate);
       <button
         type="button"
+        [attr.data-date]="day.isoDate"
+        [attr.aria-label]="dayLabel(day.isoDate)"
+        [attr.aria-pressed]="selectedIsoDate() === day.isoDate"
         class="flex min-h-16 flex-col rounded-lg border p-1 text-left transition md:min-h-20"
         [class.border-transparent]="selectedIsoDate() !== day.isoDate"
         [class.bg-dsc-surface]="day.inMonth && selectedIsoDate() !== day.isoDate"
@@ -54,7 +57,7 @@
           {{ day.date.getDate() }}
         </span>
         @if (daySessions.length > 0) {
-          <span class="mt-auto inline-flex size-5 items-center justify-center rounded-full bg-dsc-dark text-[10px] font-bold text-white">
+          <span data-testid="day-count" class="mt-auto inline-flex size-5 items-center justify-center rounded-full bg-dsc-dark text-[10px] font-bold text-white">
             {{ daySessions.length }}
           </span>
         }

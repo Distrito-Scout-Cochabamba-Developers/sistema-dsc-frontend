@@ -93,8 +93,8 @@ describe('BranchHistoryPage', () => {
       'Grupo Scout Illimani',
       'Lobatos',
       'Asistente de unidad',
-      '15/02/2019',
-      '31/12/2023',
+      'vie 15/02/19',
+      'dom 31/12/23',
     ]);
   });
 

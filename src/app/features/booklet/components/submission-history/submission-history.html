@@ -24,7 +24,7 @@
                 {{ title(submission.number) }}, versión {{ submission.version }}
               </h3>
               <p class="mt-1 mb-0 text-sm text-dsc-muted">
-                Enviado el <span class="tabular-nums">{{ submission.submittedAt | dscDate }}</span> por
+                Enviado el <span class="whitespace-nowrap tabular-nums">{{ submission.submittedAt | dscDate }}</span> por
                 {{ submission.submittedBy.fullName }}
               </p>
             </div>
@@ -43,7 +43,7 @@
             @let count = observationCount(submission);
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-dsc-muted">
               <p data-testid="submission-review" class="m-0">
-                Revisado el <span class="tabular-nums">{{ review.finishedAt | dscDate }}</span> por
+                Revisado el <span class="whitespace-nowrap tabular-nums">{{ review.finishedAt | dscDate }}</span> por
                 {{ review.reviewer.fullName }}
               </p>
               <span

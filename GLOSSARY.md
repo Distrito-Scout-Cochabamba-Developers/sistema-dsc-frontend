@@ -8,7 +8,7 @@ Vocabulario de la formación de dirigentes y de las especialidades del Programa 
 Contenido formativo del catálogo de módulos curricular, perteneciente a una o más líneas de formación, que se imparte en una o varias sesiones.
 
 **Programación de un módulo de formación**:
-Oferta de un módulo para fechas concretas, a la que las personas pueden inscribirse. Una nueva programación del mismo módulo permite una nueva inscripción; el cupo corresponde a la programación y no puede superar la capacidad de ninguno de sus lugares. Admite inscripciones hasta que termina su última sesión no cancelada, salvo cierre anterior. Puede cancelarse entera mientras ninguna de sus sesiones tenga asistencia anotada.
+Oferta de un módulo para fechas concretas, a la que las personas pueden inscribirse. Una nueva programación del mismo módulo permite una nueva inscripción; el cupo corresponde a la programación y no puede superar la capacidad de ninguno de sus lugares. Admite inscripciones hasta que termina su última sesión no cancelada, salvo cierre anterior. La persona puede cancelar su propia inscripción, aunque la haya registrado la Secretaría o las inscripciones estén cerradas, hasta que comienza la primera sesión no cancelada y mientras no haya asistencia anotada. La programación puede cancelarse entera mientras ninguna de sus sesiones tenga asistencia anotada.
 _Evitar_: Convocatoria.
 
 **Sesión**:

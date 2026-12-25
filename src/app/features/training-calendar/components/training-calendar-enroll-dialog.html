@@ -5,7 +5,7 @@
   class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,40rem)] w-[min(calc(100%-2rem),32rem)] overflow-y-auto rounded-2xl border border-dsc-border bg-dsc-background p-0 shadow-xl backdrop:bg-dsc-text/55"
   (close)="onNativeClose()"
 >
-  <div class="p-6">
+  <div class="p-5 sm:p-6">
     <h2 id="enroll-dialog-title" class="m-0 text-xl font-bold text-dsc-text">Confirmar inscripción</h2>
     <p class="mt-2 mb-0 text-sm text-dsc-muted">
       @if (authenticated()) {
@@ -18,6 +18,14 @@
     </p>
 
     <app-summary-list class="mt-4 block" [items]="summaryItems()">
+      @if (lines().length > 0) {
+        <div class="flex justify-between gap-4">
+          <dt class="text-dsc-muted">
+            {{ lines().length > 1 ? 'Líneas de formación' : 'Línea de formación' }}
+          </dt>
+          <dd><app-training-calendar-lines [lines]="lines()" /></dd>
+        </div>
+      }
       @if (assignedInstructors().length > 0) {
         <div class="flex justify-between gap-4">
           <dt class="text-dsc-muted">

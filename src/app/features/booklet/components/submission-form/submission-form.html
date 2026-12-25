@@ -13,7 +13,7 @@
         [attr.data-overdue]="limit.overdue"
         class="mt-1 mb-0 text-sm text-dsc-muted"
       >
-        Fecha límite: <span class="font-semibold text-dsc-text tabular-nums">{{ limit.date | dscDate }}</span>.
+        Fecha límite: <span class="whitespace-nowrap font-semibold text-dsc-text tabular-nums">{{ limit.date | dscDate }}</span>.
         @if (limit.overdue) {
           Ya pasó: puedes enviar igual y quedará marcado como fuera de plazo.
         }

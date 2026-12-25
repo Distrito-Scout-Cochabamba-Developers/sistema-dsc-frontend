@@ -573,7 +573,7 @@
           </h3>
 
           <p class="mt-1 text-xs text-dsc-muted">
-            Selección de una fecha específica.
+            Se escribe o se elige en el calendario; muestra el día de la semana y dd/mm/aa.
           </p>
         </div>
 
@@ -582,7 +582,7 @@
           label="Fecha de nacimiento"
           [value]="selectedDate()"
           [required]="true"
-          hint="Selecciona una fecha del calendario."
+          hint="Escríbela o elígela en el calendario."
           (dateChange)="selectedDate.set($event)"
         />
 
@@ -592,7 +592,7 @@
           </p>
 
           <p class="mt-1 text-sm font-medium text-dsc-text">
-            {{ selectedDate() || 'Sin fecha seleccionada' }}
+            {{ (selectedDate() | dscDate: 'long') || 'Sin fecha seleccionada' }}
           </p>
         </div>
       </div>

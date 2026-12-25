@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
+import { formatDate } from '@shared/utils/format-date';
 
 import { TrainingCalendarPage } from './training-calendar-page';
 import type { CalendarSessionApiDto } from './training-calendar.models';
@@ -315,6 +316,48 @@ describe('TrainingCalendarPage', () => {
       expect(dialog.textContent).toContain('Cruz Roja Boliviana');
     });
 
+    it('muestra todas las sesiones y líneas de la programación en la tarjeta y en el diálogo', () => {
+      const later = new Date(Date.now() + 2 * 86_400_000).toISOString();
+      const fixture = TestBed.createComponent(TrainingCalendarPage);
+      fixture.detectChanges();
+      http.expectOne('/api/v1/calendar/sessions').flush([
+        {
+          ...openSession,
+          endsAt: later,
+          schedules: [
+            { startsAt: openSession.startsAt, endsAt: openSession.startsAt },
+            { startsAt: later, endsAt: later },
+          ],
+          lines: [
+            { code: 'PJ', name: 'Programa de Jóvenes' },
+            { code: 'GI', name: 'Gestión Institucional' },
+            { code: 'AE', name: 'Adultos en el Escultismo' },
+          ],
+        },
+      ]);
+      fixture.detectChanges();
+
+      const root = fixture.nativeElement as HTMLElement;
+      const card = root.querySelector('app-training-calendar-session-card')!;
+      const when = [...card.querySelectorAll('[data-testid="session-when"]')];
+      expect(when).toHaveLength(2);
+      expect(when[1]!.textContent).toContain(formatDate(later, 'long'));
+      const codesIn = (element: Element) =>
+        [...element.querySelectorAll('[data-testid="session-line-code"]')].map((code) =>
+          code.textContent?.trim(),
+        );
+      expect(codesIn(card)).toEqual(['PJ', 'GI', 'AE']);
+      const line = card.querySelector('[data-testid="session-line"]')!;
+      expect(line.getAttribute('title')).toBe('Programa de Jóvenes');
+      expect(line.querySelector('.sr-only')?.textContent).toContain('Programa de Jóvenes');
+
+      card.querySelector('button')!.click();
+      fixture.detectChanges();
+      const dialog = root.querySelector('dialog')!;
+      expect(dialog.textContent).toContain(formatDate(later, 'long'));
+      expect(codesIn(dialog)).toEqual(['PJ', 'GI', 'AE']);
+    });
+
     it('muestra programaciones canceladas con insignia Cancelado coherente entre el contador mensual y la lista sin botón de inscripción', () => {
       const originalMatchMedia = globalThis.matchMedia;
       globalThis.matchMedia = ((query: string) => ({ matches: false, media: query })) as typeof matchMedia;
@@ -363,6 +406,9 @@ describe('TrainingCalendarPage', () => {
         });
         expect(dayBtn).toBeTruthy();
 
+        expect(dayBtn!.getAttribute('aria-label')).toContain(
+          formatDate(cancelledSession.startsAt, 'long'),
+        );
         dayBtn!.click();
         fixture.detectChanges();
 
@@ -373,6 +419,305 @@ describe('TrainingCalendarPage', () => {
       } finally {
         globalThis.matchMedia = originalMatchMedia;
       }
+    });
+  });
+
+  describe('programaciones de varias sesiones', () => {
+    const URL = '/api/v1/calendar/sessions';
+    let http: HttpTestingController;
+
+    const at = (day: string, hour: string) => `${day}T${hour}:00-04:00`;
+    const withoutSchedules: CalendarSessionApiDto = {
+      id: 7,
+      moduleCode: '7',
+      moduleName: 'Primeros auxilios',
+      moduleTypeCode: 'PJ',
+      moduleTypeName: 'Programa de Jóvenes',
+      startsAt: at('2027-01-01', '20:00'),
+      endsAt: at('2027-02-02', '18:00'),
+      location: null,
+      status: 'OPEN',
+      capacity: 10,
+      enrolledCount: 1,
+      remainingSeats: 9,
+      isEnrolled: false,
+      isEnrollmentOpen: true,
+    };
+    const multi: CalendarSessionApiDto = {
+      ...withoutSchedules,
+      schedules: [
+        { startsAt: at('2027-01-01', '20:00'), endsAt: at('2027-01-01', '21:00') },
+        { startsAt: at('2027-01-03', '09:00'), endsAt: at('2027-01-03', '10:00') },
+        { startsAt: at('2027-01-03', '15:00'), endsAt: at('2027-01-03', '16:00') },
+        { startsAt: at('2027-02-02', '17:00'), endsAt: at('2027-02-02', '18:00') },
+      ],
+    };
+    const enrolled: CalendarSessionApiDto = {
+      ...multi,
+      isEnrolled: true,
+      canCancelEnrollment: true,
+    };
+
+    beforeEach(async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(at('2027-01-01', '08:00')) });
+      await TestBed.configureTestingModule({
+        imports: [TrainingCalendarPage],
+        providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      }).compileComponents();
+      http = TestBed.inject(HttpTestingController);
+    });
+
+    afterEach(() => {
+      http.verify();
+      document.querySelectorAll('[data-test-host]').forEach((host) => host.remove());
+      vi.useRealTimers();
+    });
+
+    async function render(sessions: readonly CalendarSessionApiDto[], signedIn = true) {
+      if (signedIn) {
+        TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+          id: 2,
+          personId: 2,
+          username: 'pablo.rocha',
+          email: 'pablo.rocha@example.test',
+          roles: ['LEADER'],
+          displayName: 'Pablo Rocha',
+        });
+      }
+      const fixture = TestBed.createComponent(TrainingCalendarPage);
+      const root = fixture.nativeElement as HTMLElement;
+      // El foco solo funciona dentro del documento.
+      root.setAttribute('data-test-host', '');
+      document.body.append(root);
+      fixture.detectChanges();
+      http.expectOne(URL).flush(sessions);
+      await fixture.whenStable();
+
+      const all = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)];
+      const byId = (id: string) => all(`[data-testid="${id}"]`);
+      const day = (isoDate: string) => all(`[data-date="${isoDate}"]`)[0]!;
+      const click = async (element: HTMLElement) => {
+        element.focus();
+        element.click();
+        await fixture.whenStable();
+      };
+      const button = (id: string) => byId(id)[0]!.querySelector('button')!;
+      const cards = () => all('app-training-calendar-session-card');
+      const countOn = (isoDate: string) =>
+        Number(day(isoDate).querySelector('[data-testid="day-count"]')?.textContent ?? 0);
+      const openCancel = () => click(button('cancel-enrollment'));
+      const confirmCancel = () => click(button('cancel-enrollment-confirm'));
+      const cancelDialogOpen = () =>
+        root.querySelector<HTMLDialogElement>('app-cancel-enrollment-dialog dialog')!.open;
+      return { fixture, root, all, byId, day, click, button, cards, countOn, openCancel, confirmCancel, cancelDialogOpen };
+    }
+
+    const toasts = () => TestBed.inject(NotificationToastService).toasts();
+
+    it('marca cada día con sesión y cuenta una vez la programación con dos sesiones ese día', async () => {
+      const { countOn, day, click, all } = await render([multi], false);
+
+      expect(['2027-01-01', '2027-01-02', '2027-01-03'].map(countOn)).toEqual([1, 0, 1]);
+      expect(day('2027-01-03').getAttribute('aria-label')).toMatch(/\b1\b/);
+      expect(day('2027-01-02').getAttribute('aria-label')).toBe(formatDate('2027-01-02', 'long'));
+
+      await click(all('app-training-calendar-month button[aria-label="Mes siguiente"]')[0]!);
+      expect(countOn('2027-02-02')).toBe(1);
+    });
+
+    it('al elegir un día intermedio lista la programación con todas sus sesiones y señala las de ese día', async () => {
+      const other: CalendarSessionApiDto = {
+        ...multi,
+        id: 8,
+        startsAt: at('2027-01-03', '08:00'),
+        endsAt: at('2027-01-03', '08:30'),
+        schedules: [{ startsAt: at('2027-01-03', '08:00'), endsAt: at('2027-01-03', '08:30') }],
+      };
+      const { byId, cards, click, day, all } = await render([multi, other], false);
+      expect(byId('session-on-day')).toHaveLength(0);
+
+      await click(day('2027-01-03'));
+
+      expect(day('2027-01-03').getAttribute('aria-pressed')).toBe('true');
+      expect(all('[data-session-id]').map((item) => item.dataset['sessionId'])).toEqual(['8', '7']);
+      const [single, several] = cards();
+      expect(single!.querySelector('[data-testid="session-on-day"]')).toBeNull();
+      const lines = [...several!.querySelectorAll('[data-testid="session-when"]')];
+      expect(lines.map((line) => !!line.querySelector('[data-testid="session-on-day"]'))).toEqual([
+        false,
+        true,
+        true,
+        false,
+      ]);
+
+      await click(day('2027-01-02'));
+      expect(cards()).toHaveLength(0);
+    });
+
+    it('con un backend sin detalle de sesiones marca solo el día de inicio', async () => {
+      const { byId, cards, click, countOn, day } = await render(
+        [{ ...withoutSchedules, endsAt: at('2027-01-04', '18:00') }],
+        false,
+      );
+
+      expect(['2027-01-01', '2027-01-03', '2027-01-04'].map(countOn)).toEqual([1, 0, 0]);
+      await click(day('2027-01-01'));
+      expect(cards()).toHaveLength(1);
+      expect(byId('session-on-day')).toHaveLength(0);
+    });
+
+    it('mantiene en el mes y en la lista una programación ya empezada', async () => {
+      vi.setSystemTime(new Date(at('2027-01-04', '00:30')));
+      const ended: CalendarSessionApiDto = {
+        ...withoutSchedules,
+        id: 9,
+        endsAt: at('2027-01-03', '23:30'),
+      };
+      const { all, countOn } = await render([multi, ended], false);
+
+      expect(all('[data-session-id]').map((item) => item.dataset['sessionId'])).toEqual(['7']);
+      expect(countOn('2027-01-01')).toBe(1);
+      expect(countOn('2027-01-03')).toBe(1);
+    });
+
+    it('muestra los niveles obligatorios en la tarjeta y el diálogo, y nada si no hay', async () => {
+      const { byId, cards, click, root } = await render([
+        {
+          ...multi,
+          mandatoryLevels: [
+            { code: 'IM', name: 'Insignia de Madera I-II' },
+            { code: 'NG', name: 'Nivel Grupo' },
+          ],
+        },
+        { ...multi, id: 8, mandatoryLevels: [] },
+        { ...multi, id: 9 },
+      ]);
+
+      expect(byId('session-mandatory')).toHaveLength(1);
+      const text = cards()[0]!.querySelector('[data-testid="session-mandatory"]')!.textContent;
+      expect(text).toContain('Insignia de Madera I-II');
+      expect(text).toContain('Nivel Grupo');
+
+      const dialog = root.querySelector('app-training-calendar-enroll-dialog dialog')!;
+      await click(cards()[0]!.querySelector('button')!);
+      expect(dialog.textContent).toContain('Insignia de Madera I-II');
+      const rows = dialog.querySelectorAll('dt').length;
+      await click(dialog.querySelector('button')!);
+      await click(cards()[1]!.querySelector('button')!);
+      expect(dialog.querySelectorAll('dt')).toHaveLength(rows - 1);
+    });
+
+    it('ofrece cancelar solo a quien está inscrito y todavía puede', async () => {
+      const { byId, button } = await render([
+        enrolled,
+        { ...enrolled, id: 8, canCancelEnrollment: false },
+        { ...multi, id: 9, isEnrolled: true },
+        { ...multi, id: 10 },
+      ]);
+
+      expect(byId('cancel-enrollment')).toHaveLength(1);
+      expect(button('cancel-enrollment').getAttribute('aria-label')).toContain(multi.moduleName);
+    });
+
+    it('no ofrece cancelar a un visitante', async () => {
+      const { byId } = await render([multi], false);
+      expect(byId('cancel-enrollment')).toHaveLength(0);
+    });
+
+    it('cancela una sola vez, actualiza la tarjeta y conserva el foco en ella', async () => {
+      const page = await render([enrolled, { ...multi, id: 8, moduleName: 'Otro módulo' }]);
+
+      await page.openCancel();
+      expect(page.cancelDialogOpen()).toBe(true);
+      const dialogText = page.root.querySelector('app-cancel-enrollment-dialog')!.textContent;
+      expect(dialogText).toContain(multi.moduleName);
+      expect(dialogText).toContain(formatDate(multi.endsAt, 'long'));
+
+      await page.confirmCancel();
+      await page.confirmCancel();
+      const request = http.expectOne(`${URL}/7/enrollments/me`);
+      expect(request.request.method).toBe('DELETE');
+      request.flush({ ...multi, enrolledCount: 0, remainingSeats: 10 });
+      await page.fixture.whenStable();
+
+      expect(page.cancelDialogOpen()).toBe(false);
+      expect(page.byId('cancel-enrollment')).toHaveLength(0);
+      expect(page.cards()).toHaveLength(2);
+      expect(page.cards()[0]!.textContent).toContain('10 de 10');
+      expect(toasts()).toMatchObject([
+        { kind: 'success', message: expect.stringContaining(multi.moduleName) },
+      ]);
+      expect(document.activeElement).toBe(page.all('[data-session-id="7"]')[0]);
+    });
+
+    it('conservar la inscripción no llama al servidor', async () => {
+      const page = await render([enrolled]);
+
+      await page.openCancel();
+      await page.click(page.button('cancel-enrollment-keep'));
+
+      expect(page.cancelDialogOpen()).toBe(false);
+      expect(document.activeElement).toBe(page.button('cancel-enrollment'));
+    });
+
+    it.each([
+      { status: 409, reloaded: [{ ...enrolled, canCancelEnrollment: false }], focus: '[data-session-id="7"]' },
+      { status: 404, reloaded: [], focus: 'h2' },
+    ])(
+      'ante un $status avisa y recarga sin ocultar la lista ni perder el foco',
+      async ({ status, reloaded, focus }) => {
+        const page = await render([enrolled]);
+
+        await page.openCancel();
+        await page.confirmCancel();
+        http
+          .expectOne(`${URL}/7/enrollments/me`)
+          .flush({ status, detail: 'Motivo del servidor' }, { status, statusText: 'Error' });
+        await page.fixture.whenStable();
+
+        expect(page.cancelDialogOpen()).toBe(false);
+        expect(toasts()).toMatchObject([{ kind: 'error', message: 'Motivo del servidor' }]);
+        expect(page.cards()).toHaveLength(1);
+
+        http.expectOne(URL).flush(reloaded);
+        await page.fixture.whenStable();
+        expect(page.byId('cancel-enrollment')).toHaveLength(0);
+        expect(page.cards()).toHaveLength(reloaded.length);
+        expect(document.activeElement).not.toBe(document.body);
+        expect(page.all(focus)).toContain(document.activeElement);
+      },
+    );
+
+    it('si la recarga también falla conserva la lista a la vista', async () => {
+      const page = await render([enrolled]);
+
+      await page.openCancel();
+      await page.confirmCancel();
+      http
+        .expectOne(`${URL}/7/enrollments/me`)
+        .flush(null, { status: 409, statusText: 'Conflict' });
+      await page.fixture.whenStable();
+      http.expectOne(URL).flush(null, { status: 500, statusText: 'Error' });
+      await page.fixture.whenStable();
+
+      expect(page.cards()).toHaveLength(1);
+    });
+
+    it('ante otro error no recarga y permite reintentar', async () => {
+      const page = await render([enrolled]);
+
+      await page.openCancel();
+      await page.confirmCancel();
+      http
+        .expectOne(`${URL}/7/enrollments/me`)
+        .flush(null, { status: 500, statusText: 'Server Error' });
+      await page.fixture.whenStable();
+
+      expect(toasts()).toMatchObject([{ kind: 'error' }]);
+      expect(document.activeElement).toBe(page.button('cancel-enrollment'));
+      await page.openCancel();
+      await page.confirmCancel();
+      http.expectOne(`${URL}/7/enrollments/me`).flush(multi);
     });
   });
 });

@@ -61,26 +61,14 @@
         }
       </div>
 
-      <div>
-        <app-date-picker
-          inputId="prior-module-date"
-          label="Fecha de aprobación"
-          hint="La que figura en el certificado; no puede ser futura."
-          [maxDate]="today()"
-          [ariaDescribedBy]="dateError() ? 'prior-module-date-error' : null"
-          [formField]="priorForm.approvalDate"
-        />
-        @if (dateError()) {
-          <p
-            id="prior-module-date-error"
-            data-testid="prior-module-date-error"
-            role="alert"
-            class="m-0 mt-1.5 text-sm text-dsc-danger"
-          >
-            {{ dateError() }}
-          </p>
-        }
-      </div>
+      <app-date-picker
+        inputId="prior-module-date"
+        label="Fecha de aprobación"
+        hint="La que figura en el certificado; no puede ser futura."
+        [maxDate]="today()"
+        [errorMessage]="dateError()"
+        [formField]="priorForm.approvalDate"
+      />
 
       <app-file-upload
         inputId="prior-module-certificate"

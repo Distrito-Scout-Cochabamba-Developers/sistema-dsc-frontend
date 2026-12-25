@@ -1,5 +1,6 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+import { DscDateTimePipe } from '@shared/pipes/dsc-date.pipe';
 
 import { EmptyStateComponent } from '../../feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '../../feedback/skeleton/skeleton.component';
@@ -35,7 +36,7 @@ export interface AuditTimelineEvent {
 @Component({
   selector: 'app-audit-timeline',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, EmptyStateComponent, SkeletonComponent],
+  imports: [DscDateTimePipe, EmptyStateComponent, SkeletonComponent],
   host: { class: 'block' },
   templateUrl: './audit-timeline.component.html',
 })
@@ -60,7 +61,7 @@ export class AuditTimelineComponent {
 
   protected readonly sortedEvents = computed(() =>
     this.events()
-      .map((event) => ({ ...event, at: new Date(event.at) }))
-      .sort((a, b) => b.at.getTime() - a.at.getTime()),
+      .map((event) => ({ ...event, at: new Date(event.at).toISOString() }))
+      .sort((a, b) => b.at.localeCompare(a.at)),
   );
 }

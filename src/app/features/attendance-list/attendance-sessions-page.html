@@ -28,9 +28,11 @@
             >
               <span class="min-w-0">
                 <span class="block truncate font-semibold">{{ session.moduleName }}</span>
-                <span class="mt-0.5 block text-sm text-dsc-muted">
-                  Sesión {{ session.partNumber }} · {{ formatSessionDate(session.sessionDate) }} ·
-                  {{ session.startTime }}–{{ session.endTime }}
+                <span class="mt-0.5 flex flex-wrap gap-x-2 text-sm text-dsc-muted">
+                  <span>Sesión {{ session.partNumber }}</span>
+                  <span class="whitespace-nowrap tabular-nums">
+                    {{ session.sessionDate | dscDate: 'long' }}, {{ session.startTime }} a {{ session.endTime }}
+                  </span>
                 </span>
               </span>
               <app-badge size="sm" class="shrink-0" [color]="badges[status].color">

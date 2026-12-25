@@ -28,6 +28,7 @@ import {
   type DataTableCellContext,
   type DataTableColumn,
 } from '@shared/components/ui-elements/data-table/data-table';
+import { formatDate } from '@shared/utils/format-date';
 import { deduplicateInstructors } from '@shared/utils/instructor.utils';
 import { matchesSearch } from '@shared/utils/matches-search';
 
@@ -53,13 +54,6 @@ const STATUS_BADGES: Record<string, { readonly label: string; readonly color: Ba
   FINISHED: { label: 'Finalizado', color: 'default' },
   CANCELLED: { label: 'Cancelado', color: 'danger' },
 };
-
-const DAY_FORMAT = new Intl.DateTimeFormat('es-BO', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
 
 /** Módulos programados: consulta, alta, edición y cancelación. */
 @Component({
@@ -276,9 +270,7 @@ export class ScheduledModulesPage {
    * @param block - Sesión de la programación.
    */
   protected when(block: AdminModuleScheduleApiDto): string {
-    const [year, month, day] = block.sessionDate.split('-').map(Number);
-    const date = DAY_FORMAT.format(new Date(year!, month! - 1, day));
-    return `${date}, ${block.startTime.slice(0, 5)}–${block.endTime.slice(0, 5)}`;
+    return `${formatDate(block.sessionDate)}, ${block.startTime.slice(0, 5)} a ${block.endTime.slice(0, 5)}`;
   }
 
   /**

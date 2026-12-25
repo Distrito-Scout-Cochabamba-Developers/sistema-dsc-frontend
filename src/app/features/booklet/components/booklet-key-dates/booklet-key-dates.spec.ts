@@ -74,9 +74,9 @@ describe('BookletKeyDates', () => {
     render(SUBMITTED_BOOKLET.deadlineRules, LOBATOS_DATES);
 
     expect(byTestId('deadline-rules')).toBeNull();
-    expect(byTestId('key-dates-start')?.textContent).toContain('30/01/2027');
+    expect(byTestId('key-dates-start')?.textContent).toContain('sáb 30/01/27');
     expect(rows().map((row) => row.querySelector('[data-column="date"]')?.textContent?.trim())).toEqual(
-      ['17/04/2027', '08/05/2027', '30/01/2028'],
+      ['sáb 17/04/27', 'sáb 08/05/27', 'dom 30/01/28'],
     );
     expect(statuses()).toEqual(['MET', 'DUE_SOON', 'UPCOMING']);
   });
