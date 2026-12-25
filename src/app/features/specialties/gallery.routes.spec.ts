@@ -232,7 +232,7 @@ describe('recorrido del catálogo de especialidades', () => {
       all('specialty-card')[0]!.click();
       await settle('requirement');
       all('back-link')[0]!.click();
-      await settle('specialty-card');
+      await settle('category-group');
 
       expect(all('specialty-card')).toHaveLength(2);
       expect(pressed()).toEqual([false, false, true]);
@@ -282,7 +282,7 @@ describe('recorrido del catálogo de especialidades', () => {
       await open('/especialidades/lobatos', 'specialty-card');
       await open('/especialidades/lobatos/fotografo', 'requirement');
       all('back-link')[0]!.click();
-      await settle('specialty-card');
+      await settle('category-group');
 
       expect(back).toHaveBeenCalledOnce();
       expect(url()).toBe('/especialidades/lobatos');
@@ -292,7 +292,7 @@ describe('recorrido del catálogo de especialidades', () => {
       const back = vi.spyOn(TestBed.inject(Location), 'back');
       await open('/especialidades/lobatos/fotografo', 'requirement');
       all('back-link')[0]!.click();
-      await settle('specialty-card');
+      await settle('category-group');
 
       expect(back).not.toHaveBeenCalled();
       expect(url()).toBe('/especialidades/lobatos');
