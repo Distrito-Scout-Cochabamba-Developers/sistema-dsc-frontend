@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { ProgressBarComponent } from '@shared/components/indicators/progress-bar/progress-bar.component';
+
 import { specialtyPath } from '../../services/specialty-catalog';
+import { PROGRESS_LABELS, type ProgressSummary } from '../../services/specialty-progress';
 import type { Specialty } from '../../specialty.models';
 import { SpecialtyBadge } from '../specialty-badge/specialty-badge';
 
@@ -9,7 +12,7 @@ import { SpecialtyBadge } from '../specialty-badge/specialty-badge';
 @Component({
   selector: 'app-specialty-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, SpecialtyBadge],
+  imports: [ProgressBarComponent, RouterLink, SpecialtyBadge],
   host: { class: 'block h-full' },
   template: `
     <a
@@ -22,11 +25,43 @@ import { SpecialtyBadge } from '../specialty-badge/specialty-badge';
         class="max-w-full text-base leading-snug font-semibold text-balance wrap-break-word underline-offset-4 group-hover:underline"
         >{{ specialty().name }}</span
       >
+      @if (started(); as progress) {
+        <div
+          data-testid="card-progress"
+          [attr.data-state]="progress.state"
+          class="mt-auto flex w-full flex-col gap-2 text-xs"
+        >
+          <app-progress-bar
+            aria-hidden="true"
+            [height]="6"
+            [value]="progress.marked"
+            [max]="progress.total"
+            [color]="progress.state === 'all-marked' ? 'success' : 'primary'"
+          />
+          <div>
+            <p class="m-0 font-semibold">{{ progress.label }}</p>
+            <p data-testid="card-progress-count" class="m-0 text-dsc-muted tabular-nums">
+              {{ progress.marked }} de {{ progress.total }}
+              {{ progress.total === 1 ? 'requisito' : 'requisitos' }}
+            </p>
+          </div>
+        </div>
+      }
     </a>
   `,
 })
 export class SpecialtyCard {
   readonly specialty = input.required<Specialty>();
+
+  /** Avance personal; solo se muestra si hay alguna marca. */
+  readonly progress = input<ProgressSummary>();
+
+  protected readonly started = computed(() => {
+    const progress = this.progress();
+    return progress && progress.state !== 'not-started'
+      ? { ...progress, label: PROGRESS_LABELS[progress.state] }
+      : undefined;
+  });
 
   protected readonly path = computed(() => specialtyPath(this.specialty()));
 }
