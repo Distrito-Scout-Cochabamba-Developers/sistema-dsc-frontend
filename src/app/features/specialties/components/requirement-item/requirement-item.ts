@@ -23,7 +23,7 @@ import type { SpecialtyRequirement } from '../../specialty.models';
           <span>{{ part.before }}</span
           ><strong
             data-testid="requirement-safety"
-            class="rounded-sm bg-warning-bg box-decoration-clone px-1 font-semibold text-warning-ink"
+            class="rounded-sm bg-warning-bg box-decoration-clone px-1 font-semibold text-warning-ink print:bg-transparent print:px-0"
             >{{ part.safety }}</strong
           ><span>{{ part.after }}</span>
         } @else {
