@@ -19,6 +19,15 @@ export interface StoredProgress {
 /** «Todos marcados» no implica aprobación oficial. */
 export type ProgressState = 'not-started' | 'in-progress' | 'all-marked';
 
+/** Estado de una ficha con al menos una marca. */
+export type StartedState = Exclude<ProgressState, 'not-started'>;
+
+/** Texto de cada estado; nunca sugiere que la insignia se haya otorgado. */
+export const PROGRESS_LABELS: Readonly<Record<StartedState, string>> = {
+  'in-progress': 'En progreso',
+  'all-marked': 'Todos marcados',
+};
+
 /** Avance de una ficha respecto de sus requisitos vigentes. */
 export interface ProgressSummary {
   readonly marked: number;
