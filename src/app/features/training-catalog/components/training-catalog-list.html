@@ -1,75 +1,80 @@
-<div class="flex flex-wrap items-center justify-between gap-3">
-  <p class="m-0 text-sm text-dsc-muted">{{ modules().length }} módulo(s) en el catálogo de módulos</p>
-</div>
+<ng-template #nameCell let-module>
+  <span class="text-base font-semibold text-dsc-text md:text-sm md:font-medium">{{ module.name }}</span>
+</ng-template>
 
-<div class="mt-4">
-  <app-card variant="default" padding="none">
-    <div class="relative overflow-x-auto">
-      <table class="w-full min-w-[44rem] border-collapse text-left text-sm">
-        <thead class="border-b border-dsc-border bg-dsc-soft/60 text-xs tracking-wide text-dsc-dark uppercase">
-          <tr>
-            <th class="px-4 py-3 font-semibold">Nombre</th>
-            <th class="px-4 py-3 font-semibold">Líneas</th>
-            <th class="px-4 py-3 font-semibold">Descripción</th>
-            <th class="px-4 py-3 font-semibold">
-              <span class="sr-only">Acciones</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (module of modules(); track module.id) {
-            <tr class="border-b border-dsc-border last:border-b-0">
-              <td class="px-4 py-3 font-medium text-dsc-text">{{ module.name }}</td>
-              <td class="px-4 py-3">
-                @if (module.trainingLines.length > 0) {
-                  <div class="flex flex-wrap gap-1.5">
-                    @for (line of module.trainingLines; track line.id) {
-                      <app-badge size="sm" [pill]="false" color="primary">{{ line.code }}</app-badge>
-                    }
-                  </div>
-                } @else {
-                  <span class="text-dsc-muted">{{ linesOf(module) }}</span>
-                }
-              </td>
-              <td class="max-w-xs truncate px-4 py-3 text-dsc-muted">
-                {{ module.description || '—' }}
-              </td>
-              <td class="px-4 py-3 text-right whitespace-nowrap">
-                <div class="flex flex-nowrap items-center justify-end gap-1">
-                  <app-button variant="text" size="sm" (clicked)="openSession.emit(module)">
-                    Programar módulo
-                  </app-button>
-                  @if (canManageCatalog()) {
-                    <app-button
-                      data-testid="edit-module"
-                      variant="text"
-                      size="sm"
-                      ariaLabel="Editar"
-                      (clicked)="edit.emit(module)"
-                    >
-                      <ng-icon button-icon-left name="lucidePencil" size="18" />
-                    </app-button>
-                    <app-button
-                      variant="text"
-                      color="danger"
-                      size="sm"
-                      ariaLabel="Eliminar"
-                      (clicked)="remove.emit(module)"
-                    >
-                      <ng-icon button-icon-left name="lucideTrash2" size="18" />
-                    </app-button>
-                  }
-                </div>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </app-card>
-</div>
+<ng-template #linesCell let-module>
+  <div class="flex flex-wrap justify-end gap-1.5 md:flex-nowrap md:justify-start">
+    @for (line of module.trainingLines; track line.id) {
+      <app-badge size="sm" [pill]="false" color="primary">{{ line.code }}</app-badge>
+    } @empty {
+      <span class="text-dsc-muted">—</span>
+    }
+  </div>
+</ng-template>
 
-@if (sessions().length > 0) {
+<ng-template #descriptionCell let-module>
+  <span class="line-clamp-2 text-dsc-muted md:max-w-xs">{{ module.description || '—' }}</span>
+</ng-template>
+
+<ng-template #actionsCell let-module>
+  <div class="flex items-center gap-1 whitespace-nowrap md:-my-2.5 md:justify-end">
+    <app-button class="mr-auto -ml-4 md:mr-0 md:ml-0" variant="text" (clicked)="openSession.emit(module)">
+      Programar módulo
+    </app-button>
+    @if (canManageCatalog()) {
+      <app-button
+        data-testid="edit-module"
+        variant="text"
+        ariaLabel="Editar"
+        (clicked)="edit.emit(module)"
+      >
+        <ng-icon button-icon-left name="lucidePencil" size="18" />
+      </app-button>
+      <app-button
+        variant="text"
+        color="danger"
+        ariaLabel="Eliminar"
+        (clicked)="remove.emit(module)"
+      >
+        <ng-icon button-icon-left name="lucideTrash2" size="18" />
+      </app-button>
+    }
+  </div>
+</ng-template>
+
+<app-filter-bar
+  ariaLabel="Buscar módulos"
+  [filters]="filters()"
+  [initialValues]="filterValues()"
+  (filterChange)="filterValues.set($event)"
+/>
+
+<p class="mt-4 mb-0 text-sm text-dsc-muted" role="status" data-testid="module-count">
+  @if (visibleModules().length === modules().length) {
+    {{ modules().length }} módulos
+  } @else {
+    {{ visibleModules().length }} de {{ modules().length }} módulos
+  }
+</p>
+
+@if (visibleModules().length === 0) {
+  <app-empty-state
+    class="mt-3"
+    icon="search"
+    title="Ningún módulo coincide"
+    description="Prueba con otra palabra o limpia los filtros."
+  />
+} @else {
+  <app-data-table
+    class="mt-3"
+    caption="Módulos de formación"
+    [columns]="columns()"
+    [rows]="visibleModules()"
+    [trackBy]="trackModule"
+  />
+}
+
+@if (hasVisibleSessions()) {
   <section class="mt-6 flex flex-col gap-3 md:mt-8" aria-label="Programaciones registradas">
     <div>
       <h2 class="m-0 text-xl font-bold text-dsc-text">Programaciones registradas</h2>
@@ -79,7 +84,7 @@
     </div>
 
     <div class="flex flex-col gap-4">
-      @for (module of modules(); track module.id) {
+      @for (module of visibleModules(); track module.id) {
         @if (sessionsOf(module.id).length > 0) {
           <app-card padding="md">
             <h3 class="m-0 text-base font-semibold text-dsc-text">{{ module.name }}</h3>

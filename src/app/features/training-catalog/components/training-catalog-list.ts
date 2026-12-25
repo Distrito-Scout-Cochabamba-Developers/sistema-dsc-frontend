@@ -1,20 +1,41 @@
 /**
  * Tabla presentational del catálogo de módulos admin (listado + acciones + programaciones).
  */
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  input,
+  model,
+  output,
+  viewChild,
+} from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideLock, lucidePencil, lucideTrash2 } from '@ng-icons/lucide';
 
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
+import {
+  FilterBar,
+  type FilterDefinition,
+  type FilterValues,
+} from '@shared/components/form-controls/filter-bar/filter-bar';
 import {
   BadgeComponent,
   type BadgeColor,
   type BadgeVariant,
 } from '@shared/components/ui-elements/badge/badge.component';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
+import {
+  DataTable,
+  type DataTableCellContext,
+  type DataTableColumn,
+} from '@shared/components/ui-elements/data-table/data-table';
 import { InstructorBadgeComponent } from '@shared/components/ui-elements/instructor-badge/instructor-badge.component';
 import { deduplicateInstructors } from '@shared/utils/instructor.utils';
+import { matchesSearch } from '@shared/utils/matches-search';
 
 import {
   isAdminSessionEditable,
@@ -24,6 +45,8 @@ import {
   type AdminSessionInstructorApiDto,
   type ScheduleCancellationTarget,
 } from '../training-catalog.models';
+
+type ModuleCell = TemplateRef<DataTableCellContext<TrainingModuleApiDto>>;
 
 interface SessionStatusDisplay {
   readonly label: string;
@@ -43,7 +66,16 @@ const SESSION_STATUS_DISPLAY: Record<string, SessionStatusDisplay> = {
 @Component({
   selector: 'app-training-catalog-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, ButtonComponent, BadgeComponent, CardComponent, InstructorBadgeComponent],
+  imports: [
+    NgIcon,
+    ButtonComponent,
+    BadgeComponent,
+    CardComponent,
+    DataTable,
+    EmptyStateComponent,
+    FilterBar,
+    InstructorBadgeComponent,
+  ],
   providers: [provideIcons({ lucideLock, lucidePencil, lucideTrash2 })],
   templateUrl: './training-catalog-list.html',
 })
@@ -78,6 +110,27 @@ export class TrainingCatalogList {
   /** Solicita cancelar una sola sesión de una programación. */
   readonly cancelSchedule = output<ScheduleCancellationTarget>();
 
+  private readonly nameCell = viewChild.required<ModuleCell>('nameCell');
+  private readonly linesCell = viewChild.required<ModuleCell>('linesCell');
+  private readonly descriptionCell = viewChild.required<ModuleCell>('descriptionCell');
+  private readonly actionsCell = viewChild.required<ModuleCell>('actionsCell');
+
+  protected readonly columns = computed<readonly DataTableColumn<TrainingModuleApiDto>[]>(() => [
+    { key: 'name', header: 'Nombre', cell: this.nameCell(), unlabeledOnMobile: true },
+    { key: 'lines', header: 'Líneas', cell: this.linesCell() },
+    { key: 'description', header: 'Descripción', cell: this.descriptionCell(), unlabeledOnMobile: true },
+    {
+      key: 'actions',
+      header: 'Acciones',
+      cell: this.actionsCell(),
+      align: 'end',
+      pinned: true,
+      unlabeledOnMobile: true,
+    },
+  ]);
+
+  protected readonly trackModule = (module: TrainingModuleApiDto): number => module.id;
+
   /** Mapa de programaciones agrupadas por id de módulo. */
   protected readonly sessionsByModule = computed(() => {
     const grouped = new Map<number, AdminModuleSessionApiDto[]>();
@@ -89,15 +142,55 @@ export class TrainingCatalogList {
     return grouped;
   });
 
-  /**
-   * Códigos de línea para la columna.
-   *
-   * @param module - Fila del catálogo de módulos.
-   */
-  protected linesOf(module: TrainingModuleApiDto): string {
-    const lines = module.trainingLines ?? [];
-    return lines.length ? lines.map((line) => line.code).join(', ') : '—';
-  }
+  /** Filtros activos; los guarda el padre para que sobrevivan a una recarga. */
+  readonly filterValues = model<FilterValues>({});
+
+  protected readonly filters = computed<readonly FilterDefinition[]>(() => {
+    const lines = new Map(
+      this.modules().flatMap((module) => module.trainingLines.map((line) => [line.code, line.name])),
+    );
+    return [
+      {
+        key: 'search',
+        type: 'search',
+        label: 'Buscar módulo',
+        placeholder: 'Nombre o descripción',
+      },
+      {
+        key: 'line',
+        label: 'Línea',
+        placeholder: 'Todas',
+        options: [...lines]
+          .map(([code, name]) => ({ value: code, label: `${code} · ${name}` }))
+          .sort((a, b) => a.label.localeCompare(b.label, 'es')),
+      },
+      {
+        key: 'programming',
+        label: 'Programación',
+        placeholder: 'Todas',
+        options: [
+          { value: 'active', label: 'Con programación vigente' },
+          { value: 'none', label: 'Sin programación vigente' },
+        ],
+      },
+    ];
+  });
+
+  protected readonly visibleModules = computed(() => {
+    const { search = '', line = '', programming = '' } = this.filterValues();
+    return this.modules().filter(
+      (module) =>
+        matchesSearch(`${module.name} ${module.description ?? ''}`, search) &&
+        (!line || module.trainingLines.some((item) => item.code === line)) &&
+        (!programming ||
+          (programming === 'active') ===
+            this.sessionsOf(module.id).some((session) => this.canEditSession(session))),
+    );
+  });
+
+  protected readonly hasVisibleSessions = computed(() =>
+    this.visibleModules().some((module) => this.sessionsOf(module.id).length > 0),
+  );
 
   /**
    * Programaciones asociadas a un módulo concreto.

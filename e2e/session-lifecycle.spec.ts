@@ -66,7 +66,7 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
 
       await modal.locator('#session-date').fill(primaryDate);
       await modal.locator('#session-start').fill('08:30');
-      await modal.locator('#session-end').fill('12:30');
+      await modal.locator('#session-end').selectOption('12:30');
 
       await modal.locator('#session-instructor-internal-search').fill('a');
       await modal
@@ -75,10 +75,10 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
         .first()
         .click();
 
-      await modal.getByRole('button', { name: 'Añadir otro bloque' }).click();
+      await modal.getByTestId('add-session-block').getByRole('button').click();
       await modal.locator('#extra-block-0-date').fill(primaryDate);
       await modal.locator('#extra-block-0-start').fill('14:00');
-      await modal.locator('#extra-block-0-end').fill('18:00');
+      await modal.locator('#extra-block-0-end').selectOption('18:00');
       await modal
         .locator('#extra-block-0-instructor-external-name')
         .first()

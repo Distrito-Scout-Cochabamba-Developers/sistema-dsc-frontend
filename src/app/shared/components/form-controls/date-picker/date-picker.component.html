@@ -30,7 +30,10 @@
       [required]="required()"
       [disabled]="disabled()"
       [attr.aria-describedby]="describedBy()"
-      class="w-full rounded-xl border border-dsc-border
+      [attr.aria-invalid]="errorMessage() ? 'true' : null"
+      [class.border-dsc-border]="!errorMessage()"
+      [class.border-dsc-danger]="errorMessage()"
+      class="w-full rounded-xl border
              bg-dsc-background py-3 pl-3 pr-10
              text-sm text-dsc-text shadow-sm
              outline-none transition-all duration-200
@@ -84,6 +87,12 @@
       [id]="inputId() + '-hint'"
     >
       {{ hint() }}
+    </p>
+  }
+
+  @if (errorMessage()) {
+    <p class="m-0 text-xs leading-relaxed text-dsc-danger" [id]="inputId() + '-error'" role="alert">
+      {{ errorMessage() }}
     </p>
   }
 

@@ -66,6 +66,7 @@
       [modules]="modules()"
       [sessions]="sessions()"
       [canManageCatalog]="canEditCatalog()"
+      [(filterValues)]="moduleFilters"
       (edit)="openEdit($event)"
       (remove)="openDelete($event)"
       (openSession)="openSession($event)"

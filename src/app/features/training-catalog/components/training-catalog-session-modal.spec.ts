@@ -393,13 +393,155 @@ describe('TrainingCatalogSessionModal (modo edición y bloqueo)', () => {
     expect(fixture.componentInstance.lastSaved()).toBeNull();
     expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('25 plazas');
 
-    const toggle = dialog.querySelector('[role="switch"]') as HTMLButtonElement;
-    toggle.click();
+    capacityInput.value = '';
+    capacityInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     submit.click();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.lastSaved()).toBeNull();
-    expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('sin límite');
+    expect(capacityInput.getAttribute('aria-invalid')).toBe('true');
+  });
+});
+
+describe('TrainingCatalogSessionModal (alta)', () => {
+  function setup() {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const type = (id: string, value: string, event = 'input') => {
+      const control = root.querySelector<HTMLInputElement | HTMLSelectElement>(id)!;
+      control.value = value;
+      control.dispatchEvent(new Event(event));
+      fixture.detectChanges();
+    };
+    const valueOf = (id: string) => root.querySelector<HTMLInputElement>(id)?.value;
+    const submit = () => {
+      root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      fixture.detectChanges();
+      return fixture.componentInstance.lastSaved();
+    };
+    const fillExternal = () => {
+      root.querySelectorAll<HTMLButtonElement>('[role="radio"]')[1]!.click();
+      fixture.detectChanges();
+      type('#session-instructor-external-name', 'Dra. Elena');
+      type('#session-instructor-external-phone', '70712345');
+    };
+    const addBlock = () => {
+      root.querySelector<HTMLButtonElement>('[data-testid="add-session-block"] button')!.click();
+      fixture.detectChanges();
+    };
+    return { fixture, root, type, valueOf, submit, fillExternal, addBlock };
+  }
+
+  it('publica con inscripciones abiertas y sin límite sin pedir esas decisiones', () => {
+    const { root, submit, fillExternal } = setup();
+    fillExternal();
+
+    expect(root.querySelector('[data-testid="registration-open"]')).toBeNull();
+    expect(submit()).toMatchObject({ isRegistrationOpen: true, capacity: null });
+  });
+
+  it('marca cada campo incompleto y retira el error al corregirlo', () => {
+    const { root, fixture, submit, type } = setup();
+    root.querySelectorAll<HTMLButtonElement>('[role="radio"]')[1]!.click();
+    fixture.detectChanges();
+    const invalid = () =>
+      [...root.querySelectorAll('[aria-invalid="true"]')].map((field) => field.id);
+
+    expect(submit()).toBeNull();
+    expect(invalid()).toEqual([
+      'session-instructor-external-name',
+      'session-instructor-external-phone',
+    ]);
+    const field = root.querySelector('#session-instructor-external-name')!;
+    expect(root.querySelector(`#${field.getAttribute('aria-describedby')}`)).not.toBeNull();
+
+    type('#session-instructor-external-name', 'Dra. Elena');
+    expect(invalid()).toEqual(['session-instructor-external-phone']);
+  });
+
+  it('descarta la sede y su cupo al pasar la sesión a virtual', () => {
+    const { root, type, valueOf, submit, fillExternal } = setup();
+    fillExternal();
+    type('#session-facility', '5', 'change');
+    expect(valueOf('#session-capacity')).toBe('25');
+
+    type('#session-modality', 'VIRTUAL', 'change');
+    expect(root.querySelector('#session-facility')).toBeNull();
+    const saved = submit();
+    expect(saved?.capacity).toBeNull();
+    expect(saved?.schedules[0]).toMatchObject({ modality: 'VIRTUAL', facilityId: null });
+  });
+
+  it('añade otra sesión con el lugar y el disertante de la anterior, y permite quitarla', () => {
+    const { root, fixture, type, submit, fillExternal, addBlock } = setup();
+    fillExternal();
+    type('#session-facility', '6', 'change');
+    addBlock();
+
+    const saved = submit();
+    expect(saved?.schedules).toHaveLength(2);
+    expect(saved?.schedules[1]).toMatchObject({
+      facilityId: 6,
+      instructor: { type: 'EXTERNAL', externalName: 'Dra. Elena' },
+    });
+
+    root.querySelector<HTMLButtonElement>('[data-testid="remove-session-block"] button')!.click();
+    fixture.detectChanges();
+    expect(submit()?.schedules).toHaveLength(1);
+  });
+});
+
+describe('TrainingCatalogSessionModal (inscripciones)', () => {
+  it('permite cerrar las inscripciones de una programación existente', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentInstance.session.set({
+      id: 50,
+      trainingModuleId: 1,
+      moduleName: 'Módulo de Liderazgo',
+      capacity: null,
+      enrolledCount: 0,
+      status: 'SCHEDULED',
+      isRegistrationOpen: true,
+      startsAt: '2099-12-05T08:30:00-04:00',
+      endsAt: '2099-12-05T12:30:00-04:00',
+      isEditable: true,
+      schedules: [
+        {
+          id: 300,
+          partNumber: 1,
+          partTitle: null,
+          sessionDate: '2099-12-05',
+          startTime: '08:30:00',
+          endTime: '12:30:00',
+          facilityId: null,
+          facilityName: null,
+          customLocation: null,
+          modality: 'IN_PERSON',
+          status: 'SCHEDULED',
+          cancelledAt: null,
+          cancelledBy: null,
+          cancellationReason: null,
+          instructor: {
+            type: 'INTERNAL',
+            fullName: 'Daniel Vargas',
+            phone: null,
+            institution: null,
+            personId: 7,
+            userId: 7,
+            partNumber: 1,
+          },
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLInputElement>('[data-testid="registration-open"] input')!.click();
+    fixture.detectChanges();
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    expect(fixture.componentInstance.lastSaved()?.isRegistrationOpen).toBe(false);
   });
 });

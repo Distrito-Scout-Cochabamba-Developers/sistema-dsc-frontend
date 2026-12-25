@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 
 import { ButtonComponent } from '../../buttons/button/button.component';
-import { InstructorBadgeComponent } from '../../ui-elements/instructor-badge/instructor-badge.component';
 import { TextFieldComponent } from '../text-field/text-field.component';
 
 /**
@@ -53,6 +52,13 @@ export interface InstructorSelectionValue {
   readonly externalInstitution: string;
 }
 
+/** Errores del disertante, cada uno bajo su campo. */
+export interface InstructorSelectionErrors {
+  readonly search?: string;
+  readonly name?: string;
+  readonly phone?: string;
+}
+
 /**
  * Crea un valor inicial vacío para {@link InstructorSelectorComponent}.
  *
@@ -80,7 +86,7 @@ export function createEmptyInstructorSelection(): InstructorSelectionValue {
 @Component({
   selector: 'app-instructor-selector',
   standalone: true,
-  imports: [ButtonComponent, InstructorBadgeComponent, TextFieldComponent],
+  imports: [ButtonComponent, TextFieldComponent],
   templateUrl: './instructor-selector.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
@@ -107,8 +113,8 @@ export class InstructorSelectorComponent {
   /** Indica si la asignación del disertante es obligatoria. */
   readonly required = input<boolean>(false);
 
-  /** Mensaje de validación mostrado bajo el control. */
-  readonly errorMessage = input<string>('');
+  /** Errores de validación por campo. */
+  readonly errors = input<InstructorSelectionErrors>({});
 
   /** Se emite cuando el usuario escribe o enfoca el buscador de disertante interno. */
   readonly searchChange = output<string>();

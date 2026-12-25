@@ -41,12 +41,19 @@ export class DatePickerComponent implements FormValueControl<string> {
   /** Texto de ayuda debajo del selector. */
   readonly hint = input<string>('');
 
+  /** Error mostrado bajo el selector; lo marca como inválido. */
+  readonly errorMessage = input<string>('');
+
   /** Identificadores externos que se suman a `aria-describedby`. */
   readonly ariaDescribedBy = input<string | null>(null);
 
   protected readonly describedBy = computed(
     () =>
-      [this.hint() ? `${this.inputId()}-hint` : null, this.ariaDescribedBy()]
+      [
+        this.hint() ? `${this.inputId()}-hint` : null,
+        this.errorMessage() ? `${this.inputId()}-error` : null,
+        this.ariaDescribedBy(),
+      ]
         .filter(Boolean)
         .join(' ') || null,
   );

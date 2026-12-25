@@ -6,6 +6,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   ElementRef,
@@ -28,10 +30,12 @@ import {
   createEmptyInstructorSelection,
   InstructorSelectorComponent,
   type InstructorCandidateOption,
+  type InstructorSelectionErrors,
   type InstructorSelectionValue,
 } from '@shared/components/form-controls/instructor-selector/instructor-selector.component';
 import {
   SessionSchedulePickerComponent,
+  type SessionScheduleErrors,
   type SessionScheduleValue,
 } from '@shared/components/form-controls/session-schedule-picker/session-schedule-picker.component';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
@@ -51,14 +55,22 @@ import {
 /** Desfase horario fijo de Cochabamba (`America/La_Paz`, UTC-04:00). */
 const BOLIVIA_OFFSET_MS = -4 * 60 * 60 * 1000;
 
-/** Estado de un bloque adicional (horario, ubicación y disertante). */
-interface ExtraSessionBlock {
+/** Sesión en edición: horario, lugar y disertante. */
+interface SessionBlock {
+  /** Identidad local estable al añadir o quitar sesiones. */
+  readonly key: number;
   readonly id?: number | undefined;
   readonly schedule: SessionScheduleValue;
   readonly instructor: InstructorSelectionValue;
   readonly facilityId: string;
   readonly customLocation: string;
   readonly modality: SessionModality;
+}
+
+interface SessionBlockErrors {
+  readonly schedule: SessionScheduleErrors;
+  readonly instructor: InstructorSelectionErrors;
+  readonly location: string;
 }
 
 const MODALITY_OPTIONS: SelectOption[] = [
@@ -128,6 +140,7 @@ export function isPastBoliviaSchedule(
 })
 export class TrainingCatalogSessionModal {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   /** Controla visibilidad del `<dialog>`. */
   readonly open = input(false);
@@ -172,29 +185,25 @@ export class TrainingCatalogSessionModal {
   readonly cancelRequested = output<AdminModuleSessionApiDto>();
 
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly body = viewChild<ElementRef<HTMLElement>>('body');
   private readonly capacitySelector = viewChild(CapacitySelectorComponent);
 
   protected readonly minDate = signal<string>(boliviaIsoDate());
-  protected readonly primaryScheduleId = signal<number | undefined>(undefined);
-  protected readonly primaryScheduleModel = signal<SessionScheduleValue>({
-    sessionDate: boliviaIsoDate(2),
-    startTime: '08:30',
-    endTime: '12:30',
-  });
-  protected readonly primaryInstructor = signal<InstructorSelectionValue>(
-    createEmptyInstructorSelection(),
-  );
-  protected readonly primaryFacilityId = signal('');
-  protected readonly primaryCustomLocation = signal('');
-  protected readonly primaryModality = signal<SessionModality>('IN_PERSON');
   protected readonly modalityOptions = MODALITY_OPTIONS;
-
-  protected readonly extraBlocks = signal<ExtraSessionBlock[]>([]);
+  protected readonly blocks = signal<readonly SessionBlock[]>([]);
   protected readonly isRegistrationOpen = signal(true);
   protected readonly capacity = signal<number | null>(null);
   protected readonly capacityInvalid = signal(false);
   protected readonly capacityManuallyEdited = signal(false);
-  protected readonly timeError = signal('');
+
+  /** Momento del último intento de guardar; hasta entonces no se marcan errores. */
+  private readonly attemptedAt = signal<Date | null>(null);
+  protected readonly blockErrors = computed<readonly SessionBlockErrors[]>(() => {
+    const now = this.attemptedAt();
+    return now ? validateBlocks(this.blocks(), this.session()?.schedules ?? [], now) : [];
+  });
+
+  private nextBlockKey = 0;
 
   protected readonly isEditMode = computed(() => this.session() !== null);
 
@@ -213,18 +222,14 @@ export class TrainingCatalogSessionModal {
       value: String(facility.id),
       label:
         facility.capacity !== null
-          ? `${facility.name} (cupo ref. ${facility.capacity})`
+          ? `${facility.name} (${facility.capacity} plazas)`
           : facility.name,
     })),
   );
 
   /** Primera sede seleccionada en orden de bloque (define el tope referencial). */
   protected readonly effectiveCapacityFacility = computed<FacilityApiDto | null>(() => {
-    const candidateIds = [
-      this.primaryFacilityId(),
-      ...this.extraBlocks().map((block) => block.facilityId),
-    ];
-    for (const rawId of candidateIds) {
+    for (const { facilityId: rawId } of this.blocks()) {
       const id = Number.parseInt(rawId, 10);
       if (!Number.isFinite(id)) {
         continue;
@@ -243,11 +248,16 @@ export class TrainingCatalogSessionModal {
       return '';
     }
     return this.canExpandCapacity()
-      ? `Capacidad referencial de la sede: ${facility.capacity} plazas (puedes ajustarla o dejarla sin límite).`
-      : `Tope de la sede seleccionada: ${facility.capacity} plazas. Secretaría Distrital no puede superarlo ni dejarlo sin límite.`;
+      ? `Capacidad de la sede: ${facility.capacity} plazas.`
+      : `La sede admite hasta ${facility.capacity} plazas.`;
   });
 
-  protected readonly capacityRestrictionError = computed(() => {
+  protected readonly capacityError = computed(() => {
+    const capacity = this.capacity();
+    const enrolled = this.session()?.enrolledCount ?? 0;
+    if (capacity !== null && capacity < enrolled) {
+      return `Ya hay ${enrolled} inscritos; el cupo no puede ser menor.`;
+    }
     if (this.canExpandCapacity()) {
       return '';
     }
@@ -273,74 +283,26 @@ export class TrainingCatalogSessionModal {
       }
       const existing = this.session();
       this.minDate.set(boliviaIsoDate());
-      this.timeError.set('');
-
-      if (!existing) {
-        this.primaryScheduleId.set(undefined);
-        this.isRegistrationOpen.set(true);
-        this.primaryFacilityId.set('');
-        this.primaryCustomLocation.set('');
-        this.primaryModality.set('IN_PERSON');
-        this.capacity.set(null);
-        this.capacityInvalid.set(false);
-        this.capacityManuallyEdited.set(false);
-        this.capacitySelector()?.reset(null);
-        this.extraBlocks.set([]);
-        this.primaryInstructor.set(createEmptyInstructorSelection());
-        this.primaryScheduleModel.set({
-          sessionDate: boliviaIsoDate(2),
-          startTime: '08:30',
-          endTime: '12:30',
-        });
-        return;
-      }
+      this.attemptedAt.set(null);
+      this.isRegistrationOpen.set(existing?.isRegistrationOpen ?? true);
+      this.capacity.set(existing?.capacity ?? null);
+      this.capacityInvalid.set(false);
+      this.capacityManuallyEdited.set(existing !== null);
+      this.capacitySelector()?.reset(existing?.capacity ?? null);
 
       // Una sesión cancelada ya no se edita: el servidor la conserva aunque no se envíe.
-      const scheduled = existing.schedules.filter((block) => block.status !== 'CANCELLED');
-      const sorted = scheduled.sort(
-        (a, b) =>
-          a.partNumber - b.partNumber ||
-          a.sessionDate.localeCompare(b.sessionDate) ||
-          a.startTime.localeCompare(b.startTime),
-      );
-      const [first, ...rest] = sorted;
-      this.isRegistrationOpen.set(existing.isRegistrationOpen);
-      this.primaryFacilityId.set(toFacilityInput(first?.facilityId));
-      this.primaryCustomLocation.set(first?.customLocation ?? '');
-      this.primaryModality.set(first?.modality ?? 'IN_PERSON');
-      this.capacity.set(existing.capacity);
-      this.capacityInvalid.set(false);
-      this.capacityManuallyEdited.set(true);
-      this.capacitySelector()?.reset(existing.capacity);
-
-      this.primaryScheduleId.set(first?.id);
-      this.primaryScheduleModel.set(
-        first
-          ? {
-              sessionDate: first.sessionDate,
-              startTime: toTimeInput(first.startTime),
-              endTime: toTimeInput(first.endTime),
-            }
-          : {
-              sessionDate: boliviaIsoDate(2),
-              startTime: '08:30',
-              endTime: '12:30',
-            },
-      );
-      this.primaryInstructor.set(toInstructorSelection(first?.instructor ?? null));
-      this.extraBlocks.set(
-        rest.map((block) => ({
-          id: block.id,
-          schedule: {
-            sessionDate: block.sessionDate,
-            startTime: toTimeInput(block.startTime),
-            endTime: toTimeInput(block.endTime),
-          },
-          instructor: toInstructorSelection(block.instructor),
-          facilityId: toFacilityInput(block.facilityId),
-          customLocation: block.customLocation ?? '',
-          modality: block.modality,
-        })),
+      const scheduled = (existing?.schedules ?? [])
+        .filter((block) => block.status !== 'CANCELLED')
+        .sort(
+          (a, b) =>
+            a.partNumber - b.partNumber ||
+            a.sessionDate.localeCompare(b.sessionDate) ||
+            a.startTime.localeCompare(b.startTime),
+        );
+      this.blocks.set(
+        scheduled.length > 0
+          ? scheduled.map((block) => this.toBlock(block))
+          : [this.createDefaultBlock()],
       );
     });
 
@@ -353,6 +315,10 @@ export class TrainingCatalogSessionModal {
         document.body.style.overflow = 'hidden';
         if (!el.open && typeof el.showModal === 'function') {
           el.showModal();
+          const body = this.body()?.nativeElement;
+          if (body) {
+            body.scrollTop = 0;
+          }
         }
       } else {
         document.body.style.removeProperty('overflow');
@@ -364,120 +330,108 @@ export class TrainingCatalogSessionModal {
   }
 
   /**
-   * Actualiza el bloque horario principal desde el control compartido.
+   * Prefijo de los `id` de una sesión.
    *
-   * @param value - Nuevo valor del bloque principal.
+   * @param index - Posición de la sesión.
    */
-  protected onPrimaryChange(value: SessionScheduleValue): void {
-    this.primaryScheduleModel.set(value);
+  protected blockPrefix(index: number): string {
+    return index === 0 ? 'session' : `extra-block-${index - 1}`;
   }
 
-  /**
-   * Actualiza el disertante del bloque principal.
-   *
-   * @param value - Selección de disertante interno o externo.
-   */
-  protected onPrimaryInstructorChange(value: InstructorSelectionValue): void {
-    this.primaryInstructor.set(value);
-  }
-
-  /** Añade un segundo (o siguiente) bloque de horario con su propio disertante y ubicación. */
+  /** Añade una sesión con el lugar y el disertante de la anterior. */
   protected addBlock(): void {
-    const first = this.primaryScheduleModel();
-    this.extraBlocks.update((blocks) => [
-      ...blocks,
-      {
-        schedule: {
-          sessionDate: first.sessionDate || boliviaIsoDate(2),
-          startTime: '14:00',
-          endTime: '18:00',
+    this.blocks.update((blocks) => {
+      const previous = blocks[blocks.length - 1] ?? this.createDefaultBlock();
+      return [
+        ...blocks,
+        {
+          ...previous,
+          key: this.nextBlockKey++,
+          id: undefined,
+          schedule: {
+            sessionDate: previous.schedule.sessionDate || boliviaIsoDate(2),
+            startTime: '14:00',
+            endTime: '18:00',
+          },
         },
-        instructor: createEmptyInstructorSelection(),
-        facilityId: this.primaryFacilityId(),
-        customLocation: this.primaryCustomLocation(),
-        modality: this.primaryModality(),
-      },
-    ]);
+      ];
+    });
   }
 
   /**
-   * Quita un bloque extra.
+   * Quita una sesión.
    *
-   * @param index - Posición en `extraBlocks`.
+   * @param index - Posición de la sesión.
    */
   protected removeBlock(index: number): void {
-    this.extraBlocks.update((blocks) => blocks.filter((_, i) => i !== index));
+    this.blocks.update((blocks) => blocks.filter((_, i) => i !== index));
     this.syncCapacityAfterFacilityChange();
   }
 
   /**
-   * Actualiza el horario de un bloque adicional desde el control compartido.
+   * Actualiza la fecha y las horas de una sesión.
    *
-   * @param index - Posición en `extraBlocks`.
-   * @param value - Nuevo valor de fecha y rango horario.
+   * @param index - Posición de la sesión.
+   * @param schedule - Nueva fecha y rango horario.
    */
-  protected updateExtra(index: number, value: SessionScheduleValue): void {
-    this.extraBlocks.update((blocks) =>
-      blocks.map((block, i) => (i === index ? { ...block, schedule: value } : block)),
-    );
+  protected onScheduleChange(index: number, schedule: SessionScheduleValue): void {
+    this.patchBlock(index, { schedule });
   }
 
   /**
-   * Actualiza el disertante de un bloque adicional.
+   * Actualiza el disertante de una sesión.
    *
-   * @param index - Posición en `extraBlocks`.
-   * @param value - Nuevo valor de disertante.
+   * @param index - Posición de la sesión.
+   * @param instructor - Disertante interno o externo.
    */
-  protected updateExtraInstructor(index: number, value: InstructorSelectionValue): void {
-    this.extraBlocks.update((blocks) =>
-      blocks.map((block, i) => (i === index ? { ...block, instructor: value } : block)),
-    );
+  protected onInstructorChange(index: number, instructor: InstructorSelectionValue): void {
+    this.patchBlock(index, { instructor });
   }
 
   /**
-   * Actualiza la sede de un bloque adicional.
+   * Cambia la modalidad; una sesión virtual no conserva la sede.
    *
-   * @param index - Posición en `extraBlocks`.
+   * @param index - Posición de la sesión.
+   * @param value - Código elegido en el selector.
+   */
+  protected onModalityChange(index: number, value: string): void {
+    const modality = toModality(value);
+    if (modality === 'VIRTUAL') {
+      this.patchBlock(index, { modality, facilityId: '' });
+      this.syncCapacityAfterFacilityChange();
+      return;
+    }
+    this.patchBlock(index, { modality });
+  }
+
+  /**
+   * Actualiza la sede y sugiere su cupo si aplica.
+   *
+   * @param index - Posición de la sesión.
    * @param facilityId - Identificador de sede en texto o vacío.
    */
-  protected updateExtraFacility(index: number, facilityId: string): void {
-    this.extraBlocks.update((blocks) =>
-      blocks.map((block, i) => (i === index ? { ...block, facilityId } : block)),
-    );
+  protected onFacilityChange(index: number, facilityId: string): void {
+    this.patchBlock(index, { facilityId });
     this.syncCapacityAfterFacilityChange();
   }
 
   /**
-   * Actualiza la ubicación libre o enlace de un bloque adicional.
+   * Actualiza el lugar o enlace de una sesión.
    *
-   * @param index - Posición en `extraBlocks`.
+   * @param index - Posición de la sesión.
    * @param customLocation - Texto ingresado.
    */
-  protected updateExtraCustomLocation(index: number, customLocation: string): void {
-    this.extraBlocks.update((blocks) =>
-      blocks.map((block, i) => (i === index ? { ...block, customLocation } : block)),
-    );
+  protected onCustomLocationChange(index: number, customLocation: string): void {
+    this.patchBlock(index, { customLocation });
   }
 
   /**
-   * Actualiza la modalidad de la sesión principal.
+   * La sede se ofrece en sesiones presenciales y en las virtuales que ya tenían una guardada.
    *
-   * @param value - Código elegido en el selector.
+   * @param block - Sesión evaluada.
    */
-  protected onPrimaryModalityChange(value: string): void {
-    this.primaryModality.set(toModality(value));
-  }
-
-  /**
-   * Actualiza la modalidad de una sesión adicional.
-   *
-   * @param index - Posición en `extraBlocks`.
-   * @param value - Código elegido en el selector.
-   */
-  protected updateExtraModality(index: number, value: string): void {
-    this.extraBlocks.update((blocks) =>
-      blocks.map((block, i) => (i === index ? { ...block, modality: toModality(value) } : block)),
-    );
+  protected showsFacility(block: SessionBlock): boolean {
+    return block.modality === 'IN_PERSON' || block.facilityId !== '';
   }
 
   /** El usuario cerró el diálogo nativo. */
@@ -495,23 +449,37 @@ export class TrainingCatalogSessionModal {
     }
   }
 
-  /**
-   * Actualiza la sede del bloque principal y sugiere su cupo si aplica.
-   *
-   * @param facilityId - Identificador de sede en texto o vacío.
-   */
-  protected onPrimaryFacilityChange(facilityId: string): void {
-    this.primaryFacilityId.set(facilityId);
-    this.syncCapacityAfterFacilityChange();
+  private patchBlock(index: number, changes: Partial<SessionBlock>): void {
+    this.blocks.update((blocks) =>
+      blocks.map((block, i) => (i === index ? { ...block, ...changes } : block)),
+    );
   }
 
-  /**
-   * Actualiza la ubicación adicional o enlace virtual del bloque principal.
-   *
-   * @param value - Texto ingresado.
-   */
-  protected onPrimaryCustomLocationChange(value: string): void {
-    this.primaryCustomLocation.set(value);
+  private createDefaultBlock(): SessionBlock {
+    return {
+      key: this.nextBlockKey++,
+      schedule: { sessionDate: boliviaIsoDate(2), startTime: '08:30', endTime: '12:30' },
+      instructor: createEmptyInstructorSelection(),
+      facilityId: '',
+      customLocation: '',
+      modality: 'IN_PERSON',
+    };
+  }
+
+  private toBlock(schedule: AdminModuleScheduleApiDto): SessionBlock {
+    return {
+      key: this.nextBlockKey++,
+      id: schedule.id,
+      schedule: {
+        sessionDate: schedule.sessionDate,
+        startTime: toTimeInput(schedule.startTime),
+        endTime: toTimeInput(schedule.endTime),
+      },
+      instructor: toInstructorSelection(schedule.instructor),
+      facilityId: toFacilityInput(schedule.facilityId),
+      customLocation: schedule.customLocation ?? '',
+      modality: schedule.modality,
+    };
   }
 
   private syncCapacityAfterFacilityChange(): void {
@@ -549,77 +517,41 @@ export class TrainingCatalogSessionModal {
   /**
    * Registra si el selector de cupo tiene una entrada inválida.
    *
-   * @param invalid - `true` cuando el cupo finito está vacío, negativo o decimal.
+   * @param invalid - `true` cuando el cupo no es un entero mayor o igual a 0.
    */
   protected onCapacityInvalidChange(invalid: boolean): void {
     this.capacityInvalid.set(invalid);
   }
 
   /**
-   * Valida bloques completos, fechas no pasadas en `-04:00`, rangos horarios, lugar, cupo y disertantes,
-   * y emite el draft.
+   * Emite el borrador si es válido; si no, marca cada campo con su error y enfoca el primero.
    *
    * @param event - Submit.
    */
   protected onSubmit(event: Event): void {
     event.preventDefault();
     if (this.isLocked()) {
-      this.timeError.set(this.immutabilityReason());
       return;
     }
 
-    const blocks: ExtraSessionBlock[] = [
-      {
-        ...(this.primaryScheduleId() !== undefined ? { id: this.primaryScheduleId() } : {}),
-        schedule: this.primaryScheduleModel(),
-        instructor: this.primaryInstructor(),
-        facilityId: this.primaryFacilityId(),
-        customLocation: this.primaryCustomLocation(),
-        modality: this.primaryModality(),
-      },
-      ...this.extraBlocks(),
-    ];
-
-    const existingSession = this.session();
-    const scheduleError = validateSchedules(blocks, existingSession?.schedules ?? []);
-    if (scheduleError) {
-      this.timeError.set(scheduleError);
+    this.attemptedAt.set(new Date());
+    if (
+      this.blockErrors().some(hasErrors) ||
+      this.capacityInvalid() ||
+      this.capacityError()
+    ) {
+      afterNextRender(
+        () =>
+          this.body()
+            ?.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')
+            ?.focus(),
+        { injector: this.injector },
+      );
       return;
     }
 
-    const instructorError = validateInstructors(blocks.map((block) => block.instructor));
-    if (instructorError) {
-      this.timeError.set(instructorError);
-      return;
-    }
-
-    if (blocks.some((block) => block.customLocation.trim().length > 200)) {
-      this.timeError.set('La ubicación o enlace no puede superar los 200 caracteres.');
-      return;
-    }
-
+    const blocks = this.blocks();
     const capacity = this.capacity();
-    if (this.capacityInvalid() || (capacity !== null && (!Number.isInteger(capacity) || capacity < 0))) {
-      this.timeError.set(
-        'Ingresa un cupo máximo entero mayor o igual a 0 o activa «Sin cupo límite».',
-      );
-      return;
-    }
-
-    const restrictionError = this.capacityRestrictionError();
-    if (restrictionError) {
-      this.timeError.set(restrictionError);
-      return;
-    }
-
-    if (existingSession && capacity !== null && capacity < existingSession.enrolledCount) {
-      this.timeError.set(
-        `El cupo máximo (${capacity}) no puede ser menor a la cantidad actual de inscritos (${existingSession.enrolledCount}).`,
-      );
-      return;
-    }
-
-    this.timeError.set('');
     this.saved.emit({
       isRegistrationOpen: this.isRegistrationOpen(),
       capacity,
@@ -637,45 +569,75 @@ export class TrainingCatalogSessionModal {
   }
 }
 
-function validateSchedules(
-  blocks: readonly ExtraSessionBlock[],
+function validateBlocks(
+  blocks: readonly SessionBlock[],
   originalSchedules: readonly AdminModuleScheduleApiDto[],
-): string {
-  const now = new Date();
+  now: Date,
+): SessionBlockErrors[] {
   const originalById = new Map(originalSchedules.map((item) => [item.id, item]));
-  let latestEndMs = -Infinity;
+  const errors = blocks.map((block) => ({
+    schedule: validateSchedule(
+      block.schedule,
+      block.id !== undefined ? originalById.get(block.id) : undefined,
+      now,
+    ),
+    instructor: validateInstructor(block.instructor),
+    location: block.customLocation.trim().length > 200 ? 'Usa como máximo 200 caracteres.' : '',
+  }));
 
-  for (const item of blocks) {
-    const block = item.schedule;
-    if (!block.sessionDate.trim() || !block.startTime.trim() || !block.endTime.trim()) {
-      return 'Completa la fecha, hora de inicio y hora de fin en todos los bloques.';
-    }
-    if (block.endTime <= block.startTime) {
-      return 'La hora de fin debe ser posterior a la de inicio.';
-    }
+  const allEnded = blocks.every(({ schedule }) =>
+    isPastBoliviaSchedule(schedule.sessionDate, schedule.endTime, now),
+  );
+  const last = errors[errors.length - 1];
+  if (last && allEnded && !errors.some(hasErrors)) {
+    last.schedule = { date: 'La última sesión ya terminó; elige una fecha futura.' };
+  }
+  return errors;
+}
 
-    const original = item.id !== undefined ? originalById.get(item.id) : undefined;
-    const timingUnchanged =
-      original !== undefined &&
-      original.sessionDate === block.sessionDate &&
-      toTimeInput(original.startTime) === toTimeInput(block.startTime) &&
-      toTimeInput(original.endTime) === toTimeInput(block.endTime);
+function hasErrors({ schedule, instructor, location }: SessionBlockErrors): boolean {
+  return [...Object.values(schedule), ...Object.values(instructor), location].some(Boolean);
+}
 
-    if (!timingUnchanged && isPastBoliviaSchedule(block.sessionDate, block.startTime, now)) {
-      return 'No puedes programar una sesión en una fecha u hora pasada.';
-    }
-
-    const normalizedEnd = block.endTime.length === 5 ? `${block.endTime}:00` : block.endTime;
-    const endMs = Date.parse(`${block.sessionDate}T${normalizedEnd}-04:00`);
-    if (!Number.isNaN(endMs) && endMs > latestEndMs) {
-      latestEndMs = endMs;
-    }
+function validateSchedule(
+  { sessionDate, startTime, endTime }: SessionScheduleValue,
+  original: AdminModuleScheduleApiDto | undefined,
+  now: Date,
+): SessionScheduleErrors {
+  if (!sessionDate || !startTime || !endTime) {
+    return {
+      ...(sessionDate ? {} : { date: 'Elige la fecha.' }),
+      ...(startTime ? {} : { start: 'Elige la hora de inicio.' }),
+      ...(endTime || !startTime ? {} : { end: 'Elige la hora de fin.' }),
+    };
+  }
+  if (endTime <= startTime) {
+    return { end: 'Debe ser después de la hora de inicio.' };
   }
 
-  if (latestEndMs <= now.getTime()) {
-    return 'La última sesión debe finalizar en una fecha y hora posterior a la actual.';
+  const unchanged =
+    original !== undefined &&
+    original.sessionDate === sessionDate &&
+    toTimeInput(original.startTime) === startTime &&
+    toTimeInput(original.endTime) === endTime;
+  if (unchanged || !isPastBoliviaSchedule(sessionDate, startTime, now)) {
+    return {};
   }
-  return '';
+  return sessionDate < boliviaIsoDate(0, now)
+    ? { date: 'Esta fecha ya pasó.' }
+    : { start: 'Esta hora ya pasó.' };
+}
+
+function validateInstructor(instructor: InstructorSelectionValue): InstructorSelectionErrors {
+  if (instructor.type === 'INTERNAL') {
+    return instructor.userId === null || instructor.personId === null
+      ? { search: 'Busca y elige un disertante de la lista.' }
+      : {};
+  }
+  return {
+    ...(instructor.externalName.trim() ? {} : { name: 'Escribe el nombre del disertante.' }),
+    ...(instructor.externalPhone.trim() ? {} : { phone: 'Escribe su teléfono.' }),
+  };
 }
 
 function toTimeInput(value: string): string {
@@ -717,25 +679,6 @@ function toInstructorSelection(
     externalPhone: '',
     externalInstitution: '',
   };
-}
-
-function validateInstructors(instructors: readonly InstructorSelectionValue[]): string {
-  for (const instructor of instructors) {
-    if (instructor.type === 'INTERNAL') {
-      if (instructor.userId === null || instructor.personId === null) {
-        return 'Selecciona un disertante interno con cuenta activa en cada sesión.';
-      }
-      continue;
-    }
-
-    if (!instructor.externalName.trim()) {
-      return 'Ingresa el nombre completo del disertante externo en cada sesión.';
-    }
-    if (!instructor.externalPhone.trim()) {
-      return 'Ingresa el teléfono del disertante externo en cada sesión.';
-    }
-  }
-  return '';
 }
 
 function toWriteInstructorDto(

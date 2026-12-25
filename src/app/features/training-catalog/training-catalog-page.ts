@@ -12,6 +12,7 @@ import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import type { FilterValues } from '@shared/components/form-controls/filter-bar/filter-bar';
 import { ReasonDialogComponent } from '@shared/components/overlays/reason-dialog/reason-dialog';
 import { StateCard } from '@shared/components/state-card';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
@@ -66,6 +67,7 @@ export class TrainingCatalogPage {
   protected readonly sessions = signal<readonly AdminModuleSessionApiDto[]>([]);
   protected readonly trainingLines = signal<readonly CatalogTrainingLineDto[]>([]);
   protected readonly facilities = signal<readonly FacilityApiDto[]>([]);
+  protected readonly moduleFilters = signal<FilterValues>({});
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly retryable = signal(false);
@@ -371,7 +373,7 @@ export class TrainingCatalogPage {
   /**
    * Publica una programación con los bloques de horario.
    *
-   * @param draft - Fecha, horas e inscripción abierta.
+   * @param draft - Sesiones, cupo y estado de las inscripciones.
    */
   protected saveSession(draft: TrainingSessionDraft): void {
     const module = this.sessionModule();

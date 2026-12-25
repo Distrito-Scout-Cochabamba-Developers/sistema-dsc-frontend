@@ -22,6 +22,8 @@ export interface DataTableColumn<T = unknown> {
   readonly align?: 'start' | 'end';
   /** Fija la columna a la derecha al desplazar la tabla; solo para la última. */
   readonly pinned?: boolean;
+  /** En móvil, omite la etiqueta y da a la celda todo el ancho de la tarjeta. */
+  readonly unlabeledOnMobile?: boolean;
 }
 
 const PINNED_CLASS = 'md:sticky md:right-0 md:shadow-[-1px_0_0_var(--color-dsc-border)]';

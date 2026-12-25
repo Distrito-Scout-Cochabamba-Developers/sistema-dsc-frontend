@@ -10,8 +10,8 @@
     <label
       [for]="inputId()"
       class="text-sm font-medium"
-      [class.text-dsc-text]="status() !== 'error'"
-      [class.text-dsc-danger]="status() === 'error'"
+      [class.text-dsc-text]="effectiveStatus() !== 'error'"
+      [class.text-dsc-danger]="effectiveStatus() === 'error'"
     >
       {{ label() }}
 
@@ -24,24 +24,24 @@
       <span
         class="shrink-0 rounded-full px-2 py-1
                text-[10px] font-medium"
-        [class.bg-dsc-soft]="status() === 'default'"
-        [class.text-dsc-dark]="status() === 'default'"
-        [class.bg-green-100]="status() === 'success'"
-        [class.text-green-800]="status() === 'success'"
-        [class.bg-amber-100]="status() === 'warning'"
-        [class.text-amber-800]="status() === 'warning'"
-        [class.bg-red-100]="status() === 'error'"
-        [class.text-red-800]="status() === 'error'"
+        [class.bg-dsc-soft]="effectiveStatus() === 'default'"
+        [class.text-dsc-dark]="effectiveStatus() === 'default'"
+        [class.bg-green-100]="effectiveStatus() === 'success'"
+        [class.text-green-800]="effectiveStatus() === 'success'"
+        [class.bg-amber-100]="effectiveStatus() === 'warning'"
+        [class.text-amber-800]="effectiveStatus() === 'warning'"
+        [class.bg-red-100]="effectiveStatus() === 'error'"
+        [class.text-red-800]="effectiveStatus() === 'error'"
       >
-        @if (status() === 'success') {
+        @if (effectiveStatus() === 'success') {
           <span class="mr-1">●</span>
         }
 
-        @if (status() === 'warning') {
+        @if (effectiveStatus() === 'warning') {
           <span class="mr-1">●</span>
         }
 
-        @if (status() === 'error') {
+        @if (effectiveStatus() === 'error') {
           <span class="mr-1">●</span>
         }
 
@@ -67,11 +67,11 @@
     [class.min-h-[40px]]="size() === 'md'"
     [class.min-h-12]="size() === 'lg'"
 
-    [class.border-dsc-border]="status() === 'default' && !focusedDemo()"
-    [class.border-dsc-primary]="status() === 'default' && focusedDemo()"
-    [class.border-dsc-success]="status() === 'success'"
-    [class.border-dsc-default]="status() === 'warning'"
-    [class.border-dsc-danger]="status() === 'error'"
+    [class.border-dsc-border]="effectiveStatus() === 'default' && !focusedDemo()"
+    [class.border-dsc-primary]="effectiveStatus() === 'default' && focusedDemo()"
+    [class.border-dsc-success]="effectiveStatus() === 'success'"
+    [class.border-dsc-default]="effectiveStatus() === 'warning'"
+    [class.border-dsc-danger]="effectiveStatus() === 'error'"
 
     [class.ring-2]="focusedDemo()"
     [class.ring-dsc-primary/20]="focusedDemo()"
@@ -298,17 +298,17 @@
 
       </span>
 
-    } @else if (status() !== 'default') {
+    } @else if (effectiveStatus() !== 'default') {
 
       <!-- Icono automático del estado -->
       <span
         class="shrink-0"
-        [class.text-dsc-success]="status() === 'success'"
-        [class.text-dsc-warning]="status() === 'warning'"
-        [class.text-dsc-danger]="status() === 'error'"
+        [class.text-dsc-success]="effectiveStatus() === 'success'"
+        [class.text-dsc-warning]="effectiveStatus() === 'warning'"
+        [class.text-dsc-danger]="effectiveStatus() === 'error'"
       >
 
-        @switch (status()) {
+        @switch (effectiveStatus()) {
 
           @case ('success') {
             <svg viewBox="0 0 24 24"
@@ -366,12 +366,22 @@
     <p
       [id]="inputId() + '-hint'"
       class="mt-1.5 text-[11px] leading-relaxed"
-      [class.text-dsc-muted]="status() === 'default'"
-      [class.text-dsc-success]="status() === 'success'"
-      [class.text-warning-ink]="status() === 'warning'"
-      [class.text-dsc-danger]="status() === 'error'"
+      [class.text-dsc-muted]="effectiveStatus() === 'default'"
+      [class.text-dsc-success]="effectiveStatus() === 'success'"
+      [class.text-warning-ink]="effectiveStatus() === 'warning'"
+      [class.text-dsc-danger]="effectiveStatus() === 'error'"
     >
       {{ hint() }}
+    </p>
+  }
+
+  @if (errorMessage()) {
+    <p
+      [id]="inputId() + '-error'"
+      class="mt-1.5 mb-0 text-xs leading-relaxed text-dsc-danger"
+      role="alert"
+    >
+      {{ errorMessage() }}
     </p>
   }
 

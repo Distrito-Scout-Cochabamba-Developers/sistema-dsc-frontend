@@ -6,54 +6,47 @@
         <span class="ml-0.5 text-dsc-danger" aria-hidden="true">*</span>
       }
     </span>
-    <app-instructor-badge [type]="value().type" size="sm" />
-  </div>
 
-  <div
-    role="radiogroup"
-    [attr.aria-label]="'Modalidad de disertante'"
-    class="grid grid-cols-2 gap-2 rounded-xl border border-dsc-border bg-dsc-surface p-1"
-  >
-    <button
-      type="button"
-      role="radio"
-      [attr.aria-checked]="value().type === 'INTERNAL'"
-      [disabled]="disabled()"
-      class="min-h-[40px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary disabled:cursor-not-allowed disabled:opacity-60"
-      [class.bg-dsc-background]="value().type === 'INTERNAL'"
-      [class.text-dsc-dark]="value().type === 'INTERNAL'"
-      [class.shadow-xs]="value().type === 'INTERNAL'"
-      [class.text-dsc-muted]="value().type !== 'INTERNAL'"
-      (click)="selectType('INTERNAL')"
+    <div
+      role="radiogroup"
+      aria-label="Tipo de disertante"
+      class="grid grid-cols-2 gap-1 rounded-xl border border-dsc-border bg-dsc-surface p-1"
     >
-      Interno (con cuenta)
-    </button>
-    <button
-      type="button"
-      role="radio"
-      [attr.aria-checked]="value().type === 'EXTERNAL'"
-      [disabled]="disabled()"
-      class="min-h-[40px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary disabled:cursor-not-allowed disabled:opacity-60"
-      [class.bg-dsc-background]="value().type === 'EXTERNAL'"
-      [class.text-dsc-dark]="value().type === 'EXTERNAL'"
-      [class.shadow-xs]="value().type === 'EXTERNAL'"
-      [class.text-dsc-muted]="value().type !== 'EXTERNAL'"
-      (click)="selectType('EXTERNAL')"
-    >
-      Externo (sin cuenta)
-    </button>
+      <button
+        type="button"
+        role="radio"
+        [attr.aria-checked]="value().type === 'INTERNAL'"
+        [disabled]="disabled()"
+        class="min-h-[40px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary disabled:cursor-not-allowed disabled:opacity-60"
+        [class.bg-dsc-background]="value().type === 'INTERNAL'"
+        [class.text-dsc-dark]="value().type === 'INTERNAL'"
+        [class.shadow-xs]="value().type === 'INTERNAL'"
+        [class.text-dsc-muted]="value().type !== 'INTERNAL'"
+        (click)="selectType('INTERNAL')"
+      >
+        Interno
+      </button>
+      <button
+        type="button"
+        role="radio"
+        [attr.aria-checked]="value().type === 'EXTERNAL'"
+        [disabled]="disabled()"
+        class="min-h-[40px] rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary disabled:cursor-not-allowed disabled:opacity-60"
+        [class.bg-dsc-background]="value().type === 'EXTERNAL'"
+        [class.text-dsc-dark]="value().type === 'EXTERNAL'"
+        [class.shadow-xs]="value().type === 'EXTERNAL'"
+        [class.text-dsc-muted]="value().type !== 'EXTERNAL'"
+        (click)="selectType('EXTERNAL')"
+      >
+        Externo
+      </button>
+    </div>
   </div>
 
   @if (value().type === 'INTERNAL') {
     @if (hasInternalSelection()) {
       <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dsc-primary/40 bg-dsc-soft/60 px-3 py-2.5">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="truncate text-sm font-semibold text-dsc-text">{{ value().selectedLabel }}</span>
-            <app-instructor-badge type="INTERNAL" size="sm" />
-          </div>
-          <p class="mt-0.5 mb-0 text-xs text-dsc-muted">Dirigente con cuenta activa asignado</p>
-        </div>
+        <span class="min-w-0 truncate text-sm font-semibold text-dsc-text">{{ value().selectedLabel }}</span>
         <app-button
           variant="text"
           size="xs"
@@ -72,6 +65,7 @@
           leadingIcon="search"
           placeholder="Nombre, apellidos, CI o correo"
           [value]="searchQuery()"
+          [errorMessage]="errors().search ?? ''"
           [required]="required()"
           [disabled]="disabled()"
           (valueChange)="onSearchInput($event)"
@@ -109,7 +103,6 @@
                     <span class="block truncate font-medium text-dsc-text">{{ candidate.fullName }}</span>
                     <span class="block truncate text-xs text-dsc-muted">{{ candidate.email }}</span>
                   </span>
-                  <app-instructor-badge type="INTERNAL" size="sm" />
                 </button>
               }
             }
@@ -118,12 +111,13 @@
       </div>
     }
   } @else {
-    <div class="flex flex-col gap-3 rounded-lg border border-dsc-border bg-dsc-surface/60 p-3">
+    <div class="flex flex-col gap-3">
       <app-text-field
         [inputId]="idPrefix() + '-external-name'"
         label="Nombre completo"
         placeholder="Ej. Dra. Elena Morales"
         [value]="value().externalName"
+        [errorMessage]="errors().name ?? ''"
         [required]="required()"
         [disabled]="disabled()"
         [maxLength]="150"
@@ -137,6 +131,7 @@
           inputMode="tel"
           placeholder="Ej. 70712345"
           [value]="value().externalPhone"
+          [errorMessage]="errors().phone ?? ''"
           [required]="required()"
           [disabled]="disabled()"
           [maxLength]="40"
@@ -154,11 +149,5 @@
         />
       </div>
     </div>
-  }
-
-  @if (errorMessage()) {
-    <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-xs text-dsc-danger" role="alert">
-      {{ errorMessage() }}
-    </p>
   }
 </div>

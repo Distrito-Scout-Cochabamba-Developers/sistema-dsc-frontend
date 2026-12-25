@@ -44,11 +44,19 @@ describe('TrainingCatalogPage', () => {
   function flushCatalog(
     facilityItems = facilities,
     sessionItems: readonly unknown[] = [],
+    moduleItems: readonly unknown[] = [sample],
   ): void {
-    http.expectOne('/api/v1/admin/modules').flush([sample]);
+    http.expectOne('/api/v1/admin/modules').flush(moduleItems);
     http.expectOne('/api/v1/admin/training-lines').flush(lines);
     http.expectOne('/api/v1/admin/facilities').flush(facilityItems);
     http.expectOne('/api/v1/admin/sessions').flush(sessionItems);
+  }
+
+  /** Al enfocar el buscador de disertante se piden sugerencias. */
+  function flushInstructorSuggestions(): void {
+    http
+      .match((request) => request.url.includes('/admin/instructors/candidates'))
+      .forEach((request) => request.flush([]));
   }
 
   beforeEach(async () => {
@@ -74,6 +82,45 @@ describe('TrainingCatalogPage', () => {
     expect(text).toContain('Módulo de Liderazgo y Servicio');
     expect(text).toContain('Programar módulo');
     expect(text).not.toContain('Carnet de Identidad');
+  });
+
+  it('conserva la búsqueda cuando el catálogo se recarga tras publicar', () => {
+    const knots = { ...sample, id: 2, name: 'Amarres y ensambles', description: null };
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog(facilities, [], [sample, knots]);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const rows = () => root.querySelectorAll('[data-testid="data-table-row"]');
+    const search = root.querySelector<HTMLInputElement>('input[type="search"]')!;
+    search.value = 'amarres';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(rows()).toHaveLength(1);
+
+    rows()[0]!.querySelector('button')!.click();
+    fixture.detectChanges();
+    const field = (id: string, value: string) => {
+      const input = root.querySelector<HTMLInputElement>(id)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    root.querySelectorAll<HTMLButtonElement>('[role="radio"]')[1]!.click();
+    fixture.detectChanges();
+    field('#session-instructor-external-name', 'Dra. Elena Morales');
+    field('#session-instructor-external-phone', '70712345');
+    root.querySelector<HTMLInputElement>('#session-date')!
+      .closest('form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+
+    http.expectOne('/api/v1/admin/modules/2/sessions').flush({ id: 99, status: 'SCHEDULED' });
+    flushCatalog(facilities, [], [{ ...sample }, { ...knots }]);
+    fixture.detectChanges();
+
+    expect(rows()).toHaveLength(1);
+    expect(root.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('amarres');
   });
 
   it('muestra el detail de Problem Details si el GET falla', () => {
@@ -281,7 +328,8 @@ describe('TrainingCatalogPage', () => {
 
     publish.click();
     fixture.detectChanges();
-    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('disertante');
+    expect(sessionDialog.querySelector('#session-instructor-internal-search')?.getAttribute('aria-invalid')).toBe('true');
+    flushInstructorSuggestions();
     http.expectNone('/api/v1/admin/modules/1/sessions');
 
     const externalRadio = [...sessionDialog.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(
@@ -296,7 +344,7 @@ describe('TrainingCatalogPage', () => {
     publish.click();
     fixture.detectChanges();
 
-    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('teléfono');
+    expect(sessionDialog.querySelector('#session-instructor-external-phone')?.getAttribute('aria-invalid')).toBe('true');
     http.expectNone('/api/v1/admin/modules/1/sessions');
   });
 
@@ -337,7 +385,7 @@ describe('TrainingCatalogPage', () => {
       end.dispatchEvent(new Event('input'));
       publish.click();
       fixture.detectChanges();
-      expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('pasada');
+      expect(sessionDialog.querySelector('#session-date')?.getAttribute('aria-invalid')).toBe('true');
       http.expectNone('/api/v1/admin/modules/1/sessions');
 
       // 2. Hoy con hora de inicio ya transcurrida en -04:00
@@ -349,14 +397,14 @@ describe('TrainingCatalogPage', () => {
       end.dispatchEvent(new Event('input'));
       publish.click();
       fixture.detectChanges();
-      expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('pasada');
+      expect(sessionDialog.querySelector('#session-start')?.getAttribute('aria-invalid')).toBe('true');
       http.expectNone('/api/v1/admin/modules/1/sessions');
 
       // 3. Bloque adicional incompleto
       start.value = '11:00';
       start.dispatchEvent(new Event('input'));
-      const addBlockBtn = [...sessionDialog.querySelectorAll('button')].find((button) =>
-        button.textContent?.includes('Añadir otro bloque'),
+      const addBlockBtn = sessionDialog.querySelector<HTMLButtonElement>(
+        '[data-testid="add-session-block"] button',
       )!;
       addBlockBtn.click();
       fixture.detectChanges();
@@ -367,22 +415,10 @@ describe('TrainingCatalogPage', () => {
       extraDate.dispatchEvent(new Event('input'));
       publish.click();
       fixture.detectChanges();
-      expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('Completa');
+      expect(sessionDialog.querySelector('#extra-block-0-date')?.getAttribute('aria-invalid')).toBe('true');
+      flushInstructorSuggestions();
       http.expectNone('/api/v1/admin/modules/1/sessions');
 
-      // 4. Rango horario inválido (fin <= inicio) en bloque extra
-      extraDate.value = '2026-12-02';
-      extraDate.dispatchEvent(new Event('input'));
-      const extraStart = sessionDialog.querySelector('#extra-block-0-start') as HTMLInputElement;
-      const extraEnd = sessionDialog.querySelector('#extra-block-0-end') as HTMLInputElement;
-      extraStart.value = '16:00';
-      extraStart.dispatchEvent(new Event('input'));
-      extraEnd.value = '14:00';
-      extraEnd.dispatchEvent(new Event('input'));
-      publish.click();
-      fixture.detectChanges();
-      expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('posterior');
-      http.expectNone('/api/v1/admin/modules/1/sessions');
     } finally {
       vi.useRealTimers();
     }

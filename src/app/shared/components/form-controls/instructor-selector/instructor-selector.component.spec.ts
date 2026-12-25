@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   InstructorSelectorComponent,
   type InstructorCandidateOption,
+  type InstructorSelectionErrors,
   type InstructorSelectionValue,
 } from './instructor-selector.component';
 
@@ -35,7 +36,7 @@ describe('InstructorSelectorComponent', () => {
   function setup(options?: {
     candidates?: readonly InstructorCandidateOption[];
     searching?: boolean;
-    errorMessage?: string;
+    errors?: InstructorSelectionErrors;
   }): HTMLElement {
     fixture = TestBed.createComponent(InstructorSelectorComponent);
     fixture.componentRef.setInput('idPrefix', 'session-instructor');
@@ -45,8 +46,8 @@ describe('InstructorSelectorComponent', () => {
     if (options?.searching !== undefined) {
       fixture.componentRef.setInput('searching', options.searching);
     }
-    if (options?.errorMessage !== undefined) {
-      fixture.componentRef.setInput('errorMessage', options.errorMessage);
+    if (options?.errors) {
+      fixture.componentRef.setInput('errors', options.errors);
     }
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -130,8 +131,10 @@ describe('InstructorSelectorComponent', () => {
     });
   });
 
-  it('muestra errorMessage cuando se provee', () => {
-    const root = setup({ errorMessage: 'Selecciona un disertante.' });
+  it('marca el buscador con el error recibido', () => {
+    const root = setup({ errors: { search: 'Selecciona un disertante.' } });
+    const search = root.querySelector('#session-instructor-internal-search')!;
+    expect(search.getAttribute('aria-invalid')).toBe('true');
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('Selecciona un disertante.');
   });
 });

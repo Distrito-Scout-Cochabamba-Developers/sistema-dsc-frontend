@@ -140,6 +140,13 @@ export class TextFieldComponent implements FormValueControl<string> {
   /** Estado visual del campo. */
   readonly status = input<TextFieldStatus>('default');
 
+  /** Error mostrado bajo el campo; lo marca como inválido. */
+  readonly errorMessage = input<string>('');
+
+  protected readonly effectiveStatus = computed<TextFieldStatus>(() =>
+    this.errorMessage() ? 'error' : this.status(),
+  );
+
   /** Etiqueta de estado opcional. */
   readonly statusLabel = input<string>('');
 
@@ -194,6 +201,7 @@ export class TextFieldComponent implements FormValueControl<string> {
   readonly effectiveAriaDescribedBy = computed(() => {
     const ids = [
       this.hint() ? `${this.inputId()}-hint` : '',
+      this.errorMessage() ? `${this.inputId()}-error` : '',
       this.ariaDescribedBy() ?? '',
     ].filter(Boolean);
     return ids.length ? ids.join(' ') : null;
@@ -205,7 +213,7 @@ export class TextFieldComponent implements FormValueControl<string> {
     if (explicit !== null) {
       return explicit ? 'true' : null;
     }
-    return this.status() === 'error' ? 'true' : null;
+    return this.effectiveStatus() === 'error' ? 'true' : null;
   });
 
   // ==========================================

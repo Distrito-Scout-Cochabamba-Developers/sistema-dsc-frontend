@@ -1,60 +1,87 @@
-<div class="flex flex-col gap-3">
+<div class="grid grid-cols-2 items-start gap-3 sm:grid-cols-[1.4fr_1fr_1fr]">
   <app-date-picker
+    class="col-span-2 sm:col-span-1"
     [inputId]="idPrefix() + '-date'"
     [label]="dateLabel()"
     [value]="value().sessionDate"
     [min]="minDate()"
     [required]="required()"
     [disabled]="disabled()"
+    [errorMessage]="errors().date ?? ''"
     (dateChange)="updateField('sessionDate', $event)"
     (touch)="onTouch()"
   />
 
-  <div class="grid grid-cols-2 gap-3">
-    <div>
-      <label class="mb-1.5 block text-sm font-medium text-dsc-text" [for]="idPrefix() + '-start'">
-        {{ startLabel() }}
-        @if (required()) {
-          <span class="ml-0.5 text-dsc-danger" aria-hidden="true">*</span>
-        }
-      </label>
-      <input
-        [id]="idPrefix() + '-start'"
-        type="time"
-        class="w-full rounded-lg border border-dsc-border bg-dsc-background px-3 py-2.5 text-sm text-dsc-text outline-none focus:border-dsc-primary focus:ring-2 focus:ring-dsc-primary/20 disabled:cursor-not-allowed disabled:bg-dsc-surface disabled:text-dsc-muted"
-        [value]="value().startTime"
-        [required]="required()"
-        [disabled]="disabled()"
-        (input)="onTimeInput('startTime', $event)"
-        (change)="onTimeInput('startTime', $event)"
-        (blur)="onTouch()"
-      />
-    </div>
-
-    <div>
-      <label class="mb-1.5 block text-sm font-medium text-dsc-text" [for]="idPrefix() + '-end'">
-        {{ endLabel() }}
-        @if (required()) {
-          <span class="ml-0.5 text-dsc-danger" aria-hidden="true">*</span>
-        }
-      </label>
-      <input
-        [id]="idPrefix() + '-end'"
-        type="time"
-        class="w-full rounded-lg border border-dsc-border bg-dsc-background px-3 py-2.5 text-sm text-dsc-text outline-none focus:border-dsc-primary focus:ring-2 focus:ring-dsc-primary/20 disabled:cursor-not-allowed disabled:bg-dsc-surface disabled:text-dsc-muted"
-        [value]="value().endTime"
-        [required]="required()"
-        [disabled]="disabled()"
-        (input)="onTimeInput('endTime', $event)"
-        (change)="onTimeInput('endTime', $event)"
-        (blur)="onTouch()"
-      />
-    </div>
+  <div>
+    <label class="mb-2 block text-sm font-medium text-dsc-text" [for]="idPrefix() + '-start'">
+      {{ startLabel() }}
+      @if (required()) {
+        <span class="ml-0.5 text-dsc-danger" aria-hidden="true">*</span>
+      }
+    </label>
+    <input
+      [id]="idPrefix() + '-start'"
+      type="time"
+      class="w-full rounded-xl border bg-dsc-background py-3 text-sm text-dsc-text shadow-sm outline-none transition-all duration-200 hover:border-dsc-muted focus:border-dsc-primary focus:ring-4 focus:ring-dsc-primary/10 disabled:cursor-not-allowed disabled:bg-dsc-surface disabled:text-dsc-muted px-3"
+      [value]="value().startTime"
+      [required]="required()"
+      [disabled]="disabled()"
+      [class.border-dsc-border]="!errors().start"
+      [class.border-dsc-danger]="errors().start"
+      [attr.aria-invalid]="errors().start ? 'true' : null"
+      [attr.aria-describedby]="errors().start ? idPrefix() + '-start-error' : null"
+      (input)="onTimeInput('startTime', $event)"
+      (change)="onTimeInput('startTime', $event)"
+      (blur)="onTouch()"
+    />
+    @if (errors().start) {
+      <p [id]="idPrefix() + '-start-error'" class="mt-1.5 mb-0 text-xs leading-relaxed text-dsc-danger" role="alert">
+        {{ errors().start }}
+      </p>
+    }
   </div>
 
-  @if (errorMessage()) {
-    <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-xs text-dsc-danger" role="alert">
-      {{ errorMessage() }}
-    </p>
-  }
+  <div>
+    <label class="mb-2 block text-sm font-medium text-dsc-text" [for]="idPrefix() + '-end'">
+      {{ endLabel() }}
+      @if (required()) {
+        <span class="ml-0.5 text-dsc-danger" aria-hidden="true">*</span>
+      }
+    </label>
+    <div class="relative">
+    <select
+      [id]="idPrefix() + '-end'"
+      class="w-full rounded-xl border bg-dsc-background py-3 text-sm text-dsc-text shadow-sm outline-none transition-all duration-200 hover:border-dsc-muted focus:border-dsc-primary focus:ring-4 focus:ring-dsc-primary/10 disabled:cursor-not-allowed disabled:bg-dsc-surface disabled:text-dsc-muted appearance-none pr-9 pl-3"
+      [required]="required()"
+      [disabled]="disabled()"
+      [class.border-dsc-border]="!errors().end"
+      [class.border-dsc-danger]="errors().end"
+      [attr.aria-invalid]="errors().end ? 'true' : null"
+      [attr.aria-describedby]="errors().end ? idPrefix() + '-end-error' : null"
+      (input)="onTimeInput('endTime', $event)"
+      (change)="onTimeInput('endTime', $event)"
+      (blur)="onTouch()"
+    >
+      <option value="" disabled [selected]="value().endTime === ''">--:--</option>
+      @for (option of endOptions(); track option.value) {
+        <option [value]="option.value" [selected]="option.value === value().endTime">
+          {{ option.label }}
+        </option>
+      }
+    </select>
+    <svg
+      class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-dsc-muted"
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    </div>
+    @if (errors().end) {
+      <p [id]="idPrefix() + '-end-error'" class="mt-1.5 mb-0 text-xs leading-relaxed text-dsc-danger" role="alert">
+        {{ errors().end }}
+      </p>
+    }
+  </div>
 </div>

@@ -35,9 +35,12 @@
                 [attr.data-label]="column.header"
                 class="flex items-start justify-between gap-4 py-1.5 align-top before:shrink-0 before:text-xs before:font-semibold before:tracking-wide before:text-dsc-muted before:uppercase before:content-[attr(data-label)] md:table-cell md:px-4 md:py-3 md:before:content-none"
                 [class]="column.pinned ? pinnedCellClass : ''"
+                [class.before:hidden]="column.unlabeledOnMobile"
               >
                 <div
-                  class="min-w-0 text-right md:text-left"
+                  class="min-w-0 md:text-left"
+                  [class.text-right]="!column.unlabeledOnMobile"
+                  [class.w-full]="column.unlabeledOnMobile"
                   [class.md:text-right]="column.align === 'end'"
                 >
                   @if (column.cell; as cell) {
