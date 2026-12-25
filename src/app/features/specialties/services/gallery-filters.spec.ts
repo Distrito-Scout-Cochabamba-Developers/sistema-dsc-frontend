@@ -40,14 +40,14 @@ const SPORTS = ['sports', ['Ábaco', 'Ajedrez', 'Nudos', 'Ñandú', 'Óptica', '
 
 describe('buildGallery', () => {
   it('agrupa en el orden del manual y alfabetiza en español dentro de cada grupo', () => {
-    const gallery = buildGallery(CATALOG, { category: null });
+    const gallery = buildGallery(CATALOG, { category: null, search: null });
 
     expect(names(gallery)).toEqual([SPORTS, ['arts-expression', ['Actor', 'Pintor']]]);
     expect(gallery.category).toBeNull();
   });
 
   it('no altera el orden del catálogo', () => {
-    buildGallery(CATALOG, { category: null });
+    buildGallery(CATALOG, { category: null, search: null });
 
     expect(CATALOG.categories[2]!.specialties.map((item) => item.name)).toEqual([
       'Pintor',
@@ -56,7 +56,7 @@ describe('buildGallery', () => {
   });
 
   it('con una categoría deja solo su grupo y sigue ofreciendo las demás', () => {
-    const gallery = buildGallery(CATALOG, { category: 'sports' });
+    const gallery = buildGallery(CATALOG, { category: 'sports', search: null });
 
     expect(names(gallery)).toEqual([SPORTS]);
     expect(gallery.category).toBe('sports');
@@ -66,10 +66,29 @@ describe('buildGallery', () => {
   it.each(['service', 'nature', 'no-existe', ''])(
     'la categoría «%s», sin fichas en la rama, equivale a todas',
     (id) => {
-      const gallery = buildGallery(CATALOG, { category: id });
+      const gallery = buildGallery(CATALOG, { category: id, search: null });
 
       expect(gallery.category).toBeNull();
       expect(gallery.groups).toHaveLength(2);
     },
   );
+
+  it('la búsqueda descarta los grupos sin coincidencias y no afecta a las categorías ofrecidas', () => {
+    const gallery = buildGallery(CATALOG, { category: null, search: ' AJE ' });
+
+    expect(names(gallery)).toEqual([['sports', ['Ajedrez']]]);
+    expect(gallery.search).toBe('AJE');
+    expect(gallery.categories.map(({ id }) => id)).toEqual(['sports', 'arts-expression']);
+  });
+
+  it('la búsqueda se limita a la categoría elegida', () => {
+    const gallery = buildGallery(CATALOG, { category: 'sports', search: 'pintor' });
+
+    expect(gallery.groups).toEqual([]);
+    expect(gallery.category).toBe('sports');
+  });
+
+  it.each([null, '', '   '])('sin texto (%j) deja la galería completa', (search) => {
+    expect(names(buildGallery(CATALOG, { category: 'sports', search }))).toEqual([SPORTS]);
+  });
 });
