@@ -21,7 +21,10 @@ import { TextFieldComponent } from '@shared/components/form-controls/text-field/
   selector: 'app-specialty-search',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextFieldComponent],
-  host: { class: 'block scroll-mt-21 md:max-w-md md:scroll-mt-11', '(focusin)': 'revealResults($event)' },
+  host: {
+    class: 'block scroll-mt-21 md:max-w-md md:scroll-mt-11',
+    '(focusin)': 'revealResults($event)',
+  },
   template: `
     <form role="search" (submit)="finish($event)">
       <app-text-field
