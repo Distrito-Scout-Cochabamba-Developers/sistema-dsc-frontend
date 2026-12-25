@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
+import { SpecialtyProgress } from '../../services/specialty-progress';
 import type { SpecialtyCategory } from '../../specialty.models';
 import { SpecialtyCard } from '../specialty-card/specialty-card';
 
-/** Rejillas de insignias, una por categoría, en el orden recibido (presentational). */
+/** Rejillas de insignias, una por categoría, en el orden recibido y con el progreso personal de cada ficha. */
 @Component({
   selector: 'app-specialty-gallery',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,7 +25,9 @@ import { SpecialtyCard } from '../specialty-card/specialty-card';
           role="list"
         >
           @for (specialty of group.specialties; track specialty.id) {
-            <li><app-specialty-card [specialty]="specialty" /></li>
+            <li>
+              <app-specialty-card [specialty]="specialty" [progress]="progress().get(specialty)" />
+            </li>
           }
         </ul>
       </section>
@@ -32,5 +35,16 @@ import { SpecialtyCard } from '../specialty-card/specialty-card';
   `,
 })
 export class SpecialtyGallery {
+  private readonly specialtyProgress = inject(SpecialtyProgress);
+
   readonly groups = input.required<readonly SpecialtyCategory[]>();
+
+  protected readonly progress = computed(
+    () =>
+      new Map(
+        this.groups().flatMap(({ specialties }) =>
+          specialties.map((item) => [item, this.specialtyProgress.summary(item)] as const),
+        ),
+      ),
+  );
 }

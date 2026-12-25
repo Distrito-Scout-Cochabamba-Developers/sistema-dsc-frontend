@@ -171,7 +171,11 @@ describe('continuidad de los enlaces al actualizar el catálogo', () => {
     expect(links()).not.toContain(OLD_URL);
     expect(page.all('branch-count')[0]!.textContent).toContain(String(total - 1));
 
-    const found = buildGallery(RETIRED, { category: null, search: 'fotógrafo' });
+    const found = buildGallery(
+      RETIRED,
+      { category: null, search: 'fotógrafo', progress: null },
+      () => 'not-started',
+    );
     expect(
       found.groups.flatMap(({ specialties }) => specialties).map(({ id }) => id),
     ).not.toContain(PHOTOGRAPHER.id);

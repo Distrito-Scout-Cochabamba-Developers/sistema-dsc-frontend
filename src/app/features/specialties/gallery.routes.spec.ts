@@ -17,10 +17,15 @@ import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
 import { buildGallery } from './services/gallery-filters';
 import { SpecialtyCatalog, listSpecialties } from './services/specialty-catalog';
+import { SpecialtyProgress } from './services/specialty-progress';
 import type { BranchCatalog } from './specialty.models';
 
 /** La primera carga diferida del catálogo supera el segundo por defecto con la suite completa. */
 const LAZY_LOAD_WAIT = { timeout: 4000 };
+
+/** Galería sin filtros ni marcas. */
+const fullGallery = (catalog: BranchCatalog) =>
+  buildGallery(catalog, { category: null, search: null, progress: null }, () => 'not-started');
 
 const CATALOGS = [
   { slug: 'lobatos', catalog: CUBS_CATALOG },
@@ -96,9 +101,7 @@ describe('recorrido del catálogo de especialidades', () => {
     async ({ slug, catalog }) => {
       await open(`/especialidades/${slug}`, 'specialty-card');
 
-      const specialties = buildGallery(catalog, { category: null, search: null }).groups.flatMap(
-        (group) => group.specialties,
-      );
+      const specialties = fullGallery(catalog).groups.flatMap((group) => group.specialties);
       expect(new Set(specialties)).toEqual(new Set(listSpecialties(catalog)));
       expect(hrefs('specialty-card')).toEqual(
         specialties.map((item) => `/especialidades/${slug}/${item.slug}`),
@@ -133,7 +136,7 @@ describe('recorrido del catálogo de especialidades', () => {
     await vi.waitFor(() => {
       harness.detectChanges();
       expect(hrefs('specialty-card')).toEqual(
-        buildGallery(SCOUTS_CATALOG, { category: null, search: null }).groups.flatMap((group) =>
+        fullGallery(SCOUTS_CATALOG).groups.flatMap((group) =>
           group.specialties.map((item) => `/especialidades/exploradores/${item.slug}`),
         ),
       );
@@ -344,6 +347,169 @@ describe('recorrido del catálogo de especialidades', () => {
 
       expect(field().value).toBe('nudos');
       expect(slugs()).toEqual(['cabuyeria']);
+    });
+  });
+
+  describe('progreso personal', () => {
+    const FOTOGRAFO = '/especialidades/lobatos/fotografo';
+    const PIONERIAS = '/especialidades/lobatos/pionerias';
+    const params = () => TestBed.inject(Router).parseUrl(url()).queryParams;
+    const indicators = () =>
+      all('card-progress').map((el) => [
+        el.closest('a')!.getAttribute('href'),
+        el.dataset['state'],
+        ...el.querySelector('[data-testid="card-progress-count"]')!.textContent!.match(/\d+/g)!,
+      ]);
+    const pressed = () =>
+      ['progress-all', 'progress-in-progress', 'progress-all-marked'].filter(
+        (id) => all(id)[0]!.querySelector('button')!.getAttribute('aria-pressed') === 'true',
+      );
+
+    function mark(path: string, count = Infinity): void {
+      const [slug, card] = path.split('/').slice(2);
+      const { catalog } = CATALOGS.find((item) => item.slug === slug)!;
+      const specialty = listSpecialties(catalog).find((item) => item.slug === card)!;
+      for (const { id } of specialty.requirements.slice(0, count)) {
+        TestBed.inject(SpecialtyProgress).setMark(specialty, id, true);
+      }
+    }
+
+    async function press(id: string): Promise<void> {
+      all(id)[0]!.querySelector('button')!.click();
+      await idle();
+    }
+
+    async function idle(): Promise<void> {
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(TestBed.inject(Router).currentNavigation()).toBeNull();
+      });
+    }
+
+    async function back(): Promise<void> {
+      all('back-link')[0]!.click();
+      await settle('progress-all');
+      await idle();
+    }
+
+    beforeEach(() => TestBed.inject(Router).setUpLocationChangeListener());
+
+    it('solo las fichas con marcas muestran contador, y la homónima de otra rama no', async () => {
+      mark(FOTOGRAFO, 3);
+      mark(PIONERIAS);
+      await open('/especialidades/lobatos', 'specialty-card');
+      const total = String(
+        listSpecialties(CUBS_CATALOG).find(({ slug }) => slug === 'pionerias')!.requirements.length,
+      );
+      expect(indicators()).toHaveLength(2);
+      expect(indicators()).toEqual(
+        expect.arrayContaining([
+          [FOTOGRAFO, 'in-progress', '3', '7'],
+          [PIONERIAS, 'all-marked', total, total],
+        ]),
+      );
+
+      await open('/especialidades/exploradores', 'specialty-card');
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(hrefs('specialty-card')[0]).toContain('exploradores');
+      });
+      expect(all('card-progress')).toHaveLength(0);
+    });
+
+    it('las especialidades relacionadas de una ficha no muestran marcas', async () => {
+      for (const { slug } of listSpecialties(CUBS_CATALOG)) {
+        mark(`/especialidades/lobatos/${slug}`, 1);
+      }
+      await open(FOTOGRAFO, 'related-specialties');
+
+      expect(all('specialty-card').length).toBeGreaterThan(0);
+      expect(all('card-progress')).toHaveLength(0);
+    });
+
+    it('cada filtro muestra su conjunto y no deja rastro en la URL', async () => {
+      mark(FOTOGRAFO, 3);
+      mark(PIONERIAS);
+      await open('/especialidades/lobatos', 'specialty-card');
+      const complete = hrefs('specialty-card');
+      expect(pressed()).toEqual(['progress-all']);
+
+      await press('progress-in-progress');
+      expect(hrefs('specialty-card')).toEqual([FOTOGRAFO]);
+      expect(pressed()).toEqual(['progress-in-progress']);
+      await press('progress-all-marked');
+      expect(hrefs('specialty-card')).toEqual([PIONERIAS]);
+      expect(url()).toBe('/especialidades/lobatos');
+
+      await press('progress-all');
+      expect(hrefs('specialty-card')).toEqual(complete);
+    });
+
+    it('conserva el filtro al cambiar de categoría y refleja lo desmarcado al volver', async () => {
+      mark(PIONERIAS);
+      await open('/especialidades/lobatos', 'specialty-card');
+      await press('progress-all-marked');
+      const { category } = listSpecialties(CUBS_CATALOG).find(({ slug }) => slug === 'pionerias')!;
+      const position = CUBS_CATALOG.categories.findIndex(({ id }) => id === category);
+      all('category-option')[position]!.querySelector('button')!.click();
+      await idle();
+      expect(params()).toEqual({ categoria: category });
+      expect(hrefs('specialty-card')).toEqual([PIONERIAS]);
+
+      all('specialty-card')[0]!.click();
+      await settle('requirement-mark');
+      all('requirement-mark')[0]!.click();
+      await back();
+      expect(pressed()).toEqual(['progress-all-marked']);
+      expect(all('specialty-card')).toHaveLength(0);
+
+      await press('progress-in-progress');
+      expect(hrefs('specialty-card')).toEqual([PIONERIAS]);
+    });
+
+    it('al reiniciar la ficha y volver desaparece de su filtro', async () => {
+      mark(FOTOGRAFO, 2);
+      await open('/especialidades/lobatos', 'specialty-card');
+      await press('progress-in-progress');
+      all('specialty-card')[0]!.click();
+      await settle('progress-reset');
+      await press('progress-reset');
+      await press('progress-reset-confirm');
+      await back();
+
+      expect(all('specialty-card')).toHaveLength(0);
+      await press('progress-all');
+      expect(all('card-progress')).toHaveLength(0);
+    });
+
+    it('una visita nueva a la galería empieza sin filtro de progreso', async () => {
+      mark(FOTOGRAFO, 2);
+      await open('/especialidades/lobatos', 'specialty-card');
+      await press('progress-in-progress');
+      await open('/especialidades/exploradores', 'specialty-card');
+
+      expect(pressed()).toEqual(['progress-all']);
+    });
+
+    it('sin actividad explica el vacío y vuelve a Todas con el foco en ella', async () => {
+      await open('/especialidades/lobatos', 'specialty-card');
+      await press('progress-in-progress');
+      expect(all('specialty-card')).toHaveLength(0);
+      expect(all('progress-empty')).toHaveLength(1);
+
+      await press('progress-empty');
+      expect(all('specialty-card')).toHaveLength(listSpecialties(CUBS_CATALOG).length);
+      expect(document.activeElement).toBe(all('progress-all')[0]!.querySelector('button'));
+    });
+
+    it('si es la búsqueda la que no coincide con nada, ofrece borrarla y conserva el progreso', async () => {
+      mark(FOTOGRAFO, 2);
+      await open('/especialidades/lobatos?buscar=zzzz', 'search-empty');
+      await press('progress-in-progress');
+      expect(all('progress-empty')).toHaveLength(0);
+
+      await press('search-empty');
+      expect(hrefs('specialty-card')).toEqual([FOTOGRAFO]);
     });
   });
 
