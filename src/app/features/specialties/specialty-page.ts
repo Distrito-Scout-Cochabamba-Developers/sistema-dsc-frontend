@@ -17,6 +17,7 @@ import { StateCard } from '@shared/components/state-card';
 import { BackLink } from './components/back-link/back-link';
 import { PrerequisiteNotice } from './components/prerequisite-notice/prerequisite-notice';
 import { RelatedSpecialties } from './components/related-specialties/related-specialties';
+import { SpecialtyActions } from './components/specialty-actions/specialty-actions';
 import { SpecialtyChecklist } from './components/specialty-checklist/specialty-checklist';
 import { SpecialtyHeader } from './components/specialty-header/specialty-header';
 import { SpecialtyPrint } from './components/specialty-print/specialty-print';
@@ -46,6 +47,7 @@ import { branchTitle, retiredTitle, specialtyTitle } from './specialty-previews'
     PrerequisiteNotice,
     RelatedSpecialties,
     SkeletonComponent,
+    SpecialtyActions,
     SpecialtyChecklist,
     SpecialtyHeader,
     SpecialtyPrint,
@@ -70,10 +72,12 @@ import { branchTitle, retiredTitle, specialtyTitle } from './specialty-previews'
         <app-back-link class="print:hidden" [to]="'/especialidades/' + found.branch.slug">
           Especialidades de {{ found.branch.name }}
         </app-back-link>
-        <app-specialty-print
-          class="print:float-right print:ml-6 print:pb-2"
-          [specialty]="found.specialty"
-        />
+        <app-specialty-actions [specialty]="found.specialty">
+          <app-specialty-print
+            class="print:float-right print:ml-6 print:pb-2"
+            [specialty]="found.specialty"
+          />
+        </app-specialty-actions>
       </div>
       <article data-print-sheet class="flex flex-col gap-6 md:gap-8 print:block print:space-y-4">
         <app-specialty-header
