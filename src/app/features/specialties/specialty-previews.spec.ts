@@ -80,13 +80,78 @@ describe('vistas previas de especialidades', () => {
     expect(meta('og:image:alt')).toContain('Nueva');
   });
 
-  it('no publica páginas de una rama sin fichas', () => {
+  it('no publica páginas de una rama vacía sin historial', () => {
     const paths = listPagePreviews([catalog(specialty()), { branch: 'SCOUTS', categories: [] }]);
     expect(paths.map((page) => page.path)).toEqual([
       '/especialidades',
       '/especialidades/lobatos',
       '/especialidades/lobatos/nueva',
     ]);
+  });
+
+  it('si se retira la última ficha de una rama, omite su galería pero conserva retiro, alias y la homónima de otra rama', () => {
+    const cubsOnlyRetired: BranchCatalog = {
+      branch: 'CUBS',
+      categories: [{ id: 'arts-expression', name: 'Arte y Expresión', specialties: [] }],
+      retired: [{ id: 'cubs-fotografo', slug: 'fotografo', name: 'Fotógrafo' }],
+      aliases: [{ slug: 'camarografo', targetSlug: 'fotografo' }],
+    };
+    const scoutsActive: BranchCatalog = {
+      branch: 'SCOUTS',
+      categories: [
+        {
+          id: 'science-technology',
+          name: 'Ciencia y Tecnología',
+          specialties: [
+            specialty({
+              id: 'scouts-fotografo',
+              slug: 'fotografo',
+              name: 'Fotógrafo',
+              branch: 'SCOUTS',
+              category: 'science-technology',
+              badge: 'fotografo.svg',
+              description: 'Fotografía de Exploradores.',
+            }),
+          ],
+        },
+      ],
+    };
+    const catalogs = [cubsOnlyRetired, scoutsActive];
+    const paths = listPagePreviews(catalogs).map((page) => page.path);
+
+    expect(paths).not.toContain('/especialidades/lobatos');
+    expect(paths).toEqual([
+      '/especialidades',
+      '/especialidades/lobatos/fotografo',
+      '/especialidades/lobatos/camarografo',
+      '/especialidades/exploradores',
+      '/especialidades/exploradores/fotografo',
+    ]);
+
+    const retiredView = read(catalogs, '/especialidades/lobatos/fotografo');
+    const aliasView = read(catalogs, '/especialidades/lobatos/camarografo');
+    expect(aliasView.html).toBe(retiredView.html);
+    expect(retiredView.page.title).toBe('Fotógrafo, especialidad retirada de Lobatos | DSC');
+    expect(retiredView.meta('og:url')).toBe('https://dsc.example.org/especialidades/lobatos/fotografo');
+    expect(pageOf(catalogs, '/especialidades/lobatos/fotografo').image.source).toBe(
+      '/assets/ramas/lobatos.svg',
+    );
+
+    const scoutsView = read(catalogs, '/especialidades/exploradores/fotografo');
+    expect(scoutsView.page.title).toBe('Fotógrafo, especialidad de Exploradores | DSC');
+    expect(scoutsView.meta('og:description')).toBe('Fotografía de Exploradores.');
+    expect(pageOf(catalogs, '/especialidades/exploradores/fotografo').image.source).toBe(
+      '/assets/especialidades/exploradores/fotografo.svg',
+    );
+  });
+
+  it('falla si una rama sin fichas vigentes tiene una dirección anterior rota', () => {
+    const broken: BranchCatalog = {
+      branch: 'CUBS',
+      categories: [],
+      aliases: [{ slug: 'antigua', targetSlug: 'no-existe' }],
+    };
+    expect(() => listPagePreviews([broken])).toThrow(/antigua/);
   });
 
   it('una dirección anterior se presenta como la ficha vigente', () => {

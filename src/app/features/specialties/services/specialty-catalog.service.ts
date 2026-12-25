@@ -3,13 +3,18 @@ import { Injectable } from '@angular/core';
 import {
   SPECIALTY_BRANCHES,
   type BranchCatalog,
-  type RetiredSpecialty,
   type Specialty,
   type SpecialtyBranch,
   type SpecialtyBranchCode,
-  type SpecialtyCategory,
 } from '../specialty.models';
 import { listSpecialties } from './branch-specialties';
+
+export {
+  findAliasTarget,
+  findBranch,
+  findRetired,
+  findSpecialty,
+} from '../specialty-continuity';
 
 const LOADERS: Record<SpecialtyBranchCode, () => Promise<BranchCatalog>> = {
   CUBS: () => import('../data/cubs/cubs.catalog').then((m) => m.CUBS_CATALOG),
@@ -20,6 +25,15 @@ const LOADERS: Record<SpecialtyBranchCode, () => Promise<BranchCatalog>> = {
 export interface BranchCount {
   readonly branch: SpecialtyBranch;
   readonly count: number;
+}
+
+/** Ordena el resumen por edad y excluye las ramas que solo conservan fichas retiradas. */
+export function publishedBranches(
+  summary: Readonly<Record<SpecialtyBranchCode, { readonly count: number }>>,
+): readonly BranchCount[] {
+  return SPECIALTY_BRANCHES.map((branch) => ({ branch, count: summary[branch.code].count })).filter(
+    ({ count }) => count > 0,
+  );
 }
 
 /**
@@ -43,44 +57,12 @@ export class SpecialtyCatalogService {
   /**
    * Ramas con al menos una ficha publicada y su cantidad, en orden de edad.
    *
-   * @throws {TypeError} Si el contenido de alguna rama no se puede descargar.
+   * @throws {TypeError} Si no se puede descargar el resumen generado al validar el catálogo.
    */
   async loadBranchCounts(): Promise<readonly BranchCount[]> {
-    const counts = await Promise.all(
-      SPECIALTY_BRANCHES.map(async (branch) => ({
-        branch,
-        count: listSpecialties(await this.loadBranch(branch.code)).length,
-      })),
-    );
-    return counts.filter(({ count }) => count > 0);
+    const { SPECIALTY_SUMMARY } = await import('../specialty-summary.generated');
+    return publishedBranches(SPECIALTY_SUMMARY);
   }
-}
-
-/** Rama publicada que corresponde a un segmento de URL. */
-export function findBranch(slug: string): SpecialtyBranch | undefined {
-  return SPECIALTY_BRANCHES.find((branch) => branch.slug === slug);
-}
-
-/** Especialidad de la rama con ese segmento de URL, junto con su categoría. */
-export function findSpecialty(
-  catalog: BranchCatalog,
-  slug: string,
-): { readonly specialty: Specialty; readonly category: SpecialtyCategory } | undefined {
-  for (const category of catalog.categories) {
-    const specialty = category.specialties.find((item) => item.slug === slug);
-    if (specialty) return { specialty, category };
-  }
-  return undefined;
-}
-
-/** Ficha retirada de la rama con ese segmento de URL. */
-export function findRetired(catalog: BranchCatalog, slug: string): RetiredSpecialty | undefined {
-  return catalog.retired?.find((item) => item.slug === slug);
-}
-
-/** Segmento de URL actual de una dirección anterior de la rama. */
-export function findAliasTarget(catalog: BranchCatalog, slug: string): string | undefined {
-  return catalog.aliases?.find((alias) => alias.slug === slug)?.targetSlug;
 }
 
 /**

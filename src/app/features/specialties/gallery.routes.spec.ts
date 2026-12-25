@@ -17,7 +17,7 @@ import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
 import { buildGallery } from './services/gallery-filters';
 import { listSpecialties } from './services/branch-specialties';
-import { SpecialtyCatalogService } from './services/specialty-catalog.service';
+import { SpecialtyCatalogService, publishedBranches } from './services/specialty-catalog.service';
 import { SpecialtyProgressService } from './services/specialty-progress.service';
 import { preloadSpecialtyRoutes, routePage } from './specialties-routes.testing';
 import type { BranchCatalog } from './specialty.models';
@@ -64,8 +64,10 @@ describe('recorrido del catálogo de especialidades', () => {
   });
 
   it('ofrece las ramas en orden de edad con la cantidad calculada de su catálogo', async () => {
+    const load = vi.spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranch');
     await open('/especialidades', 'branch-card');
 
+    expect(load).not.toHaveBeenCalled();
     expect(hrefs('branch-card')).toEqual([
       '/especialidades/lobatos',
       '/especialidades/exploradores',
@@ -76,10 +78,28 @@ describe('recorrido del catálogo de especialidades', () => {
   });
 
   it('omite las ramas sin fichas', async () => {
-    serve(empty(CUBS_CATALOG), SCOUTS_CATALOG);
+    vi.spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranchCounts').mockResolvedValue(
+      publishedBranches({ SCOUTS: { count: 1 }, CUBS: { count: 0 } }),
+    );
     await open('/especialidades', 'branch-card');
 
     expect(hrefs('branch-card')).toEqual(['/especialidades/exploradores']);
+  });
+
+  it('un fallo en Exploradores permite volver al selector y abrir Lobatos', async () => {
+    const load = vi
+      .spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranch')
+      .mockImplementation(async (code) => {
+        if (code === 'SCOUTS') throw new TypeError('Failed to fetch dynamically imported module');
+        return CUBS_CATALOG;
+      });
+    await open('/especialidades/exploradores', 'branch-error');
+    await open('/especialidades', 'branch-card');
+    expect(load.mock.calls).toEqual([['SCOUTS']]);
+    all('branch-card')[0]!.click();
+    await settle('specialty-card');
+    expect(load.mock.calls).toEqual([['SCOUTS'], ['CUBS']]);
+    expect(url()).toBe('/especialidades/lobatos');
   });
 
   it.each(CATALOGS)(
@@ -129,25 +149,31 @@ describe('recorrido del catálogo de especialidades', () => {
     });
   });
 
-  it.each(CATALOGS)('llega a Fotógrafo de $slug eligiendo rama e insignia', async ({ slug }) => {
-    await open('/especialidades', 'branch-card');
-    all('branch-card')
-      .find((link) => link.getAttribute('href') === `/especialidades/${slug}`)!
-      .click();
-    await settle('specialty-card');
-    all('specialty-card')
-      .find((link) => link.getAttribute('href')?.endsWith('/fotografo'))!
-      .click();
-    await settle('requirement');
+  it.each(CATALOGS)(
+    'llega a Fotógrafo de $slug eligiendo rama e insignia',
+    async ({ slug, catalog }) => {
+      const load = vi.spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranch');
+      await open('/especialidades', 'branch-card');
+      all('branch-card')
+        .find((link) => link.getAttribute('href') === `/especialidades/${slug}`)!
+        .click();
+      await settle('specialty-card');
+      expect(load).toHaveBeenCalledExactlyOnceWith(catalog.branch);
+      all('specialty-card')
+        .find((link) => link.getAttribute('href')?.endsWith('/fotografo'))!
+        .click();
+      await settle('requirement');
 
-    expect(url()).toBe(`/especialidades/${slug}/fotografo`);
-  });
+      expect(url()).toBe(`/especialidades/${slug}/fotografo`);
+    },
+  );
 
   it.each([
     ['/especialidades', 'branch-card', 'branches-error'],
     ['/especialidades/lobatos', 'specialty-card', 'branch-error'],
   ])('si %s no carga, permite reintentar', async (path, content, error) => {
-    vi.spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranch').mockRejectedValueOnce(
+    const method = path === '/especialidades' ? 'loadBranchCounts' : 'loadBranch';
+    vi.spyOn(TestBed.inject(SpecialtyCatalogService), method).mockRejectedValueOnce(
       new TypeError('Failed to fetch dynamically imported module'),
     );
     await open(path, error);

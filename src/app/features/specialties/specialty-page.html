@@ -1,4 +1,5 @@
-@if (catalog.isLoading() || aliasTarget()) {
+@let state = view();
+@if (catalog.isLoading() || state.kind === 'alias') {
   <app-skeleton [lines]="8" label="Cargando la especialidad" />
 } @else if (catalog.error()) {
   <app-empty-state
@@ -8,52 +9,56 @@
     actionLabel="Volver a intentar"
     (action)="catalog.reload()"
   />
-} @else if (match(); as found) {
+} @else if (state.kind === 'active') {
   <div class="flex flex-col gap-4 print:grid print:grid-cols-[1fr_auto] print:gap-x-6">
     <div class="flex flex-wrap items-center justify-between gap-2 print:contents">
-      <app-back-link class="print:hidden" [to]="branchPath(found.branch)">
-        Especialidades de {{ found.branch.name }}
+      <app-back-link class="print:hidden" [to]="branchPath(state.branch)">
+        Especialidades de {{ state.branch.name }}
       </app-back-link>
-      <app-specialty-actions [specialty]="found.specialty">
+      <app-specialty-actions [specialty]="state.specialty">
         <app-specialty-print
           class="print:col-start-2 print:row-start-1"
-          [specialty]="found.specialty"
+          [specialty]="state.specialty"
         />
       </app-specialty-actions>
     </div>
     <article data-print-sheet class="flex flex-col gap-6 md:gap-8 print:contents">
       <app-specialty-header
-        [specialty]="found.specialty"
-        [branchName]="found.branch.name"
-        [categoryName]="found.category.name"
+        [specialty]="state.specialty"
+        [branchName]="state.branch.name"
+        [categoryName]="state.category.name"
       />
-      @if (found.prerequisites.length) {
+      @if (state.prerequisites.length) {
         <app-prerequisite-notice
           class="print:col-span-full"
-          [prerequisites]="found.prerequisites"
+          [prerequisites]="state.prerequisites"
         />
       }
-      <app-specialty-checklist class="print:col-span-full" [specialty]="found.specialty" />
-      <app-related-specialties [catalog]="catalog.value()!" [specialty]="found.specialty" />
+      <app-specialty-checklist class="print:col-span-full" [specialty]="state.specialty" />
+      <app-related-specialties [catalog]="catalog.value()!" [specialty]="state.specialty" />
     </article>
   </div>
-} @else if (retired(); as specialty) {
+} @else if (state.kind === 'retired') {
   <app-state-card
     data-testid="specialty-retired"
     variant="info"
-    [title]="specialty.name + ' ya no es una especialidad vigente'"
-    [ctaLabel]="'Ver las especialidades de ' + branch()!.name"
-    [ctaLink]="branchPath(branch()!)"
+    [title]="state.specialty.name + ' ya no es una especialidad vigente'"
+    [ctaLabel]="state.exit.label"
+    [ctaLink]="state.exit.path"
   >
-    Fue retirada del catálogo oficial. Puedes elegir otra especialidad de tu rama.
+    @if (state.hasGallery) {
+      Fue retirada del catálogo oficial. Puedes elegir otra especialidad de tu rama.
+    } @else {
+      Fue retirada del catálogo oficial. Puedes elegir otra rama.
+    }
   </app-state-card>
 } @else {
   <app-state-card
     data-testid="specialty-not-found"
     variant="info"
     title="No encontramos esta especialidad"
-    [ctaLabel]="branch() ? 'Ver las especialidades de ' + branch()!.name : 'Elegir una rama'"
-    [ctaLink]="branch() ? branchPath(branch()!) : '/especialidades'"
+    [ctaLabel]="state.exit.label"
+    [ctaLink]="state.exit.path"
   >
     Revisa que el enlace esté completo.
   </app-state-card>

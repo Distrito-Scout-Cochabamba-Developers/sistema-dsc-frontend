@@ -1,11 +1,10 @@
-import { listSpecialties } from './services/branch-specialties';
-import { badgeUrl, branchPath, emblemUrl, specialtyPath } from './services/specialty-urls';
-import {
-  SPECIALTY_BRANCHES,
-  type BranchCatalog,
-  type Specialty,
-  type SpecialtyBranch,
-  type SpecialtyBranchCode,
+import { badgeUrl, emblemUrl } from './services/specialty-urls';
+import { listBranchContinuity } from './specialty-continuity';
+import type {
+  BranchCatalog,
+  Specialty,
+  SpecialtyBranch,
+  SpecialtyBranchCode,
 } from './specialty.models';
 
 /** Lado en píxeles de la imagen PNG de las vistas previas. */
@@ -64,61 +63,66 @@ export function retiredTitle(
 }
 
 /**
- * Vistas previas de `/especialidades`, de cada rama con fichas, de cada ficha publicada o retirada y
- * de sus direcciones anteriores.
+ * Vistas previas de `/especialidades`, de cada rama con galería vigente, de cada ficha publicada o
+ * retirada y de sus direcciones anteriores.
+ *
+ * Si una rama retiró su última ficha vigente, no emite vista previa para su galería vacía, pero
+ * conserva las de sus retiros y direcciones anteriores.
  *
  * @param catalogs - Catálogos que se publican juntos.
  * @throws {Error} Si una dirección anterior no lleva a una ficha de su rama.
  */
 export function listPagePreviews(catalogs: readonly BranchCatalog[]): readonly PagePreview[] {
   const branchPages = catalogs.flatMap((catalog) => {
-    const { branch: code, aliases, retired } = catalog;
-    const branch = SPECIALTY_BRANCHES.find((item) => item.code === code)!;
-    const specialties = listSpecialties(catalog);
-    if (specialties.length === 0) return [];
+    const { branch, galleryPath, entries } = listBranchContinuity(catalog);
+    if (!galleryPath && entries.length === 0) return [];
     const emblem: PreviewImage = {
       source: emblemUrl(branch),
       alt: `Emblema de ${branch.name}`,
-      background: EMBLEM_BACKGROUND[code],
+      background: EMBLEM_BACKGROUND[branch.code],
     };
-    const cards = [
-      ...specialties.map((specialty) => ({
-        path: specialtyPath(specialty),
-        title: specialtyTitle(specialty, branch),
-        description: specialty.description,
-        image: {
-          source: badgeUrl(specialty),
-          alt: `Insignia de ${specialty.name}`,
-          background: '#ffffff',
-        },
-      })),
-      ...(retired ?? []).map((specialty) => ({
-        path: specialtyPath({ branch: code, slug: specialty.slug }),
-        title: retiredTitle(specialty, branch),
-        description: `Esta especialidad ya no forma parte del catálogo de ${branch.name}.`,
-        image: emblem,
-      })),
-    ];
-    return [
-      {
-        path: branchPath(branch),
+    const pages: PagePreview[] = [];
+    if (galleryPath) {
+      pages.push({
+        path: galleryPath,
+        canonicalPath: galleryPath,
         title: branchTitle(branch),
         description: `Insignias y requisitos de las especialidades de ${branch.name}.`,
         image: emblem,
-      },
-      ...cards,
-      ...(aliases ?? []).map(({ slug, targetSlug }) => {
-        const path = specialtyPath({ branch: code, slug });
-        const targetPath = specialtyPath({ branch: code, slug: targetSlug });
-        const target = cards.find((card) => card.path === targetPath);
-        if (!target) throw new Error(`${path} lleva a una ficha inexistente: ${targetSlug}`);
-        return { ...target, path, canonicalPath: targetPath };
-      }),
-    ];
+      });
+    }
+    for (const entry of entries) {
+      const target = entry.kind === 'alias' ? entry.target : entry;
+      const canonicalPath = target.path;
+      if (target.kind === 'active') {
+        pages.push({
+          path: entry.path,
+          canonicalPath,
+          title: specialtyTitle(target.specialty, branch),
+          description: target.specialty.description,
+          image: {
+            source: badgeUrl(target.specialty),
+            alt: `Insignia de ${target.specialty.name}`,
+            background: '#ffffff',
+          },
+        });
+      } else {
+        pages.push({
+          path: entry.path,
+          canonicalPath,
+          title: retiredTitle(target.specialty, branch),
+          description: `Esta especialidad ya no forma parte del catálogo de ${branch.name}.`,
+          image: emblem,
+        });
+      }
+    }
+    return pages;
   });
-  const pages: readonly (Omit<PagePreview, 'canonicalPath'> & Partial<PagePreview>)[] = [
+
+  return [
     {
       path: '/especialidades',
+      canonicalPath: '/especialidades',
       title: branchTitle(),
       description: 'Insignias y requisitos de las especialidades de cada rama.',
       image: {
@@ -129,7 +133,6 @@ export function listPagePreviews(catalogs: readonly BranchCatalog[]): readonly P
     },
     ...branchPages,
   ];
-  return pages.map((page) => ({ canonicalPath: page.path, ...page }));
 }
 
 /**

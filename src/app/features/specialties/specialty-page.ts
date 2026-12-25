@@ -21,15 +21,14 @@ import { SpecialtyActions } from './components/specialty-actions/specialty-actio
 import { SpecialtyChecklist } from './components/specialty-checklist/specialty-checklist';
 import { SpecialtyHeader } from './components/specialty-header/specialty-header';
 import { SpecialtyPrint } from './components/specialty-print/specialty-print';
-import {
-  SpecialtyCatalogService,
-  findAliasTarget,
-  findBranch,
-  findPrerequisites,
-  findRetired,
-  findSpecialty,
-} from './services/specialty-catalog.service';
+import { SpecialtyCatalogService, findPrerequisites } from './services/specialty-catalog.service';
 import { branchPath } from './services/specialty-urls';
+import {
+  type SpecialtyLink,
+  continuityExit,
+  findBranch,
+  resolveSpecialtyLink,
+} from './specialty-continuity';
 import { branchTitle, retiredTitle, specialtyTitle } from './specialty-previews';
 
 /**
@@ -77,41 +76,50 @@ export class SpecialtyPage {
     loader: ({ params }) => this.specialtyCatalog.loadBranch(params),
   });
 
-  protected readonly match = computed(() => {
+  private readonly resolution = computed<SpecialtyLink>(() => {
     const branch = this.branch();
-    if (!branch || !this.catalog.hasValue()) return undefined;
-    const catalog = this.catalog.value();
-    const found = findSpecialty(catalog, this.slug());
-    return (
-      found && { ...found, branch, prerequisites: findPrerequisites(catalog, found.specialty) }
-    );
+    if (!branch) return { kind: 'unknown', hasGallery: false };
+    if (!this.catalog.hasValue()) return { kind: 'unknown', branch, hasGallery: false };
+    return resolveSpecialtyLink(this.catalog.value(), this.slug());
   });
 
-  protected readonly retired = computed(() =>
-    this.catalog.hasValue() ? findRetired(this.catalog.value(), this.slug()) : undefined,
-  );
-
-  protected readonly aliasTarget = computed(() =>
-    this.catalog.hasValue() && !this.match() && !this.retired()
-      ? findAliasTarget(this.catalog.value(), this.slug())
-      : undefined,
-  );
+  protected readonly view = computed(() => {
+    const current = this.resolution();
+    if (current.kind === 'active') {
+      return {
+        ...current,
+        prerequisites: findPrerequisites(this.catalog.value()!, current.specialty),
+      };
+    }
+    if (current.kind === 'retired') {
+      return { ...current, exit: continuityExit(current) };
+    }
+    if (current.kind === 'alias') {
+      return current;
+    }
+    return { ...current, exit: continuityExit(current) };
+  });
 
   constructor() {
     const title = inject(Title);
     const router = inject(Router);
     effect(() => {
-      if (this.catalog.isLoading() || this.aliasTarget()) return;
-      const found = this.match();
-      const retired = this.retired();
-      const branch = this.branch();
-      if (found) title.setTitle(specialtyTitle(found.specialty, found.branch));
-      else title.setTitle(retired && branch ? retiredTitle(retired, branch) : branchTitle(branch));
+      if (this.catalog.isLoading()) return;
+      const current = this.resolution();
+      if (current.kind === 'alias') return;
+      if (current.kind === 'active') {
+        title.setTitle(specialtyTitle(current.specialty, current.branch));
+      } else if (current.kind === 'retired') {
+        title.setTitle(retiredTitle(current.specialty, current.branch));
+      } else {
+        title.setTitle(branchTitle(current.hasGallery ? current.branch : undefined));
+      }
     });
     effect(() => {
-      const target = this.aliasTarget();
-      if (!target) return;
-      void router.navigate(['/especialidades', this.rama(), target], {
+      if (this.catalog.isLoading()) return;
+      const current = this.resolution();
+      if (current.kind !== 'alias') return;
+      void router.navigate(['/especialidades', current.branch.slug, current.targetSlug], {
         replaceUrl: true,
         queryParamsHandling: 'preserve',
         preserveFragment: true,

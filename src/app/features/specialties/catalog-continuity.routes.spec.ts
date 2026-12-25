@@ -11,7 +11,12 @@ import { listSpecialties } from './services/branch-specialties';
 import { buildGallery } from './services/gallery-filters';
 import { SpecialtyCatalogService, findSpecialty } from './services/specialty-catalog.service';
 import { preloadSpecialtyRoutes, routePage } from './specialties-routes.testing';
-import { retiredTitle } from './specialty-previews';
+import {
+  branchTitle,
+  listPagePreviews,
+  renderPagePreview,
+  retiredTitle,
+} from './specialty-previews';
 import type { BranchCatalog, Specialty } from './specialty.models';
 
 const { specialty: PHOTOGRAPHER } = findSpecialty(CUBS_CATALOG, 'fotografo')!;
@@ -40,6 +45,18 @@ const RETIRED = edition([], {
   aliases: [{ slug: 'camarografo', targetSlug: 'fotografo' }],
   retired: [{ id: PHOTOGRAPHER.id, slug: 'fotografo', name: 'Fotógrafo' }],
 });
+const LAST_RETIRED: BranchCatalog = {
+  branch: 'CUBS',
+  categories: CUBS_CATALOG.categories.map((category) => ({ ...category, specialties: [] })),
+  aliases: [{ slug: 'camarografo', targetSlug: 'fotografo' }],
+  retired: [{ id: PHOTOGRAPHER.id, slug: 'fotografo', name: 'Fotógrafo' }],
+};
+const EMPTY_WITHOUT_HISTORY: BranchCatalog = {
+  branch: 'CUBS',
+  categories: [],
+};
+const INDEX_HTML =
+  '<!doctype html><html lang="es"><head><title>Sistema DSC</title></head><body></body></html>';
 
 const OLD_URL = '/especialidades/lobatos/fotografo';
 const NEW_URL = '/especialidades/lobatos/fotografia';
@@ -176,5 +193,64 @@ describe('continuidad de los enlaces al actualizar el catálogo', () => {
       await page.open(`/especialidades/lobatos/${slug}`);
       expect(links()).not.toContain(OLD_URL);
     }
+  });
+
+  describe('cuando se retira la última ficha de una rama', () => {
+    it.each([OLD_URL, '/especialidades/lobatos/camarografo'])(
+      '%s conserva aviso, salida al selector y coincide con el HTML de vista previa',
+      async (url) => {
+        const page = await start(LAST_RETIRED);
+        await page.open(url, 'specialty-retired');
+
+        expect(page.url()).toBe(OLD_URL);
+        expect(page.root().textContent).toContain('Fotógrafo');
+        expect(page.all('state-card-cta')[0]!.getAttribute('href')).toBe('/especialidades');
+        expect(page.all('state-card-cta')[0]!.textContent?.trim()).toBe('Elegir una rama');
+
+        const previews = listPagePreviews([LAST_RETIRED]);
+        expect(previews.map((entry) => entry.path)).not.toContain('/especialidades/lobatos');
+        const preview = previews.find((entry) => entry.path === url)!;
+        expect(preview).toBeDefined();
+        expect(preview.canonicalPath).toBe(OLD_URL);
+        expect(document.title).toBe(preview.title);
+        expect(document.title).toBe(retiredTitle({ name: 'Fotógrafo' }, { name: 'Lobatos' }));
+
+        const html = renderPagePreview(INDEX_HTML, preview, {
+          url: `https://dsc.example.org${preview.canonicalPath}`,
+          imageUrl: 'https://dsc.example.org/lobatos.png',
+        });
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        expect(doc.title).toBe(document.title);
+        expect(doc.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(
+          `https://dsc.example.org${OLD_URL}`,
+        );
+      },
+    );
+
+    it('la galería vacía no se ofrece y una ficha desconocida sale al selector sin afectar homónimas', async () => {
+      const page = await start(LAST_RETIRED);
+
+      await page.open('/especialidades/lobatos', 'branch-not-found');
+      expect(page.all('state-card-cta')[0]!.getAttribute('href')).toBe('/especialidades');
+
+      await page.open('/especialidades/lobatos/no-existe', 'specialty-not-found');
+      expect(page.all('state-card-cta')[0]!.getAttribute('href')).toBe('/especialidades');
+      expect(document.title).toBe(branchTitle());
+
+      await page.open('/especialidades/exploradores/fotografo');
+      expect(page.url()).toBe('/especialidades/exploradores/fotografo');
+      expect(page.all('requirement')).toHaveLength(6);
+    });
+
+    it('una rama vacía sin historial redirige al selector ante direcciones desconocidas', async () => {
+      const page = await start(EMPTY_WITHOUT_HISTORY);
+      await page.open('/especialidades/lobatos/no-existe', 'specialty-not-found');
+
+      expect(page.all('state-card-cta')[0]!.getAttribute('href')).toBe('/especialidades');
+      expect(document.title).toBe(branchTitle());
+      expect(listPagePreviews([EMPTY_WITHOUT_HISTORY]).map((entry) => entry.path)).toEqual([
+        '/especialidades',
+      ]);
+    });
   });
 });
