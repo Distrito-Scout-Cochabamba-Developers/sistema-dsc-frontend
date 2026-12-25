@@ -18,6 +18,7 @@ import { BRANCH_THEME } from './components/branch-theme';
 import { CategoryFilter } from './components/category-filter/category-filter';
 import { SpecialtyGallery } from './components/specialty-gallery/specialty-gallery';
 import { SpecialtySearch } from './components/specialty-search/specialty-search';
+import { SurpriseMe } from './components/surprise-me/surprise-me';
 import { GalleryFilterState, buildGallery } from './services/gallery-filters';
 import {
   SpecialtyCatalog,
@@ -43,6 +44,7 @@ import {
     SpecialtyGallery,
     SpecialtySearch,
     StateCard,
+    SurpriseMe,
   ],
   providers: [GalleryFilterState],
   host: { class: 'mx-auto block w-full max-w-6xl px-4 py-6 md:px-8 md:py-10' },
@@ -60,7 +62,10 @@ import {
     } @else if (view(); as found) {
       <div class="flex flex-col gap-6 md:gap-8">
         <div class="flex flex-col gap-2">
-          <app-back-link to="/especialidades">Cambiar de rama</app-back-link>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <app-back-link to="/especialidades">Cambiar de rama</app-back-link>
+            <app-surprise-me [specialties]="found.specialties" />
+          </div>
           <header
             class="flex items-center gap-4 rounded-2xl px-5 py-4 md:gap-6 md:px-8 md:py-6"
             [class]="found.theme"
@@ -141,7 +146,8 @@ export class BranchPage {
     const branch = this.branch();
     if (!branch || !this.catalog.hasValue()) return undefined;
     const catalog = this.catalog.value();
-    const count = listSpecialties(catalog).length;
+    const specialties = listSpecialties(catalog);
+    const count = specialties.length;
     if (count === 0) return undefined;
     const gallery = buildGallery(catalog, this.filterState.filters());
     const matches = gallery.groups.reduce((total, group) => total + group.specialties.length, 0);
@@ -152,6 +158,7 @@ export class BranchPage {
       theme: BRANCH_THEME[branch.code],
       emblem: emblemUrl(branch),
       count,
+      specialties,
       gallery,
       matches,
       status: gallery.search
