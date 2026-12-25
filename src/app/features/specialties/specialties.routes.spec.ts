@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -112,6 +113,61 @@ describe('ficha pública de especialidad', () => {
     await harness.navigateByUrl('/especialidades/exploradores/fotografo');
     await settle(harness);
     expect(all(harness.routeNativeElement!, 'requirement')).toHaveLength(6);
+  });
+
+  it('Pionerías de Lobatos lleva a Cabuyería de su rama y se puede volver, sin tocar las marcas', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/especialidades/lobatos/pionerias');
+    await settle(harness);
+    const root = harness.routeNativeElement!;
+    const heading = () => root.querySelector('h1')?.textContent?.trim();
+    const marks = () =>
+      all(root, 'requirement-mark').map((mark) => (mark as HTMLInputElement).checked);
+    all(root, 'requirement-mark')[2]!.click();
+    harness.detectChanges();
+    const ownMarks = [false, false, true, false, false];
+    expect(marks()).toEqual(ownMarks);
+
+    const links = all(root, 'prerequisite-link');
+    expect(links).toHaveLength(1);
+    expect(links[0]!.textContent).toContain('Cabuyería');
+    expect(links[0]!.getAttribute('href')).toBe('/especialidades/lobatos/cabuyeria');
+    expect(links[0]!.querySelector('img')?.getAttribute('src')).toBe(
+      '/assets/especialidades/lobatos/cabuyeria.svg',
+    );
+    const requirements = all(root, 'requirement');
+    expect(requirements).toHaveLength(5);
+    expect(requirements[0]!.textContent).toContain('especialidad de cabuyería');
+    expect(
+      links[0]!.compareDocumentPosition(requirements[0]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    TestBed.inject(Router).setUpLocationChangeListener();
+    links[0]!.click();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(heading()).toBe('Cabuyería');
+    });
+    expect(TestBed.inject(Router).url).toBe('/especialidades/lobatos/cabuyeria');
+    expect(all(root, 'prerequisite-link')).toHaveLength(0);
+    expect(marks()).not.toContain(true);
+
+    TestBed.inject(Location).back();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(heading()).toBe('Pionerías');
+    });
+    expect(all(root, 'requirement')).toHaveLength(5);
+    expect(all(root, 'prerequisite-link')).toHaveLength(1);
+    expect(marks()).toEqual(ownMarks);
+  });
+
+  it('Construcciones Pioneras no exige Cabuyería por mencionar nudos', async () => {
+    const root = await open('/especialidades/exploradores/construcciones-pioneras');
+
+    expect(all(root, 'requirement').some((el) => /nudos/i.test(el.textContent ?? ''))).toBe(true);
+    expect(all(root, 'prerequisite-notice')).toHaveLength(0);
+    expect(root.querySelectorAll('app-specialty-checklist a[href*="cabuyeria"]')).toHaveLength(0);
   });
 
   it('Fotógrafo de Lobatos sugiere fichas de su rama, con insignia y nombre, que se pueden abrir', async () => {

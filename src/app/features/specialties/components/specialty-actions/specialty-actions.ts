@@ -33,7 +33,11 @@ type FailedAction = 'share' | 'copy';
   selector: 'app-specialty-actions',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ButtonComponent, DialogComponent, TextFieldComponent],
-  host: { class: 'flex flex-wrap gap-2 print:contents' },
+  host: {
+    // En móvil el icono va sobre el texto para que las tres acciones quepan en una fila.
+    class:
+      'flex gap-2 max-sm:w-full max-sm:*:flex-auto max-sm:[&_app-button]:block max-sm:[&_app-button>button]:w-full max-sm:[&_app-button>button]:flex-col max-sm:[&_app-button>button]:gap-1 max-sm:[&_app-button>button]:px-2 print:contents',
+  },
   template: `
     @if (canShare) {
       <app-button data-testid="share" class="print:hidden" variant="outline" (clicked)="share()">

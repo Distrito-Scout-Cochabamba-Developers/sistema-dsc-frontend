@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import {
   SPECIALTY_BRANCHES,
   type BranchCatalog,
+  type RetiredSpecialty,
   type Specialty,
   type SpecialtyBranch,
   type SpecialtyBranchCode,
@@ -76,4 +77,27 @@ export function findSpecialty(
     if (specialty) return { specialty, category };
   }
   return undefined;
+}
+
+/** Ficha retirada de la rama con ese segmento de URL. */
+export function findRetired(catalog: BranchCatalog, slug: string): RetiredSpecialty | undefined {
+  return catalog.retired?.find((item) => item.slug === slug);
+}
+
+/** Segmento de URL actual de una dirección anterior de la rama. */
+export function findAliasTarget(catalog: BranchCatalog, slug: string): string | undefined {
+  return catalog.aliases?.find((alias) => alias.slug === slug)?.targetSlug;
+}
+
+/**
+ * Especialidades que los requisitos de una ficha exigen de forma explícita, sin repetir.
+ *
+ * @param catalog - Catálogo de la misma rama que la ficha.
+ */
+export function findPrerequisites(
+  catalog: BranchCatalog,
+  { requirements }: Specialty,
+): readonly Specialty[] {
+  const ids = new Set(requirements.flatMap(({ prerequisiteIds }) => prerequisiteIds ?? []));
+  return listSpecialties(catalog).filter(({ id }) => ids.has(id));
 }
