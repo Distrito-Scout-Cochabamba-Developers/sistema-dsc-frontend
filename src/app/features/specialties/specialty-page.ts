@@ -16,6 +16,7 @@ import { StateCard } from '@shared/components/state-card';
 import { BackLink } from './components/back-link/back-link';
 import { SpecialtyChecklist } from './components/specialty-checklist/specialty-checklist';
 import { SpecialtyHeader } from './components/specialty-header/specialty-header';
+import { SpecialtyPrint } from './components/specialty-print/specialty-print';
 import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialty-catalog';
 import { branchTitle, specialtyTitle } from './specialty-previews';
 
@@ -34,9 +35,12 @@ import { branchTitle, specialtyTitle } from './specialty-previews';
     SkeletonComponent,
     SpecialtyChecklist,
     SpecialtyHeader,
+    SpecialtyPrint,
     StateCard,
   ],
-  host: { class: 'mx-auto block w-full max-w-3xl px-4 py-6 md:px-8 md:py-10' },
+  host: {
+    class: 'mx-auto block w-full max-w-3xl px-4 py-6 md:px-8 md:py-10 print:max-w-none print:p-0',
+  },
   template: `
     @if (catalog.isLoading()) {
       <app-skeleton [lines]="8" label="Cargando la especialidad" />
@@ -49,16 +53,19 @@ import { branchTitle, specialtyTitle } from './specialty-previews';
         (action)="catalog.reload()"
       />
     } @else if (match(); as found) {
-      <app-back-link class="mb-2" [to]="'/especialidades/' + found.branch.slug">
-        Especialidades de {{ found.branch.name }}
-      </app-back-link>
-      <article class="flex flex-col gap-6 md:gap-8">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2 print:contents">
+        <app-back-link class="print:hidden" [to]="'/especialidades/' + found.branch.slug">
+          Especialidades de {{ found.branch.name }}
+        </app-back-link>
+        <app-specialty-print class="print:float-right print:ml-6" [specialty]="found.specialty" />
+      </div>
+      <article data-print-sheet class="flex flex-col gap-6 md:gap-8 print:block print:space-y-6">
         <app-specialty-header
           [specialty]="found.specialty"
           [branchName]="found.branch.name"
           [categoryName]="found.category.name"
         />
-        <app-specialty-checklist [specialty]="found.specialty" />
+        <app-specialty-checklist class="print:clear-both" [specialty]="found.specialty" />
       </article>
     } @else {
       <app-state-card
