@@ -16,6 +16,17 @@ test('el sorteo se detiene en una insignia y abre su ficha', async ({ page }) =>
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('«Ver ya» salta el sorteo y abre la ficha elegida de inmediato', async ({ page }) => {
+  await page.goto('/especialidades/lobatos');
+  await page.getByTestId('surprise-me').getByRole('button').click();
+  await expect(page.getByTestId('surprise-draw')).toBeVisible();
+  await page.getByTestId('surprise-skip').getByRole('button').click();
+
+  await expect(page).toHaveURL(/\/especialidades\/lobatos\/.+/, { timeout: 1500 });
+  await expect(page.getByTestId('requirement').first()).toBeVisible({ timeout: 1500 });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('cancelar el sorteo deja en la galería', async ({ page }) => {
   await page.goto('/especialidades/lobatos');
   await page.getByTestId('surprise-me').getByRole('button').click();

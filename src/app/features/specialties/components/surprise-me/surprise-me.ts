@@ -21,6 +21,7 @@ import { RANDOM_SOURCE, drawStrip, pickRandom } from '../../services/random-spec
 import { specialtyPath } from '../../services/specialty-urls';
 import type { Specialty } from '../../specialty.models';
 import { SpecialtyBadge } from '../specialty-badge/specialty-badge';
+import { SurpriseDrawSession } from './surprise-draw';
 
 /** Insignias que pasan antes de la elegida. */
 const STRIP_LENGTH = 16;
@@ -67,9 +68,7 @@ const STRIP_LENGTH = 16;
             }
           </div>
         </div>
-        <app-button dialog-footer data-testid="surprise-skip" (clicked)="running?.finish()"
-          >Ver ya</app-button
-        >
+        <app-button dialog-footer data-testid="surprise-skip" (clicked)="skip()">Ver ya</app-button>
       </app-dialog>
     }
   `,
@@ -90,7 +89,7 @@ export class SurpriseMe {
   } | null>(null);
 
   protected readonly landed = signal(false);
-  protected running: Animation | null = null;
+  private session: SurpriseDrawSession<Specialty> | null = null;
 
   private readonly lane = viewChild<ElementRef<HTMLElement>>('lane');
   private readonly strip = viewChild<ElementRef<HTMLElement>>('strip');
@@ -100,63 +99,76 @@ export class SurpriseMe {
   }
 
   protected open(): void {
+    this.cancel();
     const chosen = pickRandom(this.specialties(), this.random);
     if (!chosen) return;
+    const session = new SurpriseDrawSession(chosen, {
+      onOpen: (specialty) => {
+        this.clearDraw(session);
+        void this.router.navigateByUrl(specialtyPath(specialty));
+      },
+      onCancel: () => this.clearDraw(session),
+    });
+    this.session = session;
     if (this.specialties().length === 1 || !canAnimate()) {
-      void this.router.navigateByUrl(specialtyPath(chosen));
+      session.open();
       return;
     }
     this.landed.set(false);
     this.draw.set({ chosen, ...drawStrip(this.specialties(), chosen, STRIP_LENGTH, this.random) });
-    afterNextRender(() => void this.play(), { injector: this.injector });
+    afterNextRender(() => void this.play(session), { injector: this.injector });
+  }
+
+  protected skip(): void {
+    this.session?.open();
   }
 
   protected cancel(): void {
-    this.draw.set(null);
-    this.running?.cancel();
-    this.running = null;
+    this.session?.cancel();
   }
 
-  private async play(): Promise<void> {
+  private clearDraw(session: SurpriseDrawSession<Specialty>): void {
+    if (this.session !== session) return;
+    this.session = null;
+    this.draw.set(null);
+    this.landed.set(false);
+  }
+
+  private async play(session: SurpriseDrawSession<Specialty>): Promise<void> {
     const draw = this.draw();
     const lane = this.lane()?.nativeElement;
     const strip = this.strip()?.nativeElement;
-    if (!draw || !lane || !strip) return;
+    const stopCell = strip?.children[draw?.stop ?? -1] as HTMLElement | undefined;
+    const badge = stopCell?.firstElementChild;
+    if (!draw || !lane || !strip || !stopCell || !badge) {
+      session.open();
+      return;
+    }
     const centre = (index: number) => {
       const cell = strip.children[index] as HTMLElement;
       return `translateX(${lane.clientWidth / 2 - cell.offsetLeft - cell.offsetWidth / 2}px)`;
     };
-    const badge = strip.children[draw.stop]!.firstElementChild!;
-    try {
-      await this.run(strip, [{ transform: centre(1) }, { transform: centre(draw.stop) }], {
-        duration: 2000,
-        easing: 'cubic-bezier(0.3, 0.35, 0.4, 1)',
-      });
-      this.landed.set(true);
-      await this.run(
-        badge,
-        [
-          { transform: 'none' },
-          { transform: 'scale(1.3) rotate(-8deg)', offset: 0.25 },
-          { transform: 'scale(1.2)', offset: 0.5 },
-          { transform: 'scale(1.2)' },
-        ],
-        { duration: 900, easing: BADGE_EASING },
-      );
-    } catch {
-      return;
-    }
-    this.flight.depart(draw.chosen, badge);
-    await this.router.navigateByUrl(specialtyPath(draw.chosen)).finally(() => this.cancel());
-  }
-
-  /** @throws {DOMException} Si la animación se cancela. */
-  private run(
-    element: Element,
-    keyframes: Keyframe[],
-    options: KeyframeAnimationOptions,
-  ): Promise<Animation> {
-    this.running = element.animate(keyframes, { ...options, fill: 'forwards' });
-    return this.running.finished;
+    await session.play({
+      parade: () =>
+        strip.animate([{ transform: centre(1) }, { transform: centre(draw.stop) }], {
+          duration: 2000,
+          easing: 'cubic-bezier(0.3, 0.35, 0.4, 1)',
+          fill: 'forwards',
+        }),
+      onLanded: () => {
+        if (this.session === session) this.landed.set(true);
+      },
+      celebration: () =>
+        badge.animate(
+          [
+            { transform: 'none' },
+            { transform: 'scale(1.3) rotate(-8deg)', offset: 0.25 },
+            { transform: 'scale(1.2)', offset: 0.5 },
+            { transform: 'scale(1.2)' },
+          ],
+          { duration: 900, easing: BADGE_EASING, fill: 'forwards' },
+        ),
+      onDepart: () => this.flight.depart(draw.chosen, badge),
+    });
   }
 }
