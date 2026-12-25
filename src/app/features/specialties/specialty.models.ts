@@ -63,10 +63,34 @@ export interface SpecialtyCategory {
   readonly specialties: readonly Specialty[];
 }
 
+/**
+ * Dirección anterior de una ficha renombrada, para que los enlaces y QR ya repartidos sigan sirviendo.
+ *
+ * Lleva siempre a la dirección definitiva: si la ficha cambia otra vez, se actualizan también sus
+ * alias previos en lugar de encadenarlos.
+ */
+export interface SpecialtyAlias {
+  /** Segmento de URL que dejó de usarse. */
+  readonly slug: string;
+  /** Segmento actual de una ficha vigente o retirada de la misma rama. */
+  readonly targetSlug: string;
+}
+
+/** Especialidad retirada oficialmente; solo queda el aviso en su dirección. */
+export interface RetiredSpecialty {
+  /** El que tenía la ficha; no se reutiliza. */
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+}
+
 /** Catálogo completo de una rama, con las categorías en el orden del manual. */
 export interface BranchCatalog {
   readonly branch: SpecialtyBranchCode;
   readonly categories: readonly SpecialtyCategory[];
+  readonly aliases?: readonly SpecialtyAlias[];
+  /** Fuera de `categories`, para que ningún listado las ofrezca como vigentes. */
+  readonly retired?: readonly RetiredSpecialty[];
 }
 
 /** Ramas publicadas, en orden de edad. */

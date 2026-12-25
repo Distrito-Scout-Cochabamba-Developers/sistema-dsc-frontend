@@ -5,7 +5,13 @@ import { CUBS_SOURCE } from './sources/cubs/cubs.source';
 import { SCOUTS_SOURCE } from './sources/scouts/scouts.source';
 import type { BranchSource } from './sources/specialty-source.models';
 import { findCatalogIssues, type CatalogIssueCode } from './specialty-integrity';
-import type { BranchCatalog, Specialty, SpecialtyRequirement } from './specialty.models';
+import type {
+  BranchCatalog,
+  RetiredSpecialty,
+  Specialty,
+  SpecialtyAlias,
+  SpecialtyRequirement,
+} from './specialty.models';
 
 interface FileSystem {
   existsSync(path: string): boolean;
@@ -154,5 +160,85 @@ describe('findCatalogIssues', () => {
     expect(issuesOf(catalog(specialty()), scouts)).toMatchObject([
       { code: 'unknown-prerequisite', specialtyId: 'scouts-pionerias' },
     ]);
+  });
+
+  describe('direcciones anteriores y retiros', () => {
+    const scouts: BranchCatalog = {
+      branch: 'SCOUTS',
+      categories: [
+        {
+          id: 'nature',
+          name: 'Vida en Naturaleza',
+          specialties: [specialty({ id: 'scouts-campismo', slug: 'campismo', branch: 'SCOUTS' })],
+        },
+      ],
+      aliases: [{ slug: 'acampada', targetSlug: 'campismo' }],
+      retired: [{ id: 'scouts-telegrafista', slug: 'telegrafista', name: 'Telegrafista' }],
+    };
+    const retired: RetiredSpecialty = {
+      id: 'cubs-radioescucha',
+      slug: 'radioescucha',
+      name: 'Radioescucha',
+    };
+    const alias = (slug: string, targetSlug: string): SpecialtyAlias => ({ slug, targetSlug });
+    const issuesWith = (over: Pick<BranchCatalog, 'aliases' | 'retired'>) =>
+      issuesOf({ ...catalog(specialty()), ...over }, scouts);
+
+    it('acepta alias hacia una ficha vigente o retirada, aunque la otra rama use la misma dirección', () => {
+      expect(
+        issuesWith({
+          aliases: [
+            alias('nudos', 'cabuyeria'),
+            alias('amarres', 'cabuyeria'),
+            alias('campismo', 'cabuyeria'),
+            alias('radio', 'radioescucha'),
+          ],
+          retired: [retired],
+        }),
+      ).toEqual([]);
+    });
+
+    it.each<[CatalogIssueCode, readonly SpecialtyAlias[], readonly string[]]>([
+      ['invalid-alias', [alias('Nudós', 'cabuyeria')], ['Nudós']],
+      ['duplicate-alias', [alias('nudos', 'cabuyeria'), alias('nudos', 'radioescucha')], ['nudos']],
+      ['alias-conflict', [alias('cabuyeria', 'radioescucha')], ['cabuyeria']],
+      ['alias-conflict', [alias('radioescucha', 'cabuyeria')], ['radioescucha']],
+      ['circular-alias', [alias('nudos', 'nudos')], ['nudos']],
+      ['circular-alias', [alias('nudos', 'lazos'), alias('lazos', 'nudos')], ['nudos', 'lazos']],
+      ['chained-alias', [alias('nudos', 'lazos'), alias('lazos', 'cabuyeria')], ['nudos']],
+      ['cross-branch-alias', [alias('nudos', 'campismo')], ['nudos']],
+      ['cross-branch-alias', [alias('nudos', 'acampada')], ['nudos']],
+      ['cross-branch-alias', [alias('nudos', 'telegrafista')], ['nudos']],
+      ['unknown-alias-target', [alias('nudos', 'no-existe')], ['nudos']],
+    ])('señala %s: %j', (code, aliases, slugs) => {
+      const issues = issuesWith({ aliases, retired: [retired] });
+      expect(issues.map((issue) => issue.code)).toEqual(slugs.map(() => code));
+      for (const [index, slug] of slugs.entries()) {
+        expect(issues[index]!.branch).toBe('CUBS');
+        expect(issues[index]!.detail).toContain(slug);
+      }
+    });
+
+    it.each<[CatalogIssueCode, Partial<RetiredSpecialty>]>([
+      ['invalid-id', { id: 'scouts-radioescucha' }],
+      ['duplicate-id', { id: 'cubs-cabuyeria' }],
+      ['invalid-slug', { slug: 'Radio Escucha' }],
+      ['duplicate-slug', { slug: 'cabuyeria' }],
+      ['empty-name', { name: ' ' }],
+    ])('señala %s en una ficha retirada: %j', (code, over) => {
+      const broken = { ...retired, ...over };
+      expect(issuesWith({ retired: [broken] })).toMatchObject([
+        { code, branch: 'CUBS', specialtyId: broken.id },
+      ]);
+    });
+
+    it('no acepta una ficha retirada como prerrequisito', () => {
+      const dependent = other({
+        requirements: [requirement({ prerequisiteIds: ['cubs-radioescucha'] })],
+      });
+      expect(
+        issuesOf({ ...catalog(specialty(), dependent), retired: [retired] }, scouts),
+      ).toMatchObject([{ code: 'unknown-prerequisite', specialtyId: 'cubs-pionerias' }]);
+    });
   });
 });
