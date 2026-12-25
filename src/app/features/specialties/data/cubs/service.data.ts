@@ -107,7 +107,7 @@ export const CUBS_SERVICE: readonly Specialty[] = [
       'oraciones',
       'iglesia',
       'misa',
-      'cantos',
+      'canciones',
       'san francisco de asís',
       'ayudar a los necesitados',
     ],
@@ -332,7 +332,6 @@ export const CUBS_SERVICE: readonly Specialty[] = [
       'manualidades',
       'medio ambiente',
       'tierra',
-      'plantas',
     ],
     requirements: [
       {

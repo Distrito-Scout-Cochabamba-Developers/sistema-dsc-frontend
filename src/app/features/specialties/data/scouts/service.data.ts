@@ -370,16 +370,7 @@ export const SCOUTS_SERVICE: readonly Specialty[] = [
     badge: 'feng-shui.svg',
     description:
       'Explora el mundo del Feng Shui y aprende cómo el diseño y la organización de los espacios pueden influir en tu bienestar y energía. Descubre los principios fundamentales del Feng Shui y desarrolla habilidades para aplicar estos conocimientos en tu entorno diario, creando espacios armoniosos y equilibrados.',
-    keywords: [
-      'decoración',
-      'ordenar',
-      'habitación',
-      'energía',
-      'armonía',
-      'jardín',
-      'plantas',
-      'equilibrio',
-    ],
+    keywords: ['decoración', 'ordenar', 'habitación', 'energía', 'armonía', 'jardín', 'equilibrio'],
     requirements: [
       {
         id: 'fundamentos-del-feng-shui',

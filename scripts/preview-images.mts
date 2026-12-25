@@ -8,10 +8,11 @@ import { dirname, extname, join } from 'node:path';
 
 import { chromium } from '@playwright/test';
 
-import { IMAGES_PATH, PAGES, PREVIEW_IMAGE_SIZE, ROOT, imageFile } from './specialty-previews.mts';
+import { ROOT } from './specialty-catalog.mts';
+import { IMAGES_PATH, PREVIEW_IMAGE_SIZE, imageFile, listPages } from './specialty-previews.mts';
 
 const directory = join(ROOT, 'public', IMAGES_PATH);
-const images = new Map(PAGES.map(({ image }) => [imageFile(image), image]));
+const images = new Map(listPages().map(({ image }) => [imageFile(image), image]));
 
 const stale = globSync('**/*.png', { cwd: directory })
   .map((file) => file.replaceAll('\\', '/'))

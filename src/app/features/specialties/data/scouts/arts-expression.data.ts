@@ -88,7 +88,6 @@ export const SCOUTS_ARTS_EXPRESSION: readonly Specialty[] = [
         id: 'proyecto-de-carpinteria-basica',
         title: 'Proyecto de Carpintería Básica',
         text: 'Diseño y construyo un proyecto sencillo de carpintería, como una caja, un estante o un taburete, siguiendo un plano y utilizando técnicas seguras.',
-        safetyExcerpt: 'utilizando técnicas seguras',
       },
       {
         id: 'reparacion-y-mantenimiento',
@@ -99,8 +98,7 @@ export const SCOUTS_ARTS_EXPRESSION: readonly Specialty[] = [
         id: 'seguridad-en-el-taller',
         title: 'Seguridad en el Taller',
         text: 'Conozco y practico las normas de seguridad en el uso de herramientas y en el taller, incluyendo el uso de equipo de protección personal y el mantenimiento de un área de trabajo ordenada.',
-        safetyExcerpt:
-          'practico las normas de seguridad en el uso de herramientas y en el taller, incluyendo el uso de equipo de protección personal',
+        safetyExcerpt: 'el uso de equipo de protección personal',
       },
       {
         id: 'innovacion-y-sostenibilidad',
@@ -178,7 +176,6 @@ export const SCOUTS_ARTS_EXPRESSION: readonly Specialty[] = [
       'superhéroes',
       'maquillaje',
       'costura',
-      'videojuegos',
     ],
     requirements: [
       {
@@ -252,8 +249,6 @@ export const SCOUTS_ARTS_EXPRESSION: readonly Specialty[] = [
         id: 'seguridad-en-linea',
         title: 'Seguridad y Responsabilidad en Línea',
         text: 'Conozco y practico las normas de seguridad en línea, incluyendo la protección de información personal y la creación de contenido respetuoso y adecuado.',
-        safetyExcerpt:
-          'practico las normas de seguridad en línea, incluyendo la protección de información personal',
       },
       {
         id: 'publicacion-y-promocion',

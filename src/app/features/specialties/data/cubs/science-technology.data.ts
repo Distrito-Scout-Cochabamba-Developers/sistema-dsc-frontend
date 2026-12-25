@@ -301,7 +301,6 @@ export const CUBS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
       'computadora',
       'correo electrónico',
       'mensajes',
-      'fotos',
       'inventores',
     ],
     requirements: [
@@ -437,7 +436,7 @@ export const CUBS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
       'nubes',
       'viento',
       'tormentas',
-      'temperatura',
+      'cielo',
       'termómetro',
       'huracanes',
     ],

@@ -88,6 +88,12 @@ describe('relatedSpecialties', () => {
     expect(suggest(PHOTO, specialty('cine', 'nature', ['Camaras']))).toEqual(['cine']);
   });
 
+  it('distingue la ñ de la n', () => {
+    const milker = specialty('lechero', 'service', ['ordeñar']);
+    expect(suggest(milker, specialty('hogar', 'nature', ['ordenar']))).toEqual([]);
+    expect(suggest(milker, specialty('granjero', 'nature', ['Ordeñar']))).toEqual(['granjero']);
+  });
+
   it('un interés idéntico pesa más que una coincidencia parcial', () => {
     const current = specialty('forestal', 'nature', ['árboles']);
     expect(

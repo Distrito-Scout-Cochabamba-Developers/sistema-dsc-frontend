@@ -1,6 +1,7 @@
 /**
- * Build de producción: compila la aplicación y escribe un HTML por página de especialidades con sus
- * metadatos de vista previa. Los argumentos adicionales se pasan a `ng build`.
+ * Build de producción: comprueba el catálogo de especialidades, compila la aplicación y escribe un
+ * HTML por página de especialidades con sus metadatos de vista previa. Los argumentos adicionales se
+ * pasan a `ng build`.
  *
  * Cada página es `<ruta>.html`, no `<ruta>/index.html`: así Cloudflare Pages y nginx la sirven en su
  * dirección sin redirigir a una barra final.
@@ -11,7 +12,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { parsePublicOrigin, publicUrl } from '../src/app/core/utils/public-url.utils.ts';
-import { IMAGES_PATH, PAGES, ROOT, imageFile, renderPagePreview } from './specialty-previews.mts';
+import { CATALOG_SUMMARY, ROOT, listCatalogProblems } from './specialty-catalog.mts';
+import { IMAGES_PATH, imageFile, listPages, renderPagePreview } from './specialty-previews.mts';
 
 const OUTPUT = join(ROOT, 'dist/sistema-dsc-frontend/browser');
 
@@ -30,7 +32,16 @@ function readOrigin(): string {
 }
 
 const origin = readOrigin();
-const pages = PAGES.map((page) => ({ page, imagePath: `${IMAGES_PATH}/${imageFile(page.image)}` }));
+const problems = listCatalogProblems();
+if (problems.length > 0) {
+  fail(`El catálogo de especialidades no se puede publicar:\n  ${problems.join('\n  ')}`);
+}
+console.log(`Catálogo de especialidades comprobado:\n${CATALOG_SUMMARY}`);
+
+const pages = listPages().map((page) => ({
+  page,
+  imagePath: `${IMAGES_PATH}/${imageFile(page.image)}`,
+}));
 
 const missing = pages.filter(({ imagePath }) => !existsSync(join(ROOT, 'public', imagePath)));
 if (missing.length > 0) {

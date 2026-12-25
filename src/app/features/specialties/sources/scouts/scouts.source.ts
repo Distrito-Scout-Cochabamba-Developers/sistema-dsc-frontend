@@ -1,9 +1,9 @@
 import type { BranchSource } from '../specialty-source.models';
-import { SCOUTS_ARTS_EXPRESSION_PAGES } from './arts-expression.source';
-import { SCOUTS_NATURE_PAGES } from './nature.source';
-import { SCOUTS_SCIENCE_TECHNOLOGY_PAGES } from './science-technology.source';
-import { SCOUTS_SERVICE_PAGES } from './service.source';
-import { SCOUTS_SPORTS_PAGES } from './sports.source';
+import { SCOUTS_ARTS_EXPRESSION_CARDS } from './arts-expression.source';
+import { SCOUTS_NATURE_CARDS } from './nature.source';
+import { SCOUTS_SCIENCE_TECHNOLOGY_CARDS } from './science-technology.source';
+import { SCOUTS_SERVICE_CARDS } from './service.source';
+import { SCOUTS_SPORTS_CARDS } from './sports.source';
 
 /** Fuente interna del catálogo de Exploradores. */
 export const SCOUTS_SOURCE: BranchSource = {
@@ -11,10 +11,10 @@ export const SCOUTS_SOURCE: BranchSource = {
   manual: 'Manual de Especialidades - Rama Exploradores.pdf',
   edition: 'Aprobado en junio de 2024',
   categories: {
-    'science-technology': { expectedCount: 14, pages: SCOUTS_SCIENCE_TECHNOLOGY_PAGES },
-    'arts-expression': { expectedCount: 19, pages: SCOUTS_ARTS_EXPRESSION_PAGES },
-    sports: { expectedCount: 6, pages: SCOUTS_SPORTS_PAGES },
-    service: { expectedCount: 15, pages: SCOUTS_SERVICE_PAGES },
-    nature: { expectedCount: 20, pages: SCOUTS_NATURE_PAGES },
+    'science-technology': SCOUTS_SCIENCE_TECHNOLOGY_CARDS,
+    'arts-expression': SCOUTS_ARTS_EXPRESSION_CARDS,
+    sports: SCOUTS_SPORTS_CARDS,
+    service: SCOUTS_SERVICE_CARDS,
+    nature: SCOUTS_NATURE_CARDS,
   },
 };

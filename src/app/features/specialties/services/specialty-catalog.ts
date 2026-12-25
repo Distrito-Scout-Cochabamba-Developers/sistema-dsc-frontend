@@ -9,7 +9,9 @@ import {
   type SpecialtyBranchCode,
   type SpecialtyCategory,
 } from '../specialty.models';
+import { listSpecialties } from './branch-specialties';
 
+export { listSpecialties } from './branch-specialties';
 export { badgeUrl, emblemUrl, specialtyPath } from './specialty-urls';
 
 const LOADERS: Record<SpecialtyBranchCode, () => Promise<BranchCatalog>> = {
@@ -60,11 +62,6 @@ export class SpecialtyCatalog {
 /** Rama publicada que corresponde a un segmento de URL. */
 export function findBranch(slug: string): SpecialtyBranch | undefined {
   return SPECIALTY_BRANCHES.find((branch) => branch.slug === slug);
-}
-
-/** Especialidades de la rama en el orden del manual. */
-export function listSpecialties(catalog: BranchCatalog): readonly Specialty[] {
-  return catalog.categories.flatMap(({ specialties }) => specialties);
 }
 
 /** Especialidad de la rama con ese segmento de URL, junto con su categoría. */

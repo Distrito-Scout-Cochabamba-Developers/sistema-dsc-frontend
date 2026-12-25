@@ -30,7 +30,11 @@ export interface SpecialtyRequirement {
   /** Solo cuando el manual le pone título. */
   readonly title?: string;
   readonly text: string;
-  /** Fragmento literal de `text` con la indicación de seguridad o supervisión que se resalta. */
+  /**
+   * Fragmento literal de `text` que se resalta porque condiciona la actividad: supervisión,
+   * instructor, equipo de protección o disponibilidad de un equipo. Practicar o aprender normas de
+   * seguridad no se resalta: es el requisito mismo.
+   */
   readonly safetyExcerpt?: string;
   /** Aclaración discreta cuando el original omite algo que afecta la comprensión. */
   readonly omissionNote?: string;

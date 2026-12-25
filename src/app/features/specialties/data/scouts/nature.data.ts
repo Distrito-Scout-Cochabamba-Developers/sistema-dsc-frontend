@@ -54,7 +54,7 @@ export const SCOUTS_NATURE: readonly Specialty[] = [
     badge: 'acuarista.svg',
     description:
       'Sumérgete en el fascinante mundo de los acuarios y aprende a crear y mantener un ecosistema acuático saludable. Descubre cómo cuidar a los peces y otras criaturas acuáticas, y cómo mantener el equilibrio en su hábitat para asegurar su bienestar.',
-    keywords: ['peces', 'pecera', 'acuario', 'agua', 'mascotas', 'plantas acuáticas'],
+    keywords: ['peces', 'pecera', 'acuario', 'agua', 'mascotas'],
     requirements: [
       {
         id: 'componentes-del-acuario',
@@ -199,7 +199,6 @@ export const SCOUTS_NATURE: readonly Specialty[] = [
         id: 'mantenimiento-y-seguridad',
         title: 'Mantenimiento y Seguridad',
         text: 'Conozco y practico el mantenimiento adecuado de las cuerdas y herramientas de cabuyería, así como las normas de seguridad necesarias para evitar accidentes y asegurar la durabilidad del equipo.',
-        safetyExcerpt: 'las normas de seguridad necesarias para evitar accidentes',
       },
       {
         id: 'proyecto-de-cabuyeria',
@@ -242,13 +241,11 @@ export const SCOUTS_NATURE: readonly Specialty[] = [
         id: 'refugios-naturales',
         title: 'Construcción de Refugios Naturales',
         text: 'Aprendo a construir refugios temporales utilizando materiales naturales disponibles en el entorno, garantizando que sean seguros y funcionales.',
-        safetyExcerpt: 'garantizando que sean seguros y funcionales',
       },
       {
         id: 'tres-comidas-al-aire-libre',
         title: 'Cocina al Aire Libre',
         text: 'Preparo al menos tres comidas utilizando métodos de cocina al aire libre, como la fogata, el hornillo portátil o la parrilla, siguiendo principios de seguridad alimentaria y ecológica.',
-        safetyExcerpt: 'siguiendo principios de seguridad alimentaria y ecológica',
       },
       {
         id: 'orientacion-y-navegacion',
@@ -301,14 +298,11 @@ export const SCOUTS_NATURE: readonly Specialty[] = [
         id: 'tres-estructuras-basicas',
         title: 'Construcción de Estructuras Básicas',
         text: 'Participo en la construcción de al menos tres estructuras pioneras básicas, como un trípode, una mesa de campo y una torre de observación, utilizando técnicas adecuadas y seguras.',
-        safetyExcerpt: 'utilizando técnicas adecuadas y seguras',
       },
       {
         id: 'mantenimiento-y-seguridad',
         title: 'Mantenimiento y Seguridad en Construcciones',
         text: 'Conozco y practico las normas de seguridad en la construcción de estructuras pioneras, incluyendo el mantenimiento adecuado de las herramientas y la supervisión de las construcciones para garantizar su estabilidad y seguridad.',
-        safetyExcerpt:
-          'practico las normas de seguridad en la construcción de estructuras pioneras',
       },
       {
         id: 'construccion-avanzada',
@@ -329,11 +323,12 @@ export const SCOUTS_NATURE: readonly Specialty[] = [
     keywords: [
       'medio ambiente',
       'ecología',
-      'planeta',
+      'cuidar el planeta',
+      'cambio climático',
       'animales en peligro',
       'árboles',
       'ahorro de agua',
-      'energía',
+      'ahorrar energía',
     ],
     requirements: [
       {
@@ -436,7 +431,6 @@ export const SCOUTS_NATURE: readonly Specialty[] = [
         id: 'seguridad-al-aire-libre',
         title: 'Seguridad al Aire Libre',
         text: 'Conozco y aplico las normas de seguridad al aire libre, incluyendo la identificación de riesgos, la prevención de accidentes y la actuación en caso de emergencia.',
-        safetyExcerpt: 'aplico las normas de seguridad al aire libre',
       },
       {
         id: 'cuidado-del-entorno',
@@ -685,15 +679,7 @@ export const SCOUTS_NATURE: readonly Specialty[] = [
     badge: 'observador.svg',
     description:
       'Desarrolla tus habilidades de observación y aprende a captar los detalles de la naturaleza que te rodea. Conviértete en un observador atento y preciso, capaz de documentar y compartir tus descubrimientos sobre la flora y fauna de tu entorno.',
-    keywords: [
-      'binoculares',
-      'lupa',
-      'animales',
-      'plantas',
-      'detalles',
-      'diario de campo',
-      'explorar',
-    ],
+    keywords: ['binoculares', 'lupa', 'animales', 'detalles', 'diario de campo', 'explorar'],
     requirements: [
       {
         id: 'tecnicas-de-observacion',
@@ -800,8 +786,7 @@ export const SCOUTS_NATURE: readonly Specialty[] = [
         id: 'seguridad-en-la-pesca',
         title: 'Seguridad en la Pesca',
         text: 'Conozco y practico las normas de seguridad durante la pesca, incluyendo el uso de chalecos salvavidas, la manipulación segura del equipo y la prevención de accidentes en el agua.',
-        safetyExcerpt:
-          'practico las normas de seguridad durante la pesca, incluyendo el uso de chalecos salvavidas, la manipulación segura del equipo y la prevención de accidentes en el agua',
+        safetyExcerpt: 'el uso de chalecos salvavidas',
       },
       {
         id: 'limpieza-del-pescado',
@@ -845,7 +830,6 @@ export const SCOUTS_NATURE: readonly Specialty[] = [
         id: 'planificacion-de-una-ruta',
         title: 'Planificación de una Ruta',
         text: 'Planifico y ejecuto una ruta de orientación, utilizando un mapa y una brújula para navegar por un área desconocida, asegurándome de tener en cuenta la seguridad y las condiciones del terreno.',
-        safetyExcerpt: 'asegurándome de tener en cuenta la seguridad y las condiciones del terreno',
       },
       {
         id: 'problemas-de-navegacion',
