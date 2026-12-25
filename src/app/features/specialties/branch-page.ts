@@ -92,7 +92,7 @@ export class BranchPage {
       matches,
       status:
         gallery.search || gallery.progress
-          ? `${matches} ${matches === 1 ? 'insignia encontrada' : 'insignias encontradas'}`
+          ? `${matches} ${matches === 1 ? 'especialidad encontrada' : 'especialidades encontradas'}`
           : '',
       empty:
         matches === 0
