@@ -93,7 +93,7 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
     });
 
     const sessionCard = page
-      .locator('section[aria-label="Programaciones registradas"] article')
+      .locator('section[aria-label="Programaciones registradas"] article article')
       .filter({ hasText: externalSpeaker })
       .first();
 
@@ -153,7 +153,7 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
     await signInAdmin(page);
 
     const finishedCards = page
-      .locator('section[aria-label="Programaciones registradas"] article')
+      .locator('section[aria-label="Programaciones registradas"] article article')
       .filter({ hasText: 'Finalizado' });
     const hasFinishedSession = (await finishedCards.count()) > 0;
     test.skip(
