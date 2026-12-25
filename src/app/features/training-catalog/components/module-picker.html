@@ -1,0 +1,49 @@
+@if (value(); as chosen) {
+  <p class="mt-0 mb-2 text-sm font-medium text-dsc-text">Módulo</p>
+  <div class="flex items-center justify-between gap-2 rounded-lg border border-dsc-border px-3 py-1.5">
+    <span data-testid="chosen-module" class="min-w-0 text-sm font-semibold text-dsc-text">{{ chosen.name }}</span>
+    <app-button variant="text" size="xs" data-testid="change-module" [disabled]="disabled()" (clicked)="clear()">
+      Cambiar
+    </app-button>
+  </div>
+} @else {
+  <app-text-field
+    inputId="session-module-search"
+    label="Módulo"
+    type="search"
+    leadingIcon="search"
+    placeholder="Busca por nombre"
+    autocomplete="off"
+    [required]="true"
+    [value]="query()"
+    [errorMessage]="errorMessage()"
+    [disabled]="disabled()"
+    (valueChange)="onQuery($event)"
+    (click)="opened.set(true)"
+    (keydown)="onSearchKeydown($event)"
+  />
+  @if (opened()) {
+    <div
+      role="listbox"
+      aria-label="Módulos"
+      class="mt-1.5 max-h-56 overflow-y-auto rounded-lg border border-dsc-border bg-dsc-background"
+      (mousedown)="$event.preventDefault()"
+    >
+      @for (module of matches(); track module.id) {
+        <button
+          type="button"
+          role="option"
+          aria-selected="false"
+          class="flex min-h-11 w-full items-center justify-between gap-3 border-b border-dsc-border/60 px-3 py-2 text-left text-sm text-dsc-text transition-colors last:border-b-0 hover:bg-dsc-soft/50 focus-visible:bg-dsc-soft focus-visible:outline-none"
+          (click)="choose(module)"
+          (keydown)="onOptionKeydown($event)"
+        >
+          <span>{{ module.name }}</span>
+          <span class="shrink-0 text-xs text-dsc-muted">{{ lineCodes(module) }}</span>
+        </button>
+      } @empty {
+        <p class="m-0 px-3 py-2.5 text-sm text-dsc-muted">Ningún módulo coincide.</p>
+      }
+    </div>
+  }
+}

@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 
-import type { AdminModuleSessionApiDto } from '../training-catalog.models';
 import { TrainingCatalogList } from './training-catalog-list';
 
 describe('TrainingCatalogList (búsqueda y filtros)', () => {
@@ -10,24 +9,9 @@ describe('TrainingCatalogList (búsqueda y filtros)', () => {
     { id: 2, name: 'Amarres y ensambles', description: 'Técnica', trainingLines: [line(2, 'PJ')] },
     { id: 3, name: 'Campismo', description: null, trainingLines: [line(1, 'GI'), line(2, 'PJ')] },
   ];
-  const session = (moduleId: number, status: string): AdminModuleSessionApiDto => ({
-    id: moduleId * 10,
-    trainingModuleId: moduleId,
-    moduleName: '',
-    capacity: null,
-    enrolledCount: 0,
-    status,
-    isRegistrationOpen: true,
-    startsAt: '2099-12-05T08:30:00-04:00',
-    endsAt: '2099-12-05T12:30:00-04:00',
-    isEditable: status !== 'CANCELLED',
-    schedules: [],
-  });
-
   function setup() {
     const fixture = TestBed.createComponent(TrainingCatalogList);
     fixture.componentRef.setInput('modules', modules);
-    fixture.componentRef.setInput('sessions', [session(2, 'SCHEDULED'), session(3, 'CANCELLED')]);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const names = () =>
@@ -54,16 +38,13 @@ describe('TrainingCatalogList (búsqueda y filtros)', () => {
     expect(names()).toEqual(['Amarres y ensambles']);
   });
 
-  it('combina línea y programación vigente; una cancelada no cuenta', () => {
+  it('combina la búsqueda con la línea', () => {
     const { names, filter } = setup();
     filter('line', 'PJ');
     expect(names()).toEqual(['Amarres y ensambles', 'Campismo']);
 
-    filter('programming', 'none');
+    filter('search', 'camp');
     expect(names()).toEqual(['Campismo']);
-
-    filter('programming', 'active');
-    expect(names()).toEqual(['Amarres y ensambles']);
   });
 
   it('muestra un estado vacío cuando nada coincide', () => {

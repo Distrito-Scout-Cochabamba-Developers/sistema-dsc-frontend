@@ -226,6 +226,7 @@ export interface ScheduleCancellationTarget {
 
 /** Draft del modal de programación (uno o más bloques, cupo y estado de inscripción). */
 export interface TrainingSessionDraft {
+  readonly module: Pick<TrainingModuleApiDto, 'id' | 'name'>;
   readonly isRegistrationOpen: boolean;
   readonly capacity: number | null;
   readonly schedules: readonly SessionScheduleDraft[];

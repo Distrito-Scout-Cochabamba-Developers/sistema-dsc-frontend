@@ -5,8 +5,8 @@
         Módulos de formación
       </h1>
       <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
-        El catálogo de módulos no tiene fecha. Desde cada módulo puedes programar módulo
-        (fecha y horas) que se publica en el calendario.
+        Catálogo de los módulos que se pueden dictar. Programa uno para ponerle fecha y publicarlo
+        en el calendario.
       </p>
     </div>
     @if (!loading() && !error() && canEditCatalog()) {
@@ -17,8 +17,8 @@
   @if (sessionNotice()) {
     <p #sessionNoticeBox class="m-0 rounded-xl border border-dsc-primary/30 bg-dsc-soft px-4 py-3 text-sm text-dsc-dark" role="status">
       {{ sessionNotice() }}
-      <a class="ml-2 font-semibold text-dsc-dark no-underline hover:underline" routerLink="/calendario">
-        Ver calendario
+      <a class="ml-2 font-semibold text-dsc-dark no-underline hover:underline" routerLink="/admin/programaciones">
+        Ver módulos programados
       </a>
     </p>
   }
@@ -64,15 +64,11 @@
   } @else {
     <app-training-catalog-list
       [modules]="modules()"
-      [sessions]="sessions()"
       [canManageCatalog]="canEditCatalog()"
       [(filterValues)]="moduleFilters"
       (edit)="openEdit($event)"
       (remove)="openDelete($event)"
       (openSession)="openSession($event)"
-      (editSession)="openEditSession($event)"
-      (cancelSession)="openCancelSession($event)"
-      (cancelSchedule)="openCancelSchedule($event)"
     />
   }
 
@@ -97,51 +93,11 @@
     />
   }
 
-  <app-training-catalog-session-modal
+  <app-session-editor
     [open]="sessionModule() !== null"
     [module]="sessionModule()"
-    [session]="editingSession()"
-    [facilities]="facilities()"
-    [instructorCandidates]="instructorCandidates()"
-    [searchingInstructors]="searchingInstructors()"
-    [instructorSearchError]="instructorSearchError()"
-    [saveError]="sessionError()"
-    [submitting]="sessionSubmitting()"
-    (instructorSearchChange)="searchInstructors($event)"
-    (closed)="closeSession()"
-    (saved)="saveSession($event)"
-    (cancelRequested)="openCancelSession($event)"
-    (facilitySaved)="onFacilitySaved($event)"
+    [(facilities)]="facilities"
+    (closed)="sessionModule.set(null)"
+    (saved)="onSessionSaved($event)"
   />
-
-  <app-training-catalog-cancel-session-dialog
-    [open]="cancellingSession() !== null"
-    [session]="cancellingSession()"
-    [cancelError]="cancelSessionError()"
-    [submitting]="cancelSessionSubmitting()"
-    (closed)="closeCancelSession()"
-    (confirmed)="confirmCancelSession($event)"
-  />
-
-  <app-reason-dialog
-    [open]="cancellingSchedule() !== null"
-    title="Cancelar sesión"
-    [reasonRequired]="false"
-    confirmLabel="Cancelar sesión"
-    cancelLabel="Volver"
-    confirmColor="danger"
-    [busy]="cancelScheduleSubmitting()"
-    (confirmed)="confirmCancelSchedule($event)"
-    (cancelled)="closeCancelSchedule()"
-  >
-    <p class="m-0">
-      La sesión del
-      <span class="font-semibold text-dsc-text">{{ cancellingSchedule()?.schedule?.sessionDate }}</span>
-      de «{{ cancellingSchedule()?.session?.moduleName }}» dejará de contar para aprobar el módulo.
-      Las demás sesiones no cambian. No se puede deshacer.
-    </p>
-    @if (cancelScheduleError()) {
-      <p class="mt-3 mb-0 text-dsc-danger" role="alert">{{ cancelScheduleError() }}</p>
-    }
-  </app-reason-dialog>
 </section>

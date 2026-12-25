@@ -10,12 +10,14 @@
       <h2 id="session-modal-title" class="m-0 text-lg font-bold text-dsc-text">
         {{ isEditMode() ? 'Editar programación' : 'Programar módulo' }}
       </h2>
-      <p class="mt-1 mb-0 text-sm text-dsc-muted">
-        {{ module()?.name }}
-        @if (session(); as current) {
-          · {{ current.enrolledCount }} {{ current.enrolledCount === 1 ? 'inscrito' : 'inscritos' }}
-        }
-      </p>
+      @if (moduleName()) {
+        <p class="mt-1 mb-0 text-sm text-dsc-muted">
+          {{ moduleName() }}
+          @if (session(); as current) {
+            · {{ current.enrolledCount }} {{ current.enrolledCount === 1 ? 'inscrito' : 'inscritos' }}
+          }
+        </p>
+      }
     </header>
 
     <div #body class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto scroll-pb-24 px-5 py-5 sm:px-6">
@@ -23,6 +25,15 @@
         <p class="m-0 rounded-md border border-dsc-warning/30 bg-warning-bg px-3 py-2 text-sm text-warning-ink" role="alert">
           {{ immutabilityReason() }}
         </p>
+      }
+
+      @if (picksModule()) {
+        <app-module-picker
+          [modules]="modules()"
+          [errorMessage]="moduleError()"
+          [disabled]="submitting()"
+          [(value)]="chosenModule"
+        />
       }
 
       @for (block of blocks(); track block.key) {

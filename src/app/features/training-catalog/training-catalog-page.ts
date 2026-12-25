@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { EMPTY, Subject, catchError, forkJoin, map, switchMap, tap } from 'rxjs';
+import { forkJoin, map } from 'rxjs';
 
 import { CATALOG_ADMIN_ROLES } from '@core/models/auth-roles';
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
@@ -23,24 +23,18 @@ import { AuthSessionService } from '@core/services/auth-session.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import type { FilterValues } from '@shared/components/form-controls/filter-bar/filter-bar';
-import { ReasonDialogComponent } from '@shared/components/overlays/reason-dialog/reason-dialog';
 import { StateCard } from '@shared/components/state-card';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
 
-import { TrainingCatalogCancelSessionDialog } from './components/training-catalog-cancel-session-dialog';
+import { SessionEditor, type SavedSession } from './components/session-editor';
 import { TrainingCatalogDeleteDialog } from './components/training-catalog-delete-dialog';
 import { TrainingCatalogFormModal } from './components/training-catalog-form-modal';
 import { TrainingCatalogList } from './components/training-catalog-list';
-import { TrainingCatalogSessionModal } from './components/training-catalog-session-modal';
 import { FacilityService } from './services/facility';
 import { TrainingModuleService } from './services/training-module';
 import type {
-  AdminModuleSessionApiDto,
   CatalogTrainingLineDto,
   FacilityApiDto,
-  InternalInstructorCandidateApiDto,
-  ScheduleCancellationTarget,
-  TrainingSessionDraft,
   UnreachableLevelApiDto,
   WriteTrainingModuleDto,
 } from './training-catalog.models';
@@ -52,13 +46,11 @@ import type {
     RouterLink,
     ButtonComponent,
     CardComponent,
-    ReasonDialogComponent,
     StateCard,
     TrainingCatalogList,
     TrainingCatalogFormModal,
     TrainingCatalogDeleteDialog,
-    TrainingCatalogSessionModal,
-    TrainingCatalogCancelSessionDialog,
+    SessionEditor,
   ],
   templateUrl: './training-catalog-page.html',
 })
@@ -73,7 +65,6 @@ export class TrainingCatalogPage {
   );
 
   protected readonly modules = signal<readonly TrainingModuleApiDto[]>([]);
-  protected readonly sessions = signal<readonly AdminModuleSessionApiDto[]>([]);
   protected readonly trainingLines = signal<readonly CatalogTrainingLineDto[]>([]);
   protected readonly facilities = signal<readonly FacilityApiDto[]>([]);
   protected readonly moduleFilters = signal<FilterValues>({});
@@ -90,29 +81,12 @@ export class TrainingCatalogPage {
   protected readonly deleteError = signal('');
   protected readonly deleteSubmitting = signal(false);
   protected readonly sessionModule = signal<TrainingModuleApiDto | null>(null);
-  protected readonly editingSession = signal<AdminModuleSessionApiDto | null>(null);
-  protected readonly sessionError = signal('');
-  protected readonly sessionSubmitting = signal(false);
   protected readonly sessionNotice = signal('');
-  protected readonly cancellingSession = signal<AdminModuleSessionApiDto | null>(null);
-  protected readonly cancelSessionError = signal('');
-  protected readonly cancelSessionSubmitting = signal(false);
-  protected readonly cancellingSchedule = signal<ScheduleCancellationTarget | null>(null);
-  protected readonly cancelScheduleError = signal('');
-  protected readonly cancelScheduleSubmitting = signal(false);
-  protected readonly instructorCandidates = signal<readonly InternalInstructorCandidateApiDto[]>(
-    [],
-  );
-  protected readonly searchingInstructors = signal(false);
-  protected readonly instructorSearchError = signal('');
 
   private readonly sessionNoticeBox = viewChild<ElementRef<HTMLElement>>('sessionNoticeBox');
   private readonly unreachableBox = viewChild<ElementRef<HTMLElement>>('unreachableBox');
 
-  private readonly instructorSearch$ = new Subject<string>();
-
   constructor() {
-    this.watchInstructorSearch();
     this.load();
 
     // Los avisos están arriba y la acción suele hacerse desde una fila lejana.
@@ -175,175 +149,20 @@ export class TrainingCatalogPage {
   }
 
   /**
-   * Abre el modal de programación para un módulo del catálogo de módulos.
+   * Abre el formulario para programar un módulo.
    *
    * @param module - Fila elegida.
    */
   protected openSession(module: TrainingModuleApiDto): void {
-    this.sessionError.set('');
     this.sessionNotice.set('');
-    this.instructorCandidates.set([]);
-    this.instructorSearchError.set('');
-    this.searchingInstructors.set(false);
-    this.editingSession.set(null);
     this.sessionModule.set(module);
   }
 
-  /**
-   * Abre el modal de programación en modo edición con los datos de una programación existente.
-   *
-   * @param session - Programación seleccionada.
-   */
-  protected openEditSession(session: AdminModuleSessionApiDto): void {
-    this.sessionError.set('');
-    this.sessionNotice.set('');
-    this.instructorCandidates.set([]);
-    this.instructorSearchError.set('');
-    this.searchingInstructors.set(false);
-    const module = this.modules().find((item) => item.id === session.trainingModuleId) ?? {
-      id: session.trainingModuleId,
-      name: session.moduleName,
-      description: '',
-      trainingLines: [],
-    };
-    this.editingSession.set(session);
-    this.sessionModule.set(module);
-  }
-
-  /**
-   * Dispara la búsqueda de dirigentes activos para el selector de disertante interno.
-   *
-   * @param query - Texto ingresado por el responsable.
-   */
-  protected searchInstructors(query: string): void {
-    this.instructorSearch$.next(query);
-  }
-
-  /**
-   * Añade o reemplaza un lugar registrado desde el formulario de programación.
-   *
-   * @param facility - Lugar guardado.
-   */
-  protected onFacilitySaved(facility: FacilityApiDto): void {
-    this.facilities.update((items) => [
-      ...items.filter((item) => item.id !== facility.id),
-      facility,
-    ]);
-  }
-
-  /** Cierra el modal de programación. */
-  protected closeSession(): void {
+  protected onSessionSaved({ moduleName }: SavedSession): void {
     this.sessionModule.set(null);
-    this.editingSession.set(null);
-    this.sessionError.set('');
-    this.sessionSubmitting.set(false);
-  }
-
-  /**
-   * Abre la confirmación explícita para cancelar una programación antes de su finalización.
-   *
-   * @param session - Programación elegida.
-   */
-  protected openCancelSession(session: AdminModuleSessionApiDto): void {
-    this.closeSession();
-    this.cancelSessionError.set('');
-    this.sessionNotice.set('');
-    this.cancellingSession.set(session);
-  }
-
-  /** Cierra el diálogo de cancelación de programación. */
-  protected closeCancelSession(): void {
-    this.cancellingSession.set(null);
-    this.cancelSessionError.set('');
-    this.cancelSessionSubmitting.set(false);
-  }
-
-  /**
-   * Ejecuta `POST /api/v1/admin/sessions/{id}/cancel` tras confirmación explícita.
-   *
-   * @param reason - Motivo opcional ingresado por el responsable.
-   */
-  protected confirmCancelSession(reason: string): void {
-    const current = this.cancellingSession();
-    if (!current) {
-      return;
-    }
-
-    this.cancelSessionSubmitting.set(true);
-    this.cancelSessionError.set('');
-    this.catalog
-      .cancelSession(current.id, reason)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (updated) => {
-          this.cancelSessionSubmitting.set(false);
-          this.sessions.update((list) =>
-            list.map((item) => (item.id === updated.id ? updated : item)),
-          );
-          this.sessionNotice.set(
-            `Programación de «${updated.moduleName}» cancelada. El calendario ya refleja el estado Cancelado.`,
-          );
-          this.closeCancelSession();
-        },
-        error: (err: unknown) => {
-          this.cancelSessionSubmitting.set(false);
-          this.cancelSessionError.set(
-            problemDetailMessage(err, 'No se pudo cancelar la programación. Intenta de nuevo.'),
-          );
-        },
-      });
-  }
-
-  /**
-   * Abre la confirmación para cancelar una sola sesión.
-   *
-   * @param target - Sesión elegida y su programación.
-   */
-  protected openCancelSchedule(target: ScheduleCancellationTarget): void {
-    this.cancelScheduleError.set('');
-    this.sessionNotice.set('');
-    this.cancellingSchedule.set(target);
-  }
-
-  /** Cierra la confirmación sin cancelar la sesión. */
-  protected closeCancelSchedule(): void {
-    this.cancellingSchedule.set(null);
-  }
-
-  /**
-   * Cancela la sesión elegida y actualiza su programación en el listado.
-   *
-   * @param reason - Motivo opcional.
-   */
-  protected confirmCancelSchedule(reason: string): void {
-    const target = this.cancellingSchedule();
-    if (!target) {
-      return;
-    }
-
-    this.cancelScheduleSubmitting.set(true);
-    this.cancelScheduleError.set('');
-    this.catalog
-      .cancelSchedule(target.session.id, target.schedule.id, reason)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (updated) => {
-          this.cancelScheduleSubmitting.set(false);
-          this.sessions.update((list) =>
-            list.map((item) => (item.id === updated.id ? updated : item)),
-          );
-          this.sessionNotice.set(
-            `Sesión del ${target.schedule.sessionDate} de «${updated.moduleName}» cancelada.`,
-          );
-          this.closeCancelSchedule();
-        },
-        error: (err: unknown) => {
-          this.cancelScheduleSubmitting.set(false);
-          this.cancelScheduleError.set(
-            problemDetailMessage(err, 'No se pudo cancelar la sesión. Intenta de nuevo.'),
-          );
-        },
-      });
+    this.sessionNotice.set(
+      `Programación de «${moduleName}» publicada. Ya aparece en el calendario.`,
+    );
   }
 
   /** `DELETE /api/v1/admin/modules/{id}`. */
@@ -404,113 +223,6 @@ export class TrainingCatalogPage {
     });
   }
 
-  /**
-   * Publica una programación con los bloques de horario.
-   *
-   * @param draft - Sesiones, cupo y estado de las inscripciones.
-   */
-  protected saveSession(draft: TrainingSessionDraft): void {
-    const module = this.sessionModule();
-    if (!module) {
-      return;
-    }
-
-    const currentSession = this.editingSession();
-    const partNumbers = freePartNumbers(currentSession, draft.schedules.length);
-    const payload = {
-      isRegistrationOpen: draft.isRegistrationOpen,
-      capacity: draft.capacity,
-      schedules: draft.schedules.map((block, index) => ({
-        ...(block.id !== undefined ? { id: block.id } : {}),
-        sessionDate: block.sessionDate,
-        startTime: toTimeApi(block.startTime),
-        endTime: toTimeApi(block.endTime),
-        partNumber: partNumbers[index]!,
-        modality: block.modality,
-        instructor: block.instructor,
-        ...(block.facilityId !== null ? { facilityId: block.facilityId } : {}),
-        ...(block.customLocation ? { customLocation: block.customLocation } : {}),
-      })),
-    };
-
-    this.sessionSubmitting.set(true);
-    this.sessionError.set('');
-
-    if (currentSession) {
-      this.catalog
-        .updateSession(currentSession.id, payload)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: (updated) => {
-            this.sessionSubmitting.set(false);
-            this.sessions.update((list) =>
-              list.map((item) => (item.id === updated.id ? updated : item)),
-            );
-            this.sessionNotice.set(
-              `Programación de «${module.name}» actualizada. Los cambios ya se reflejan en el calendario.`,
-            );
-            this.closeSession();
-          },
-          error: (err: unknown) => {
-            this.sessionSubmitting.set(false);
-            this.sessionError.set(
-              problemDetailMessage(err, 'No se pudo actualizar la programación. Intenta de nuevo.'),
-            );
-          },
-        });
-      return;
-    }
-
-    this.catalog
-      .createSession(module.id, payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.sessionSubmitting.set(false);
-          this.sessionNotice.set(
-            `Programación de «${module.name}» publicada. Ya aparece en el calendario.`,
-          );
-          this.closeSession();
-          this.load();
-        },
-        error: (err: unknown) => {
-          this.sessionSubmitting.set(false);
-          this.sessionError.set(
-            problemDetailMessage(err, 'No se pudo abrir la programación. Intenta de nuevo.'),
-          );
-        },
-      });
-  }
-
-  private watchInstructorSearch(): void {
-    this.instructorSearch$
-      .pipe(
-        tap(() => {
-          this.searchingInstructors.set(true);
-          this.instructorSearchError.set('');
-        }),
-        switchMap((query) =>
-          this.catalog.searchInstructorCandidates(query).pipe(
-            catchError((err: unknown) => {
-              this.searchingInstructors.set(false);
-              this.instructorSearchError.set(
-                problemDetailMessage(
-                  err,
-                  'No se pudieron buscar dirigentes con cuenta activa.',
-                ),
-              );
-              return EMPTY;
-            }),
-          ),
-        ),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((candidates) => {
-        this.instructorCandidates.set(candidates);
-        this.searchingInstructors.set(false);
-      });
-  }
-
   private load(): void {
     this.loading.set(true);
     this.error.set('');
@@ -519,15 +231,13 @@ export class TrainingCatalogPage {
       modules: this.catalog.list(),
       lines: this.catalog.listLines(),
       facilities: this.facilityService.list(),
-      sessions: this.catalog.listSessions(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ modules, lines, facilities, sessions }) => {
+        next: ({ modules, lines, facilities }) => {
           this.modules.set(modules);
           this.trainingLines.set(lines);
           this.facilities.set(facilities);
-          this.sessions.set(sessions);
           this.loading.set(false);
         },
         error: (err: unknown) => {
@@ -539,24 +249,4 @@ export class TrainingCatalogPage {
         },
       });
   }
-}
-
-/** Números de parte correlativos que no usa ninguna sesión cancelada, que conserva el suyo. */
-function freePartNumbers(session: AdminModuleSessionApiDto | null, count: number): number[] {
-  const taken = new Set(
-    session?.schedules
-      .filter((block) => block.status === 'CANCELLED')
-      .map((block) => block.partNumber),
-  );
-  const free: number[] = [];
-  for (let part = 1; free.length < count; part++) {
-    if (!taken.has(part)) {
-      free.push(part);
-    }
-  }
-  return free;
-}
-
-function toTimeApi(value: string): string {
-  return value.length === 5 ? `${value}:00` : value;
 }

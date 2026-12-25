@@ -1,0 +1,179 @@
+<ng-template #moduleCell let-session>
+  <div class="flex flex-col items-start gap-1">
+    <span class="text-base font-semibold text-dsc-text md:text-sm">{{ session.moduleName }}</span>
+    @if (statusBadge(session.status); as badge) {
+      <app-badge class="whitespace-nowrap" size="sm" variant="soft" [color]="badge.color">{{ badge.label }}</app-badge>
+    }
+  </div>
+</ng-template>
+
+<ng-template #schedulesCell let-session>
+  <ul class="m-0 flex list-none flex-col gap-2.5 p-0 text-sm">
+    @for (block of session.schedules; track block.id) {
+      <li [attr.data-testid]="block.status === 'CANCELLED' ? 'schedule-cancelled' : 'schedule'">
+        <span class="block text-dsc-text tabular-nums">
+          {{ when(block) }}
+          @if (block.status === 'CANCELLED' && session.status !== 'CANCELLED') {
+            <span class="text-dsc-danger">· Cancelada</span>
+          }
+        </span>
+        <span class="block break-words text-dsc-muted">{{ where(block) }}</span>
+        @if (block.status === 'CANCELLED' && block.cancellationReason) {
+          <span class="block text-dsc-muted">Motivo: {{ block.cancellationReason }}</span>
+        }
+        @if (canCancelSchedule(session, block)) {
+          <app-button
+            class="-ml-2.5"
+            variant="text"
+            size="xs"
+            data-testid="cancel-schedule"
+            [ariaLabel]="'Cancelar la sesión del ' + when(block)"
+            (clicked)="cancellingSchedule.set({ session, schedule: block })"
+          >
+            Cancelar esta sesión
+          </app-button>
+        }
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<ng-template #instructorsCell let-session>
+  @for (instructor of instructors(session); track $index) {
+    <span class="block text-dsc-text">
+      {{ instructor.fullName }}
+      @if (instructor.institution) {
+        <span class="text-dsc-muted">({{ instructor.institution }})</span>
+      }
+    </span>
+  } @empty {
+    <span class="text-dsc-muted">—</span>
+  }
+</ng-template>
+
+<ng-template #enrolledCell let-session>
+  <span class="block text-dsc-text tabular-nums">
+    {{ session.enrolledCount }}
+    @if (session.capacity !== null) {
+      de {{ session.capacity }}
+    }
+  </span>
+  @if (session.capacity === null) {
+    <span class="block text-dsc-muted">Sin límite</span>
+  }
+  @if (canEdit(session) && !session.isRegistrationOpen) {
+    <span class="block text-dsc-muted">Inscripción cerrada</span>
+  }
+</ng-template>
+
+<ng-template #actionsCell let-session>
+  @if (canEdit(session)) {
+    <div class="flex items-center gap-1 -ml-4 md:-my-2.5 md:ml-0 md:justify-end">
+      <app-button
+        variant="text"
+        data-testid="edit-programming"
+        [ariaLabel]="'Editar la programación de ' + session.moduleName"
+        (clicked)="openEditor(session)"
+      >
+        Editar
+      </app-button>
+      <app-button
+        variant="text"
+        color="danger"
+        data-testid="cancel-programming"
+        [ariaLabel]="'Cancelar la programación de ' + session.moduleName"
+        (clicked)="openCancel(session)"
+      >
+        Cancelar
+      </app-button>
+    </div>
+  }
+</ng-template>
+
+<section class="mx-auto flex max-w-[90rem] flex-col gap-6 px-4 py-6 md:gap-8 md:px-8 md:py-10">
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-dsc-border pb-5">
+    <div>
+      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
+        Módulos programados
+      </h1>
+      <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
+        Fechas publicadas en el calendario, con sus inscritos.
+      </p>
+    </div>
+    @if (!loading() && !error()) {
+      <app-button data-testid="schedule-module" (clicked)="openEditor(null)">Programar módulo</app-button>
+    }
+  </header>
+
+  @if (error()) {
+    <div class="flex flex-col gap-4">
+      <app-state-card title="No se pudieron cargar los módulos programados">{{ error() }}</app-state-card>
+      <div><app-button variant="outline" (clicked)="load()">Reintentar</app-button></div>
+    </div>
+  } @else {
+    <div>
+      <app-filter-bar
+        ariaLabel="Buscar módulos programados"
+        [filters]="filters"
+        [initialValues]="filterValues()"
+        (filterChange)="filterValues.set($event)"
+      />
+      <app-data-table
+        class="mt-4"
+        caption="Módulos programados"
+        [loading]="loading()"
+        [columns]="columns()"
+        [rows]="visible()"
+        [trackBy]="trackSession"
+        [emptyTitle]="sessions().length === 0 ? 'Todavía no hay módulos programados' : 'Ninguna programación coincide'"
+        [emptyDescription]="
+          sessions().length === 0
+            ? 'Usa «Programar módulo» para elegir uno y ponerle fecha.'
+            : 'Prueba con otra palabra u otro estado.'
+        "
+      />
+    </div>
+  }
+</section>
+
+<app-session-editor
+  [open]="editorOpen()"
+  [modules]="modules()"
+  [session]="editing()"
+  [(facilities)]="facilities"
+  (closed)="editorOpen.set(false)"
+  (saved)="onSaved($event)"
+  (cancelRequested)="openCancel($event)"
+/>
+
+<app-training-catalog-cancel-session-dialog
+  [open]="cancelling() !== null"
+  [session]="cancelling()"
+  [cancelError]="cancelError()"
+  [submitting]="cancelBusy()"
+  (closed)="cancelling.set(null)"
+  (confirmed)="confirmCancel($event)"
+/>
+
+<app-reason-dialog
+  [open]="cancellingSchedule() !== null"
+  title="Cancelar sesión"
+  [reasonRequired]="false"
+  confirmLabel="Cancelar sesión"
+  cancelLabel="Volver"
+  confirmColor="danger"
+  [busy]="cancelBusy()"
+  (confirmed)="confirmCancelSchedule($event)"
+  (cancelled)="closeCancelSchedule()"
+>
+  @if (cancellingSchedule(); as target) {
+    <p class="m-0">
+      La sesión del <span class="font-semibold text-dsc-text">{{ when(target.schedule) }}</span> de
+      «{{ target.session.moduleName }}» dejará de contar para aprobar el módulo. Las demás sesiones no
+      cambian. No se puede deshacer.
+    </p>
+  }
+  @if (cancelError()) {
+    <p class="mt-3 mb-0 text-dsc-danger" role="alert">{{ cancelError() }}</p>
+  }
+</app-reason-dialog>

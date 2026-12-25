@@ -39,13 +39,11 @@ describe('TrainingCatalogPage', () => {
 
   function flushCatalog(
     facilityItems = facilities,
-    sessionItems: readonly unknown[] = [],
     moduleItems: readonly unknown[] = [sample],
   ): void {
     http.expectOne('/api/v1/admin/modules').flush(moduleItems);
     http.expectOne('/api/v1/admin/training-lines').flush(lines);
     http.expectOne('/api/v1/admin/facilities?includeInactive=true').flush(facilityItems);
-    http.expectOne('/api/v1/admin/sessions').flush(sessionItems);
   }
 
   /** Al enfocar el buscador de disertante se piden sugerencias. */
@@ -80,11 +78,11 @@ describe('TrainingCatalogPage', () => {
     expect(text).not.toContain('Carnet de Identidad');
   });
 
-  it('conserva la búsqueda cuando el catálogo se recarga tras publicar', () => {
+  it('conserva la búsqueda cuando el catálogo se recarga tras editar un módulo', () => {
     const knots = { ...sample, id: 2, name: 'Amarres y ensambles', description: null };
     const fixture = TestBed.createComponent(TrainingCatalogPage);
     fixture.detectChanges();
-    flushCatalog(facilities, [], [sample, knots]);
+    flushCatalog(facilities, [sample, knots]);
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
@@ -95,24 +93,13 @@ describe('TrainingCatalogPage', () => {
     fixture.detectChanges();
     expect(rows()).toHaveLength(1);
 
-    rows()[0]!.querySelector('button')!.click();
+    rows()[0]!.querySelector<HTMLButtonElement>('[data-testid="edit-module"] button')!.click();
     fixture.detectChanges();
-    const field = (id: string, value: string) => {
-      const input = root.querySelector<HTMLInputElement>(id)!;
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
-      fixture.detectChanges();
-    };
-    root.querySelectorAll<HTMLButtonElement>('[role="radio"]')[1]!.click();
-    fixture.detectChanges();
-    field('#session-instructor-external-name', 'Dra. Elena Morales');
-    field('#session-instructor-external-phone', '70712345');
-    root.querySelector<HTMLInputElement>('#session-date')!
-      .closest('form')!
+    root
+      .querySelector('[data-testid="module-form"]')!
       .dispatchEvent(new Event('submit', { cancelable: true }));
-
-    http.expectOne('/api/v1/admin/modules/2/sessions').flush({ id: 99, status: 'SCHEDULED' });
-    flushCatalog(facilities, [], [{ ...sample }, { ...knots }]);
+    http.expectOne('/api/v1/admin/modules/2').flush(knots);
+    flushCatalog(facilities, [{ ...sample }, { ...knots }]);
     fixture.detectChanges();
 
     expect(rows()).toHaveLength(1);
@@ -126,10 +113,8 @@ describe('TrainingCatalogPage', () => {
     const modulesReq = http.expectOne('/api/v1/admin/modules');
     const linesReq = http.expectOne('/api/v1/admin/training-lines');
     const facilitiesReq = http.expectOne('/api/v1/admin/facilities?includeInactive=true');
-    const sessionsReq = http.expectOne('/api/v1/admin/sessions');
     linesReq.flush([]);
     facilitiesReq.flush([]);
-    sessionsReq.flush([]);
     modulesReq.flush(
       {
         title: 'Error',
@@ -238,7 +223,6 @@ describe('TrainingCatalogPage', () => {
       },
     });
     req.flush({ id: 99, status: 'SCHEDULED' });
-    flushCatalog();
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
@@ -294,7 +278,6 @@ describe('TrainingCatalogPage', () => {
       externalInstitution: null,
     });
     req.flush({ id: 100, status: 'SCHEDULED' });
-    flushCatalog();
     fixture.detectChanges();
   });
 
@@ -490,7 +473,6 @@ describe('TrainingCatalogPage', () => {
     http.expectOne('/api/v1/admin/modules').flush([]);
     http.expectOne('/api/v1/admin/training-lines').flush([]);
     http.expectOne('/api/v1/admin/facilities?includeInactive=true').flush([]);
-    http.expectOne('/api/v1/admin/sessions').flush([]);
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
@@ -602,7 +584,6 @@ describe('TrainingCatalogPage', () => {
       },
     });
     req.flush({ id: 101, status: 'SCHEDULED' });
-    flushCatalog();
     fixture.detectChanges();
   });
 
@@ -751,548 +732,6 @@ describe('TrainingCatalogPage', () => {
     expect(req.request.body.schedules[0].facilityId).toBeUndefined();
     expect(req.request.body.schedules[0].customLocation).toBe('https://meet.google.com/scout-cbba');
     req.flush({ id: 102, status: 'SCHEDULED' });
-    flushCatalog();
     fixture.detectChanges();
-  });
-
-  it('lista programaciones con lugar, cupo/inscritos y disertante (InstructorBadge) y permite editar antes de finalizar', () => {
-    const editableSession = {
-      id: 77,
-      trainingModuleId: 1,
-      moduleName: 'Módulo de Liderazgo y Servicio',
-      capacity: 25,
-      enrolledCount: 4,
-      status: 'SCHEDULED',
-      isRegistrationOpen: true,
-      startsAt: '2099-12-05T08:30:00-04:00',
-      endsAt: '2099-12-05T12:30:00-04:00',
-      isEditable: true,
-      schedules: [
-        {
-          id: 501,
-          partNumber: 1,
-          partTitle: null,
-          sessionDate: '2099-12-05',
-          startTime: '08:30:00',
-          endTime: '12:30:00',
-          facilityId: 5,
-          facilityName: 'Casa Distrital Cochabamba',
-          customLocation: 'Salón 1',
-          modality: 'IN_PERSON',
-          status: 'SCHEDULED',
-          cancelledAt: null,
-          cancelledBy: null,
-          cancellationReason: null,
-          instructor: {
-            type: 'INTERNAL',
-            fullName: 'Daniel Vargas',
-            phone: null,
-            institution: null,
-            personId: 5,
-            userId: 5,
-            partNumber: 1,
-          },
-        },
-      ],
-    };
-
-    const fixture = TestBed.createComponent(TrainingCatalogPage);
-    fixture.detectChanges();
-    flushCatalog(facilities, [editableSession]);
-    fixture.detectChanges();
-
-    const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('Programaciones');
-    expect(root.textContent).toContain('Casa Distrital Cochabamba');
-    expect(root.textContent).toContain('Salón 1');
-    expect(root.textContent).toContain('4 / 25 inscritos');
-    expect(root.textContent).toContain('Daniel Vargas');
-    expect(root.querySelector('app-instructor-badge')?.textContent).toContain('Interno');
-
-    const editSessionBtn = [...root.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Editar programación'),
-    ) as HTMLButtonElement;
-    expect(editSessionBtn).toBeTruthy();
-    expect(editSessionBtn.disabled).toBe(false);
-    editSessionBtn.click();
-    fixture.detectChanges();
-
-    const sessionDialog = [...root.querySelectorAll('dialog')].find((d) =>
-      d.textContent?.includes('Editar programación'),
-    )!;
-    expect(sessionDialog).toBeTruthy();
-    expect((sessionDialog.querySelector('#session-date') as HTMLInputElement).value).toBe('2099-12-05');
-    expect((sessionDialog.querySelector('#session-capacity') as HTMLInputElement).value).toBe('25');
-
-    // Modifica ubicación y cupo y guarda
-    const customLoc = sessionDialog.querySelector('#session-custom-location') as HTMLInputElement;
-    customLoc.value = 'Salón Renovado';
-    customLoc.dispatchEvent(new Event('input'));
-    const capInput = sessionDialog.querySelector('#session-capacity') as HTMLInputElement;
-    capInput.value = '20';
-    capInput.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    const saveBtn = [...sessionDialog.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Guardar cambios'),
-    )!;
-    saveBtn.click();
-    fixture.detectChanges();
-
-    const putReq = http.expectOne('/api/v1/admin/sessions/77');
-    expect(putReq.request.method).toBe('PUT');
-    expect(putReq.request.body.capacity).toBe(20);
-    expect(putReq.request.body.schedules[0].id).toBe(501);
-    expect(putReq.request.body.schedules[0].customLocation).toBe('Salón Renovado');
-
-    const updatedSession = {
-      ...editableSession,
-      capacity: 20,
-      schedules: [{ ...editableSession.schedules[0], customLocation: 'Salón Renovado' }],
-    };
-    putReq.flush(updatedSession);
-    fixture.detectChanges();
-
-    expect(root.textContent).toContain('Salón Renovado');
-    expect(root.textContent).toContain('4 / 20 inscritos');
-  });
-
-  it('muestra error HTTP ProblemDetails si falla el guardado en edición', () => {
-    const editableSession = {
-      id: 78,
-      trainingModuleId: 1,
-      moduleName: 'Módulo de Liderazgo y Servicio',
-      capacity: 10,
-      enrolledCount: 5,
-      status: 'OPEN',
-      isRegistrationOpen: true,
-      startsAt: '2099-12-05T08:30:00-04:00',
-      endsAt: '2099-12-05T12:30:00-04:00',
-      isEditable: true,
-      schedules: [
-        {
-          id: 502,
-          partNumber: 1,
-          partTitle: null,
-          sessionDate: '2099-12-05',
-          startTime: '08:30:00',
-          endTime: '12:30:00',
-          facilityId: null,
-          facilityName: null,
-          customLocation: 'Virtual',
-          modality: 'IN_PERSON',
-          status: 'SCHEDULED',
-          cancelledAt: null,
-          cancelledBy: null,
-          cancellationReason: null,
-          instructor: {
-            type: 'EXTERNAL',
-            fullName: 'Dra. Elena',
-            phone: '70712345',
-            institution: 'ASB',
-            personId: null,
-            userId: null,
-            partNumber: 1,
-          },
-        },
-      ],
-    };
-
-    const fixture = TestBed.createComponent(TrainingCatalogPage);
-    fixture.detectChanges();
-    flushCatalog(facilities, [editableSession]);
-    fixture.detectChanges();
-
-    const root = fixture.nativeElement as HTMLElement;
-    const editBtn = [...root.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Editar programación'),
-    ) as HTMLButtonElement;
-    editBtn.click();
-    fixture.detectChanges();
-
-    const sessionDialog = [...root.querySelectorAll('dialog')].find((d) =>
-      d.textContent?.includes('Editar programación'),
-    )!;
-    const saveBtn = [...sessionDialog.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Guardar cambios'),
-    )!;
-    saveBtn.click();
-    fixture.detectChanges();
-
-    const putReq = http.expectOne('/api/v1/admin/sessions/78');
-    putReq.flush(
-      {
-        title: 'Conflicto en la Operación',
-        status: 409,
-        detail: 'No se puede modificar una programación que ya finalizó.',
-      },
-      { status: 409, statusText: 'Conflict' },
-    );
-    fixture.detectChanges();
-
-    expect(sessionDialog.querySelector('[role="alert"]')?.textContent).toContain('ya finalizó');
-  });
-
-  it('bloquea visualmente la edición cuando la programación finalizó, está cerrada o cancelada', () => {
-    const finishedSession = {
-      id: 80,
-      trainingModuleId: 1,
-      moduleName: 'Módulo de Liderazgo y Servicio',
-      capacity: null,
-      enrolledCount: 8,
-      status: 'FINISHED',
-      isRegistrationOpen: false,
-      startsAt: '2026-10-01T08:30:00-04:00',
-      endsAt: '2026-10-01T12:30:00-04:00',
-      isEditable: false,
-      schedules: [
-        {
-          id: 601,
-          partNumber: 1,
-          partTitle: null,
-          sessionDate: '2026-10-01',
-          startTime: '08:30:00',
-          endTime: '12:30:00',
-          facilityId: null,
-          facilityName: null,
-          customLocation: 'Salón Histórico',
-          modality: 'IN_PERSON',
-          status: 'SCHEDULED',
-          cancelledAt: null,
-          cancelledBy: null,
-          cancellationReason: null,
-          instructor: null,
-        },
-      ],
-    };
-    const cancelledSession = {
-      ...finishedSession,
-      id: 81,
-      status: 'CANCELLED',
-      startsAt: '2099-12-20T08:30:00-04:00',
-      endsAt: '2099-12-20T12:30:00-04:00',
-      isEditable: false,
-    };
-
-    const fixture = TestBed.createComponent(TrainingCatalogPage);
-    fixture.detectChanges();
-    flushCatalog(facilities, [finishedSession, cancelledSession]);
-    fixture.detectChanges();
-
-    const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('Finalizado');
-    expect(root.textContent).toContain('Cancelado');
-    expect(root.textContent).toContain('Sin cupo límite');
-    expect(root.textContent?.toLowerCase()).toContain('inmutabilidad');
-
-    const editBtns = [...root.querySelectorAll('button')].filter((b) =>
-      b.textContent?.includes('Editar programación') || b.textContent?.includes('Edición bloqueada'),
-    ) as HTMLButtonElement[];
-    expect(editBtns.length).toBeGreaterThanOrEqual(2);
-    expect(editBtns.every((b) => b.disabled)).toBe(true);
-  });
-
-  it('cancela una programación activa tras confirmación explícita con motivo opcional, actualiza estado a Cancelado y bloquea ediciones', () => {
-    const activeSession = {
-      id: 90,
-      trainingModuleId: 1,
-      moduleName: 'Módulo de Liderazgo y Servicio',
-      capacity: 20,
-      enrolledCount: 3,
-      status: 'OPEN',
-      isRegistrationOpen: true,
-      startsAt: '2099-12-10T08:30:00-04:00',
-      endsAt: '2099-12-10T12:30:00-04:00',
-      isEditable: true,
-      schedules: [
-        {
-          id: 701,
-          partNumber: 1,
-          partTitle: null,
-          sessionDate: '2099-12-10',
-          startTime: '08:30:00',
-          endTime: '12:30:00',
-          facilityId: 5,
-          facilityName: 'Casa Distrital Cochabamba',
-          customLocation: null,
-          modality: 'IN_PERSON',
-          status: 'SCHEDULED',
-          cancelledAt: null,
-          cancelledBy: null,
-          cancellationReason: null,
-          instructor: null,
-        },
-      ],
-    };
-
-    const fixture = TestBed.createComponent(TrainingCatalogPage);
-    fixture.detectChanges();
-    flushCatalog(facilities, [activeSession]);
-    fixture.detectChanges();
-
-    const root = fixture.nativeElement as HTMLElement;
-    const cancelBtn = [...root.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Cancelar programación'),
-    ) as HTMLButtonElement | undefined;
-    expect(cancelBtn).toBeTruthy();
-    cancelBtn!.click();
-    fixture.detectChanges();
-
-    const confirmDialog = [...root.querySelectorAll('dialog')].find((d) =>
-      d.textContent?.includes('Confirmar cancelación'),
-    );
-    expect(confirmDialog).toBeTruthy();
-    expect(confirmDialog?.textContent).toContain('Módulo de Liderazgo y Servicio');
-
-    const reasonInput = confirmDialog?.querySelector('#cancel-session-reason') as HTMLInputElement | null;
-    expect(reasonInput).toBeTruthy();
-    reasonInput!.value = 'Cambio de calendario distrital';
-    reasonInput!.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
-    const confirmBtn = [...(confirmDialog?.querySelectorAll('button') ?? [])].find((b) =>
-      b.textContent?.includes('Confirmar cancelación'),
-    ) as HTMLButtonElement;
-    confirmBtn.click();
-    fixture.detectChanges();
-
-    const req = http.expectOne('/api/v1/admin/sessions/90/cancel');
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ reason: 'Cambio de calendario distrital' });
-
-    req.flush({
-      ...activeSession,
-      status: 'CANCELLED',
-      isRegistrationOpen: false,
-      isEditable: false,
-    });
-    fixture.detectChanges();
-
-    expect(root.textContent).toContain('Cancelado');
-    expect(root.textContent).toContain('programación cancelada');
-    expect(
-      [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Editar programación')),
-    ).toBeUndefined();
-    const lockedBtn = [...root.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Edición bloqueada'),
-    ) as HTMLButtonElement | undefined;
-    expect(lockedBtn?.disabled).toBe(true);
-  });
-
-  it('muestra el rechazo del servidor y conserva la programación si ya tiene asistencia anotada', () => {
-    const session = {
-      id: 90,
-      trainingModuleId: 1,
-      moduleName: 'Módulo de Liderazgo y Servicio',
-      capacity: 20,
-      enrolledCount: 3,
-      status: 'OPEN',
-      isRegistrationOpen: true,
-      startsAt: '2099-12-10T08:30:00-04:00',
-      endsAt: '2099-12-10T12:30:00-04:00',
-      isEditable: true,
-      schedules: [
-        {
-          id: 701,
-          partNumber: 1,
-          partTitle: null,
-          sessionDate: '2099-12-10',
-          startTime: '08:30:00',
-          endTime: '12:30:00',
-          facilityId: 5,
-          facilityName: 'Casa Distrital Cochabamba',
-          customLocation: null,
-          modality: 'IN_PERSON',
-          status: 'SCHEDULED',
-          cancelledAt: null,
-          cancelledBy: null,
-          cancellationReason: null,
-          instructor: null,
-        },
-      ],
-    };
-    const fixture = TestBed.createComponent(TrainingCatalogPage);
-    fixture.detectChanges();
-    flushCatalog(facilities, [session]);
-    fixture.detectChanges();
-    const root = fixture.nativeElement as HTMLElement;
-    root.querySelector<HTMLElement>('[data-testid="cancel-programming"] button')!.click();
-    fixture.detectChanges();
-    const form = root.querySelector('#cancel-session-reason')!.closest('form')!;
-    form.dispatchEvent(new Event('submit', { cancelable: true }));
-
-    const detail = 'Motivo del rechazo enviado por el servidor';
-    http
-      .expectOne('/api/v1/admin/sessions/90/cancel')
-      .flush({ status: 409, detail }, { status: 409, statusText: 'Conflict' });
-    fixture.detectChanges();
-
-    expect(form.querySelector('[role="alert"]')?.textContent?.trim()).toBe(detail);
-    expect(root.querySelector('[data-testid="edit-programming"]')).not.toBeNull();
-    expect(root.querySelector('[data-testid="cancel-programming"]')).not.toBeNull();
-  });
-
-  it('cancela una sola sesión y conserva editables las demás', () => {
-    const schedule = (id: number, partNumber: number, sessionDate: string) => ({
-      id,
-      partNumber,
-      partTitle: null,
-      sessionDate,
-      startTime: '08:30:00',
-      endTime: '12:30:00',
-      facilityId: null,
-      facilityName: null,
-      customLocation: null,
-      modality: 'IN_PERSON',
-      status: 'SCHEDULED',
-      cancelledAt: null as string | null,
-      cancelledBy: null as string | null,
-      cancellationReason: null as string | null,
-      instructor: {
-        type: 'EXTERNAL',
-        fullName: 'Dra. Elena Morales',
-        phone: '70712345',
-        institution: null,
-        personId: null,
-        userId: null,
-        partNumber,
-      },
-    });
-    const schedules = [
-      schedule(801, 1, '2099-12-10'),
-      schedule(802, 2, '2099-12-11'),
-      schedule(803, 3, '2099-12-12'),
-    ];
-    const programming = {
-      id: 95,
-      trainingModuleId: 1,
-      moduleName: 'Módulo de Liderazgo y Servicio',
-      capacity: 20,
-      enrolledCount: 3,
-      status: 'OPEN',
-      isRegistrationOpen: true,
-      startsAt: '2099-12-10T08:30:00-04:00',
-      endsAt: '2099-12-12T12:30:00-04:00',
-      isEditable: true,
-      schedules,
-    };
-    const fixture = TestBed.createComponent(TrainingCatalogPage);
-    fixture.detectChanges();
-    flushCatalog(facilities, [programming]);
-    fixture.detectChanges();
-    const root = fixture.nativeElement as HTMLElement;
-    const cancelButtons = () =>
-      root.querySelectorAll<HTMLElement>('[data-testid="cancel-schedule"] button');
-    expect(cancelButtons().length).toBe(3);
-
-    cancelButtons()[1]!.click();
-    fixture.detectChanges();
-    root.querySelector<HTMLElement>('[data-testid="reason-dialog-confirm"] button')!.click();
-    const cancel = http.expectOne('/api/v1/admin/sessions/95/schedules/802/cancel');
-    expect(cancel.request.method).toBe('POST');
-    cancel.flush({
-      ...programming,
-      schedules: [
-        schedules[0],
-        { ...schedules[1], status: 'CANCELLED', cancelledAt: '2099-12-01T12:00:00Z', cancelledBy: 'Sara Vidal' },
-        schedules[2],
-      ],
-    });
-    fixture.detectChanges();
-
-    expect(root.querySelectorAll('[data-testid="schedule-cancelled"]').length).toBe(1);
-    expect(cancelButtons().length).toBe(2);
-
-    // Al editar, la cancelada no se envía y conserva su número de parte.
-    root.querySelector<HTMLElement>('[data-testid="edit-programming"] button')!.click();
-    fixture.detectChanges();
-    const modality = root.querySelector<HTMLSelectElement>('#extra-block-0-modality')!;
-    modality.value = 'VIRTUAL';
-    modality.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    root
-      .querySelector('app-training-catalog-session-modal form')!
-      .dispatchEvent(new Event('submit', { cancelable: true }));
-    const saved = http.expectOne({ method: 'PUT', url: '/api/v1/admin/sessions/95' });
-    expect(
-      saved.request.body.schedules.map(
-        (block: { id: number; partNumber: number; modality: string }) => [
-          block.id,
-          block.partNumber,
-          block.modality,
-        ],
-      ),
-    ).toEqual([
-      [801, 1, 'IN_PERSON'],
-      [803, 3, 'VIRTUAL'],
-    ]);
-    saved.flush(programming);
-  });
-
-  it('muestra error RFC 7807 en el diálogo de cancelación cuando el servidor responde 409 Conflict', () => {
-    const activeSession = {
-      id: 91,
-      trainingModuleId: 1,
-      moduleName: 'Módulo de Liderazgo y Servicio',
-      capacity: 20,
-      enrolledCount: 1,
-      status: 'OPEN',
-      isRegistrationOpen: true,
-      startsAt: '2099-12-10T08:30:00-04:00',
-      endsAt: '2099-12-10T12:30:00-04:00',
-      isEditable: true,
-      schedules: [
-        {
-          id: 702,
-          partNumber: 1,
-          partTitle: null,
-          sessionDate: '2099-12-10',
-          startTime: '08:30:00',
-          endTime: '12:30:00',
-          facilityId: 5,
-          facilityName: 'Casa Distrital Cochabamba',
-          customLocation: null,
-          modality: 'IN_PERSON',
-          status: 'SCHEDULED',
-          cancelledAt: null,
-          cancelledBy: null,
-          cancellationReason: null,
-          instructor: null,
-        },
-      ],
-    };
-
-    const fixture = TestBed.createComponent(TrainingCatalogPage);
-    fixture.detectChanges();
-    flushCatalog(facilities, [activeSession]);
-    fixture.detectChanges();
-
-    const root = fixture.nativeElement as HTMLElement;
-    const cancelBtn = [...root.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Cancelar programación'),
-    ) as HTMLButtonElement;
-    cancelBtn.click();
-    fixture.detectChanges();
-
-    const confirmDialog = [...root.querySelectorAll('dialog')].find((d) =>
-      d.textContent?.includes('Confirmar cancelación'),
-    )!;
-    const confirmBtn = [...confirmDialog.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Confirmar cancelación'),
-    ) as HTMLButtonElement;
-    confirmBtn.click();
-    fixture.detectChanges();
-
-    http.expectOne('/api/v1/admin/sessions/91/cancel').flush(
-      {
-        title: 'Conflicto en la Operación',
-        status: 409,
-        detail: 'No se puede cancelar una programación que ya finalizó.',
-      },
-      { status: 409, statusText: 'Conflict' },
-    );
-    fixture.detectChanges();
-
-    expect(confirmDialog.querySelector('[role="alert"]')?.textContent).toContain('ya finalizó');
   });
 });

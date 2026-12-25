@@ -41,6 +41,7 @@ import {
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
 
 import { FacilityFormDialog } from './facility-form-dialog';
+import { ModulePicker } from './module-picker';
 import {
   isAdminSessionEditable,
   sessionImmutabilityMessage,
@@ -129,6 +130,7 @@ export function isPastBoliviaSchedule(
     CheckboxComponent,
     FacilityFormDialog,
     InstructorSelectorComponent,
+    ModulePicker,
     SelectComponent,
     SessionSchedulePickerComponent,
     TextFieldComponent,
@@ -147,8 +149,11 @@ export class TrainingCatalogSessionModal {
   /** Controla visibilidad del `<dialog>`. */
   readonly open = input(false);
 
-  /** Módulo del catálogo de módulos sobre el que se abre la programación. */
+  /** Módulo a programar; si falta en un alta, el formulario pide elegirlo. */
   readonly module = input<TrainingModuleApiDto | null>(null);
+
+  /** Catálogo del que se elige el módulo. */
+  readonly modules = input<readonly TrainingModuleApiDto[]>([]);
 
   /** Programación existente cuando el modal se abre en modo edición; `null` para alta. */
   readonly session = input<AdminModuleSessionApiDto | null>(null);
@@ -189,6 +194,21 @@ export class TrainingCatalogSessionModal {
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
   private readonly capacitySelector = viewChild(CapacitySelectorComponent);
+
+  protected readonly chosenModule = signal<TrainingModuleApiDto | null>(null);
+  protected readonly picksModule = computed(() => !this.session() && !this.module());
+  private readonly target = computed(() => {
+    const session = this.session();
+    return session
+      ? { id: session.trainingModuleId, name: session.moduleName }
+      : (this.module() ?? this.chosenModule());
+  });
+  protected readonly moduleName = computed(() =>
+    this.picksModule() ? '' : (this.target()?.name ?? ''),
+  );
+  protected readonly moduleError = computed(() =>
+    this.attemptedAt() && !this.target() ? 'Elige el módulo que quieres programar.' : '',
+  );
 
   protected readonly minDate = signal<string>(boliviaIsoDate());
   protected readonly modalityOptions = MODALITY_OPTIONS;
@@ -310,6 +330,7 @@ export class TrainingCatalogSessionModal {
       this.minDate.set(boliviaIsoDate());
       this.attemptedAt.set(null);
       this.addingFacilityFor.set(null);
+      this.chosenModule.set(null);
       this.isRegistrationOpen.set(existing?.isRegistrationOpen ?? true);
       this.capacity.set(existing?.capacity ?? null);
       this.capacityInvalid.set(false);
@@ -564,7 +585,9 @@ export class TrainingCatalogSessionModal {
     }
 
     this.attemptedAt.set(new Date());
+    const module = this.target();
     if (
+      !module ||
       this.blockErrors().some(hasErrors) ||
       this.capacityInvalid() ||
       this.capacityError()
@@ -586,6 +609,7 @@ export class TrainingCatalogSessionModal {
     const blocks = this.blocks();
     const capacity = this.capacity();
     this.saved.emit({
+      module: { id: module.id, name: module.name },
       isRegistrationOpen: this.isRegistrationOpen(),
       capacity,
       schedules: blocks.map((block) => ({

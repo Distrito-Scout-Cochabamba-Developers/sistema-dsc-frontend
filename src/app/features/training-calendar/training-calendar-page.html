@@ -13,7 +13,7 @@
       @if (canOpenSessions()) {
         <a
           class="inline-flex min-h-10 items-center rounded-lg border border-dsc-primary px-4 py-2 text-sm font-medium text-dsc-primary-hover no-underline transition hover:bg-dsc-soft"
-          routerLink="/admin/modulos"
+          routerLink="/admin/programaciones"
         >
           Programar módulo
         </a>
@@ -80,8 +80,8 @@
         <p class="rounded-2xl border border-dsc-border bg-dsc-background p-6 text-sm text-dsc-muted">
           No hay programaciones próximas en este filtro.
           @if (canOpenSessions()) {
-            <a class="ml-1 font-semibold text-dsc-dark underline-offset-4 hover:underline" routerLink="/admin/modulos">
-              Abrir una desde el catálogo de módulos
+            <a class="ml-1 font-semibold text-dsc-dark underline-offset-4 hover:underline" routerLink="/admin/programaciones">
+              Programar un módulo
             </a>
           }
         </p>

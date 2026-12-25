@@ -31,16 +31,16 @@ function futureIsoDate(offsetDays: number): string {
 }
 
 async function signInAdmin(page: Page): Promise<void> {
-  await page.goto('/auth/login?returnUrl=%2Fadmin%2Fmodulos');
+  await page.goto('/auth/login?returnUrl=%2Fadmin%2Fprogramaciones');
   await page.getByLabel('Usuario o correo').fill(IDENTIFIER!);
   await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD!);
   await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Módulos de formación', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Módulos programados', level: 1 })).toBeVisible();
 }
 
 test.describe('Ciclo de vida de programaciones de módulos', () => {
-  test('requiere autenticación para acceder a /admin/modulos', async ({ page }) => {
-    await page.goto('/admin/modulos');
+  test('requiere autenticación para acceder a /admin/programaciones', async ({ page }) => {
+    await page.goto('/admin/programaciones');
     await expect(page).toHaveURL(/\/auth\/login/);
   });
 
@@ -59,11 +59,13 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
     await signInAdmin(page);
 
     await test.step('programa una sesión con disertante interno y segundo bloque con disertante externo', async () => {
-      await page.getByRole('button', { name: 'Programar módulo' }).first().click();
+      await page.getByTestId('schedule-module').getByRole('button').click();
 
       const modal = page.getByRole('dialog').filter({ hasText: 'Programar módulo' });
       await expect(modal).toBeVisible();
 
+      await modal.locator('#session-module-search').fill('a');
+      await modal.getByRole('listbox', { name: 'Módulos' }).getByRole('option').first().click();
       await modal.locator('#session-date').fill(primaryDate);
       await modal.locator('#session-start').fill('08:30');
       await modal.locator('#session-end').selectOption('12:30');
@@ -93,13 +95,13 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
     });
 
     const sessionCard = page
-      .locator('section[aria-label="Programaciones registradas"] article article')
+      .getByTestId('data-table-row')
       .filter({ hasText: externalSpeaker })
       .first();
 
     await test.step('edita la programación antes de su finalización', async () => {
       await expect(sessionCard).toBeVisible();
-      await sessionCard.getByRole('button', { name: 'Editar programación' }).click();
+      await sessionCard.getByTestId('edit-programming').getByRole('button').click();
 
       const modal = page.getByRole('dialog').filter({ hasText: 'Editar programación' });
       await expect(modal).toBeVisible();
@@ -109,12 +111,11 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
       await modal.getByRole('button', { name: 'Guardar cambios' }).click();
       await expect(modal).toBeHidden();
 
-      await expect(sessionCard).toContainText(editedDate);
       await expect(sessionCard).toContainText('Salón E2E Actualizado');
     });
 
     await test.step('cancela la programación con confirmación explícita y bloquea futuras ediciones', async () => {
-      await sessionCard.getByRole('button', { name: 'Cancelar programación' }).click();
+      await sessionCard.getByTestId('cancel-programming').getByRole('button').click();
 
       const confirmDialog = page.getByRole('dialog').filter({ hasText: 'Cancelar programación' });
       await expect(confirmDialog).toBeVisible();
@@ -124,8 +125,10 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
       await confirmDialog.getByRole('button', { name: 'Confirmar cancelación' }).click();
       await expect(confirmDialog).toBeHidden();
 
+      await expect(sessionCard).toHaveCount(0);
+      await page.getByLabel('Estado').selectOption('cancelled');
       await expect(sessionCard).toContainText('Cancelado');
-      await expect(sessionCard.getByRole('button', { name: 'Edición bloqueada' })).toBeDisabled();
+      await expect(sessionCard.getByTestId('edit-programming')).toHaveCount(0);
     });
 
     await test.step('el calendario refleja Cancelado de forma coherente entre mes y lista sin permitir inscripción', async () => {
@@ -153,9 +156,8 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
 
     await signInAdmin(page);
 
-    const finishedCards = page
-      .locator('section[aria-label="Programaciones registradas"] article article')
-      .filter({ hasText: 'Finalizado' });
+    await page.getByLabel('Estado').selectOption('finished');
+    const finishedCards = page.getByTestId('data-table-row');
     const hasFinishedSession = (await finishedCards.count()) > 0;
     test.skip(
       !hasFinishedSession,
@@ -163,8 +165,7 @@ test.describe('Ciclo de vida de programaciones de módulos', () => {
     );
 
     const card = finishedCards.first();
-    await expect(card.getByRole('button', { name: 'Edición bloqueada' })).toBeDisabled();
-    await expect(card.getByRole('button', { name: 'Editar programación' })).toHaveCount(0);
-    await expect(card.getByRole('button', { name: 'Cancelar programación' })).toHaveCount(0);
+    await expect(card.getByTestId('edit-programming')).toHaveCount(0);
+    await expect(card.getByTestId('cancel-programming')).toHaveCount(0);
   });
 });

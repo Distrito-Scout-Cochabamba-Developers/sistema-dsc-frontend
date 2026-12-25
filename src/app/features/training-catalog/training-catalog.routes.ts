@@ -17,3 +17,10 @@ export const FACILITIES_ROUTES: Routes = [
     loadComponent: () => import('./facilities-page').then((m) => m.FacilitiesPage),
   },
 ];
+
+export const SCHEDULED_MODULES_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./scheduled-modules-page').then((m) => m.ScheduledModulesPage),
+  },
+];

@@ -239,6 +239,7 @@ describe('MainLayout', () => {
       '/formacion/asistencia',
       '/secretaria/inscripciones',
       '/admin/modulos',
+      '/admin/programaciones',
       '/admin/lugares',
       '/admin/requisitos-formacion',
       '/formacion/dirigentes',
@@ -259,6 +260,7 @@ describe('MainLayout', () => {
       '/formacion/revisiones',
       '/formacion/asistencia',
       '/admin/modulos',
+      '/admin/programaciones',
       '/admin/lugares',
     ]);
   });
@@ -275,6 +277,7 @@ describe('MainLayout', () => {
       '/formacion/revisiones',
       '/formacion/asistencia',
       '/admin/modulos',
+      '/admin/programaciones',
       '/admin/lugares',
       '/admin/requisitos-formacion',
       '/formacion/seguimiento',
@@ -290,6 +293,7 @@ describe('MainLayout', () => {
       '/formacion/revisiones',
       '/formacion/asistencia',
       '/admin/modulos',
+      '/admin/programaciones',
       '/admin/lugares',
       '/admin/requisitos-formacion',
       '/formacion/seguimiento',
