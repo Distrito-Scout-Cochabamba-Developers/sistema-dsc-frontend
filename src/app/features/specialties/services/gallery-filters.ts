@@ -7,7 +7,7 @@ import type {
 import type { ProgressState, StartedState } from './specialty-progress.service';
 import { matchesSearch } from './specialty-search';
 
-/** Filtros de la galería de la galería; `null` no restringe. Los de la URL llegan sin validar. */
+/** Filtros de la galería; `null` no restringe. Los de la URL llegan sin validar. */
 export interface GalleryFilters {
   readonly category: string | null;
   /** Texto del buscador, tal como se escribió. */

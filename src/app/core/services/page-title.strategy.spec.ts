@@ -4,11 +4,7 @@ import { Title } from '@angular/platform-browser';
 import { TitleStrategy, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import {
-  DEFAULT_PAGE_TITLE,
-  PageTitleStrategy,
-  TITLE_SET_BY_PAGE,
-} from './page-title.strategy';
+import { DEFAULT_PAGE_TITLE, PageTitleStrategy, TITLE_SET_BY_PAGE } from './page-title.strategy';
 
 @Component({ template: '' })
 class BlankPage {}

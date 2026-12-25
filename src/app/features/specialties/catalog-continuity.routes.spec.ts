@@ -7,9 +7,10 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../../app.routes';
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
+import { listSpecialties } from './services/branch-specialties';
 import { buildGallery } from './services/gallery-filters';
 import { SpecialtyCatalogService, findSpecialty } from './services/specialty-catalog.service';
-import { preloadSpecialtyRoutes } from './specialties-routes.testing';
+import { preloadSpecialtyRoutes, routePage } from './specialties-routes.testing';
 import { retiredTitle } from './specialty-previews';
 import type { BranchCatalog, Specialty } from './specialty.models';
 
@@ -59,24 +60,11 @@ async function start(cubs: BranchCatalog = CUBS_CATALOG) {
     branch === 'CUBS' ? Promise.resolve(cubs) : loadBranch(branch),
   );
   const harness = await RouterTestingHarness.create();
-  const root = () => harness.routeNativeElement!;
-  const all = <T extends HTMLElement>(id: string) =>
-    Array.from(root().querySelectorAll<T>(`[data-testid="${id}"]`));
-  const settle = (id: string) =>
-    vi.waitFor(() => {
-      harness.detectChanges();
-      expect(all(id).length).toBeGreaterThan(0);
-    });
+  const page = routePage(() => harness);
   return {
-    root,
-    all,
-    settle,
-    url: () => TestBed.inject(Router).url,
-    async open(path: string, id = 'requirement') {
-      await harness.navigateByUrl(path);
-      await settle(id);
-    },
-    marks: () => all<HTMLInputElement>('requirement-mark').map((box) => box.checked),
+    ...page,
+    open: (path: string, id = 'requirement') => page.open(path, id),
+    marks: () => page.all<HTMLInputElement>('requirement-mark').map((box) => box.checked),
   };
 }
 
@@ -165,7 +153,7 @@ describe('continuidad de los enlaces al actualizar el catálogo', () => {
   );
 
   it('una ficha retirada no figura en la galería, el recuento, la búsqueda ni las sugerencias', async () => {
-    const total = CUBS_CATALOG.categories.flatMap((category) => category.specialties).length;
+    const total = listSpecialties(CUBS_CATALOG).length;
     const page = await start(RETIRED);
     const links = () => page.all('specialty-card').map((card) => card.getAttribute('href'));
 

@@ -1,12 +1,8 @@
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
-import {
-  findBranch,
-  findPrerequisites,
-  findSpecialty,
-  listSpecialties,
-  specialtyPath,
-} from './services/specialty-catalog.service';
+import { listSpecialties } from './services/branch-specialties';
+import { findBranch, findPrerequisites, findSpecialty } from './services/specialty-catalog.service';
+import { specialtyPath } from './services/specialty-urls';
 import { CUBS_SOURCE } from './sources/cubs/cubs.source';
 import { SCOUTS_SOURCE } from './sources/scouts/scouts.source';
 import {

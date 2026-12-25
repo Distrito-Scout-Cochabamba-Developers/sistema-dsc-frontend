@@ -1,3 +1,4 @@
+import { listSpecialties } from './services/branch-specialties';
 import { relatedSpecialties } from './services/related-specialties';
 import type { BranchSource, SourceCard } from './sources/specialty-source.models';
 import { findCatalogIssues, type CatalogIssue, type CatalogIssueCode } from './specialty-integrity';
@@ -88,7 +89,7 @@ function sourceIssues(
     });
   }
 
-  const publishedIds = new Set(published.flatMap((c) => c.specialties.map(({ id }) => id)));
+  const publishedIds = new Set((catalog ? listSpecialties(catalog) : []).map(({ id }) => id));
   for (const [specialtyId, { category }] of registered) {
     if (!publishedIds.has(specialtyId)) {
       issues.push({ branch, specialtyId, code: 'missing-specialty', detail: category });
@@ -121,14 +122,11 @@ function sourceIssues(
   return issues;
 }
 
-function orphanBadges(
-  { branch, categories }: BranchCatalog,
-  files: readonly string[],
-): PublicationIssue[] {
-  const used = new Set(categories.flatMap((c) => c.specialties.map(({ badge }) => badge)));
+function orphanBadges(catalog: BranchCatalog, files: readonly string[]): PublicationIssue[] {
+  const used = new Set(listSpecialties(catalog).map(({ badge }) => badge));
   return files
     .filter((file) => !used.has(file))
-    .map((file) => ({ branch, code: 'orphan-badge', detail: file }));
+    .map((file) => ({ branch: catalog.branch, code: 'orphan-badge', detail: file }));
 }
 
 /** Sugerencias repetidas, ajenas a la rama o que apuntan a la propia ficha. */
@@ -136,7 +134,7 @@ function suggestionIssues(
   catalog: BranchCatalog,
   suggest: typeof relatedSpecialties,
 ): PublicationIssue[] {
-  const published = catalog.categories.flatMap(({ specialties }) => specialties);
+  const published = listSpecialties(catalog);
   const isValid = (current: Specialty, item: Specialty, index: number, all: readonly Specialty[]) =>
     item !== current && published.includes(item) && all.indexOf(item) === index;
   return published.flatMap((current) =>

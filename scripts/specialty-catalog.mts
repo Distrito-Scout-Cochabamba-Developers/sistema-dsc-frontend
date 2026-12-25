@@ -4,6 +4,12 @@ import { registerHooks } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import type { BranchSource } from '../src/app/features/specialties/sources/specialty-source.models.ts';
+import type {
+  BranchCatalog,
+  SpecialtyBranchCode,
+} from '../src/app/features/specialties/specialty.models.ts';
+
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Los imports de la app no llevan extensión y Node la exige.
@@ -24,8 +30,27 @@ const { SPECIALTY_BRANCHES } = await import('../src/app/features/specialties/spe
 const { findPublicationIssues, summarizeSource } =
   await import('../src/app/features/specialties/specialty-publication.ts');
 
-export const CATALOGS = [CUBS_CATALOG, SCOUTS_CATALOG];
-const SOURCES = [CUBS_SOURCE, SCOUTS_SOURCE];
+// Por código, para que una rama nueva sin catálogo o sin fuente no se publique en silencio.
+const CATALOG_BY_BRANCH: Readonly<Record<SpecialtyBranchCode, BranchCatalog>> = {
+  CUBS: CUBS_CATALOG,
+  SCOUTS: SCOUTS_CATALOG,
+};
+const SOURCE_BY_BRANCH: Readonly<Record<SpecialtyBranchCode, BranchSource>> = {
+  CUBS: CUBS_SOURCE,
+  SCOUTS: SCOUTS_SOURCE,
+};
+
+export const CATALOGS = SPECIALTY_BRANCHES.map(({ code }) => required(CATALOG_BY_BRANCH, code));
+const SOURCES = SPECIALTY_BRANCHES.map(({ code }) => required(SOURCE_BY_BRANCH, code));
+
+/** Node no comprueba los tipos de este script: la rama ausente se detecta también al ejecutarlo. */
+function required<T>(
+  entries: Readonly<Record<SpecialtyBranchCode, T>>,
+  code: SpecialtyBranchCode,
+): T {
+  if (!entries[code]) throw new Error(`Falta la rama ${code} en scripts/specialty-catalog.mts`);
+  return entries[code];
+}
 
 /** Una línea por problema que impide publicar, con la ficha y el motivo; vacío si no hay ninguno. */
 export function listCatalogProblems(): readonly string[] {

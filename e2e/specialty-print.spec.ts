@@ -43,7 +43,9 @@ test('con marcas puestas, la hoja sale limpia y las marcas siguen después', asy
   await expect(page.getByTestId('requirement-mark').and(page.locator(':checked'))).toHaveCount(2);
 });
 
-test('en papel más angosto que un teléfono apaisado tampoco salen los botones', async ({ page }) => {
+test('en papel más angosto que un teléfono apaisado tampoco salen los botones', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 559, height: 794 });
   await open(page, FICHA);
   await expect(page.getByTestId('print-qr')).toBeAttached();

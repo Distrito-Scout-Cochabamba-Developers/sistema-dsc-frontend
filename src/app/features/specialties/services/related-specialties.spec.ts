@@ -5,7 +5,8 @@ import {
   type SpecialtyCategoryId,
 } from '../specialty.models';
 import { relatedSpecialties } from './related-specialties';
-import { SpecialtyCatalogService, listSpecialties } from './specialty-catalog.service';
+import { listSpecialties } from './branch-specialties';
+import { SpecialtyCatalogService } from './specialty-catalog.service';
 
 const specialty = (
   slug: string,

@@ -29,6 +29,7 @@ import {
   findRetired,
   findSpecialty,
 } from './services/specialty-catalog.service';
+import { branchPath } from './services/specialty-urls';
 import { branchTitle, retiredTitle, specialtyTitle } from './specialty-previews';
 
 /**
@@ -66,6 +67,8 @@ export class SpecialtyPage {
 
   /** Segmento de especialidad de la URL. */
   readonly slug = input.required<string>();
+
+  protected readonly branchPath = branchPath;
 
   protected readonly branch = computed(() => findBranch(this.rama()));
 

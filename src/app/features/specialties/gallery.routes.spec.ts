@@ -16,9 +16,10 @@ import { routes } from '../../app.routes';
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
 import { buildGallery } from './services/gallery-filters';
-import { SpecialtyCatalogService, listSpecialties } from './services/specialty-catalog.service';
+import { listSpecialties } from './services/branch-specialties';
+import { SpecialtyCatalogService } from './services/specialty-catalog.service';
 import { SpecialtyProgressService } from './services/specialty-progress.service';
-import { preloadSpecialtyRoutes } from './specialties-routes.testing';
+import { preloadSpecialtyRoutes, routePage } from './specialties-routes.testing';
 import type { BranchCatalog } from './specialty.models';
 
 /** Galería sin filtros ni marcas. */
@@ -48,27 +49,12 @@ describe('recorrido del catálogo de especialidades', () => {
     harness = await RouterTestingHarness.create();
   });
 
-  const root = () => harness.routeNativeElement!;
-  const all = (id: string) =>
-    Array.from(root().querySelectorAll<HTMLElement>(`[data-testid="${id}"]`));
+  const { root, all, settle, open, url } = routePage(() => harness);
   const hrefs = (id: string) => all(id).map((link) => link.getAttribute('href'));
-  const url = () => TestBed.inject(Router).url;
-
-  async function settle(id: string): Promise<void> {
-    await vi.waitFor(() => {
-      harness.detectChanges();
-      expect(all(id).length).toBeGreaterThan(0);
-    });
-  }
-
-  async function open(path: string, id: string): Promise<void> {
-    await harness.navigateByUrl(path);
-    await settle(id);
-  }
 
   function serve(cubs: BranchCatalog, scouts: BranchCatalog): void {
-    vi.spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranch').mockImplementation(async (code) =>
-      code === 'CUBS' ? cubs : scouts,
+    vi.spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranch').mockImplementation(
+      async (code) => (code === 'CUBS' ? cubs : scouts),
     );
   }
 

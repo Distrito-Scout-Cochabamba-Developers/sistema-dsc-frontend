@@ -11,9 +11,6 @@ import {
 } from '../specialty.models';
 import { listSpecialties } from './branch-specialties';
 
-export { listSpecialties } from './branch-specialties';
-export { badgeUrl, emblemUrl, specialtyPath } from './specialty-urls';
-
 const LOADERS: Record<SpecialtyBranchCode, () => Promise<BranchCatalog>> = {
   CUBS: () => import('../data/cubs/cubs.catalog').then((m) => m.CUBS_CATALOG),
   SCOUTS: () => import('../data/scouts/scouts.catalog').then((m) => m.SCOUTS_CATALOG),
