@@ -23,4 +23,6 @@ export const SCOUTS_CATALOG: BranchCatalog = {
     { id: 'service', name: 'Servicio a los Demás', specialties: SCOUTS_SERVICE },
     { id: 'nature', name: 'Vida en Naturaleza', specialties: SCOUTS_NATURE },
   ],
+  aliases: [],
+  retired: [],
 };

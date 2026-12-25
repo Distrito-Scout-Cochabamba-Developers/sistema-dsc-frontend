@@ -8,23 +8,33 @@ import {
   resource,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { StateCard } from '@shared/components/state-card';
 
 import { BackLink } from './components/back-link/back-link';
+import { PrerequisiteNotice } from './components/prerequisite-notice/prerequisite-notice';
 import { RelatedSpecialties } from './components/related-specialties/related-specialties';
 import { SpecialtyChecklist } from './components/specialty-checklist/specialty-checklist';
 import { SpecialtyHeader } from './components/specialty-header/specialty-header';
-import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialty-catalog';
-import { branchTitle, specialtyTitle } from './specialty-previews';
+import {
+  SpecialtyCatalog,
+  findAliasTarget,
+  findBranch,
+  findPrerequisites,
+  findRetired,
+  findSpecialty,
+} from './services/specialty-catalog';
+import { branchTitle, retiredTitle, specialtyTitle } from './specialty-previews';
 
 /**
  * Ficha pública de una especialidad (`/especialidades/:rama/:slug`).
  *
  * @remarks
  * Solo busca en el catálogo de la rama de la URL: una homónima de otra rama no cuenta como resultado.
+ * Una dirección anterior se sustituye en el historial por la vigente.
  */
 @Component({
   selector: 'app-specialty-page',
@@ -32,6 +42,7 @@ import { branchTitle, specialtyTitle } from './specialty-previews';
   imports: [
     BackLink,
     EmptyStateComponent,
+    PrerequisiteNotice,
     RelatedSpecialties,
     SkeletonComponent,
     SpecialtyChecklist,
@@ -40,7 +51,7 @@ import { branchTitle, specialtyTitle } from './specialty-previews';
   ],
   host: { class: 'mx-auto block w-full max-w-3xl px-4 py-6 md:px-8 md:py-10' },
   template: `
-    @if (catalog.isLoading()) {
+    @if (catalog.isLoading() || aliasTarget()) {
       <app-skeleton [lines]="8" label="Cargando la especialidad" />
     } @else if (catalog.error()) {
       <app-empty-state
@@ -60,9 +71,22 @@ import { branchTitle, specialtyTitle } from './specialty-previews';
           [branchName]="found.branch.name"
           [categoryName]="found.category.name"
         />
+        @if (found.prerequisites.length) {
+          <app-prerequisite-notice [prerequisites]="found.prerequisites" />
+        }
         <app-specialty-checklist [specialty]="found.specialty" />
         <app-related-specialties [catalog]="catalog.value()!" [specialty]="found.specialty" />
       </article>
+    } @else if (retired(); as specialty) {
+      <app-state-card
+        data-testid="specialty-retired"
+        variant="info"
+        [title]="specialty.name + ' ya no es una especialidad vigente'"
+        [ctaLabel]="'Ver las especialidades de ' + branch()!.name"
+        [ctaLink]="'/especialidades/' + branch()!.slug"
+      >
+        Fue retirada del catálogo oficial. Puedes elegir otra especialidad de tu rama.
+      </app-state-card>
     } @else {
       <app-state-card
         data-testid="specialty-not-found"
@@ -95,18 +119,42 @@ export class SpecialtyPage {
   protected readonly match = computed(() => {
     const branch = this.branch();
     if (!branch || !this.catalog.hasValue()) return undefined;
-    const found = findSpecialty(this.catalog.value(), this.slug());
-    return found && { ...found, branch };
+    const catalog = this.catalog.value();
+    const found = findSpecialty(catalog, this.slug());
+    return (
+      found && { ...found, branch, prerequisites: findPrerequisites(catalog, found.specialty) }
+    );
   });
+
+  protected readonly retired = computed(() =>
+    this.catalog.hasValue() ? findRetired(this.catalog.value(), this.slug()) : undefined,
+  );
+
+  protected readonly aliasTarget = computed(() =>
+    this.catalog.hasValue() && !this.match() && !this.retired()
+      ? findAliasTarget(this.catalog.value(), this.slug())
+      : undefined,
+  );
 
   constructor() {
     const title = inject(Title);
+    const router = inject(Router);
     effect(() => {
-      if (this.catalog.isLoading()) return;
+      if (this.catalog.isLoading() || this.aliasTarget()) return;
       const found = this.match();
-      title.setTitle(
-        found ? specialtyTitle(found.specialty, found.branch) : branchTitle(this.branch()),
-      );
+      const retired = this.retired();
+      const branch = this.branch();
+      if (found) title.setTitle(specialtyTitle(found.specialty, found.branch));
+      else title.setTitle(retired && branch ? retiredTitle(retired, branch) : branchTitle(branch));
+    });
+    effect(() => {
+      const target = this.aliasTarget();
+      if (!target) return;
+      void router.navigate(['/especialidades', this.rama(), target], {
+        replaceUrl: true,
+        queryParamsHandling: 'preserve',
+        preserveFragment: true,
+      });
     });
   }
 }
