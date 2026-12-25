@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCheck } from '@ng-icons/lucide';
 import type { Subscription } from 'rxjs';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
@@ -19,9 +21,11 @@ import {
 } from '@shared/components/form-controls/select/select.component';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ModuleCard } from '@shared/components/module-card/module-card';
+import type { ModuleProgramming } from '@shared/components/module-card/module-programming';
 import { BadgeComponent } from '@shared/components/ui-elements/badge/badge.component';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
-import { sessionWhen, type SessionSchedule } from '@shared/utils/session-when';
+import { sessionWhen } from '@shared/utils/session-when';
 import {
   EXTENSION_REQUIRED_MESSAGE,
   EXTENSION_REQUIRED_TYPE,
@@ -32,17 +36,6 @@ import {
   problemType,
 } from './secretariat-enrollment-messages';
 import { SecretariatNewRoverForm, type NewRoverOutcome } from './secretariat-new-rover-form';
-
-/** Campos de la programación que identifican la opción en el selector. */
-interface SessionOption {
-  readonly id: number;
-  readonly moduleName: string;
-  readonly startsAt: string;
-  readonly endsAt: string;
-  readonly schedules?: readonly SessionSchedule[];
-  readonly location: string | null;
-  readonly isEnrollmentOpen: boolean;
-}
 
 /** Campos de la coincidencia mostrados por el panel de solo lectura. */
 interface Participant {
@@ -76,7 +69,10 @@ const RETRY_RESOLUTIONS: ReadonlyMap<string, string> = new Map([
     ButtonComponent,
     BadgeComponent,
     CardComponent,
+    ModuleCard,
+    NgIcon,
   ],
+  providers: [provideIcons({ lucideCheck })],
   templateUrl: './secretariat-enrollment-panel.html',
 })
 export class SecretariatEnrollmentPanel {
@@ -96,10 +92,10 @@ export class SecretariatEnrollmentPanel {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly sessionWhen = sessionWhen;
   protected readonly auth = inject(AuthSessionService);
-  protected readonly sessions = signal<readonly SessionOption[] | null>(null);
+  protected readonly sessions = signal<readonly ModuleProgramming[] | null>(null);
   protected readonly sessionsFailed = signal(false);
   protected readonly session = signal('');
-  protected readonly selectedSession = signal<SessionOption | null>(null);
+  protected readonly selectedSession = signal<ModuleProgramming | null>(null);
   protected readonly ci = signal('');
   protected readonly extension = signal('');
   protected readonly needsExtension = signal(false);
@@ -155,7 +151,7 @@ export class SecretariatEnrollmentPanel {
     this.confirming.set(true);
     this.confirmation = this.http.post(apiUrl(`/api/v1/secretariat/participants/${person.personId}/sessions/${this.session()}/enrollments`), { ci: this.ci().trim(), extension: this.extension() || null })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => { this.confirming.set(false); this.participant.set(null); this.busy.set(false); this.message.set('Inscripción confirmada.'); },
+        next: () => { this.confirming.set(false); this.participant.set(null); this.busy.set(false); this.message.set('Inscripción confirmada.'); this.countEnrollment(); },
         error: (error: unknown) => {
           this.confirming.set(false);
           this.busy.set(false);
@@ -202,6 +198,7 @@ export class SecretariatEnrollmentPanel {
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.confirming.set(false); this.busy.set(false); this.canCreate.set(false); this.noMatch.set(false);
+        this.countEnrollment();
         const { enrollmentId, invitation } = result as { enrollmentId?: number; invitation?: string };
         if (invitation === 'SENT') this.message.set('Inscripción confirmada. El correo de activación fue enviado.');
         else {
@@ -272,7 +269,10 @@ export class SecretariatEnrollmentPanel {
   /** Refleja el resultado del alta de Rover nuevo sin conservar datos personales. */
   protected newRoverFinished(outcome: NewRoverOutcome): void {
     this.noMatch.set(false);
-    if (outcome === 'enrolled') this.message.set('Rover inscrito.');
+    if (outcome === 'enrolled') {
+      this.countEnrollment();
+      this.message.set('Rover inscrito.');
+    }
     else if (outcome === 'extension-required') this.askForComplement();
     else if (outcome === 'person-exists')
       this.message.set('Ya existe una persona con ese Carnet de Identidad. Vuelve a buscar para inscribirla.');
@@ -280,6 +280,23 @@ export class SecretariatEnrollmentPanel {
       this.editCi('');
       this.message.set(outcome === 'unauthorized' ? SESSION_EXPIRED_MESSAGE : FORBIDDEN_MESSAGE);
     } else this.message.set(UNCERTAIN_RESULT_MESSAGE);
+  }
+
+  /** Suma la persona recién inscrita a la programación elegida, sin volver a pedir la lista. */
+  private countEnrollment(): void {
+    this.sessions.update(
+      (sessions) =>
+        sessions?.map((session) =>
+          String(session.id) === this.session()
+            ? {
+                ...session,
+                enrolledCount: session.enrolledCount + 1,
+                remainingSeats:
+                  session.remainingSeats === null ? null : Math.max(0, session.remainingSeats - 1),
+              }
+            : session,
+        ) ?? null,
+    );
   }
 
   /** Al cambiar de programación elimina los datos de la consulta previa. */
@@ -306,7 +323,7 @@ export class SecretariatEnrollmentPanel {
     }
     if (this.sessionSearch().trim()) params['name'] = this.sessionSearch().trim();
     this.sessionRequest?.unsubscribe();
-    this.sessionRequest = this.http.get<readonly SessionOption[]>(apiUrl('/api/v1/calendar/sessions'), { params })
+    this.sessionRequest = this.http.get<readonly ModuleProgramming[]>(apiUrl('/api/v1/calendar/sessions'), { params })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (sessions) =>
           this.sessions.set(

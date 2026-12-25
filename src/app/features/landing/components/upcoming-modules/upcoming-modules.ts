@@ -7,69 +7,24 @@ import {
   output,
   viewChildren,
 } from '@angular/core';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideAward, lucideCircleCheck } from '@ng-icons/lucide';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ModuleCard } from '@shared/components/module-card/module-card';
 import {
-  BadgeComponent,
-  type BadgeColor,
-} from '@shared/components/ui-elements/badge/badge.component';
+  canCancelEnrollment,
+  programmingState,
+} from '@shared/components/module-card/module-programming';
+import { ProgrammingStatus } from '@shared/components/module-card/programming-status';
 
-import { type HomeSessionState, sessionDates, sessionState } from '../../home-session';
-import type { HomeCatalogItem, HomeSession } from '../../home.models';
+import { sessionDates } from '../../home-session';
+import type { HomeSession } from '../../home.models';
 
-const SPANISH_LIST = new Intl.ListFormat('es', { type: 'conjunction' });
-
-const BADGES: Readonly<
-  Record<HomeSessionState, { readonly label: string; readonly color: BadgeColor }>
-> = {
-  enrolled: { label: 'Inscrito', color: 'primary' },
-  open: { label: 'Disponible', color: 'success' },
-  full: { label: 'Cupo lleno', color: 'warning' },
-  closed: { label: 'Inscripción cerrada', color: 'default' },
-};
-
-/** Qué significa el módulo para los niveles de la persona. */
-interface ModuleRequirement {
-  readonly kind: 'approved' | 'own' | 'other';
-  readonly levels: string;
-  readonly several: boolean;
-}
-
-function joinNames(items: readonly HomeCatalogItem[]): string {
-  return SPANISH_LIST.format(items.map(({ name }) => name));
-}
-
-function trainingLines(session: HomeSession): readonly HomeCatalogItem[] {
-  if (session.lines?.length) {
-    return session.lines;
-  }
-  return session.moduleTypeCode
-    ? [{ code: session.moduleTypeCode, name: session.moduleTypeName ?? '' }]
-    : [];
-}
-
-function seatsLabel({ remainingSeats }: HomeSession): string {
-  if (!remainingSeats) {
-    return '';
-  }
-  return remainingSeats === 1 ? 'Queda 1 cupo' : `Quedan ${remainingSeats} cupos`;
-}
-
-/**
- * Lista de programaciones con lo necesario para decidir la inscripción (presentational).
- *
- * @remarks
- * Se ordena según el ancho de su contenedor, no el de la pantalla: en una columna estrecha, la
- * acción pasa debajo de los datos.
- */
+/** Lista de programaciones en versión minimalista, con su inscripción (presentational). */
 @Component({
   selector: 'app-upcoming-modules',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BadgeComponent, ButtonComponent, NgIcon],
-  providers: [provideIcons({ lucideAward, lucideCircleCheck })],
-  host: { class: '@container block' },
+  imports: [ButtonComponent, ModuleCard, ProgrammingStatus],
+  host: { class: 'block' },
   templateUrl: './upcoming-modules.html',
 })
 export class UpcomingModules {
@@ -96,20 +51,13 @@ export class UpcomingModules {
 
   private readonly items = viewChildren<ElementRef<HTMLElement>>('item');
 
-  protected readonly badges = BADGES;
-
   protected readonly rows = computed(() =>
-    this.sessions().map((session) => {
-      const state = sessionState(session);
-      return {
-        session,
-        state,
-        lines: trainingLines(session),
-        requirement: this.requirement(session),
-        dates: sessionDates(session),
-        seats: state === 'open' ? seatsLabel(session) : '',
-      };
-    }),
+    this.sessions().map((session) => ({
+      session,
+      state: programmingState(session),
+      canCancel: canCancelEnrollment(session),
+      name: `${session.moduleName}, ${sessionDates(session)[0]}`,
+    })),
   );
 
   /**
@@ -126,21 +74,5 @@ export class UpcomingModules {
   protected requestEnrollment(session: HomeSession, row: HTMLElement): void {
     row.focus({ preventScroll: true });
     this.enroll.emit(session);
-  }
-
-  private requirement(session: HomeSession): ModuleRequirement | null {
-    if (this.approved().has(Number(session.moduleCode))) {
-      return { kind: 'approved', levels: '', several: false };
-    }
-    const mandatory = session.mandatoryLevels ?? [];
-    const own = mandatory.filter(({ code }) => this.levels().has(code));
-    const shown = own.length > 0 ? own : mandatory;
-    return shown.length > 0
-      ? {
-          kind: own.length > 0 ? 'own' : 'other',
-          levels: joinNames(shown),
-          several: shown.length > 1,
-        }
-      : null;
   }
 }

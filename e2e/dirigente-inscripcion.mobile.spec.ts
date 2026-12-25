@@ -142,7 +142,7 @@ test.describe('Dirigente en móvil: inscripción a una programación de un módu
         .getByRole('main')
         .getByRole('listitem')
         .filter({ has: page.getByRole('heading', { name: moduleName, level: 3 }) })
-        .filter({ hasText: 'Ya estás inscrito' })
+        .filter({ has: page.locator('[data-state="enrolled"]') })
         .first();
       await expect(inscrita).toBeVisible();
       // Confirmación anunciada (role="status") y visible sin desplazarse.

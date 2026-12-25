@@ -58,9 +58,6 @@
       de {{ session.capacity }}
     }
   </span>
-  @if (session.capacity === null) {
-    <span class="block text-dsc-muted">Sin límite</span>
-  }
   @if (canEdit(session) && !session.isRegistrationOpen) {
     <span class="block text-dsc-muted">Inscripción cerrada</span>
   }

@@ -98,11 +98,11 @@
               [attr.data-session-id]="session.id"
               class="rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
             >
-              <app-training-calendar-session-card
-                [session]="session"
+              <app-module-detail-card
+                [programming]="session"
                 [day]="selectedIsoDate()"
-                (enroll)="openEnroll($event)"
-                (cancelEnrollment)="cancelling.set($event)"
+                (enroll)="openEnroll(session)"
+                (cancelEnrollment)="cancelling.set(session)"
               />
             </li>
           }

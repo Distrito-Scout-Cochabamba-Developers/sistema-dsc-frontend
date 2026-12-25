@@ -1,27 +1,10 @@
-import { formatDateTimeRange } from '@shared/utils/format-date';
+import { programmingState } from '@shared/components/module-card/module-programming';
+import { sessionWhen } from '@shared/utils/session-when';
 
 import type { HomeSession } from './home.models';
 
-/** Situación de una programación para la persona que la ve. */
-export type HomeSessionState = 'enrolled' | 'open' | 'full' | 'closed';
-
 /** Grupo de la portada en el que se muestra una programación. */
 export type HomeSessionGroup = 'enrolled' | 'other';
-
-/**
- * Situación de una programación según lo que informa el servidor.
- *
- * @param session - Programación.
- */
-export function sessionState(session: HomeSession): HomeSessionState {
-  if (session.isEnrolled) {
-    return 'enrolled';
-  }
-  if (session.isEnrollmentOpen) {
-    return 'open';
-  }
-  return session.status === 'FULL' || session.remainingSeats === 0 ? 'full' : 'closed';
-}
 
 /**
  * Fecha y horario de cada sesión de una programación, en orden.
@@ -29,8 +12,7 @@ export function sessionState(session: HomeSession): HomeSessionState {
  * @param session - Programación.
  */
 export function sessionDates(session: HomeSession): readonly string[] {
-  const schedules = session.schedules?.length ? session.schedules : [session];
-  return schedules.map(({ startsAt, endsAt }) => formatDateTimeRange(startsAt, endsAt, 'long'));
+  return sessionWhen(session);
 }
 
 /**
@@ -50,7 +32,7 @@ export function homeSessions(
   const isMine = (session: HomeSession) =>
     (pinned.get(session.id) ?? (session.isEnrolled ? 'enrolled' : 'other')) === 'enrolled';
   const comesFirst = (session: HomeSession) =>
-    pinned.has(session.id) || sessionState(session) === 'open';
+    pinned.has(session.id) || programmingState(session) === 'open';
 
   const others = sessions.filter((session) => !isMine(session));
   const kept = new Set(

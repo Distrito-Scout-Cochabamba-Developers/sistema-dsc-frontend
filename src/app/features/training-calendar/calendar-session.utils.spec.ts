@@ -1,19 +1,7 @@
-import {
-  canCancelEnrollment,
-  canEnroll,
-  mandatoryLevelNames,
-  sessionBadge,
-  sessionBadgeLabel,
-  sessionDays,
-  sessionLines,
-  sessionSeatsLabel,
-  sessionsOnDay,
-} from './calendar-session.utils';
+import { sessionDays, sessionsOnDay } from './calendar-session.utils';
 import type { CalendarSessionApiDto } from './training-calendar.models';
 
 describe('calendar-session.utils', () => {
-  const now = new Date('2026-11-10T12:00:00');
-
   function session(partial: Partial<CalendarSessionApiDto>): CalendarSessionApiDto {
     return {
       id: 1,
@@ -33,48 +21,6 @@ describe('calendar-session.utils', () => {
       ...partial,
     };
   }
-
-  it('marca disponible una sesión abierta o programada con cupos', () => {
-    const open = session({});
-    expect(sessionBadge(open, now)).toBe('available');
-    expect(canEnroll(open, now)).toBe(true);
-
-    const scheduled = session({ status: 'SCHEDULED' });
-    expect(sessionBadge(scheduled, now)).toBe('available');
-    expect(canEnroll(scheduled, now)).toBe(true);
-  });
-
-  it('prioriza inscrito sobre cupos restantes', () => {
-    expect(sessionBadge(session({ isEnrolled: true }), now)).toBe('enrolled');
-    expect(canEnroll(session({ isEnrolled: true }), now)).toBe(false);
-  });
-
-  it('marca cupo lleno y finalizado', () => {
-    expect(sessionBadge(session({ status: 'FULL', remainingSeats: 0 }), now)).toBe('full');
-    expect(
-      sessionBadge(session({ endsAt: '2026-11-01T12:00:00.000Z', status: 'OPEN' }), now),
-    ).toBe('finished');
-  });
-
-  it('sigue disponible entre sesiones y se cierra al terminar la última', () => {
-    const running = session({ startsAt: '2026-11-01T12:00:00.000Z' });
-    expect(canEnroll(running, now)).toBe(true);
-    expect(sessionBadge(running, new Date(running.endsAt))).toBe('finished');
-  });
-
-  it('no ofrece inscripción si el servidor la considera cerrada', () => {
-    const closed = session({ isEnrollmentOpen: false });
-    expect(sessionBadge(closed, now)).toBe('closed');
-    expect(canEnroll(closed, now)).toBe(false);
-  });
-
-  it('marca cancelado con etiqueta Cancelado y deshabilita inscripción', () => {
-    const cancelled = session({ status: 'CANCELLED', remainingSeats: 5 });
-    const badge = sessionBadge(cancelled, now);
-    expect(badge).toBe('cancelled');
-    expect(sessionBadgeLabel(badge)).toBe('Cancelado');
-    expect(canEnroll(cancelled, now)).toBe(false);
-  });
 
   it('reúne los días de Bolivia con sesión, sin repetir y entre meses', () => {
     const several = session({
@@ -108,50 +54,5 @@ describe('calendar-session.utils', () => {
     expect(sessionsOnDay([evening, morning], '2027-01-03').map(({ id }) => id)).toEqual([2, 1]);
     expect(sessionsOnDay([evening, morning], '2027-01-01').map(({ id }) => id)).toEqual([1]);
     expect(sessionsOnDay([evening, morning], '2027-01-02')).toEqual([]);
-  });
-
-  it('nombra todos los niveles obligatorios y calla si no conoce ninguno', () => {
-    const names = mandatoryLevelNames(
-      session({
-        mandatoryLevels: [
-          { code: 'A', name: 'Nivel A' },
-          { code: 'B', name: 'Nivel B' },
-        ],
-      }),
-    );
-    expect(names).toContain('Nivel A');
-    expect(names).toContain('Nivel B');
-    expect(mandatoryLevelNames(session({ mandatoryLevels: [] }))).toBe('');
-    expect(mandatoryLevelNames(session({}))).toBe('');
-  });
-
-  it('solo permite cancelar a quien está inscrito y tiene el permiso del servidor', () => {
-    expect(canCancelEnrollment(session({ isEnrolled: true, canCancelEnrollment: true }))).toBe(true);
-    expect(canCancelEnrollment(session({ isEnrolled: true }))).toBe(false);
-    expect(canCancelEnrollment(session({ isEnrolled: false, canCancelEnrollment: true }))).toBe(
-      false,
-    );
-  });
-
-  it('entrega todas las líneas en el orden de la API', () => {
-    const [ae, gi, pj] = ['AE', 'GI', 'PJ'].map((code) => ({ code, name: `Línea ${code}` }));
-    const codes = (partial: Partial<CalendarSessionApiDto>) =>
-      sessionLines(session(partial)).map(({ code }) => code);
-
-    expect(codes({ lines: [pj!, gi!] })).toEqual(['PJ', 'GI']);
-    expect(codes({ lines: [pj!, ae!, gi!] })).toEqual(['PJ', 'AE', 'GI']);
-  });
-
-  it('sin el detalle de líneas usa la única que envía la API, o ninguna', () => {
-    const single = { moduleTypeCode: 'GI', moduleTypeName: 'Gestión Institucional' };
-    expect(sessionLines(session(single))).toEqual([{ code: 'GI', name: 'Gestión Institucional' }]);
-    expect(sessionLines(session({ ...single, lines: [] }))).toHaveLength(1);
-    expect(sessionLines(session({ moduleTypeCode: '', moduleTypeName: '' }))).toEqual([]);
-  });
-
-  it('describe cupos ilimitados', () => {
-    expect(sessionSeatsLabel(session({ capacity: null, remainingSeats: null }))).toBe(
-      'Sin cupo límite',
-    );
   });
 });

@@ -1,45 +1,10 @@
 import type { SubmissionBlocker } from '@core/models/submission-blocker';
+import type { ModuleProgramming } from '@shared/components/module-card/module-programming';
 import type { SubmissionStepInput } from '@shared/components/indicators/submission-stepper/submission-stepper';
 import type { StatusBadgeCode } from '@shared/components/ui-elements/status-badge/status-badge';
 
-/** Línea o nivel de formación. */
-export interface HomeCatalogItem {
-  readonly code: string;
-  readonly name: string;
-}
-
-/** Fecha y horario de una sesión. */
-export interface HomeSchedule {
-  readonly startsAt: string;
-  readonly endsAt: string;
-}
-
-/** Programación del calendario, con lo necesario para decidir la inscripción desde la portada. */
-export interface HomeSession {
-  readonly id: number;
-  /** Id del módulo de formación en texto. */
-  readonly moduleCode: string;
-  readonly moduleName: string;
-  /** Línea principal del módulo; se usa si faltan `lines`. */
-  readonly moduleTypeCode?: string;
-  readonly moduleTypeName?: string;
-  /** Líneas de formación del módulo; ausente en un backend anterior. */
-  readonly lines?: readonly HomeCatalogItem[];
-  /** Niveles que piden el módulo como obligatorio; ausente en un backend anterior. */
-  readonly mandatoryLevels?: readonly HomeCatalogItem[];
-  /** Sesiones no canceladas, en orden; ausente en un backend anterior. */
-  readonly schedules?: readonly HomeSchedule[];
-  readonly startsAt: string;
-  readonly endsAt: string;
-  readonly location: string | null;
-  readonly status: string;
-  /** Cupos libres; `null` si no hay límite. */
-  readonly remainingSeats: number | null;
-  readonly isEnrolled: boolean;
-  readonly isEnrollmentOpen: boolean;
-  /** Si la persona puede cancelar su inscripción; ausente en un backend anterior. */
-  readonly canCancelEnrollment?: boolean;
-}
+/** Programación del calendario. */
+export type HomeSession = ModuleProgramming;
 
 /** Respuesta al inscribirse a una programación. */
 export interface HomeEnrollment {

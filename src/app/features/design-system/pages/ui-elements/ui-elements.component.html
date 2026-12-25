@@ -12,6 +12,25 @@
     </p>
   </header>
 
+  <!-- MÓDULOS PROGRAMADOS -->
+  <section class="space-y-4">
+    <div>
+      <h2 class="text-lg font-semibold text-dsc-text">Módulos programados</h2>
+      <p class="mt-1 text-sm text-dsc-muted">
+        Minimalista para listas breves y detallada para el calendario.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <app-card title="app-module-card">
+        <app-module-card [programming]="programming">
+          <app-button label="Inscribirme" />
+        </app-module-card>
+      </app-card>
+      <app-module-detail-card [programming]="programming" />
+    </div>
+  </section>
+
   <!-- BADGES -->
   <section class="space-y-4">
     <div>

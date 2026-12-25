@@ -36,7 +36,7 @@ describe('Consulta de Secretaría', () => {
     http
       .expectOne({ method: 'GET', url: '/api/v1/calendar/sessions' })
       .flush([
-        { id: 42, moduleName: 'Programación ficticia', startsAt: '2026-11-29T10:00:00-04:00', endsAt: '2026-11-29T12:00:00-04:00', isEnrollmentOpen: true },
+        { id: 42, moduleName: 'Programación ficticia', startsAt: '2099-11-29T10:00:00-04:00', endsAt: '2099-11-29T12:00:00-04:00', isEnrollmentOpen: true, isEnrolled: false, status: 'OPEN', enrolledCount: 4, remainingSeats: 6, location: null },
       ]);
     http.expectOne({ method: 'GET', url: pendingPath }).flush(pending);
     harness.detectChanges();
@@ -85,7 +85,11 @@ describe('Consulta de Secretaría', () => {
     root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     const request = http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments');
     expect(request.request.body).toEqual({ ci: '5556667', extension: null });
+    const occupancy = () => root.querySelector('[data-testid="module-occupancy"]')!.textContent;
+    expect(occupancy()).toMatch(/6 cupos.*4 personas/);
     request.flush({ enrollmentId: 1 });
+    harness.detectChanges();
+    expect(occupancy()).toMatch(/5 cupos.*5 personas/);
   });
 
   it.each([

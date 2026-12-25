@@ -305,6 +305,7 @@ Superficies tranquilas que agrupan sin pesar.
 
 - **Shape:** 12px en `app-card`; 16px en contenedores de página.
 - **Style:** fondo blanco y borde de 1px. Relleno interno de 12, 20 o 24px.
+- **Módulo programado:** dos versiones con los mismos textos. `app-module-card` es la minimalista, sin borde, para listas breves (inicio y Secretaría): nombre, líneas, obligatoriedad, fechas, lugar e inscritos. `app-module-detail-card` es la detallada, para el calendario: añade estado y disertantes. Ambas dicen cuántas personas hay inscritas y cuántos cupos quedan; si no hay límite de cupos, no se menciona.
 - **State card:** variante teñida para información, éxito o error, con título y siguiente acción.
 
 ### Inputs / Fields

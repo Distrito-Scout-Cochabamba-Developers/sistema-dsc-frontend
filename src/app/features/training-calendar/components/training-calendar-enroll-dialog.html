@@ -23,7 +23,7 @@
           <dt class="text-dsc-muted">
             {{ lines().length > 1 ? 'Líneas de formación' : 'Línea de formación' }}
           </dt>
-          <dd><app-training-calendar-lines [lines]="lines()" /></dd>
+          <dd><app-training-lines [lines]="lines()" /></dd>
         </div>
       }
       @if (assignedInstructors().length > 0) {

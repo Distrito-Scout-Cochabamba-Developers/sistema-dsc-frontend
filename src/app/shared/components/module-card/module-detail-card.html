@@ -1,0 +1,66 @@
+<article
+  class="flex h-full flex-col gap-4 rounded-2xl border border-dsc-border bg-dsc-background p-5 text-sm text-dsc-text"
+>
+  <div class="flex flex-col gap-2">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      @if (lines().length > 0) {
+        <app-training-lines [lines]="lines()" />
+      }
+      <app-programming-status data-testid="module-status" class="ml-auto" [state]="state()" />
+    </div>
+    <h3 class="m-0 text-lg font-bold text-pretty break-words">{{ programming().moduleName }}</h3>
+    @if (mandatoryLevels(); as levels) {
+      <p data-testid="module-requirement" class="m-0 text-dsc-muted">
+        Obligatorio para {{ levels }}
+      </p>
+    }
+  </div>
+
+  <div class="flex flex-col gap-1">
+    <ul role="list" class="m-0 flex list-none flex-col gap-1 p-0 font-semibold tabular-nums">
+      @for (date of dates(); track $index) {
+        <li data-testid="module-date" [class.font-bold]="date.onDay">
+          {{ date.text }}
+          @if (date.onDay) {
+            <span data-testid="module-on-day" class="whitespace-nowrap text-dsc-dark"
+              >· Este día</span
+            >
+          }
+        </li>
+      }
+    </ul>
+    @if (programming().location) {
+      <p class="m-0 break-words text-dsc-muted">{{ programming().location }}</p>
+    }
+    <p data-testid="module-occupancy" class="m-0 text-dsc-muted tabular-nums">{{ occupancy() }}</p>
+  </div>
+
+  @if (instructors().length > 0) {
+    <ul role="list" aria-label="Disertantes" class="m-0 flex list-none flex-col gap-1.5 p-0">
+      @for (item of instructors(); track $index) {
+        <li class="flex flex-wrap items-center gap-1.5">
+          <span class="font-medium">{{ item.fullName }}</span>
+          <app-instructor-badge [type]="item.type" size="sm" />
+          @if (item.institution) {
+            <span class="text-xs text-dsc-muted">· {{ item.institution }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (state() === 'open') {
+    <app-button class="mt-auto" [ariaLabel]="actionLabel('Inscribirme en')" (clicked)="enroll.emit()"
+      >Inscribirme</app-button
+    >
+  } @else if (canCancel()) {
+    <app-button
+      data-testid="cancel-enrollment"
+      class="mt-auto -ml-4 [&>button]:min-h-11"
+      variant="text"
+      [ariaLabel]="actionLabel('Cancelar inscripción en')"
+      (clicked)="cancelEnrollment.emit()"
+      >Cancelar inscripción</app-button
+    >
+  }
+</article>

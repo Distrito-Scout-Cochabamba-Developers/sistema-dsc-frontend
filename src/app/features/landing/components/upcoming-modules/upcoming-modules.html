@@ -6,116 +6,42 @@
       tabindex="-1"
       [attr.data-session-id]="row.session.id"
       [attr.data-state]="row.state"
-      class="flex flex-col gap-4 py-6 first:pt-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary @lg:flex-row @lg:items-start @lg:justify-between @lg:gap-6"
+      class="py-6 first:pt-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
     >
-      <div class="flex min-w-0 flex-col gap-3 text-sm text-dsc-text">
-        <div class="flex flex-col gap-2">
-          <h3 class="m-0 text-base font-bold text-pretty break-words">
-            {{ row.session.moduleName }}
-          </h3>
-          @if (row.lines.length > 0 || row.requirement) {
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              @if (row.lines.length > 0) {
-                <ul
-                  data-testid="upcoming-module-lines"
-                  class="m-0 flex list-none flex-wrap gap-1.5 p-0"
-                >
-                  @for (line of row.lines; track line.code) {
-                    <li class="relative" [attr.title]="line.name || null">
-                      <app-badge size="sm" [pill]="false" color="primary">
-                        <span data-testid="upcoming-module-line">{{ line.code }}</span>
-                        @if (line.name) {
-                          <span class="sr-only">Línea de formación: {{ line.name }}</span>
-                        }
-                      </app-badge>
-                    </li>
-                  }
-                </ul>
-              }
-              @if (row.requirement; as requirement) {
-                <p
-                  data-testid="upcoming-module-requirement"
-                  [attr.data-requirement]="requirement.kind"
-                  class="m-0 flex items-start gap-1.5"
-                  [class]="
-                    requirement.kind === 'other' ? 'text-dsc-muted' : 'font-semibold text-dsc-dark'
-                  "
-                >
-                  @if (requirement.kind === 'approved') {
-                    <ng-icon
-                      name="lucideCircleCheck"
-                      size="16"
-                      class="mt-0.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                    Ya aprobaste este módulo
-                  } @else if (requirement.kind === 'own') {
-                    <ng-icon name="lucideAward" size="16" class="mt-0.5 shrink-0" aria-hidden="true" />
-                    <span
-                      >Obligatorio para {{ requirement.several ? 'tus niveles' : 'tu nivel' }}:
-                      {{ requirement.levels }}</span
-                    >
-                  } @else {
-                    Obligatorio para {{ requirement.levels }}
-                  }
-                </p>
-              }
-            </div>
-          }
-        </div>
-
-        <div class="flex flex-col gap-1">
-          <ul class="m-0 flex list-none flex-col gap-1 p-0 font-semibold tabular-nums">
-            @for (date of row.dates; track $index) {
-              <li data-testid="upcoming-module-date">{{ date }}</li>
-            }
-          </ul>
-          @if (row.session.location) {
-            <p class="m-0 break-words text-dsc-muted">{{ row.session.location }}</p>
-          }
-          @if (row.seats) {
-            <p data-testid="upcoming-module-seats" class="m-0 text-dsc-muted tabular-nums">
-              {{ row.seats }}
-            </p>
-          }
-        </div>
-      </div>
-
-      @if (canEnroll() && row.state === 'open') {
-        <app-button
-          data-testid="upcoming-module-enroll"
-          class="shrink-0 @lg:w-32 [&_button]:min-h-11"
-          label="Inscribirme"
-          [fullWidth]="true"
-          [loading]="pending().has(row.session.id)"
-          [ariaLabel]="'Inscribirme en ' + row.session.moduleName + ', ' + row.dates[0]"
-          (clicked)="requestEnrollment(row.session, item)"
-        />
-      } @else if (canEnroll() && row.state === 'enrolled' && row.session.canCancelEnrollment) {
-        <div
-          class="flex shrink-0 flex-wrap items-center justify-between gap-x-3 @lg:flex-col @lg:items-end"
-        >
-          <app-badge [color]="badges.enrolled.color" variant="solid">{{
-            badges.enrolled.label
-          }}</app-badge>
+      <app-module-card
+        [programming]="row.session"
+        [levels]="levels()"
+        [approved]="approved().has(+row.session.moduleCode)"
+      >
+        @if (canEnroll() && row.state === 'open') {
           <app-button
-            data-testid="upcoming-module-cancel"
-            class="-my-2.5 -me-4 @lg:my-0 [&_button]:min-h-11"
-            label="Cancelar inscripción"
-            variant="text"
-            [disabled]="pending().has(row.session.id)"
-            [ariaLabel]="'Cancelar inscripción en ' + row.session.moduleName + ', ' + row.dates[0]"
-            (clicked)="cancelEnrollment.emit(row.session)"
+            data-testid="upcoming-module-enroll"
+            class="shrink-0 @lg:w-32 [&_button]:min-h-11"
+            label="Inscribirme"
+            [fullWidth]="true"
+            [loading]="pending().has(row.session.id)"
+            [ariaLabel]="'Inscribirme en ' + row.name"
+            (clicked)="requestEnrollment(row.session, item)"
           />
-        </div>
-      } @else {
-        <app-badge
-          class="shrink-0"
-          [color]="badges[row.state].color"
-          [variant]="row.state === 'enrolled' ? 'solid' : 'soft'"
-          >{{ badges[row.state].label }}</app-badge
-        >
-      }
+        } @else if (canEnroll() && row.canCancel) {
+          <div
+            class="flex shrink-0 flex-wrap items-center justify-between gap-x-3 @lg:flex-col @lg:items-end"
+          >
+            <app-programming-status [state]="row.state" />
+            <app-button
+              data-testid="upcoming-module-cancel"
+              class="-my-2.5 -me-4 @lg:my-0 [&_button]:min-h-11"
+              label="Cancelar inscripción"
+              variant="text"
+              [disabled]="pending().has(row.session.id)"
+              [ariaLabel]="'Cancelar inscripción en ' + row.name"
+              (clicked)="cancelEnrollment.emit(row.session)"
+            />
+          </div>
+        } @else {
+          <app-programming-status [state]="row.state" />
+        }
+      </app-module-card>
     </li>
   }
 </ul>

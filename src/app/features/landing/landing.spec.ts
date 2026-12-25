@@ -30,6 +30,7 @@ function session(id: number, day: number, extra: object = {}) {
     location: null,
     status: 'OPEN',
     remainingSeats: null,
+    enrolledCount: 0,
     isEnrolled: false,
     isEnrollmentOpen: true,
     ...extra,
@@ -109,7 +110,7 @@ describe('Landing', () => {
   ];
   const enrollButton = (id: number) => row(id).querySelector<HTMLButtonElement>('button');
   const lineCodes = (id: number) =>
-    inRow(id, 'upcoming-module-line').map((line) => line.textContent?.trim());
+    inRow(id, 'module-line-code').map((line) => line.textContent?.trim());
   const cancelButton = (id: number) =>
     row(id).querySelector<HTMLButtonElement>('[data-testid="upcoming-module-cancel"] button');
   const cancelDialog = () =>
@@ -119,7 +120,7 @@ describe('Landing', () => {
   const toasts = () => TestBed.inject(NotificationToastService).toasts();
 
   describe('sin sesión', () => {
-    it('muestra las tres programaciones más cercanas, el acceso y un solo enlace al calendario', async () => {
+    it('muestra solo la programación más cercana, el acceso y un solo enlace al calendario', async () => {
       render();
       await respond({
         [SESSIONS]: [
@@ -138,12 +139,21 @@ describe('Landing', () => {
 
       expect(byTestId('public-home')).not.toBeNull();
       // La 7 ya empezó pero su última sesión sigue pendiente.
-      expect(sessionIds()).toEqual(['7', '2', '3']);
+      expect(sessionIds()).toEqual(['7']);
       expect(calendarLinks()).toHaveLength(1);
       expect(root.querySelector('a[href="/auth/login"]')).not.toBeNull();
     });
 
-    it('informa línea, nivel y fecha de cada programación sin ofrecer la inscripción', async () => {
+    it('prefiere la primera que admite inscripción', async () => {
+      render();
+      await respond({
+        [SESSIONS]: [session(1, 25, { isEnrollmentOpen: false }), session(2, 26)],
+      });
+
+      expect(sessionIds()).toEqual(['2']);
+    });
+
+    it('informa línea, nivel, fecha e inscritos sin ofrecer la inscripción', async () => {
       render();
       await respond({
         [SESSIONS]: [
@@ -153,19 +163,19 @@ describe('Landing', () => {
               { code: 'AE', name: 'Adultos en el Escultismo' },
             ],
             mandatoryLevels: [{ code: 'IM_III', name: 'Insignia de Madera III' }],
+            enrolledCount: 3,
           }),
-          session(2, 26, { isEnrollmentOpen: false }),
-          session(3, 27, { isEnrolled: true, canCancelEnrollment: true }),
         ],
       });
 
       expect(root.querySelectorAll('[data-testid="upcoming-module"] button')).toHaveLength(0);
       expect(lineCodes(1)).toEqual(['PJ', 'AE']);
-      expect(inRow(1, 'upcoming-module-requirement')[0]?.textContent).toContain(
+      expect(inRow(1, 'module-requirement')[0]?.textContent).toContain(
         'Insignia de Madera III',
       );
-      expect(inRow(1, 'upcoming-module-date')[0]?.textContent).toContain('25/11/99');
-      expect([rowState(1), rowState(2)]).toEqual(['open', 'closed']);
+      expect(inRow(1, 'module-date')[0]?.textContent).toContain('25/11/99');
+      expect(inRow(1, 'module-occupancy')[0]?.textContent).toContain('3');
+      expect(rowState(1)).toBe('open');
     });
 
     it('ofrece un acceso directo a Especialidades', async () => {
@@ -539,16 +549,16 @@ describe('Landing', () => {
         ],
       });
 
-      const dates = inRow(1, 'upcoming-module-date').map((item) => item.textContent);
+      const dates = inRow(1, 'module-date').map((item) => item.textContent);
       expect(dates).toHaveLength(3);
       ['20/11/99', '21/11/99', '27/11/99'].forEach((date, index) =>
         expect(dates[index]).toContain(date),
       );
       expect(lineCodes(1)).toEqual(['PJ', 'GI', 'AE']);
-      expect(inRow(1, 'upcoming-module-lines')[0]?.textContent).toContain('Gestión Institucional');
+      expect(inRow(1, 'module-line')[1]?.textContent).toContain('Gestión Institucional');
       expect(lineCodes(2)).toEqual(['GI']);
-      expect(inRow(3, 'upcoming-module-lines')).toHaveLength(0);
-      expect(inRow(2, 'upcoming-module-date')).toHaveLength(1);
+      expect(inRow(3, 'module-line')).toHaveLength(0);
+      expect(inRow(2, 'module-date')).toHaveLength(1);
     });
 
     it('distingue lo obligatorio para el nivel de la persona, para otro nivel y lo ya aprobado', async () => {
@@ -593,7 +603,7 @@ describe('Landing', () => {
         ],
       });
 
-      const requirement = (id: number) => inRow(id, 'upcoming-module-requirement')[0];
+      const requirement = (id: number) => inRow(id, 'module-requirement')[0];
       expect(
         [1, 2, 3, 4, 5].map((id) => requirement(id)?.getAttribute('data-requirement')),
       ).toEqual(['own', 'own', 'other', 'approved', undefined]);

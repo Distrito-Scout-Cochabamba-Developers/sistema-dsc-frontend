@@ -170,7 +170,7 @@ describe('TrainingCalendarPage', () => {
       expect(textOf(otherFixture)).not.toContain('Programar módulo');
     });
 
-    it('muestra lugar y cupos finitos o "Sin cupo límite" en las tarjetas del calendario', () => {
+    it('muestra lugar, inscritos y, solo si hay límite, los cupos que quedan', () => {
       const unlimitedSession: CalendarSessionApiDto = {
         ...openSession,
         id: 43,
@@ -188,9 +188,16 @@ describe('TrainingCalendarPage', () => {
 
       const text = textOf(fixture);
       expect(text).toContain('Casa Scout');
-      expect(text).toContain('1 de 10 cupos');
       expect(text).toContain('https://meet.google.com/scout-cbba');
-      expect(text).toContain('Sin cupo límite');
+      const [limited, unlimited] = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll(
+          '[data-testid="module-occupancy"]',
+        ),
+      ].map((item) => item.textContent);
+      expect(limited).toMatch(/1 cupo/);
+      expect(limited).toContain('9');
+      expect(unlimited).toContain('2');
+      expect(unlimited).not.toMatch(/cupo|límite/);
     });
 
     it('muestra el nombre del disertante y la insignia Interno o Externo en las tarjetas del calendario', () => {
@@ -338,16 +345,16 @@ describe('TrainingCalendarPage', () => {
       fixture.detectChanges();
 
       const root = fixture.nativeElement as HTMLElement;
-      const card = root.querySelector('app-training-calendar-session-card')!;
-      const when = [...card.querySelectorAll('[data-testid="session-when"]')];
+      const card = root.querySelector('app-module-detail-card')!;
+      const when = [...card.querySelectorAll('[data-testid="module-date"]')];
       expect(when).toHaveLength(2);
       expect(when[1]!.textContent).toContain(formatDate(later, 'long'));
       const codesIn = (element: Element) =>
-        [...element.querySelectorAll('[data-testid="session-line-code"]')].map((code) =>
+        [...element.querySelectorAll('[data-testid="module-line-code"]')].map((code) =>
           code.textContent?.trim(),
         );
       expect(codesIn(card)).toEqual(['PJ', 'GI', 'AE']);
-      const line = card.querySelector('[data-testid="session-line"]')!;
+      const line = card.querySelector('[data-testid="module-line"]')!;
       expect(line.getAttribute('title')).toBe('Programa de Jóvenes');
       expect(line.querySelector('.sr-only')?.textContent).toContain('Programa de Jóvenes');
 
@@ -412,7 +419,7 @@ describe('TrainingCalendarPage', () => {
         dayBtn!.click();
         fixture.detectChanges();
 
-        const cards = [...root.querySelectorAll('app-training-calendar-session-card')];
+        const cards = [...root.querySelectorAll('app-module-detail-card')];
         expect(cards).toHaveLength(1);
         expect(cards[0]?.textContent).toContain('Módulo Cancelado E2E');
         expect(cards[0]?.textContent).toContain('Cancelado');
@@ -502,7 +509,7 @@ describe('TrainingCalendarPage', () => {
         await fixture.whenStable();
       };
       const button = (id: string) => byId(id)[0]!.querySelector('button')!;
-      const cards = () => all('app-training-calendar-session-card');
+      const cards = () => all('app-module-detail-card');
       const countOn = (isoDate: string) =>
         Number(day(isoDate).querySelector('[data-testid="day-count"]')?.textContent ?? 0);
       const openCancel = () => click(button('cancel-enrollment'));
@@ -534,16 +541,16 @@ describe('TrainingCalendarPage', () => {
         schedules: [{ startsAt: at('2027-01-03', '08:00'), endsAt: at('2027-01-03', '08:30') }],
       };
       const { byId, cards, click, day, all } = await render([multi, other], false);
-      expect(byId('session-on-day')).toHaveLength(0);
+      expect(byId('module-on-day')).toHaveLength(0);
 
       await click(day('2027-01-03'));
 
       expect(day('2027-01-03').getAttribute('aria-pressed')).toBe('true');
       expect(all('[data-session-id]').map((item) => item.dataset['sessionId'])).toEqual(['8', '7']);
       const [single, several] = cards();
-      expect(single!.querySelector('[data-testid="session-on-day"]')).toBeNull();
-      const lines = [...several!.querySelectorAll('[data-testid="session-when"]')];
-      expect(lines.map((line) => !!line.querySelector('[data-testid="session-on-day"]'))).toEqual([
+      expect(single!.querySelector('[data-testid="module-on-day"]')).toBeNull();
+      const lines = [...several!.querySelectorAll('[data-testid="module-date"]')];
+      expect(lines.map((line) => !!line.querySelector('[data-testid="module-on-day"]'))).toEqual([
         false,
         true,
         true,
@@ -563,7 +570,7 @@ describe('TrainingCalendarPage', () => {
       expect(['2027-01-01', '2027-01-03', '2027-01-04'].map(countOn)).toEqual([1, 0, 0]);
       await click(day('2027-01-01'));
       expect(cards()).toHaveLength(1);
-      expect(byId('session-on-day')).toHaveLength(0);
+      expect(byId('module-on-day')).toHaveLength(0);
     });
 
     it('mantiene en el mes y en la lista una programación ya empezada', async () => {
@@ -593,8 +600,8 @@ describe('TrainingCalendarPage', () => {
         { ...multi, id: 9 },
       ]);
 
-      expect(byId('session-mandatory')).toHaveLength(1);
-      const text = cards()[0]!.querySelector('[data-testid="session-mandatory"]')!.textContent;
+      expect(byId('module-requirement')).toHaveLength(1);
+      const text = cards()[0]!.querySelector('[data-testid="module-requirement"]')!.textContent;
       expect(text).toContain('Insignia de Madera I-II');
       expect(text).toContain('Nivel Grupo');
 
@@ -643,7 +650,7 @@ describe('TrainingCalendarPage', () => {
       expect(page.cancelDialogOpen()).toBe(false);
       expect(page.byId('cancel-enrollment')).toHaveLength(0);
       expect(page.cards()).toHaveLength(2);
-      expect(page.cards()[0]!.textContent).toContain('10 de 10');
+      expect(page.cards()[0]!.textContent).toContain('10 cupos');
       expect(toasts()).toMatchObject([
         { kind: 'success', message: expect.stringContaining(multi.moduleName) },
       ]);

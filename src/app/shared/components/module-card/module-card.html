@@ -1,0 +1,59 @@
+<div class="flex flex-col gap-4 @lg:flex-row @lg:items-start @lg:justify-between @lg:gap-6">
+  <div class="flex min-w-0 flex-col gap-3 text-sm text-dsc-text">
+    <div class="flex flex-col gap-2">
+      <h3 class="m-0 text-base font-bold text-pretty break-words">
+        {{ programming().moduleName }}
+      </h3>
+      @if (lines().length > 0 || requirement()) {
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          @if (lines().length > 0) {
+            <app-training-lines [lines]="lines()" />
+          }
+          @if (requirement(); as requirement) {
+            <p
+              data-testid="module-requirement"
+              [attr.data-requirement]="requirement.kind"
+              class="m-0 flex items-start gap-1.5"
+              [class]="
+                requirement.kind === 'other' ? 'text-dsc-muted' : 'font-semibold text-dsc-dark'
+              "
+            >
+              @if (requirement.kind === 'approved') {
+                <ng-icon
+                  name="lucideCircleCheck"
+                  size="16"
+                  class="mt-0.5 shrink-0"
+                  aria-hidden="true"
+                />
+                Ya aprobaste este módulo
+              } @else if (requirement.kind === 'own') {
+                <ng-icon name="lucideAward" size="16" class="mt-0.5 shrink-0" aria-hidden="true" />
+                <span
+                  >Obligatorio para {{ requirement.several ? 'tus niveles' : 'tu nivel' }}:
+                  {{ requirement.levels }}</span
+                >
+              } @else {
+                Obligatorio para {{ requirement.levels }}
+              }
+            </p>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <ul role="list" class="m-0 flex list-none flex-col gap-1 p-0 font-semibold tabular-nums">
+        @for (date of dates(); track $index) {
+          <li data-testid="module-date">{{ date.text }}</li>
+        }
+      </ul>
+      @if (programming().location) {
+        <p class="m-0 break-words text-dsc-muted">{{ programming().location }}</p>
+      }
+      <p data-testid="module-occupancy" class="m-0 text-dsc-muted tabular-nums">
+        {{ occupancy() }}
+      </p>
+    </div>
+  </div>
+  <ng-content />
+</div>

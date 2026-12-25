@@ -15,23 +15,24 @@ import {
 } from '@angular/core';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import {
+  enrolledLabel,
+  joinNames,
+  programmingInstructors,
+  programmingLines,
+  seatsLabel,
+} from '@shared/components/module-card/module-programming';
+import { TrainingLines } from '@shared/components/module-card/training-lines';
 import { SummaryList, type SummaryItem } from '@shared/components/summary-list';
 import { InstructorBadgeComponent } from '@shared/components/ui-elements/instructor-badge/instructor-badge.component';
 import { sessionWhen } from '@shared/utils/session-when';
 
-import {
-  assignedCalendarInstructors,
-  mandatoryLevelNames,
-  sessionLines,
-  sessionSeatsLabel,
-} from '../calendar-session.utils';
 import type { CalendarSessionApiDto } from '../training-calendar.models';
-import { TrainingCalendarLines } from './training-calendar-lines';
 
 @Component({
   selector: 'app-training-calendar-enroll-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, InstructorBadgeComponent, SummaryList, TrainingCalendarLines],
+  imports: [ButtonComponent, InstructorBadgeComponent, SummaryList, TrainingLines],
   templateUrl: './training-calendar-enroll-dialog.html',
   styles: `
     :host {
@@ -70,12 +71,12 @@ export class TrainingCalendarEnrollDialog {
 
   protected readonly assignedInstructors = computed(() => {
     const session = this.session();
-    return session ? assignedCalendarInstructors(session) : [];
+    return session ? programmingInstructors(session) : [];
   });
 
   protected readonly lines = computed(() => {
     const session = this.session();
-    return session ? sessionLines(session) : [];
+    return session ? programmingLines(session) : [];
   });
 
   protected readonly summaryItems = computed<readonly SummaryItem[]>(() => {
@@ -84,13 +85,15 @@ export class TrainingCalendarEnrollDialog {
       return [];
     }
 
-    const mandatoryLevels = mandatoryLevelNames(session);
+    const mandatoryLevels = joinNames(session.mandatoryLevels ?? []);
+    const seats = seatsLabel(session);
     const items: SummaryItem[] = [
       { label: 'Módulo', value: session.moduleName },
       ...(mandatoryLevels ? [{ label: 'Obligatorio para', value: mandatoryLevels }] : []),
       { label: 'Cuándo', value: sessionWhen(session) },
       ...(session.location ? [{ label: 'Lugar', value: session.location }] : []),
-      { label: 'Cupos', value: sessionSeatsLabel(session) },
+      ...(seats ? [{ label: 'Cupos', value: seats }] : []),
+      { label: 'Inscritos', value: enrolledLabel(session) },
     ];
 
     return items;

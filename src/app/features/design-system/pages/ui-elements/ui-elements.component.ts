@@ -20,6 +20,9 @@ import {
   AuditTimelineComponent,
   type AuditTimelineEvent
 } from '../../../../shared/components/ui-elements/audit-timeline/audit-timeline.component';
+import { ModuleCard } from '../../../../shared/components/module-card/module-card';
+import { ModuleDetailCard } from '../../../../shared/components/module-card/module-detail-card';
+import type { ModuleProgramming } from '../../../../shared/components/module-card/module-programming';
 
 @Component({
   selector: 'app-ui-elements',
@@ -29,12 +32,41 @@ import {
     AvatarComponent,
     CardComponent,
     ButtonComponent,
-    AuditTimelineComponent
+    AuditTimelineComponent,
+    ModuleCard,
+    ModuleDetailCard,
   ],
   templateUrl: './ui-elements.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class UIElementsComponent {
+  readonly programming: ModuleProgramming = {
+    id: 1,
+    moduleCode: '1',
+    moduleName: 'Primeros auxilios',
+    lines: [
+      { code: 'GI', name: 'Gestión Institucional' },
+      { code: 'PJ', name: 'Programa de Jóvenes' },
+    ],
+    mandatoryLevels: [{ code: 'IM I-II', name: 'Insignia de Madera I-II' }],
+    startsAt: '2099-01-09T20:00:00-04:00',
+    endsAt: '2099-01-09T21:30:00-04:00',
+    location: 'Casa Distrital Cochabamba',
+    status: 'OPEN',
+    enrolledCount: 8,
+    remainingSeats: 12,
+    isEnrolled: false,
+    isEnrollmentOpen: true,
+    instructor: {
+      type: 'INTERNAL',
+      fullName: 'Daniel Vargas',
+      phone: null,
+      institution: null,
+      personId: 1,
+      userId: 1,
+    },
+  };
+
   readonly members = [
     { initials: 'AV', name: 'Alejandro Vargas', status: 'online' as const },
     { initials: 'CM', name: 'Constanza Miranda', status: 'away' as const },

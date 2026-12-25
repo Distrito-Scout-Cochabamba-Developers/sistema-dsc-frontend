@@ -171,17 +171,17 @@ for (const viewport of [
       await openAs(page, '/', { signedIn: true });
 
       const row = homeRow(page, 1);
-      await expect(row.getByTestId('upcoming-module-line')).toHaveText(['AE', 'GI', 'PJ']);
-      await expect(row.getByTestId('upcoming-module-date')).toHaveText([
+      await expect(row.getByTestId('module-line-code')).toHaveText(['AE', 'GI', 'PJ']);
+      await expect(row.getByTestId('module-date')).toHaveText([
         'Viernes 01/01/27, 20:00 a 21:30',
         'Domingo 03/01/27, 09:00 a 12:00',
         'Lunes 04/01/27, 17:00 a 18:00',
       ]);
-      await expect(row.getByTestId('upcoming-module-requirement')).toHaveAttribute(
+      await expect(row.getByTestId('module-requirement')).toHaveAttribute(
         'data-requirement',
         'own',
       );
-      await expect(homeRow(page, 2).getByTestId('upcoming-module-requirement')).toHaveAttribute(
+      await expect(homeRow(page, 2).getByTestId('module-requirement')).toHaveAttribute(
         'data-requirement',
         'other',
       );
@@ -229,7 +229,7 @@ for (const viewport of [
     test('la portada pública no ofrece inscribirse', async ({ page }) => {
       await openAs(page, '/', { signedIn: false });
 
-      await expect(page.getByTestId('upcoming-module')).toHaveCount(2);
+      await expect(page.getByTestId('upcoming-module')).toHaveCount(1);
       await expect(page.getByTestId('upcoming-module-enroll')).toHaveCount(0);
       await expectNoHorizontalOverflow(page);
     });
@@ -240,18 +240,18 @@ for (const viewport of [
       await page.getByRole('button', { name: 'Mes siguiente' }).click();
 
       for (const day of ['01/01/27', '03/01/27', '04/01/27', '06/01/27']) {
-        await expect(page.getByRole('button', { name: `${day}, 1 ` })).toBeVisible();
+        await expect(page.getByRole('button', { name: `${day}, 1 programación` })).toBeVisible();
       }
       await expect(page.getByRole('button', { name: /02\/01\/27$/ })).toBeVisible();
 
-      await page.getByRole('button', { name: '03/01/27' }).click();
-      const card = page.locator('app-training-calendar-session-card');
+      await page.getByRole('button', { name: '03/01/27, 1 programación' }).click();
+      const card = page.locator('app-module-detail-card');
       await expect(card).toHaveCount(1);
-      await expect(card.getByTestId('session-line-code')).toHaveText(['AE', 'GI', 'PJ']);
-      await expect(card.getByTestId('session-mandatory')).toContainText(WOOD_BADGE.name);
-      await expect(card.getByTestId('session-when')).toHaveCount(3);
+      await expect(card.getByTestId('module-line-code')).toHaveText(['AE', 'GI', 'PJ']);
+      await expect(card.getByTestId('module-requirement')).toContainText(WOOD_BADGE.name);
+      await expect(card.getByTestId('module-date')).toHaveCount(3);
       await expect(
-        card.getByTestId('session-when').filter({ has: page.getByTestId('session-on-day') }),
+        card.getByTestId('module-date').filter({ has: page.getByTestId('module-on-day') }),
       ).toContainText('03/01/27');
       await expectNoHorizontalOverflow(page);
     });
@@ -259,7 +259,7 @@ for (const viewport of [
     test('el calendario inscribe con confirmación y permite cancelar', async ({ page }) => {
       const writes = await openAs(page, '/calendario', { signedIn: true });
       const card = page
-        .locator('app-training-calendar-session-card')
+        .locator('app-module-detail-card')
         .filter({ hasText: 'Primeros auxilios' });
 
       await card.getByRole('button', { name: 'Inscribirme' }).click();

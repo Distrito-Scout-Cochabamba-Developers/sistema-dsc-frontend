@@ -24,6 +24,7 @@ import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ModuleDetailCard } from '@shared/components/module-card/module-detail-card';
 import { CancelEnrollmentDialog } from '@shared/components/overlays/cancel-enrollment-dialog/cancel-enrollment-dialog';
 import { StateCard } from '@shared/components/state-card';
 import { boliviaToday } from '@shared/utils/bolivia-today';
@@ -34,7 +35,6 @@ import { isoDateTimeToLocalDate, shiftMonth } from './calendar-month.utils';
 import { canEnroll, sessionsOnDay } from './calendar-session.utils';
 import { TrainingCalendarEnrollDialog } from './components/training-calendar-enroll-dialog';
 import { TrainingCalendarMonth } from './components/training-calendar-month';
-import { TrainingCalendarSessionCard } from './components/training-calendar-session-card';
 import { TrainingCalendarService } from './services/training-calendar';
 import type {
   CalendarSessionApiDto,
@@ -47,11 +47,11 @@ import type {
   imports: [
     ButtonComponent,
     CancelEnrollmentDialog,
+    ModuleDetailCard,
     RouterLink,
     StateCard,
     TrainingCalendarEnrollDialog,
     TrainingCalendarMonth,
-    TrainingCalendarSessionCard,
   ],
   templateUrl: './training-calendar-page.html',
 })
