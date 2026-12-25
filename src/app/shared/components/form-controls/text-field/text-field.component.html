@@ -57,12 +57,15 @@
   <!-- ====================================== -->
 
   <div
-    class="flex min-h-[40px] items-center gap-2
+    class="flex items-center gap-2
            overflow-hidden rounded-lg border
            focus-within:border-dsc-primary
            focus-within:ring-2
            focus-within:ring-dsc-primary/20
            bg-dsc-background px-3 transition-all duration-200"
+
+    [class.min-h-[40px]]="size() === 'md'"
+    [class.min-h-12]="size() === 'lg'"
 
     [class.border-dsc-border]="status() === 'default' && !focusedDemo()"
     [class.border-dsc-primary]="status() === 'default' && focusedDemo()"
@@ -149,11 +152,14 @@
       [attr.aria-describedby]="effectiveAriaDescribedBy()"
 
       class="min-w-0 flex-1 bg-transparent py-2
-            text-sm text-dsc-text outline-none
+            text-dsc-text outline-none
             placeholder:text-dsc-muted
             disabled:cursor-not-allowed
             disabled:text-dsc-muted
             read-only:cursor-default"
+      [class.text-sm]="size() === 'md'"
+      [class.text-base]="size() === 'lg'"
+      [class.[&::-webkit-search-cancel-button]:hidden]="clearLabel()"
 
       (input)="onInput($event)"
       (blur)="onBlur()"
@@ -165,6 +171,29 @@
       <span class="shrink-0 text-xs text-dsc-muted">
         {{ suffix() }}
       </span>
+    }
+
+
+    <!-- Vaciar -->
+    @if (clearLabel() && value() && !disabled() && !readonlyMode()) {
+      <button
+        type="button"
+        data-testid="text-field-clear"
+        class="-mr-3 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg
+               text-dsc-muted hover:text-dsc-primary-hover
+               focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-dsc-primary"
+        [attr.aria-label]="clearLabel()"
+        (click)="clear()"
+      >
+        <svg viewBox="0 0 24 24"
+             class="h-5 w-5"
+             fill="none"
+             aria-hidden="true">
+          <path d="M6 6L18 18M18 6L6 18"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round"/>
+        </svg>
+      </button>
     }
 
 

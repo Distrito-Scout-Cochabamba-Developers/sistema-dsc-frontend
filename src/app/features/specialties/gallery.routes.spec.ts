@@ -93,7 +93,7 @@ describe('recorrido del catálogo de especialidades', () => {
     async ({ slug, catalog }) => {
       await open(`/especialidades/${slug}`, 'specialty-card');
 
-      const specialties = buildGallery(catalog, { category: null }).groups.flatMap(
+      const specialties = buildGallery(catalog, { category: null, search: null }).groups.flatMap(
         (group) => group.specialties,
       );
       expect(new Set(specialties)).toEqual(new Set(listSpecialties(catalog)));
@@ -130,7 +130,7 @@ describe('recorrido del catálogo de especialidades', () => {
     await vi.waitFor(() => {
       harness.detectChanges();
       expect(hrefs('specialty-card')).toEqual(
-        buildGallery(SCOUTS_CATALOG, { category: null }).groups.flatMap((group) =>
+        buildGallery(SCOUTS_CATALOG, { category: null, search: null }).groups.flatMap((group) =>
           group.specialties.map((item) => `/especialidades/exploradores/${item.slug}`),
         ),
       );
@@ -194,6 +194,7 @@ describe('recorrido del catálogo de especialidades', () => {
       await vi.waitFor(() => {
         harness.detectChanges();
         expect(all('specialty-card')).toHaveLength(cards);
+        expect(TestBed.inject(Router).currentNavigation()).toBeNull();
       });
     }
 
@@ -255,6 +256,91 @@ describe('recorrido del catálogo de especialidades', () => {
 
       expect(all('specialty-card')).toHaveLength(5);
       expect(pressed()).toEqual([true, false, false]);
+    });
+  });
+
+  describe('búsqueda', () => {
+    const field = () => root().querySelector<HTMLInputElement>('input[type="search"]')!;
+    const slugs = () => hrefs('specialty-card').map((href) => href!.split('/').at(-1));
+    const params = () => TestBed.inject(Router).parseUrl(url()).queryParams;
+
+    function type(text: string): void {
+      field().value = text;
+      field().dispatchEvent(new Event('input'));
+      harness.detectChanges();
+    }
+
+    async function urlHas(expected: Record<string, string>): Promise<void> {
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(params()).toEqual(expected);
+      });
+    }
+
+    it('filtra al escribir y enlaza las fichas sin los filtros', async () => {
+      await open('/especialidades/lobatos', 'specialty-card');
+      type('nudos');
+
+      expect(hrefs('specialty-card')).toEqual(['/especialidades/lobatos/cabuyeria']);
+      await urlHas({ buscar: 'nudos' });
+      expect(slugs()).toEqual(['cabuyeria']);
+    });
+
+    it('conserva lo escrito y la categoría aunque los cambios se encadenen', async () => {
+      await open('/especialidades/lobatos', 'specialty-card');
+      const id = CUBS_CATALOG.categories[0]!.id;
+      type('fot');
+      type('foto ');
+      all('category-option')[0]!.querySelector('button')!.click();
+      type('foto a');
+
+      await urlHas({ buscar: 'foto a', categoria: id });
+      expect(field().value).toBe('foto a');
+    });
+
+    it('sin resultados permite borrar el texto y recupera la categoría', async () => {
+      const id = CUBS_CATALOG.categories[0]!.id;
+      await open(`/especialidades/lobatos?categoria=${id}`, 'specialty-card');
+      const before = slugs();
+      type('zzzz');
+      expect(all('specialty-card')).toHaveLength(0);
+      expect(all('search-empty')).toHaveLength(1);
+
+      all('search-empty')[0]!.querySelector('button')!.click();
+      harness.detectChanges();
+
+      expect(slugs()).toEqual(before);
+      expect(field().value).toBe('');
+      expect(document.activeElement).toBe(field());
+      await urlHas({ categoria: id });
+      expect(slugs()).toEqual(before);
+    });
+
+    it('el botón del campo borra el texto y conserva el foco', async () => {
+      await open('/especialidades/lobatos?buscar=nudos', 'specialty-card');
+      expect(field().value).toBe('nudos');
+      expect(slugs()).toEqual(['cabuyeria']);
+
+      all('text-field-clear')[0]!.click();
+      harness.detectChanges();
+
+      expect(all('specialty-card')).toHaveLength(listSpecialties(CUBS_CATALOG).length);
+      expect(all('text-field-clear')).toHaveLength(0);
+      expect(document.activeElement).toBe(field());
+    });
+
+    it('conserva la búsqueda al volver de una ficha', async () => {
+      TestBed.inject(Router).setUpLocationChangeListener();
+      await open('/especialidades/lobatos', 'specialty-card');
+      type('nudos');
+      await urlHas({ buscar: 'nudos' });
+      all('specialty-card')[0]!.click();
+      await settle('requirement');
+      all('back-link')[0]!.click();
+      await settle('category-group');
+
+      expect(field().value).toBe('nudos');
+      expect(slugs()).toEqual(['cabuyeria']);
     });
   });
 
