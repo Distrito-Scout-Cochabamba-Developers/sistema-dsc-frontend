@@ -18,6 +18,9 @@ test('con marcas puestas, la hoja sale limpia y las marcas siguen después', asy
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByTestId('requirement-print-box').filter({ visible: true })).toHaveCount(9);
   await expect(page.getByTestId('requirement-text').filter({ visible: true })).toHaveCount(9);
+  const [marked, unmarked] = [0, 1].map((i) => page.getByTestId('requirement').nth(i));
+  const background = (el: Element) => getComputedStyle(el).backgroundColor;
+  expect(await marked!.evaluate(background)).toBe(await unmarked!.evaluate(background));
   await expect(page.getByTestId('print-qr')).toBeVisible();
   await expect(page.getByTestId('print-address')).toBeVisible();
   await expect(page.getByTestId('specialty-badge').first()).toBeVisible();

@@ -67,11 +67,11 @@ import { branchTitle, specialtyTitle } from './specialty-previews';
           Especialidades de {{ found.branch.name }}
         </app-back-link>
         <app-specialty-print
-          class="print:float-right print:ml-6 print:pb-4"
+          class="print:float-right print:ml-6 print:pb-2"
           [specialty]="found.specialty"
         />
       </div>
-      <article data-print-sheet class="flex flex-col gap-6 md:gap-8 print:block print:space-y-6">
+      <article data-print-sheet class="flex flex-col gap-6 md:gap-8 print:block print:space-y-4">
         <app-specialty-header
           [specialty]="found.specialty"
           [branchName]="found.branch.name"
