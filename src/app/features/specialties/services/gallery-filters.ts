@@ -1,12 +1,15 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, inject, linkedSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import type { BranchCatalog, SpecialtyCategory, SpecialtyCategoryId } from '../specialty.models';
+import { matchesSearch } from './specialty-search';
 
 /** Filtros de la galería tal como llegan de la URL, sin validar; `null` no restringe. */
 export interface GalleryFilters {
   readonly category: string | null;
+  /** Texto del buscador, tal como se escribió. */
+  readonly search: string | null;
 }
 
 /** Contenido de la galería tras aplicar los filtros. */
@@ -15,11 +18,16 @@ export interface Gallery {
   readonly categories: readonly SpecialtyCategory[];
   /** Categoría aplicada; `null` cuando se muestran todas. */
   readonly category: SpecialtyCategoryId | null;
-  /** Grupos visibles en el orden del manual, con sus fichas en orden alfabético. */
+  /** Texto buscado, sin espacios en los extremos; vacío cuando no se busca. */
+  readonly search: string;
+  /** Grupos visibles en el orden del manual, con sus fichas en orden alfabético; vacío si nada coincide. */
   readonly groups: readonly SpecialtyCategory[];
 }
 
-const PARAMS: Readonly<Record<keyof GalleryFilters, string>> = { category: 'categoria' };
+const PARAMS: Readonly<Record<keyof GalleryFilters, string>> = {
+  category: 'categoria',
+  search: 'buscar',
+};
 
 const byName = new Intl.Collator('es').compare;
 
@@ -31,13 +39,19 @@ const byName = new Intl.Collator('es').compare;
 export function buildGallery(catalog: BranchCatalog, filters: GalleryFilters): Gallery {
   const categories = catalog.categories.filter(({ specialties }) => specialties.length > 0);
   const selected = categories.find(({ id }) => id === filters.category);
+  const search = filters.search?.trim() ?? '';
   return {
     categories,
     category: selected?.id ?? null,
-    groups: (selected ? [selected] : categories).map((category) => ({
-      ...category,
-      specialties: [...category.specialties].sort((a, b) => byName(a.name, b.name)),
-    })),
+    search,
+    groups: (selected ? [selected] : categories)
+      .map((category) => ({
+        ...category,
+        specialties: category.specialties
+          .filter((specialty) => matchesSearch(specialty, search))
+          .sort((a, b) => byName(a.name, b.name)),
+      }))
+      .filter(({ specialties }) => specialties.length > 0),
   };
 }
 
@@ -53,10 +67,13 @@ export class GalleryFilterState {
   private readonly route = inject(ActivatedRoute);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
 
-  /** Filtros leídos de la URL. */
-  readonly filters = computed<GalleryFilters>(() => ({
+  private readonly current = linkedSignal<GalleryFilters>(() => ({
     category: this.params().get(PARAMS.category),
+    search: this.params().get(PARAMS.search),
   }));
+
+  /** Filtros de la URL, con los cambios recientes aplicados sin esperar a la navegación. */
+  readonly filters = this.current.asReadonly();
 
   /**
    * Cambia los filtros indicados y conserva los demás.
@@ -64,8 +81,11 @@ export class GalleryFilterState {
    * Reemplaza la entrada del historial: «atrás» sale de la galería en vez de deshacer filtros.
    */
   update(changes: Partial<GalleryFilters>): void {
+    const filters = { ...this.current(), ...changes };
+    this.current.set(filters);
+    // Se escriben todos: una navegación aún en curso se cancela y perdería su cambio.
     const queryParams = Object.fromEntries(
-      Object.entries(changes).map(([key, value]) => [
+      Object.entries(filters).map(([key, value]) => [
         PARAMS[key as keyof GalleryFilters],
         value || null,
       ]),
