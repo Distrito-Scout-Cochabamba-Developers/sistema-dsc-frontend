@@ -76,6 +76,19 @@ export function findSpecialty(
   return undefined;
 }
 
+/**
+ * Especialidades que los requisitos de una ficha exigen de forma explícita, sin repetir.
+ *
+ * @param catalog - Catálogo de la misma rama que la ficha.
+ */
+export function findPrerequisites(
+  catalog: BranchCatalog,
+  { requirements }: Specialty,
+): readonly Specialty[] {
+  const ids = new Set(requirements.flatMap(({ prerequisiteIds }) => prerequisiteIds ?? []));
+  return listSpecialties(catalog).filter(({ id }) => ids.has(id));
+}
+
 /** URL pública de la insignia; la carpeta sale de la rama para no cruzar homónimas. */
 export function badgeUrl(specialty: Pick<Specialty, 'branch' | 'badge'>): string {
   return `/assets/especialidades/${branchSlug(specialty.branch)}/${specialty.badge}`;
