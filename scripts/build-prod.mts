@@ -60,7 +60,7 @@ for (const { page, imagePath } of pages) {
   writeFileSync(
     file,
     renderPagePreview(indexHtml, page, {
-      url: publicUrl(page.path, origin),
+      url: publicUrl(page.canonicalPath, origin),
       imageUrl: publicUrl(imagePath, origin),
     }),
   );

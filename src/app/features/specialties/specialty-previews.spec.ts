@@ -1,6 +1,6 @@
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
-import { listPagePreviews, renderPagePreview } from './specialty-previews';
+import { listPagePreviews, renderPagePreview, specialtyTitle } from './specialty-previews';
 import type { BranchCatalog, Specialty } from './specialty.models';
 
 const INDEX = `<!doctype html><html lang="es"><head><meta charset="utf-8">
@@ -31,7 +31,7 @@ const pageOf = (catalogs: readonly BranchCatalog[], path: string) =>
 /** Lee el HTML como un receptor que no ejecuta scripts. */
 function read(catalogs: readonly BranchCatalog[], path: string) {
   const html = renderPagePreview(INDEX, pageOf(catalogs, path), {
-    url: `https://dsc.example.org${path}`,
+    url: `https://dsc.example.org${pageOf(catalogs, path).canonicalPath}`,
     imageUrl: 'https://dsc.example.org/insignia.png',
   });
   const page = new DOMParser().parseFromString(html, 'text/html');
@@ -86,6 +86,41 @@ describe('vistas previas de especialidades', () => {
       '/especialidades/lobatos',
       '/especialidades/lobatos/nueva',
     ]);
+  });
+
+  it('una dirección anterior se presenta como la ficha vigente', () => {
+    const catalogs = [
+      { ...catalog(specialty()), aliases: [{ slug: 'antigua', targetSlug: 'nueva' }] },
+    ];
+    const old = read(catalogs, '/especialidades/lobatos/antigua');
+    const current = read(catalogs, '/especialidades/lobatos/nueva');
+    expect(old.html).toBe(current.html);
+    expect(old.meta('og:url')).toBe('https://dsc.example.org/especialidades/lobatos/nueva');
+  });
+
+  it('una ficha retirada y su dirección anterior se presentan como retiro, con el emblema', () => {
+    const catalogs = [
+      {
+        ...catalog(specialty()),
+        aliases: [{ slug: 'radio', targetSlug: 'radioescucha' }],
+        retired: [{ id: 'cubs-radioescucha', slug: 'radioescucha', name: 'Radioescucha' }],
+      },
+    ];
+    const page = pageOf(catalogs, '/especialidades/lobatos/radioescucha');
+    expect(page.title).toMatch(/Radioescucha.*Lobatos/);
+    expect(page.title).not.toBe(specialtyTitle({ name: 'Radioescucha' }, { name: 'Lobatos' }));
+    expect(page.image.source).toBe('/assets/ramas/lobatos.svg');
+    expect(read(catalogs, '/especialidades/lobatos/radio').html).toBe(
+      read(catalogs, '/especialidades/lobatos/radioescucha').html,
+    );
+  });
+
+  it('falla si una dirección anterior no lleva a ninguna ficha de su rama', () => {
+    const broken = {
+      ...catalog(specialty()),
+      aliases: [{ slug: 'antigua', targetSlug: 'no-existe' }],
+    };
+    expect(() => listPagePreviews([broken])).toThrow(/antigua/);
   });
 
   it('escapa el contenido y conserva el resto de la aplicación', () => {
