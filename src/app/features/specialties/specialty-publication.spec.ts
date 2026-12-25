@@ -75,6 +75,19 @@ describe('publicación del catálogo', () => {
     expect(findPublicationIssues(PUBLISHED)).toEqual([]);
   });
 
+  // Los totales del manual van aquí a mano: quitar una ficha del catálogo y de su fuente a la vez
+  // no genera ningún problema de publicación.
+  it.each([
+    { catalog: CUBS_CATALOG, cards: 65, requirements: 411 },
+    { catalog: SCOUTS_CATALOG, cards: 74, requirements: 436 },
+  ])('$catalog.branch publica $cards fichas y $requirements requisitos', (expected) => {
+    const specialties = listSpecialties(expected.catalog);
+    expect(specialties).toHaveLength(expected.cards);
+    expect(specialties.flatMap(({ requirements }) => requirements)).toHaveLength(
+      expected.requirements,
+    );
+  });
+
   it('cada ficha se abre en su propia dirección', () => {
     for (const catalog of PUBLISHED.catalogs) {
       for (const specialty of listSpecialties(catalog)) {
