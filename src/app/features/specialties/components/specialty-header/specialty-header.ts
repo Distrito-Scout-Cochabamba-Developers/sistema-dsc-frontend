@@ -11,16 +11,18 @@ import { SpecialtyBadge } from '../specialty-badge/specialty-badge';
   host: { class: 'block' },
   template: `
     <header
-      class="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:gap-8 sm:text-left"
+      class="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:gap-8 sm:text-left print:flex-row print:items-start print:gap-6 print:text-left"
     >
-      <app-specialty-badge class="size-36 md:size-44" [specialty]="specialty()" />
+      <app-specialty-badge class="size-36 md:size-44 print:size-32" [specialty]="specialty()" />
       <div class="flex min-w-0 flex-col gap-4">
         <h1
           class="text-headline-lg font-bold tracking-tight text-balance text-dsc-text md:text-headline-lg-desktop"
         >
           {{ specialty().name }}
         </h1>
-        <dl class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm sm:justify-start">
+        <dl
+          class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm sm:justify-start print:justify-start"
+        >
           <div class="flex gap-1.5">
             <dt class="text-dsc-muted">Rama</dt>
             <dd data-testid="specialty-branch" class="font-semibold">{{ branchName() }}</dd>

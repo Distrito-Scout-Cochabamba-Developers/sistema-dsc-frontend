@@ -1,5 +1,5 @@
 @if (update(); as change) {
-  <app-requirements-update-notice [update]="change" (dismissed)="acknowledgeUpdate()" />
+  <app-requirements-update-notice class="print:hidden" [update]="change" (dismissed)="acknowledgeUpdate()" />
 }
 
 <div class="flex flex-col gap-3">
@@ -8,9 +8,9 @@
     [markedIds]="markedIds()"
     (markChange)="mark($event)"
   >
-    <app-progress-summary [summary]="summary()" [temporary]="temporary()" />
+    <app-progress-summary class="print:hidden" [summary]="summary()" [temporary]="temporary()" />
   </app-requirement-list>
-  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 print:hidden">
     @if (!temporary()) {
       <p data-testid="progress-privacy" class="text-sm text-dsc-muted">
         Tu progreso se guarda solamente en este navegador. Quien lo use después de ti verá las
@@ -29,7 +29,7 @@
   </div>
 </div>
 
-<div>
+<div class="print:hidden">
   <div role="status">
     @if (summary().state === 'all-marked') {
       <app-completion-message [celebrate]="celebrate()" />
@@ -40,7 +40,7 @@
   }
 </div>
 
-<app-dialog size="sm" [open]="confirmingReset()" (closed)="confirmingReset.set(false)">
+<app-dialog class="print:hidden" size="sm" [open]="confirmingReset()" (closed)="confirmingReset.set(false)">
   <h2 dialog-header class="m-0">¿Reiniciar tus marcas?</h2>
   <p class="text-sm">
     Se quitarán todas las marcas de esta especialidad. Las de otras especialidades no cambian.

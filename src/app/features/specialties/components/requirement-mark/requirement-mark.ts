@@ -5,14 +5,15 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
  *
  * @remarks
  * Local y no `app-checkbox`: su nombre accesible es el texto del requisito, que se presenta aparte,
- * y toda la fila es zona táctil. El contenedor debe ser `relative`.
+ * y toda la fila es zona táctil. El contenedor debe ser `relative`. En papel la sustituye un recuadro
+ * siempre vacío.
  */
 @Component({
   selector: 'app-requirement-mark',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <label class="flex cursor-pointer after:absolute after:inset-0">
+    <label class="flex cursor-pointer after:absolute after:inset-0 print:hidden">
       <input
         type="checkbox"
         data-testid="requirement-mark"
@@ -22,6 +23,11 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         (change)="markedChange.emit($any($event.target).checked)"
       />
     </label>
+    <span
+      data-testid="requirement-print-box"
+      class="hidden size-5 border-2 border-dsc-text print:block"
+      aria-hidden="true"
+    ></span>
   `,
 })
 export class RequirementMark {
