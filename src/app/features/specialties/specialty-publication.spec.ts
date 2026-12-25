@@ -6,10 +6,12 @@ import { specialtyPath } from './services/specialty-urls';
 import { CUBS_SOURCE } from './sources/cubs/cubs.source';
 import { SCOUTS_SOURCE } from './sources/scouts/scouts.source';
 import {
+  APPROVED_EDITIONS,
   findPublicationIssues,
   type Publication,
   type PublicationIssueCode,
 } from './specialty-publication';
+import { SPECIALTY_SUMMARY } from './specialty-summary.generated';
 import {
   SPECIALTY_BRANCHES,
   type BranchCatalog,
@@ -71,16 +73,17 @@ describe('publicación del catálogo', () => {
     expect(findPublicationIssues(PUBLISHED)).toEqual([]);
   });
 
-  // Los totales del manual van aquí a mano: quitar una ficha del catálogo y de su fuente a la vez
-  // no genera ningún problema de publicación.
-  it.each([
-    { catalog: CUBS_CATALOG, cards: 65, requirements: 411 },
-    { catalog: SCOUTS_CATALOG, cards: 74, requirements: 436 },
-  ])('$catalog.branch publica $cards fichas y $requirements requisitos', (expected) => {
-    const specialties = listSpecialties(expected.catalog);
-    expect(specialties).toHaveLength(expected.cards);
-    expect(specialties.flatMap(({ requirements }) => requirements)).toHaveLength(
-      expected.requirements,
+  it('el resumen público coincide con las fichas vigentes y las revisiones aprobadas', () => {
+    expect(SPECIALTY_SUMMARY).toEqual(
+      Object.fromEntries(
+        PUBLISHED.catalogs.map((catalog) => [
+          catalog.branch,
+          {
+            count: listSpecialties(catalog).length,
+            revision: APPROVED_EDITIONS[catalog.branch].revision,
+          },
+        ]),
+      ),
     );
   });
 
@@ -103,6 +106,55 @@ describe('publicación del catálogo', () => {
 });
 
 describe('findPublicationIssues', () => {
+  it('bloquea la baja coordinada de Ecuestre hasta revisar y aprobar la nueva edición', () => {
+    const sports = { ...CUBS_SOURCE.categories.sports };
+    delete sports['cubs-ecuestre'];
+    const source = {
+      ...CUBS_SOURCE,
+      categories: { ...CUBS_SOURCE.categories, sports },
+    };
+    const reduced = {
+      ...withSports((all) => all.filter(({ id }) => id !== 'cubs-ecuestre')),
+      sources: [source, SCOUTS_SOURCE],
+      badgeFiles: cubsBadges((files) => files.filter((file) => file !== 'ecuestre.svg')),
+    };
+    expect(findPublicationIssues(reduced)).toEqual([
+      { branch: 'CUBS', code: 'wrong-card-total', detail: expect.stringContaining('64 de 65') },
+      {
+        branch: 'CUBS',
+        code: 'wrong-requirement-total',
+        detail: expect.stringContaining('404 de 411'),
+      },
+    ]);
+
+    const edition = 'Nueva edición revisada';
+    const next = { ...reduced, sources: [{ ...source, edition }, SCOUTS_SOURCE] };
+    expect(findPublicationIssues(next)).toMatchObject([{ code: 'unapproved-edition' }]);
+    expect(
+      findPublicationIssues(next, {
+        ...APPROVED_EDITIONS,
+        CUBS: { revision: 2, edition, cards: 64, requirements: 404 },
+      }),
+    ).toEqual([]);
+  });
+
+  it('rechaza quitar solo un requisito del catálogo y de la fuente', () => {
+    const { sports } = CUBS_SOURCE.categories;
+    const source = {
+      ...CUBS_SOURCE,
+      categories: {
+        ...CUBS_SOURCE.categories,
+        sports: { ...sports, 'cubs-ecuestre': { ...sports['cubs-ecuestre']!, requirements: 6 } },
+      },
+    };
+    expect(
+      findPublicationIssues({
+        ...edit('cubs-ecuestre', ({ requirements }) => ({ requirements: requirements.slice(1) })),
+        sources: [source, SCOUTS_SOURCE],
+      }),
+    ).toMatchObject([{ branch: 'CUBS', code: 'wrong-requirement-total' }]);
+  });
+
   it.each<[PublicationIssueCode, string, Publication]>([
     [
       'missing-specialty',
@@ -153,7 +205,7 @@ describe('findPublicationIssues', () => {
       { ...PUBLISHED, suggest: (_, item) => (item.id === 'cubs-atleta' ? [item] : []) },
     ],
   ])('señala %s en %s', (code, specialtyId, publication) => {
-    const issues = findPublicationIssues(publication);
+    const issues = findPublicationIssues(publication).filter((issue) => issue.specialtyId);
     expect(issues).toMatchObject([{ branch: 'CUBS', code, specialtyId }]);
     expect(issues[0]!.detail).not.toBe('');
   });

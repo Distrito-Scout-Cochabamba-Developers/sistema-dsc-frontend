@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { parsePublicOrigin, publicUrl } from '../src/app/core/utils/public-url.utils.ts';
-import { CATALOG_SUMMARY, ROOT, listCatalogProblems } from './specialty-catalog.mts';
+import { CATALOG_SUMMARY, ROOT, prepareCatalog } from './specialty-catalog.mts';
 import { IMAGES_PATH, imageFile, listPages, renderPagePreview } from './specialty-previews.mts';
 
 const OUTPUT = join(ROOT, 'dist/sistema-dsc-frontend/browser');
@@ -32,10 +32,7 @@ function readOrigin(): string {
 }
 
 const origin = readOrigin();
-const problems = listCatalogProblems();
-if (problems.length > 0) {
-  fail(`El catálogo de especialidades no se puede publicar:\n  ${problems.join('\n  ')}`);
-}
+prepareCatalog();
 console.log(`Catálogo de especialidades comprobado:\n${CATALOG_SUMMARY}`);
 
 const pages = listPages().map((page) => ({

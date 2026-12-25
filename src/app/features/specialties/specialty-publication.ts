@@ -2,11 +2,34 @@ import { listSpecialties } from './services/branch-specialties';
 import { relatedSpecialties } from './services/related-specialties';
 import type { BranchSource, SourceCard } from './sources/specialty-source.models';
 import { findCatalogIssues, type CatalogIssue, type CatalogIssueCode } from './specialty-integrity';
-import type { BranchCatalog, Specialty, SpecialtyBranchCode } from './specialty.models';
+import {
+  SPECIALTY_BRANCHES,
+  type BranchCatalog,
+  type Specialty,
+  type SpecialtyBranchCode,
+} from './specialty.models';
+
+/** Cobertura aprobada por rama, independiente de las fichas y sus referencias individuales. */
+export interface ApprovedEdition {
+  /** Aumentar al cambiar los requisitos, incluso si los totales no varían. */
+  readonly revision: number;
+  readonly edition: string;
+  readonly cards: number;
+  readonly requirements: number;
+}
+
+/** Totales cotejados con cada manual. Solo se modifican al revisar una edición. */
+export const APPROVED_EDITIONS: Readonly<Record<SpecialtyBranchCode, ApprovedEdition>> = {
+  CUBS: { revision: 1, edition: 'Tercera edición, junio de 2024', cards: 65, requirements: 411 },
+  SCOUTS: { revision: 1, edition: 'Aprobado en junio de 2024', cards: 74, requirements: 436 },
+};
 
 /** Motivo por el que el conjunto publicado no corresponde a sus fuentes o recursos. */
 export type PublicationIssueCode =
   | CatalogIssueCode
+  | 'unapproved-edition'
+  | 'wrong-card-total'
+  | 'wrong-requirement-total'
   | 'wrong-categories'
   | 'missing-specialty'
   | 'unregistered-specialty'
@@ -39,14 +62,20 @@ export interface Publication {
  *
  * @returns Un problema por ficha y motivo; vacío si todo es publicable.
  */
-export function findPublicationIssues({
-  catalogs,
-  sources,
-  badgeFiles,
-  suggest = relatedSpecialties,
-}: Publication): PublicationIssue[] {
+export function findPublicationIssues(
+  { catalogs, sources, badgeFiles, suggest = relatedSpecialties }: Publication,
+  approved = APPROVED_EDITIONS,
+): PublicationIssue[] {
   return [
     ...findCatalogIssues(catalogs, ({ branch, badge }) => badgeFiles(branch).includes(badge)),
+    ...SPECIALTY_BRANCHES.flatMap(({ code }) =>
+      editionIssues(
+        code,
+        approved[code],
+        catalogs.find(({ branch }) => branch === code),
+        sources.find(({ branch }) => branch === code),
+      ),
+    ),
     ...sources.flatMap((source) => {
       const catalog = catalogs.find(({ branch }) => branch === source.branch);
       return sourceIssues(source, catalog);
@@ -56,6 +85,41 @@ export function findPublicationIssues({
       ...suggestionIssues(catalog, suggest),
     ]),
   ];
+}
+
+/** Detecta omisiones incluso si se retiran a la vez la ficha, su fuente y su insignia. */
+function editionIssues(
+  branch: SpecialtyBranchCode,
+  expected: ApprovedEdition,
+  catalog: BranchCatalog | undefined,
+  source: BranchSource | undefined,
+): PublicationIssue[] {
+  const issues: PublicationIssue[] = [];
+  if (
+    !expected ||
+    !Number.isSafeInteger(expected.revision) ||
+    expected.revision < 1 ||
+    source?.edition !== expected.edition
+  ) {
+    return [{ branch, code: 'unapproved-edition', detail: source?.edition ?? 'sin fuente' }];
+  }
+  const cards = catalog ? listSpecialties(catalog) : [];
+  const requirements = cards.reduce((sum, item) => sum + item.requirements.length, 0);
+  if (cards.length !== expected.cards) {
+    issues.push({
+      branch,
+      code: 'wrong-card-total',
+      detail: `${expected.edition}: ${cards.length} de ${expected.cards} fichas`,
+    });
+  }
+  if (requirements !== expected.requirements) {
+    issues.push({
+      branch,
+      code: 'wrong-requirement-total',
+      detail: `${expected.edition}: ${requirements} de ${expected.requirements} requisitos`,
+    });
+  }
+  return issues;
 }
 
 /** Resumen de lo que exige la fuente de una rama, para mostrarlo al publicar. */

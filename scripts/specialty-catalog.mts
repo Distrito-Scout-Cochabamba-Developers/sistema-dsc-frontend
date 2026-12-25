@@ -1,5 +1,5 @@
 /** Catálogo de especialidades de la app y sus comprobaciones previas a publicar. */
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,8 +27,10 @@ const { CUBS_SOURCE } = await import('../src/app/features/specialties/sources/cu
 const { SCOUTS_SOURCE } =
   await import('../src/app/features/specialties/sources/scouts/scouts.source.ts');
 const { SPECIALTY_BRANCHES } = await import('../src/app/features/specialties/specialty.models.ts');
-const { findPublicationIssues, summarizeSource } =
+const { APPROVED_EDITIONS, findPublicationIssues, summarizeSource } =
   await import('../src/app/features/specialties/specialty-publication.ts');
+const { listSpecialties } =
+  await import('../src/app/features/specialties/services/branch-specialties.ts');
 
 // Por código, para que una rama nueva sin catálogo o sin fuente no se publique en silencio.
 const CATALOG_BY_BRANCH: Readonly<Record<SpecialtyBranchCode, BranchCatalog>> = {
@@ -71,3 +73,30 @@ export function listCatalogProblems(): readonly string[] {
 
 /** Recuentos comprobados, una línea por rama. */
 export const CATALOG_SUMMARY = SOURCES.map(summarizeSource).join('\n');
+
+/** Genera solo recuentos y revisiones para el navegador; el resto del cotejo queda en Node. */
+export function prepareCatalog(): void {
+  const problems = listCatalogProblems();
+  if (problems.length > 0) {
+    console.error(
+      `El catálogo de especialidades no se puede publicar:\n  ${problems.join('\n  ')}`,
+    );
+    process.exit(1);
+  }
+  const file = join(ROOT, 'src/app/features/specialties/specialty-summary.generated.ts');
+  const lines = CATALOGS.map((catalog) => {
+    const count = listSpecialties(catalog).length;
+    const { revision } = APPROVED_EDITIONS[catalog.branch];
+    return `  ${catalog.branch}: { count: ${count}, revision: ${revision} },`;
+  });
+  const content = [
+    '/** Fichas vigentes y revisión por rama. Generado por scripts/specialty-catalog.mts. */',
+    'export const SPECIALTY_SUMMARY = {',
+    ...lines,
+    '} as const;',
+    '',
+  ].join('\n');
+  if (!existsSync(file) || readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== content) {
+    writeFileSync(file, content);
+  }
+}
