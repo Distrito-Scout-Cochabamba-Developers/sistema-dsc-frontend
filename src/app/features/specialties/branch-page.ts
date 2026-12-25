@@ -19,6 +19,7 @@ import { CategoryFilter } from './components/category-filter/category-filter';
 import { ProgressFilter } from './components/progress-filter/progress-filter';
 import { SpecialtyGallery } from './components/specialty-gallery/specialty-gallery';
 import { SpecialtySearch } from './components/specialty-search/specialty-search';
+import { SurpriseMe } from './components/surprise-me/surprise-me';
 import { type Gallery, GalleryFilterState, buildGallery } from './services/gallery-filters';
 import {
   SpecialtyCatalog,
@@ -47,6 +48,7 @@ import type { Specialty } from './specialty.models';
     SpecialtyGallery,
     SpecialtySearch,
     StateCard,
+    SurpriseMe,
   ],
   providers: [GalleryFilterState],
   host: { class: 'mx-auto block w-full max-w-6xl px-4 py-6 md:px-8 md:py-10' },
@@ -71,7 +73,8 @@ export class BranchPage {
     const branch = this.branch();
     if (!branch || !this.catalog.hasValue()) return undefined;
     const catalog = this.catalog.value();
-    const count = listSpecialties(catalog).length;
+    const specialties = listSpecialties(catalog);
+    const count = specialties.length;
     if (count === 0) return undefined;
     const filters = this.filterState.filters();
     const stateOf = (specialty: Specialty) => this.progress.summary(specialty).state;
@@ -83,12 +86,13 @@ export class BranchPage {
     const hiddenByProgress =
       matches === 0 &&
       countMatches(buildGallery(catalog, { ...filters, progress: null }, stateOf)) > 0;
-    const anyStarted = listSpecialties(catalog).some((item) => stateOf(item) !== 'not-started');
+    const anyStarted = specialties.some((item) => stateOf(item) !== 'not-started');
     return {
       name: branch.name,
       theme: BRANCH_THEME[branch.code],
       emblem: emblemUrl(branch),
       count,
+      specialties,
       gallery,
       matches,
       status:
