@@ -9,6 +9,8 @@ import {
   type SpecialtyCategory,
 } from '../specialty.models';
 
+export { badgeUrl, emblemUrl, specialtyPath } from './specialty-urls';
+
 const LOADERS: Record<SpecialtyBranchCode, () => Promise<BranchCatalog>> = {
   CUBS: () => import('../data/cubs/cubs.catalog').then((m) => m.CUBS_CATALOG),
   SCOUTS: () => import('../data/scouts/scouts.catalog').then((m) => m.SCOUTS_CATALOG),
@@ -87,23 +89,4 @@ export function findPrerequisites(
 ): readonly Specialty[] {
   const ids = new Set(requirements.flatMap(({ prerequisiteIds }) => prerequisiteIds ?? []));
   return listSpecialties(catalog).filter(({ id }) => ids.has(id));
-}
-
-/** URL pública de la insignia; la carpeta sale de la rama para no cruzar homónimas. */
-export function badgeUrl(specialty: Pick<Specialty, 'branch' | 'badge'>): string {
-  return `/assets/especialidades/${branchSlug(specialty.branch)}/${specialty.badge}`;
-}
-
-/** URL pública del emblema de la rama. */
-export function emblemUrl({ slug }: SpecialtyBranch): string {
-  return `/assets/ramas/${slug}.svg`;
-}
-
-/** Ruta de la ficha dentro de su propia rama. */
-export function specialtyPath(specialty: Pick<Specialty, 'branch' | 'slug'>): string {
-  return `/especialidades/${branchSlug(specialty.branch)}/${specialty.slug}`;
-}
-
-function branchSlug(code: SpecialtyBranchCode): string {
-  return SPECIALTY_BRANCHES.find((branch) => branch.code === code)!.slug;
 }

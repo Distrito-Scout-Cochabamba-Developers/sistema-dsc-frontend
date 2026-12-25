@@ -1,0 +1,68 @@
+/**
+ * Build de producción: compila la aplicación y escribe un HTML por página de especialidades con sus
+ * metadatos de vista previa. Los argumentos adicionales se pasan a `ng build`.
+ *
+ * Cada página es `<ruta>.html`, no `<ruta>/index.html`: así Cloudflare Pages y nginx la sirven en su
+ * dirección sin redirigir a una barra final.
+ * Ejecutar: pnpm build:prod
+ */
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import { parsePublicOrigin, publicUrl } from '../src/app/core/utils/public-url.utils.ts';
+import { IMAGES_PATH, PAGES, ROOT, imageFile, renderPagePreview } from './specialty-previews.mts';
+
+const OUTPUT = join(ROOT, 'dist/sistema-dsc-frontend/browser');
+
+/** Termina el build con un mensaje, sin la traza de Node. */
+function fail(message: string): never {
+  console.error(`\n${message}\n`);
+  process.exit(1);
+}
+
+function readOrigin(): string {
+  try {
+    return parsePublicOrigin(process.env['DSC_PUBLIC_ORIGIN']);
+  } catch (error) {
+    return fail((error as Error).message);
+  }
+}
+
+const origin = readOrigin();
+const pages = PAGES.map((page) => ({ page, imagePath: `${IMAGES_PATH}/${imageFile(page.image)}` }));
+
+const missing = pages.filter(({ imagePath }) => !existsSync(join(ROOT, 'public', imagePath)));
+if (missing.length > 0) {
+  const paths = missing.map(({ page }) => `  ${page.path}`).join('\n');
+  fail(
+    `Falta la imagen de vista previa de:\n${paths}\nEjecuta \`pnpm previews\` y versiona el resultado.`,
+  );
+}
+
+const build = spawnSync(
+  process.execPath,
+  [
+    join(ROOT, 'node_modules/@angular/cli/bin/ng.js'),
+    'build',
+    '--configuration=production',
+    `--define=DSC_PUBLIC_ORIGIN=${JSON.stringify(origin)}`,
+    ...process.argv.slice(2),
+  ],
+  { cwd: ROOT, stdio: 'inherit' },
+);
+if (build.status !== 0) process.exit(build.status ?? 1);
+
+const indexHtml = readFileSync(join(OUTPUT, 'index.html'), 'utf8');
+for (const { page, imagePath } of pages) {
+  const file = join(OUTPUT, `${page.path}.html`);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(
+    file,
+    renderPagePreview(indexHtml, page, {
+      url: publicUrl(page.path, origin),
+      imageUrl: publicUrl(imagePath, origin),
+    }),
+  );
+}
+console.log(`Vistas previas: ${pages.length} páginas para ${origin}`);

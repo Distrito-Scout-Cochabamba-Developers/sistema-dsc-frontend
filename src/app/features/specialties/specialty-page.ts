@@ -2,10 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   resource,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
@@ -21,6 +23,7 @@ import {
   findPrerequisites,
   findSpecialty,
 } from './services/specialty-catalog';
+import { branchTitle, specialtyTitle } from './specialty-previews';
 
 /**
  * Ficha pública de una especialidad (`/especialidades/:rama/:slug`).
@@ -105,4 +108,15 @@ export class SpecialtyPage {
       found && { ...found, branch, prerequisites: findPrerequisites(catalog, found.specialty) }
     );
   });
+
+  constructor() {
+    const title = inject(Title);
+    effect(() => {
+      if (this.catalog.isLoading()) return;
+      const found = this.match();
+      title.setTitle(
+        found ? specialtyTitle(found.specialty, found.branch) : branchTitle(this.branch()),
+      );
+    });
+  }
 }

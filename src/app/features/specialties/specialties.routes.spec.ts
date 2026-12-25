@@ -170,6 +170,28 @@ describe('ficha pública de especialidad', () => {
     expect(root.querySelectorAll('app-specialty-page a[href*="cabuyeria"]')).toHaveLength(0);
   });
 
+  it('el título del documento sigue a la ficha, a la rama y a una ficha inexistente', async () => {
+    const harness = await RouterTestingHarness.create();
+    const titleAt = async (url: string) => {
+      await harness.navigateByUrl(url);
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(harness.routeNativeElement!.querySelector('[data-testid="skeleton"]')).toBeNull();
+      });
+      return document.title;
+    };
+    const cubs = await titleAt('/especialidades/lobatos/fotografo');
+    expect(cubs).toMatch(/Fotógrafo.*Lobatos/);
+    expect(await titleAt('/especialidades/lobatos/fotografo?q=1')).toBe(cubs);
+    expect(await titleAt('/especialidades/exploradores/fotografo')).toMatch(
+      /Fotógrafo.*Exploradores/,
+    );
+    const branch = await titleAt('/especialidades/lobatos');
+    expect(branch).not.toContain('Fotógrafo');
+    await titleAt('/especialidades/exploradores/fotografo');
+    expect(await titleAt('/especialidades/lobatos/no-existe')).toBe(branch);
+  });
+
   it('si el contenido no carga, permite reintentar', async () => {
     const catalog = TestBed.inject(SpecialtyCatalog);
     vi.spyOn(catalog, 'loadBranch').mockRejectedValueOnce(
