@@ -1,7 +1,7 @@
 ﻿<div class="relative grid min-h-dvh grid-rows-[auto_1fr_auto] bg-dsc-surface text-dsc-text print-sheet:block print-sheet:min-h-0 print-sheet:bg-white">
   <a href="#contenido-principal" (click)="main.focus(); $event.preventDefault()" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-dsc-dark focus:p-3 focus:text-white print-sheet:hidden">Saltar al contenido</a>
   <header class="sticky top-0 z-20 border-b border-dsc-border bg-dsc-background print-sheet:hidden">
-    <div class="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-4 px-4 py-3 md:px-8">
+    <div #headerBar class="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-4 px-4 py-3 md:px-8">
       <a routerLink="/" aria-label="Distrito Scout Cochabamba, inicio"><app-dsc-logo-badge size="md" /></a>
       <!-- Con sesión, en móvil estos enlaces pasan al menú para que el encabezado quepa en una línea. -->
       <nav class="items-center gap-5 text-sm font-medium" [class]="auth.isAuthenticated() ? 'hidden md:flex' : 'flex max-md:order-last max-md:-my-2 max-md:w-full max-md:justify-between'" aria-label="Principal">

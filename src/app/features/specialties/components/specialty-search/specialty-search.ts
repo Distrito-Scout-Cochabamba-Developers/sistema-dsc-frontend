@@ -14,7 +14,7 @@ import { TextFieldComponent } from '@shared/components/form-controls/text-field/
  * Buscador de especialidades que emite mientras se escribe (presentational).
  *
  * @remarks
- * En pantallas táctiles sube al enfocarlo, con la etiqueta bajo el encabezado fijo, para que los
+ * En pantallas táctiles sube al enfocarlo, justo debajo del encabezado fijo, para que los
  * resultados queden sobre el teclado virtual. El padre debe dejar debajo una pantalla de alto.
  */
 @Component({
@@ -22,7 +22,7 @@ import { TextFieldComponent } from '@shared/components/form-controls/text-field/
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TextFieldComponent],
   host: {
-    class: 'block scroll-mt-21 md:max-w-md md:scroll-mt-11',
+    class: 'block scroll-mt-[calc(var(--header-height)+0.5rem)] md:max-w-md',
     '(focusin)': 'revealResults($event)',
   },
   template: `

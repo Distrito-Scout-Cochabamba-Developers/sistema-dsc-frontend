@@ -9,7 +9,7 @@ import type { ProgressSummary as Summary } from '../../services/specialty-progre
   selector: 'app-progress-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ProgressBarComponent],
-  host: { class: 'sticky top-15 z-10 -mx-1 block bg-dsc-surface px-1 py-2' },
+  host: { class: 'sticky top-(--header-height) z-10 -mx-1 block bg-dsc-surface px-1 py-2' },
   template: `
     <p
       #counter

@@ -2,7 +2,18 @@
  * Shell DSC: navbar, contenido y footer alineados al diseño de asistencia.
  * Sin lógica de negocio; solo composición estructural.
  */
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -58,13 +69,17 @@ export interface FeatureNavGroup {
  * @remarks
  * En móvil la navegación vive en un panel desplegable abierto por el botón «Menú»;
  * en escritorio se muestra como sidebar. Ambas vistas consumen `featureGroups`.
+ * Publica en `--header-height` el alto real del encabezado, sin el menú abierto.
  */
 @Component({
   selector: 'app-main-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, RouterLinkActive, RouterOutlet, DscLogoBadge, NgTemplateOutlet, ButtonComponent, ToastContainer, NotificationInbox],
   templateUrl: './main-layout.html',
-  host: { '(document:keydown.escape)': 'onEscape()' },
+  host: {
+    '(document:keydown.escape)': 'onEscape()',
+    '[style.--header-height]': 'headerHeight()',
+  },
 })
 export class MainLayout {
   /** Sesión real hidratada desde JWT (storage + `/me`) o login. */
@@ -103,6 +118,10 @@ export class MainLayout {
 
   /** Estado del menú móvil. */
   protected readonly menuOpen = signal(false);
+
+  private readonly headerBar = viewChild.required<ElementRef<HTMLElement>>('headerBar');
+
+  protected readonly headerHeight = signal<string | null>(null);
 
   private readonly menuButton = viewChild<ButtonComponent>('menuButton');
 
@@ -215,6 +234,14 @@ export class MainLayout {
       )
       .subscribe(() => this.closeMenu());
     effect(() => this.revealedGroupId.set(this.activeGroupId()));
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') return;
+      const bar = this.headerBar().nativeElement;
+      const observer = new ResizeObserver(() => this.headerHeight.set(`${bar.offsetHeight}px`));
+      observer.observe(bar);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
   }
 
   protected isGroupOpen({ id, openByDefault }: FeatureNavGroup): boolean {
