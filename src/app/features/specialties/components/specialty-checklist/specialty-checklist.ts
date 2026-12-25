@@ -61,9 +61,12 @@ export class SpecialtyChecklist {
 
   private readonly summaryView = viewChild.required(ProgressSummary);
 
-  protected mark({ requirementId, marked }: RequirementMarkChange): void {
+  protected mark({ requirementId, marked, source }: RequirementMarkChange): void {
     this.progress.setMark(this.specialty(), requirementId, marked);
     this.celebrate.set(marked && this.summary().state === 'all-marked');
+    if (marked) {
+      afterNextRender(() => this.summaryView().sew(source), { injector: this.injector });
+    }
   }
 
   protected reset(): void {

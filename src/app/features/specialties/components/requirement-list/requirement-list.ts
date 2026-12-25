@@ -8,6 +8,8 @@ import { RequirementMark } from '../requirement-mark/requirement-mark';
 export interface RequirementMarkChange {
   readonly requirementId: string;
   readonly marked: boolean;
+  /** Casilla que se tocó. */
+  readonly source: Element;
 }
 
 /**
@@ -37,13 +39,20 @@ export interface RequirementMarkChange {
       >
         @for (requirement of requirements(); track requirement.id) {
           <li
+            #row
             data-testid="requirement"
             class="relative flex gap-3 px-4 py-4 transition-colors has-checked:bg-dsc-soft has-focus-visible:ring-2 has-focus-visible:ring-dsc-primary has-focus-visible:ring-inset md:gap-4 md:px-5 print:break-inside-avoid print:px-0 print:py-2.5 print:transition-none print:has-checked:bg-transparent"
           >
             <app-requirement-mark
               [marked]="markedIds().has(requirement.id)"
               [labelledBy]="'requisito-' + requirement.id"
-              (markedChange)="markChange.emit({ requirementId: requirement.id, marked: $event })"
+              (markedChange)="
+                markChange.emit({
+                  requirementId: requirement.id,
+                  marked: $event,
+                  source: row.firstElementChild!,
+                })
+              "
             />
             <app-requirement-item
               class="min-w-0 flex-1"

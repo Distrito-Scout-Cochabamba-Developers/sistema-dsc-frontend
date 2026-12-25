@@ -18,7 +18,11 @@ import { BRANCH_THEME } from '../branch-theme';
       class="group flex h-full items-center gap-5 rounded-2xl p-6 no-underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-dsc-primary-hover sm:flex-col sm:justify-center sm:py-10 sm:text-center"
       [class]="theme()"
     >
-      <img class="size-28 shrink-0 object-contain sm:size-44" [src]="emblem()" alt="" />
+      <img
+        class="size-28 shrink-0 origin-top object-contain motion-safe:group-hover:animate-badge-swing motion-safe:group-focus-visible:animate-badge-swing sm:size-44"
+        [src]="emblem()"
+        alt=""
+      />
       <span class="flex min-w-0 flex-col gap-1">
         <span
           data-testid="branch-name"

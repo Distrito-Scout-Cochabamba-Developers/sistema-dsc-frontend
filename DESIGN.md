@@ -335,7 +335,7 @@ Historial vertical con línea de 2px y puntos azules. El valor anterior va tacha
 
 ### Feedback
 
-Esqueletos para la carga, un estado vacío con ícono, explicación y acción opcional, y avisos emergentes abajo en móvil o abajo a la derecha en escritorio. Las transiciones duran 150 a 300ms y solo comunican cambios de estado. Los esqueletos dejan de animarse con movimiento reducido. Excepción: la celebración al marcar todos los requisitos de una especialidad dura 500 y 900ms, una sola vez.
+Esqueletos para la carga, un estado vacío con ícono, explicación y acción opcional, y avisos emergentes abajo en móvil o abajo a la derecha en escritorio. Las transiciones duran 150 a 300ms y solo comunican cambios de estado. Los esqueletos dejan de animarse con movimiento reducido. Excepción: en Especialidades las insignias se mueven como parches de tela. Se balancean al señalarlas (700ms), viajan de la galería a la ficha (600ms), se cosen con una puntada por requisito marcado (unos 700ms) y desfilan en «¡Sorpréndeme!» (3s, se puede saltar o cancelar). La celebración al marcar todos los requisitos dura 500 y 900ms, una sola vez. Con movimiento reducido, nada de esto se desplaza y el sorteo abre la ficha directamente.
 
 ## Do's and Don'ts
 
