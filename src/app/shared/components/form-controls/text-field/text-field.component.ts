@@ -235,6 +235,14 @@ export class TextFieldComponent implements FormValueControl<string> {
   }
 
   /**
+   * Enfoca el input y selecciona todo su contenido, listo para copiarlo.
+   */
+  select(): void {
+    this.focus();
+    this.inputElement().nativeElement.select();
+  }
+
+  /**
    * Vacía el campo y le devuelve el foco, porque el botón desaparece.
    */
   clear(): void {

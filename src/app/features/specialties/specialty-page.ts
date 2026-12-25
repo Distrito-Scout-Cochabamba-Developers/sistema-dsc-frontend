@@ -15,6 +15,7 @@ import { StateCard } from '@shared/components/state-card';
 
 import { BackLink } from './components/back-link/back-link';
 import { RelatedSpecialties } from './components/related-specialties/related-specialties';
+import { SpecialtyActions } from './components/specialty-actions/specialty-actions';
 import { SpecialtyChecklist } from './components/specialty-checklist/specialty-checklist';
 import { SpecialtyHeader } from './components/specialty-header/specialty-header';
 import { SpecialtyCatalog, findBranch, findSpecialty } from './services/specialty-catalog';
@@ -34,6 +35,7 @@ import { branchTitle, specialtyTitle } from './specialty-previews';
     EmptyStateComponent,
     RelatedSpecialties,
     SkeletonComponent,
+    SpecialtyActions,
     SpecialtyChecklist,
     SpecialtyHeader,
     StateCard,
@@ -51,9 +53,12 @@ import { branchTitle, specialtyTitle } from './specialty-previews';
         (action)="catalog.reload()"
       />
     } @else if (match(); as found) {
-      <app-back-link class="mb-2" [to]="'/especialidades/' + found.branch.slug">
-        Especialidades de {{ found.branch.name }}
-      </app-back-link>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <app-back-link [to]="'/especialidades/' + found.branch.slug">
+          Especialidades de {{ found.branch.name }}
+        </app-back-link>
+        <app-specialty-actions [specialty]="found.specialty" />
+      </div>
       <article class="flex flex-col gap-6 md:gap-8">
         <app-specialty-header
           [specialty]="found.specialty"
