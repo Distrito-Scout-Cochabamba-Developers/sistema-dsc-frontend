@@ -2,8 +2,10 @@ import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+
+import { PageTitleStrategy } from '@core/services/page-title.strategy';
 
 import { routes } from '../../app.routes';
 import { SpecialtyCatalog, findSpecialty } from './services/specialty-catalog';
@@ -40,6 +42,7 @@ describe('ficha pública de especialidad', () => {
         provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: TitleStrategy, useExisting: PageTitleStrategy },
       ],
     });
   });
@@ -230,6 +233,8 @@ describe('ficha pública de especialidad', () => {
     expect(branch).not.toContain('Fotógrafo');
     await titleAt('/especialidades/exploradores/fotografo');
     expect(await titleAt('/especialidades/lobatos/no-existe')).toBe(branch);
+    await titleAt('/especialidades/exploradores/fotografo');
+    expect(await titleAt('/auth/login')).not.toContain('Fotógrafo');
   });
 
   it('si el contenido no carga, permite reintentar', async () => {
