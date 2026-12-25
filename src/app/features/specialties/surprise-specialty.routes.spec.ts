@@ -1,15 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../../app.routes';
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
 import { RANDOM_SOURCE } from './services/random-specialty';
-import { SpecialtyCatalog, listSpecialties } from './services/specialty-catalog';
-import { preloadSpecialtyRoutes } from './specialties-routes.testing';
+import { listSpecialties } from './services/branch-specialties';
+import { SpecialtyCatalogService } from './services/specialty-catalog.service';
+import { preloadSpecialtyRoutes, routePage } from './specialties-routes.testing';
 import type { BranchCatalog } from './specialty.models';
 
 /** Mayor valor que puede devolver `Math.random`. */
@@ -36,26 +37,12 @@ describe('abrir una especialidad al azar', () => {
     harness = await RouterTestingHarness.create();
   });
 
-  const find = (id: string) =>
-    harness.routeNativeElement!.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-  const url = () => TestBed.inject(Router).url;
-
-  async function open(path: string, id: string): Promise<void> {
-    await harness.navigateByUrl(path);
-    await settle(id);
-  }
-
-  async function settle(id: string): Promise<void> {
-    await vi.waitFor(() => {
-      harness.detectChanges();
-      expect(find(id)).not.toBeNull();
-    });
-  }
+  const { all, settle, open, url } = routePage(() => harness);
 
   async function surprise(gallery: string, value: number): Promise<string> {
     random = value;
     await open(gallery, 'surprise-me');
-    find('surprise-me')!.querySelector('button')!.click();
+    all('surprise-me')[0]!.querySelector('button')!.click();
     await settle('requirement');
     return url();
   }
@@ -71,7 +58,7 @@ describe('abrir una especialidad al azar', () => {
       })),
       retired: pool.slice(size, size + 3).map(({ id, slug, name }) => ({ id, slug, name })),
     };
-    vi.spyOn(TestBed.inject(SpecialtyCatalog), 'loadBranch').mockResolvedValue(catalog);
+    vi.spyOn(TestBed.inject(SpecialtyCatalogService), 'loadBranch').mockResolvedValue(catalog);
   }
 
   it.each([
@@ -113,7 +100,7 @@ describe('abrir una especialidad al azar', () => {
     serveCubs(0);
     await open('/especialidades/lobatos', 'branch-not-found');
 
-    expect(find('surprise-me')).toBeNull();
+    expect(all('surprise-me')).toHaveLength(0);
   });
 
   it('elige entre toda la rama aunque los filtros no dejen ninguna ficha a la vista', async () => {

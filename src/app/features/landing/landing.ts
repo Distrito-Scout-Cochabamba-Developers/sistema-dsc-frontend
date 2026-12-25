@@ -9,6 +9,7 @@ import { AuthSessionService } from '@core/services/auth-session.service';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 
 import { PersonalHome } from './components/personal-home/personal-home';
+import { SpecialtiesCard } from './components/specialties-card/specialties-card';
 import { UpcomingModules } from './components/upcoming-modules/upcoming-modules';
 import { HomeService } from './services/home.service';
 
@@ -18,7 +19,7 @@ const MAX_SESSIONS = 3;
 @Component({
   selector: 'app-landing',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgIcon, PersonalHome, RouterLink, SkeletonComponent, UpcomingModules],
+  imports: [NgIcon, PersonalHome, RouterLink, SkeletonComponent, SpecialtiesCard, UpcomingModules],
   providers: [provideIcons({ lucideArrowRight, lucideCalendar })],
   templateUrl: './landing.html',
 })

@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 
 import { ProgressBarComponent } from '@shared/components/indicators/progress-bar/progress-bar.component';
 
-import { specialtyPath } from '../../services/specialty-catalog';
-import { PROGRESS_LABELS, type ProgressSummary } from '../../services/specialty-progress';
+import { specialtyPath } from '../../services/specialty-urls';
+import { PROGRESS_LABELS, type ProgressSummary } from '../../services/specialty-progress.service';
 import type { Specialty } from '../../specialty.models';
 import { SpecialtyBadge } from '../specialty-badge/specialty-badge';
 

@@ -2,14 +2,14 @@ import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from
 
 import { ProgressBarComponent } from '@shared/components/indicators/progress-bar/progress-bar.component';
 
-import type { ProgressSummary as Summary } from '../../services/specialty-progress';
+import type { ProgressSummary as Summary } from '../../services/specialty-progress.service';
 
 /** Contador «X de Y», barra y aviso de marcas temporales; sigue a la vista al bajar (presentational). */
 @Component({
   selector: 'app-progress-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ProgressBarComponent],
-  host: { class: 'sticky top-15 z-10 -mx-1 block bg-dsc-surface px-1 py-2' },
+  host: { class: 'sticky top-(--header-height) z-10 -mx-1 block bg-dsc-surface px-1 py-2' },
   template: `
     <p
       #counter

@@ -87,6 +87,16 @@
   }
 }
 
+/* Alto del encabezado fijo. `MainLayout` lo sustituye por el medido. */
+:root {
+  --header-height: 3.75rem;
+}
+
+/* Alto del encabezado fijo. `MainLayout` lo sustituye por el medido. */
+:root {
+  --header-height: 3.75rem;
+}
+
 html,
 body {
   block-size: 100%;

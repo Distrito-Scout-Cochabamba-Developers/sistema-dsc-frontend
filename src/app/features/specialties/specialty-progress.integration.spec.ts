@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import { preloadSpecialtyRoutes } from './specialties-routes.testing';
+import { preloadSpecialtyRoutes, routePage } from './specialties-routes.testing';
 import { SPECIALTIES_ROUTES } from './specialties.routes';
 
 const LOBATOS = '/lobatos/fotografo';
@@ -21,16 +21,9 @@ async function open(url: string) {
     ],
   });
   const harness = await RouterTestingHarness.create();
-  const all = <T extends HTMLElement>(id: string) =>
-    Array.from(harness.routeNativeElement!.querySelectorAll<T>(`[data-testid="${id}"]`));
-
-  async function go(to: string): Promise<void> {
-    await harness.navigateByUrl(to);
-    await vi.waitFor(() => {
-      harness.detectChanges();
-      expect(all('requirement').length).toBeGreaterThan(0);
-    });
-  }
+  const page = routePage(() => harness);
+  const { all } = page;
+  const go = (to: string) => page.open(to, 'requirement');
   await go(url);
 
   const boxes = () => all<HTMLInputElement>('requirement-mark');

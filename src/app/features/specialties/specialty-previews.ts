@@ -1,4 +1,5 @@
-import { badgeUrl, emblemUrl, specialtyPath } from './services/specialty-urls';
+import { listSpecialties } from './services/branch-specialties';
+import { badgeUrl, branchPath, emblemUrl, specialtyPath } from './services/specialty-urls';
 import {
   SPECIALTY_BRANCHES,
   type BranchCatalog,
@@ -70,9 +71,10 @@ export function retiredTitle(
  * @throws {Error} Si una dirección anterior no lleva a una ficha de su rama.
  */
 export function listPagePreviews(catalogs: readonly BranchCatalog[]): readonly PagePreview[] {
-  const branchPages = catalogs.flatMap(({ branch: code, categories, aliases, retired }) => {
+  const branchPages = catalogs.flatMap((catalog) => {
+    const { branch: code, aliases, retired } = catalog;
     const branch = SPECIALTY_BRANCHES.find((item) => item.code === code)!;
-    const specialties = categories.flatMap((category) => category.specialties);
+    const specialties = listSpecialties(catalog);
     if (specialties.length === 0) return [];
     const emblem: PreviewImage = {
       source: emblemUrl(branch),
@@ -99,7 +101,7 @@ export function listPagePreviews(catalogs: readonly BranchCatalog[]): readonly P
     ];
     return [
       {
-        path: `/especialidades/${branch.slug}`,
+        path: branchPath(branch),
         title: branchTitle(branch),
         description: `Insignias y requisitos de las especialidades de ${branch.name}.`,
         image: emblem,

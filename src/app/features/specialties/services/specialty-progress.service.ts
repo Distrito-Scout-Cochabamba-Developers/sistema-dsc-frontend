@@ -54,7 +54,7 @@ export function progressStorageKey({ branch, id }: Pick<Specialty, 'branch' | 'i
  * guardar, las marcas siguen en memoria hasta recargar e `isTemporary` lo indica.
  */
 @Injectable({ providedIn: 'root' })
-export class SpecialtyProgress {
+export class SpecialtyProgressService {
   private readonly cards = signal<ReadonlyMap<string, StoredProgress>>(new Map());
   private readonly blocked = signal(false);
   private readonly unsaved = signal<ReadonlySet<string>>(new Set());

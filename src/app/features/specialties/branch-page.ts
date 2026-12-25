@@ -20,14 +20,13 @@ import { ProgressFilter } from './components/progress-filter/progress-filter';
 import { SpecialtyGallery } from './components/specialty-gallery/specialty-gallery';
 import { SpecialtySearch } from './components/specialty-search/specialty-search';
 import { SurpriseMe } from './components/surprise-me/surprise-me';
-import { type Gallery, GalleryFilterState, buildGallery } from './services/gallery-filters';
-import {
-  SpecialtyCatalog,
-  emblemUrl,
-  findBranch,
-  listSpecialties,
-} from './services/specialty-catalog';
-import { PROGRESS_LABELS, SpecialtyProgress } from './services/specialty-progress';
+import { describeEmptyGallery } from './services/empty-gallery';
+import { type Gallery, buildGallery } from './services/gallery-filters';
+import { GalleryFiltersService } from './services/gallery-filters.service';
+import { listSpecialties } from './services/branch-specialties';
+import { SpecialtyCatalogService, findBranch } from './services/specialty-catalog.service';
+import { emblemUrl } from './services/specialty-urls';
+import { SpecialtyProgressService } from './services/specialty-progress.service';
 import type { Specialty } from './specialty.models';
 
 /**
@@ -50,14 +49,14 @@ import type { Specialty } from './specialty.models';
     StateCard,
     SurpriseMe,
   ],
-  providers: [GalleryFilterState],
+  providers: [GalleryFiltersService],
   host: { class: 'mx-auto block w-full max-w-6xl px-4 py-6 md:px-8 md:py-10' },
   templateUrl: './branch-page.html',
 })
 export class BranchPage {
-  private readonly specialtyCatalog = inject(SpecialtyCatalog);
-  private readonly progress = inject(SpecialtyProgress);
-  protected readonly filterState = inject(GalleryFilterState);
+  private readonly specialtyCatalog = inject(SpecialtyCatalogService);
+  private readonly progress = inject(SpecialtyProgressService);
+  protected readonly filterState = inject(GalleryFiltersService);
 
   /** Segmento de rama de la URL. */
   readonly rama = input.required<string>();
@@ -80,13 +79,9 @@ export class BranchPage {
     const stateOf = (specialty: Specialty) => this.progress.summary(specialty).state;
     const gallery = buildGallery(catalog, filters, stateOf);
     const matches = countMatches(gallery);
-    const category = gallery.categories.find(({ id }) => id === gallery.category);
-    const place = [branch.name, category?.name].filter(Boolean).join(' · ');
-    const progress = gallery.progress && PROGRESS_LABELS[gallery.progress];
     const hiddenByProgress =
       matches === 0 &&
       countMatches(buildGallery(catalog, { ...filters, progress: null }, stateOf)) > 0;
-    const anyStarted = specialties.some((item) => stateOf(item) !== 'not-started');
     return {
       name: branch.name,
       theme: BRANCH_THEME[branch.code],
@@ -96,20 +91,18 @@ export class BranchPage {
       gallery,
       matches,
       status:
-        gallery.search || progress
-          ? `${matches} ${matches === 1 ? 'insignia encontrada' : 'insignias encontradas'}`
+        gallery.search || gallery.progress
+          ? `${matches} ${matches === 1 ? 'especialidad encontrada' : 'especialidades encontradas'}`
           : '',
-      emptyHint: `Buscaste en ${[place, progress].filter(Boolean).join(' · ')}. Prueba con otra palabra.`,
-      emptyByProgress: hiddenByProgress
-        ? {
-            title: anyStarted
-              ? `Ninguna especialidad en «${progress}»`
-              : 'Aún no empezaste ninguna especialidad',
-            hint: anyStarted
-              ? `Buscamos en ${place}${gallery.search ? ` con el texto «${gallery.search}»` : ''}.`
-              : `Abre una ficha de ${branch.name} y marca los requisitos que ya cumpliste.`,
-          }
-        : null,
+      empty:
+        matches === 0
+          ? describeEmptyGallery({
+              branchName: branch.name,
+              gallery,
+              hiddenByProgress,
+              anyStarted: specialties.some((item) => stateOf(item) !== 'not-started'),
+            })
+          : null,
     };
   });
 

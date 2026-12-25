@@ -11,7 +11,7 @@ import {
 import { publicUrl } from '@core/utils/public-url.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 
-import { specialtyPath } from '../../services/specialty-catalog';
+import { specialtyPath } from '../../services/specialty-urls';
 import type { Specialty } from '../../specialty.models';
 
 /** Módulos blancos alrededor del código que exige el estándar QR. */
@@ -104,6 +104,7 @@ export class SpecialtyPrint {
 
 /** Genera el QR como un único trazo SVG: módulos contiguos sin rendijas a cualquier escala. */
 async function draw(url: string): Promise<{ readonly size: number; readonly path: string }> {
+  // `uqr` codifica en el navegador, sin dependencias ni enviar la dirección a un servicio externo.
   const { encode } = await import('uqr');
   const { data, size } = encode(url, { ecc: 'M', border: QUIET_ZONE });
   const path = data.flatMap((row, y) =>

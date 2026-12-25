@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { specialtyPath } from '../../services/specialty-catalog';
+import { specialtyPath } from '../../services/specialty-urls';
 import type { Specialty } from '../../specialty.models';
 import { SpecialtyBadge } from '../specialty-badge/specialty-badge';
 
@@ -38,7 +38,7 @@ import { SpecialtyBadge } from '../specialty-badge/specialty-badge';
             <a
               data-testid="prerequisite-link"
               [routerLink]="path(specialty)"
-              class="group flex scroll-mt-32 items-center gap-4 rounded-xl border border-dsc-border bg-dsc-background px-4 py-3 text-dsc-text no-underline transition-colors hover:border-dsc-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary-hover"
+              class="group flex scroll-mt-[calc(var(--header-height)+4.25rem)] items-center gap-4 rounded-xl border border-dsc-border bg-dsc-background px-4 py-3 text-dsc-text no-underline transition-colors hover:border-dsc-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary-hover"
             >
               <app-specialty-badge class="size-16" [specialty]="specialty" decorative />
               <span

@@ -27,7 +27,7 @@
             Especialidades de {{ found.name }}
           </h1>
           <p data-testid="branch-count" class="mt-1 mb-0 text-body">
-            {{ found.count }} {{ found.count === 1 ? 'insignia' : 'insignias' }}
+            {{ found.count }} {{ found.count === 1 ? 'especialidad' : 'especialidades' }}
           </p>
         </div>
       </header>
@@ -56,14 +56,14 @@
       >
         {{ found.status }}
       </p>
-      @if (found.matches > 0) {
+      @if (!found.empty) {
         <app-specialty-gallery [groups]="found.gallery.groups" />
-      } @else if (found.emptyByProgress; as empty) {
+      } @else if (found.empty.cause === 'progress') {
         <app-empty-state
           data-testid="progress-empty"
           icon="clipboard"
-          [title]="empty.title"
-          [description]="empty.hint"
+          [title]="found.empty.title"
+          [description]="found.empty.hint"
           actionLabel="Ver todas"
           (action)="clearProgress()"
         />
@@ -71,8 +71,8 @@
         <app-empty-state
           data-testid="search-empty"
           icon="search"
-          [title]="'No encontramos «' + found.gallery.search + '»'"
-          [description]="found.emptyHint"
+          [title]="found.empty.title"
+          [description]="found.empty.hint"
           actionLabel="Borrar la búsqueda"
           (action)="clearSearch()"
         />

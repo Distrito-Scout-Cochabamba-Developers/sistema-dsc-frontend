@@ -43,6 +43,17 @@ test('con marcas puestas, la hoja sale limpia y las marcas siguen después', asy
   await expect(page.getByTestId('requirement-mark').and(page.locator(':checked'))).toHaveCount(2);
 });
 
+test('en papel más angosto que un teléfono apaisado tampoco salen los botones', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 559, height: 794 });
+  await open(page, FICHA);
+  await expect(page.getByTestId('print-qr')).toBeAttached();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByTestId('print-qr')).toBeVisible();
+  await expect(page.locator('button').filter({ visible: true })).toHaveCount(0);
+});
+
 test('las demás páginas conservan su encabezado y pie al imprimir', async ({ page }) => {
   await open(page, FICHA);
   await page.getByTestId('back-link').click();

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { emblemUrl } from '../../services/specialty-catalog';
+import { branchPath, emblemUrl } from '../../services/specialty-urls';
 import type { SpecialtyBranch } from '../../specialty.models';
 import { BRANCH_THEME } from '../branch-theme';
 
@@ -14,7 +14,7 @@ import { BRANCH_THEME } from '../branch-theme';
   template: `
     <a
       data-testid="branch-card"
-      [routerLink]="['/especialidades', branch().slug]"
+      [routerLink]="path()"
       class="group flex h-full items-center gap-5 rounded-2xl p-6 no-underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-dsc-primary-hover sm:flex-col sm:justify-center sm:py-10 sm:text-center"
       [class]="theme()"
     >
@@ -38,6 +38,7 @@ export class BranchCard {
   /** Fichas publicadas en la rama. */
   readonly count = input.required<number>();
 
+  protected readonly path = computed(() => branchPath(this.branch()));
   protected readonly theme = computed(() => BRANCH_THEME[this.branch().code]);
   protected readonly emblem = computed(() => emblemUrl(this.branch()));
 }

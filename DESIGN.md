@@ -335,7 +335,7 @@ Historial vertical con línea de 2px y puntos azules. El valor anterior va tacha
 
 ### Feedback
 
-Esqueletos para la carga, un estado vacío con ícono, explicación y acción opcional, y avisos emergentes abajo en móvil o abajo a la derecha en escritorio. Las transiciones duran 150 a 300ms y solo comunican cambios de estado. Los esqueletos dejan de animarse con movimiento reducido.
+Esqueletos para la carga, un estado vacío con ícono, explicación y acción opcional, y avisos emergentes abajo en móvil o abajo a la derecha en escritorio. Las transiciones duran 150 a 300ms y solo comunican cambios de estado. Los esqueletos dejan de animarse con movimiento reducido. Excepción: la celebración al marcar todos los requisitos de una especialidad dura 500 y 900ms, una sola vez.
 
 ## Do's and Don'ts
 

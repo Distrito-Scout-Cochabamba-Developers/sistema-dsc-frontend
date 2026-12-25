@@ -3,14 +3,14 @@ import { encode } from 'uqr';
 
 import { DEFAULT_PUBLIC_ORIGIN } from '@core/utils/public-url.utils';
 
-import { SpecialtyCatalog, findSpecialty } from '../../services/specialty-catalog';
+import { SpecialtyCatalogService, findSpecialty } from '../../services/specialty-catalog.service';
 import type { SpecialtyBranchCode } from '../../specialty.models';
 import { SpecialtyPrint } from './specialty-print';
 
 const QUIET_ZONE = 4;
 
 async function specialty(branch: SpecialtyBranchCode, slug: string) {
-  const catalog = await TestBed.inject(SpecialtyCatalog).loadBranch(branch);
+  const catalog = await TestBed.inject(SpecialtyCatalogService).loadBranch(branch);
   return findSpecialty(catalog, slug)!.specialty;
 }
 

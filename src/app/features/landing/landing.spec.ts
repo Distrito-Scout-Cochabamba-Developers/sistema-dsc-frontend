@@ -153,6 +153,19 @@ describe('Landing', () => {
       expect(byTestId('home-step-action')).toBeNull();
     });
 
+    it('ofrece un acceso directo a Especialidades después de lo que sigue', async () => {
+      signIn();
+      render();
+      await respond();
+
+      const [link, ...others] = all('home-specialties');
+      expect(others).toHaveLength(0);
+      expect(link?.getAttribute('href')).toBe('/especialidades');
+      expect(
+        byTestId('home-step')!.compareDocumentPosition(link!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
     it('cuenta una sola vez un módulo aprobado varias veces', async () => {
       signIn();
       render();

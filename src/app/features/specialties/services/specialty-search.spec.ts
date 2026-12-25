@@ -1,7 +1,7 @@
 import { CUBS_CATALOG } from '../data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from '../data/scouts/scouts.catalog';
 import type { BranchCatalog } from '../specialty.models';
-import { listSpecialties } from './specialty-catalog';
+import { listSpecialties } from './branch-specialties';
 import { matchesSearch } from './specialty-search';
 
 const item = (name: string, ...keywords: string[]) => ({ name, keywords });

@@ -1,12 +1,8 @@
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
-import {
-  findBranch,
-  findPrerequisites,
-  findSpecialty,
-  listSpecialties,
-  specialtyPath,
-} from './services/specialty-catalog';
+import { listSpecialties } from './services/branch-specialties';
+import { findBranch, findPrerequisites, findSpecialty } from './services/specialty-catalog.service';
+import { specialtyPath } from './services/specialty-urls';
 import { CUBS_SOURCE } from './sources/cubs/cubs.source';
 import { SCOUTS_SOURCE } from './sources/scouts/scouts.source';
 import {
@@ -73,6 +69,19 @@ const edit = (id: string, over: (specialty: Specialty) => Partial<Specialty>) =>
 describe('publicación del catálogo', () => {
   it('las dos ramas están completas y sin inconsistencias', () => {
     expect(findPublicationIssues(PUBLISHED)).toEqual([]);
+  });
+
+  // Los totales del manual van aquí a mano: quitar una ficha del catálogo y de su fuente a la vez
+  // no genera ningún problema de publicación.
+  it.each([
+    { catalog: CUBS_CATALOG, cards: 65, requirements: 411 },
+    { catalog: SCOUTS_CATALOG, cards: 74, requirements: 436 },
+  ])('$catalog.branch publica $cards fichas y $requirements requisitos', (expected) => {
+    const specialties = listSpecialties(expected.catalog);
+    expect(specialties).toHaveLength(expected.cards);
+    expect(specialties.flatMap(({ requirements }) => requirements)).toHaveLength(
+      expected.requirements,
+    );
   });
 
   it('cada ficha se abre en su propia dirección', () => {

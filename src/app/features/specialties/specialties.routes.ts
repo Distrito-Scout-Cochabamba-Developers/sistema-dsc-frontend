@@ -1,6 +1,8 @@
 import type { Routes } from '@angular/router';
 
-import { findBranch } from './services/specialty-catalog';
+import { TITLE_SET_BY_PAGE } from '@core/services/page-title.strategy';
+
+import { findBranch } from './services/specialty-catalog.service';
 import { branchTitle } from './specialty-previews';
 
 /** Rutas públicas de `/especialidades`; `:rama` y `:slug` llegan a las páginas como inputs. */
@@ -17,8 +19,9 @@ export const SPECIALTIES_ROUTES: Routes = [
     loadComponent: () => import('./branch-page').then((m) => m.BranchPage),
   },
   {
-    // Sin `title`: la página lo pone cuando tiene la ficha, para no retrasar la navegación.
+    // El título llega con la ficha, para no retrasar la navegación.
     path: ':rama/:slug',
+    title: TITLE_SET_BY_PAGE,
     loadComponent: () => import('./specialty-page').then((m) => m.SpecialtyPage),
   },
 ];

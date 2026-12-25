@@ -17,6 +17,7 @@ import { countModules } from '@shared/utils/count-modules';
 import { homeSteps, isClosed, openBooklets } from '../../home-step';
 import type { HomeBooklet } from '../../home.models';
 import { HomeService } from '../../services/home.service';
+import { SpecialtiesCard } from '../specialties-card/specialties-card';
 import { UpcomingModules } from '../upcoming-modules/upcoming-modules';
 
 const MAX_SESSIONS = 4;
@@ -44,6 +45,7 @@ interface ManagementLink {
     NgIcon,
     RouterLink,
     SkeletonComponent,
+    SpecialtiesCard,
     StatusBadge,
     SubmissionStepper,
     SummaryList,

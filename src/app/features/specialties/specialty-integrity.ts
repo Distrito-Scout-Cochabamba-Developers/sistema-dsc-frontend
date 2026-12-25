@@ -1,3 +1,4 @@
+import { listSpecialties } from './services/branch-specialties';
 import type {
   BranchCatalog,
   RetiredSpecialty,
@@ -73,12 +74,14 @@ export function findCatalogIssues(
   ]);
 }
 
+/** Problemas de las fichas vigentes y retiradas de una rama. */
 function branchIssues(
-  { branch, categories, retired = [] }: BranchCatalog,
+  catalog: BranchCatalog,
   badgeExists: (specialty: Specialty) => boolean,
 ): CatalogIssue[] {
+  const { branch, categories, retired = [] } = catalog;
   const issues: CatalogIssue[] = [];
-  const knownIds = new Set(categories.flatMap((c) => c.specialties.map((s) => s.id)));
+  const knownIds = new Set(listSpecialties(catalog).map(({ id }) => id));
   const seen = {
     id: new Set<string>(),
     slug: new Set<string>(),
@@ -124,6 +127,7 @@ function branchIssues(
   return issues;
 }
 
+/** Problemas de las direcciones anteriores de una rama, que deben llevar a una ficha suya. */
 function aliasIssues(catalog: BranchCatalog, others: readonly BranchCatalog[]): CatalogIssue[] {
   const { branch, aliases = [] } = catalog;
   const issues: CatalogIssue[] = [];
@@ -165,10 +169,8 @@ function aliasIssues(catalog: BranchCatalog, others: readonly BranchCatalog[]): 
 }
 
 /** Direcciones propias de las fichas vigentes y retiradas de una rama. */
-function cardSlugs({ categories, retired = [] }: BranchCatalog): ReadonlySet<string> {
-  return new Set(
-    [...categories.flatMap(({ specialties }) => specialties), ...retired].map(({ slug }) => slug),
-  );
+function cardSlugs(catalog: BranchCatalog): ReadonlySet<string> {
+  return new Set([...listSpecialties(catalog), ...(catalog.retired ?? [])].map(({ slug }) => slug));
 }
 
 type Report = (code: CatalogIssueCode, detail: string) => void;

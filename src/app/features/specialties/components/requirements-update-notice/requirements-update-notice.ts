@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 
-import type { RequirementsUpdate } from '../../services/specialty-progress';
+import type { RequirementsUpdate } from '../../services/specialty-progress.service';
 
 /**
  * Aviso de que los requisitos cambiaron desde las últimas marcas; sigue visible hasta que el

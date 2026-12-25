@@ -5,7 +5,8 @@ import {
   type SpecialtyCategoryId,
 } from '../specialty.models';
 import { relatedSpecialties } from './related-specialties';
-import { SpecialtyCatalog, listSpecialties } from './specialty-catalog';
+import { listSpecialties } from './branch-specialties';
+import { SpecialtyCatalogService } from './specialty-catalog.service';
 
 const specialty = (
   slug: string,
@@ -133,7 +134,7 @@ describe('relatedSpecialties', () => {
   it.each(SPECIALTY_BRANCHES)(
     'cada ficha de $name recibe sugerencias distintas de su rama, sin incluirse',
     async ({ code }) => {
-      const catalog = await new SpecialtyCatalog().loadBranch(code);
+      const catalog = await new SpecialtyCatalogService().loadBranch(code);
       const published = listSpecialties(catalog);
       for (const current of published) {
         const related = relatedSpecialties(catalog, current);

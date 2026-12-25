@@ -1,5 +1,6 @@
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { SCOUTS_CATALOG } from './data/scouts/scouts.catalog';
+import { listSpecialties } from './services/branch-specialties';
 import { listPagePreviews, renderPagePreview, specialtyTitle } from './specialty-previews';
 import type { BranchCatalog, Specialty } from './specialty.models';
 
@@ -44,7 +45,7 @@ describe('vistas previas de especialidades', () => {
   it('cubre /especialidades, cada rama y cada ficha publicada, sin repetir rutas', () => {
     const catalogs = [CUBS_CATALOG, SCOUTS_CATALOG];
     const paths = listPagePreviews(catalogs).map((page) => page.path);
-    const count = catalogs.flatMap((c) => c.categories.flatMap((x) => x.specialties)).length;
+    const count = catalogs.flatMap(listSpecialties).length;
     expect(paths).toHaveLength(count + 3);
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toEqual(
