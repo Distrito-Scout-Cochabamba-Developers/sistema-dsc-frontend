@@ -30,7 +30,8 @@ pnpm start       # http://localhost:4200/
 | ------ | ----------- |
 | `pnpm start` | Servidor de desarrollo |
 | `pnpm build:prod` | Build para publicar, con las vistas previas de `/especialidades` |
-| `pnpm build` | Solo la compilación de Angular, sin vistas previas |
+| `pnpm build` | Validación del catálogo y compilación de Angular, sin vistas previas |
+| `pnpm specialties` | Valida el catálogo y regenera el resumen de ramas |
 | `pnpm previews` | Genera los PNG de vista previa que falten (requiere el Chromium de Playwright) |
 | `pnpm watch` | Build continuo (development) |
 | `pnpm test` | Unit tests (Vitest) |
@@ -40,7 +41,11 @@ pnpm start       # http://localhost:4200/
 
 `pnpm build:prod` escribe un HTML por ficha con sus metadatos, a partir del catálogo versionado. Al añadir una ficha o cambiar una insignia, ejecuta `pnpm previews` y versiona los PNG de `public/assets/vistas-previas`; si falta alguno, el build falla e indica la ficha.
 
-Antes de compilar, `pnpm build:prod` ejecuta las mismas comprobaciones del catálogo que las pruebas y se detiene con la ficha y el motivo. La lista de fichas y sus requisitos esperados está solo en `src/app/features/specialties/sources/`: si una edición añade o quita alguno, actualiza ahí su línea.
+`pnpm start`, `pnpm watch`, `pnpm build` y `pnpm build:prod` validan el catálogo al arrancar. El selector usa `specialty-summary.generated.ts`, con las cantidades de fichas vigentes calculadas y la revisión de cada rama. Si cambias el catálogo con el servidor en marcha, ejecuta `pnpm specialties`. Versiona el resumen generado para que también esté disponible en las pruebas.
+
+Para publicar otra edición, actualiza las referencias por ficha en `src/app/features/specialties/sources/`. Coteja por separado el nombre de la edición y los totales de fichas y requisitos del manual en `APPROVED_EDITIONS` (`specialty-publication.ts`). Incrementa `revision` en la rama correspondiente cuando cambien los requisitos, incluso si se sustituyen sin cambiar el total. Este número impide que una pestaña anterior descarte marcas nuevas; es independiente del formato de almacenamiento. Los totales no sustituyen el cotejo visual del contenido.
+
+El progreso de cada ficha se migra de v1 a una clave v2 al guardar por primera vez. Si falla la escritura, se conserva el original. Al reiniciar o vaciar la ficha, la clave v2 guarda `null` para que una pestaña v1 no restaure marcas anteriores. Tras la migración o el vaciado, una pestaña v1 aún abierta deja de ver ese progreso y sus nuevas marcas quedan fuera de la sincronización: recárgala antes de seguir marcando.
 
 Si el nombre de una ficha cambia su dirección, añade la anterior a `aliases` en `<rama>.catalog.ts`; si se retira, pásala a `retired`. En ambos casos conserva su `id`. Los enlaces ya repartidos seguirán funcionando.
 

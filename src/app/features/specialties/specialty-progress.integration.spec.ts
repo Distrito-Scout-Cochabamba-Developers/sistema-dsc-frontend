@@ -4,11 +4,14 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { progressStorageKey, type StoredProgress } from './services/specialty-progress.service';
 import { preloadSpecialtyRoutes, routePage } from './specialties-routes.testing';
 import { SPECIALTIES_ROUTES } from './specialties.routes';
 
 const LOBATOS = '/lobatos/fotografo';
 const EXPLORADORES = '/exploradores/fotografo';
+const LEGACY_LOBATOS = 'dsc.especialidades.progreso.CUBS.cubs-fotografo';
+const CURRENT_LOBATOS = progressStorageKey({ branch: 'CUBS', id: 'cubs-fotografo' });
 
 /** Abre una ficha con la aplicación recién iniciada, como tras recargar, y expone sus acciones. */
 async function open(url: string) {
@@ -128,20 +131,47 @@ describe('progreso personal en la ficha', () => {
     expect((await open(LOBATOS)).count()).toEqual([0, 7]);
   });
 
+  it('«Entendido» con el aviso abierto no sobrescribe la edición aceptada en otra pestaña', async () => {
+    const initial = await open(LOBATOS);
+    initial.toggle(1);
+    const saved = JSON.parse(localStorage.getItem(CURRENT_LOBATOS)!) as StoredProgress;
+    localStorage.removeItem(CURRENT_LOBATOS);
+    localStorage.setItem(
+      LEGACY_LOBATOS,
+      JSON.stringify({ version: 1, requirementIds: saved.markedIds, markedIds: saved.markedIds }),
+    );
+    const previous = await open(LOBATOS);
+    expect(previous.all('requirements-update')).toHaveLength(1);
+
+    // El usuario pulsa antes de que llegue el evento storage de la revisión posterior.
+    const latest = JSON.stringify({
+      ...saved,
+      revision: saved.revision + 1,
+      requirementIds: [...saved.requirementIds, 'h'],
+      markedIds: [...saved.markedIds, 'h'],
+    });
+    localStorage.setItem(CURRENT_LOBATOS, latest);
+    previous.press('requirements-update-dismiss');
+    expect(previous.all('requirements-update')).toHaveLength(0);
+    expect(previous.count()).toEqual([1, 7]);
+    expect(localStorage.getItem(CURRENT_LOBATOS)).toBe(latest);
+    expect((await open(LOBATOS)).all('requirements-update')).toHaveLength(0);
+  });
+
   it('avisa del cambio de requisitos hasta darlo por leído, sin perder las marcas vigentes', async () => {
     const first = await open(LOBATOS);
     first.toggle(1, 3, 4, 5, 7);
-    const key = Object.keys(localStorage)[0]!;
-    const stored = JSON.parse(localStorage.getItem(key)!);
+    const stored = JSON.parse(localStorage.getItem(CURRENT_LOBATOS)!) as StoredProgress;
     const [replaced, added] = [stored.requirementIds[2], stored.requirementIds[5]];
-    const toPrevious = (ids: string[]) =>
+    const toPrevious = (ids: readonly string[]) =>
       ids.map((id) => (id === replaced ? 'sustituido' : id)).filter((id) => id !== added);
     const previous = JSON.stringify({
-      ...stored,
+      version: 1,
       requirementIds: [...toPrevious(stored.requirementIds), 'retirado'],
       markedIds: toPrevious(stored.markedIds),
     });
-    localStorage.setItem(key, previous);
+    localStorage.removeItem(CURRENT_LOBATOS);
+    localStorage.setItem(LEGACY_LOBATOS, previous);
 
     const page = await open(LOBATOS);
     expect(page.all('requirements-update')).toHaveLength(1);
@@ -154,6 +184,7 @@ describe('progreso personal en la ficha', () => {
 
     const reopened = await open(LOBATOS);
     reopened.toggle(3);
+    expect(localStorage.getItem(LEGACY_LOBATOS)).toBeNull();
     expect(reopened.all('requirements-update')).toHaveLength(1);
     reopened.press('requirements-update-dismiss');
     expect(reopened.all('requirements-update')).toHaveLength(0);
@@ -163,5 +194,45 @@ describe('progreso personal en la ficha', () => {
     const last = await open(LOBATOS);
     expect(last.all('requirements-update')).toHaveLength(0);
     expect(last.count()).toEqual([5, 7]);
+  });
+
+  it('una pestaña v1 no pisa las marcas migradas ni revive el progreso tras reiniciar', async () => {
+    const seed = await open(LOBATOS);
+    seed.toggle(1, 2);
+    const saved = JSON.parse(localStorage.getItem(CURRENT_LOBATOS)!) as StoredProgress;
+    localStorage.removeItem(CURRENT_LOBATOS);
+    const legacyRecord = JSON.stringify({
+      version: 1,
+      requirementIds: saved.requirementIds,
+      markedIds: [saved.markedIds[0]!],
+    });
+    localStorage.setItem(LEGACY_LOBATOS, legacyRecord);
+
+    const page = await open(LOBATOS);
+    expect(page.count()).toEqual([1, 7]);
+    page.toggle(3);
+    expect(page.count()).toEqual([2, 7]);
+    expect(localStorage.getItem(LEGACY_LOBATOS)).toBeNull();
+
+    // La pestaña v1 ya desplegada vuelve a guardar solo su última marca en la clave legada.
+    localStorage.setItem(LEGACY_LOBATOS, legacyRecord);
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: LEGACY_LOBATOS, newValue: legacyRecord }),
+    );
+    expect(page.count()).toEqual([2, 7]);
+    expect((await open(LOBATOS)).count()).toEqual([2, 7]);
+
+    const afterReopen = await open(LOBATOS);
+    afterReopen.press('progress-reset');
+    afterReopen.press('progress-reset-confirm');
+    expect(afterReopen.count()).toEqual([0, 7]);
+    expect(localStorage.getItem(LEGACY_LOBATOS)).toBeNull();
+
+    localStorage.setItem(LEGACY_LOBATOS, legacyRecord);
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: LEGACY_LOBATOS, newValue: legacyRecord }),
+    );
+    expect(afterReopen.count()).toEqual([0, 7]);
+    expect((await open(LOBATOS)).count()).toEqual([0, 7]);
   });
 });
