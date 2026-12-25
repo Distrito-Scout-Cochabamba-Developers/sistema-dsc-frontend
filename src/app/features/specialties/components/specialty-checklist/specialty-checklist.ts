@@ -37,7 +37,7 @@ import { RequirementsUpdateNotice } from '../requirements-update-notice/requirem
     RequirementList,
     RequirementsUpdateNotice,
   ],
-  host: { class: 'flex flex-col gap-6 md:gap-8' },
+  host: { class: 'flex flex-col gap-6 md:gap-8 print:block' },
   templateUrl: './specialty-checklist.html',
 })
 export class SpecialtyChecklist {

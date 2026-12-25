@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Al imprimir una página que contiene `data-print-sheet`, el shell se retira y queda solo la hoja. */
+@custom-variant print-sheet {
+  @media print {
+    :root:has([data-print-sheet]) & {
+      @slot;
+    }
+  }
+}
+
 @theme {
   /* Paleta de marca (fuente de verdad: sistema de diseño DSC) */
   --color-dsc-dark: #005a87;
@@ -89,6 +98,10 @@ body {
   background: var(--color-dsc-surface);
   color: var(--color-dsc-text);
   caret-color: var(--color-dsc-dark);
+
+  @variant print-sheet {
+    background: white;
+  }
 }
 
 ::selection {
