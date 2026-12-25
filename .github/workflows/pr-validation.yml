@@ -37,7 +37,7 @@ jobs:
         run: pnpm lint
 
       - name: Build
-        run: pnpm build
+        run: pnpm build:prod
 
       - name: Unit tests
         run: pnpm exec ng test --watch=false
