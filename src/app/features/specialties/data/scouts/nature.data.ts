@@ -844,12 +844,12 @@ export const SCOUTS_NATURE: readonly Specialty[] = [
     ],
   },
   {
-    id: 'scouts-trasmisionista',
-    slug: 'trasmisionista',
-    name: 'Trasmisionista',
+    id: 'scouts-transmisionista',
+    slug: 'transmisionista',
+    name: 'Transmisionista',
     branch: 'SCOUTS',
     category: 'nature',
-    badge: 'trasmisionista.svg',
+    badge: 'transmisionista.svg',
     description:
       'Adéntrate en el emocionante mundo de las comunicaciones y aprende a usar equipos de transmisión para mantenerte en contacto en diversas situaciones. Desarrolla habilidades en el manejo de radios y otros dispositivos, y comprende la importancia de la comunicación efectiva y segura.',
     keywords: [

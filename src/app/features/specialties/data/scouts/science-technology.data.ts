@@ -399,7 +399,7 @@ export const SCOUTS_SCIENCE_TECHNOLOGY: readonly Specialty[] = [
       {
         id: 'evento-de-juegos',
         title: 'Participación en un Evento de Juegos',
-        text: 'Organizo o participo en una actividad de juegos con amigos o mi manada, practicando el juego limpio y la deportividad, y discutiendo después sobre la experiencia y lo que cada uno aprendió sobre el trabajo en equipo y el respeto a los demás.',
+        text: 'Organizo o participo en una actividad de juegos con amigos o mi patrulla, practicando el juego limpio y la deportividad, y discutiendo después sobre la experiencia y lo que cada uno aprendió sobre el trabajo en equipo y el respeto a los demás.',
       },
       {
         id: 'impacto-de-los-videojuegos',

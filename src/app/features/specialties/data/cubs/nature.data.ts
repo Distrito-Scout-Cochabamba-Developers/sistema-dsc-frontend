@@ -258,7 +258,7 @@ export const CUBS_NATURE: readonly Specialty[] = [
     category: 'nature',
     badge: 'entomologo.svg',
     description:
-      'Saber cómo viven los insectos en ese maravilloso mundo en el que viven es tú puedes descubrir.',
+      'Saber cómo viven los insectos en ese maravilloso mundo en el que viven es algo que tú puedes descubrir.',
     keywords: [
       'insectos',
       'bichos',

@@ -21,5 +21,5 @@ export const SCOUTS_NATURE_CARDS: SourceCards = {
   'scouts-ornitologo': { page: 80, requirements: 6 },
   'scouts-pescador': { page: 81, requirements: 6 },
   'scouts-orientacion': { page: 82, requirements: 6 },
-  'scouts-trasmisionista': { page: 83, requirements: 5 },
+  'scouts-transmisionista': { page: 83, requirements: 5 },
 };
