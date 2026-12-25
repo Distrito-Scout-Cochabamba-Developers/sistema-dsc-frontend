@@ -19,4 +19,6 @@ export const CUBS_CATALOG: BranchCatalog = {
     { id: 'service', name: 'Servicio a los Demás', specialties: CUBS_SERVICE },
     { id: 'nature', name: 'Vida en Naturaleza', specialties: CUBS_NATURE },
   ],
+  aliases: [],
+  retired: [],
 };
