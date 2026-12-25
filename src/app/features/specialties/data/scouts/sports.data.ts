@@ -179,7 +179,7 @@ export const SCOUTS_SPORTS: readonly Specialty[] = [
         title: 'Práctica con un Instructor Calificado',
         text: 'Participo en al menos tres sesiones de entrenamiento con un instructor calificado en defensa personal o artes marciales, aplicando las técnicas aprendidas en un entorno controlado.',
         safetyExcerpt:
-          'al menos tres sesiones de entrenamiento con un instructor calificado en defensa personal o artes marciales',
+          'al menos tres sesiones de entrenamiento con un instructor calificado en defensa personal o artes marciales, aplicando las técnicas aprendidas en un entorno controlado',
       },
       {
         id: 'estrategias-de-autoproteccion',
