@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { preloadSpecialtyRoutes } from './specialties-routes.testing';
 import { SPECIALTIES_ROUTES } from './specialties.routes';
 
 const LOBATOS = '/lobatos/fotografo';
@@ -51,6 +52,8 @@ async function open(url: string) {
 }
 
 describe('progreso personal en la ficha', () => {
+  beforeAll(preloadSpecialtyRoutes, 30_000);
+
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.restoreAllMocks());
 

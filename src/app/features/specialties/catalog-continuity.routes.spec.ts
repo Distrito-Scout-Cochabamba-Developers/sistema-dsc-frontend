@@ -9,6 +9,7 @@ import { routes } from '../../app.routes';
 import { CUBS_CATALOG } from './data/cubs/cubs.catalog';
 import { buildGallery } from './services/gallery-filters';
 import { SpecialtyCatalog, findSpecialty } from './services/specialty-catalog';
+import { preloadSpecialtyRoutes } from './specialties-routes.testing';
 import { retiredTitle } from './specialty-previews';
 import type { BranchCatalog, Specialty } from './specialty.models';
 
@@ -90,6 +91,8 @@ async function markBeforeChange(): Promise<void> {
 const MARKED = [true, false, false, true, false, false, false];
 
 describe('continuidad de los enlaces al actualizar el catálogo', () => {
+  beforeAll(preloadSpecialtyRoutes, 30_000);
+
   beforeEach(() => {
     sessionStorage.clear();
     localStorage.clear();

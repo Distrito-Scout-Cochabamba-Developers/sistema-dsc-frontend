@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../../app.routes';
 import { SpecialtyCatalog, findSpecialty } from './services/specialty-catalog';
+import { preloadSpecialtyRoutes } from './specialties-routes.testing';
 
 /** Abre una URL con las rutas reales de la aplicación, sin sesión, y espera a que cargue la ficha. */
 async function open(url: string): Promise<HTMLElement> {
@@ -29,6 +30,8 @@ const all = (root: HTMLElement, id: string) =>
 const text = (root: HTMLElement, id: string) => all(root, id)[0]?.textContent?.trim();
 
 describe('ficha pública de especialidad', () => {
+  beforeAll(preloadSpecialtyRoutes, 30_000);
+
   beforeEach(() => {
     sessionStorage.clear();
     localStorage.clear();
