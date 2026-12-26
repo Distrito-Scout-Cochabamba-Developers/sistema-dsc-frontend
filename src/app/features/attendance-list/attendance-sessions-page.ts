@@ -1,8 +1,10 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -13,11 +15,11 @@ import { ATTENDANCE_REGISTRATION_ROLES } from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
-import { StateCard } from '@shared/components/state-card';
 import {
-  BadgeComponent,
-  type BadgeColor,
-} from '@shared/components/ui-elements/badge/badge.component';
+  SelectComponent,
+  type SelectOption,
+} from '@shared/components/form-controls/select/select.component';
+import { StateCard } from '@shared/components/state-card';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 
 import { attendanceListErrorMessage } from './attendance-list.errors';
@@ -28,13 +30,29 @@ import { AttendanceListService } from './services/attendance-list.service';
 /** Estado de una sesión respecto de su lista de asistencia. */
 export type AttendanceSessionStatus = 'cancelled' | 'recorded' | 'pending' | 'upcoming' | 'closed';
 
-const STATUS_BADGES: Record<AttendanceSessionStatus, { label: string; color: BadgeColor }> = {
-  pending: { label: 'Por anotar', color: 'warning' },
-  recorded: { label: 'Anotada', color: 'success' },
-  cancelled: { label: 'Cancelada', color: 'danger' },
-  upcoming: { label: 'Próxima', color: 'default' },
-  closed: { label: 'Plazo cerrado', color: 'default' },
+type SettledStatus = Exclude<AttendanceSessionStatus, 'pending'>;
+
+const SETTLED_LABELS: Record<SettledStatus, string> = {
+  upcoming: 'Próxima',
+  closed: 'Plazo cerrado',
+  recorded: 'Anotada',
+  cancelled: 'Cancelada',
 };
+
+const SETTLED_STATUSES = Object.keys(SETTLED_LABELS) as SettledStatus[];
+
+interface SettledSession {
+  readonly session: AttendanceSessionDto;
+  readonly status: SettledStatus;
+}
+
+function byMostRecent(a: AttendanceSessionDto, b: AttendanceSessionDto): number {
+  return (
+    b.sessionDate.localeCompare(a.sessionDate) ||
+    b.startTime.localeCompare(a.startTime) ||
+    b.scheduleId - a.scheduleId
+  );
+}
 
 /**
  * Estado de la lista de una sesión.
@@ -55,7 +73,8 @@ export function attendanceSessionStatus(session: AttendanceSessionDto): Attendan
 }
 
 /**
- * Sesiones cuya lista de asistencia el usuario puede anotar o consultar.
+ * Sesiones cuya lista de asistencia el usuario puede anotar o consultar: primero las que le quedan
+ * por anotar y después el resto, siempre de la más reciente a la más antigua.
  *
  * @remarks
  * El Disertante no tiene rol: ve sus sesiones (`scope=mine`). La Secretaría Distrital y el
@@ -65,10 +84,11 @@ export function attendanceSessionStatus(session: AttendanceSessionDto): Attendan
   selector: 'app-attendance-sessions-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     RouterLink,
-    BadgeComponent,
     DscDatePipe,
     EmptyStateComponent,
+    SelectComponent,
     SkeletonComponent,
     StateCard,
   ],
@@ -86,8 +106,34 @@ export class AttendanceSessionsPage implements OnInit {
   protected readonly loadError = signal<string | null>(null);
 
   protected readonly sessionsPath = ATTENDANCE_SESSIONS_PATH;
-  protected readonly statusOf = attendanceSessionStatus;
-  protected readonly badges = STATUS_BADGES;
+  protected readonly statusLabels = SETTLED_LABELS;
+
+  /** Estado elegido en el filtro; vacío muestra todos. */
+  protected readonly statusFilter = signal('');
+
+  private readonly sorted = computed(() => [...(this.sessions() ?? [])].sort(byMostRecent));
+
+  protected readonly pending = computed(() =>
+    this.sorted().filter((session) => attendanceSessionStatus(session) === 'pending'),
+  );
+
+  protected readonly settled = computed<readonly SettledSession[]>(() =>
+    this.sorted().flatMap((session) => {
+      const status = attendanceSessionStatus(session);
+      return status === 'pending' ? [] : [{ session, status }];
+    }),
+  );
+
+  protected readonly filterOptions = computed<SelectOption[]>(() =>
+    SETTLED_STATUSES.filter((status) => this.settled().some((item) => item.status === status)).map(
+      (status) => ({ value: status, label: SETTLED_LABELS[status] }),
+    ),
+  );
+
+  protected readonly visibleSettled = computed(() => {
+    const status = this.statusFilter();
+    return status ? this.settled().filter((item) => item.status === status) : this.settled();
+  });
 
   ngOnInit(): void {
     const scope = this.auth.hasAnyRole(...ATTENDANCE_REGISTRATION_ROLES) ? 'all' : 'mine';

@@ -16,34 +16,92 @@
         description="No tienes sesiones con lista de asistencia para anotar."
       />
     } @else {
-      <ul class="m-0 list-none flex flex-col gap-3 p-0">
-        @for (session of list; track session.scheduleId) {
-          @let status = statusOf(session);
-          <li>
-            <a
-              data-testid="attendance-session"
-              [attr.data-status]="status"
-              [routerLink]="[sessionsPath, session.scheduleId]"
-              class="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-dsc-border bg-dsc-background p-4 text-dsc-text no-underline transition-colors hover:border-dsc-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary/40"
-            >
-              <span class="min-w-0">
-                <span class="block truncate font-semibold">{{ session.moduleName }}</span>
-                <span class="mt-0.5 flex flex-wrap gap-x-2 text-sm text-dsc-muted">
-                  <span>Sesión {{ session.partNumber }}</span>
-                  <span class="whitespace-nowrap tabular-nums">
-                    {{ session.sessionDate | dscDate: 'long' }}, {{ session.startTime }} a {{ session.endTime }}
+      <section aria-labelledby="attendance-pending-title" class="flex flex-col gap-3">
+        <h2 id="attendance-pending-title" class="m-0 text-xl font-bold text-dsc-text">
+          Por anotar
+          @if (pending().length > 0) {
+            <span class="ml-1 font-normal tabular-nums text-dsc-muted">{{ pending().length }}</span>
+          }
+        </h2>
+        @if (pending().length === 0) {
+          <p data-testid="attendance-none-pending" class="m-0 text-body text-dsc-muted">
+            No tienes asistencias por anotar.
+          </p>
+        } @else {
+          <ul data-testid="attendance-pending" class="m-0 flex list-none flex-col gap-3 p-0">
+            @for (session of pending(); track session.scheduleId) {
+              <li>
+                <a
+                  data-testid="attendance-session"
+                  data-status="pending"
+                  [routerLink]="[sessionsPath, session.scheduleId]"
+                  class="flex min-h-11 items-center justify-between gap-4 rounded-xl border border-dsc-border bg-dsc-background p-4 text-dsc-text no-underline transition-colors hover:border-dsc-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2 md:p-5"
+                >
+                  <span class="min-w-0">
+                    <span class="block text-base font-semibold text-pretty">{{ session.moduleName }}</span>
+                    <ng-container [ngTemplateOutlet]="when" [ngTemplateOutletContext]="{ $implicit: session }" />
                   </span>
-                </span>
-              </span>
-              <app-badge size="sm" class="shrink-0" [color]="badges[status].color">
-                {{ badges[status].label }}
-              </app-badge>
-            </a>
-          </li>
+                  <span class="shrink-0 text-sm font-medium text-dsc-primary-hover">Anotar</span>
+                </a>
+              </li>
+            }
+          </ul>
         }
-      </ul>
+      </section>
+
+      @if (settled().length > 0) {
+        <section aria-labelledby="attendance-settled-title" class="flex flex-col gap-3">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <h2 id="attendance-settled-title" class="m-0 text-base font-semibold text-dsc-text">
+              Otras sesiones
+            </h2>
+            @if (filterOptions().length > 1) {
+              <app-select
+                data-testid="attendance-status-filter"
+                class="w-full sm:w-52"
+                inputId="attendance-status-filter"
+                label="Estado"
+                placeholder="Todos los estados"
+                [options]="filterOptions()"
+                [allowEmpty]="true"
+                [(value)]="statusFilter"
+              />
+            }
+          </div>
+          <ul
+            data-testid="attendance-settled"
+            class="m-0 list-none divide-y divide-dsc-border border-y border-dsc-border p-0"
+          >
+            @for (item of visibleSettled(); track item.session.scheduleId) {
+              <li>
+                <a
+                  data-testid="attendance-session"
+                  [attr.data-status]="item.status"
+                  [routerLink]="[sessionsPath, item.session.scheduleId]"
+                  class="group flex min-h-11 items-baseline justify-between gap-4 py-3 text-dsc-text no-underline focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
+                >
+                  <span class="min-w-0">
+                    <span class="block text-body text-pretty group-hover:underline">{{ item.session.moduleName }}</span>
+                    <ng-container [ngTemplateOutlet]="when" [ngTemplateOutletContext]="{ $implicit: item.session }" />
+                  </span>
+                  <span class="shrink-0 text-xs text-dsc-muted">{{ statusLabels[item.status] }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
     }
   } @else {
     <app-skeleton [lines]="4" label="Cargando sesiones" />
   }
 </section>
+
+<ng-template #when let-session>
+  <span class="mt-0.5 flex flex-wrap gap-x-2 text-sm text-dsc-muted">
+    <span class="whitespace-nowrap tabular-nums">
+      {{ session.sessionDate | dscDate: 'long' }}, {{ session.startTime }} a {{ session.endTime }}
+    </span>
+    <span>Sesión {{ session.partNumber }}</span>
+  </span>
+</ng-template>

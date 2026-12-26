@@ -98,26 +98,88 @@ describe('AttendanceSessionsPage', () => {
     request.flush([]);
   });
 
-  it('enlaza cada sesión con su lista y marca su estado', async () => {
-    signIn([]);
-    await load([pending, recorded, cancelled, upcoming, closed]);
+  function linksIn(testId: string): (string | null)[] {
+    return Array.from(
+      root.querySelectorAll(`[data-testid="${testId}"] [data-testid="attendance-session"]`),
+    ).map((link) => link.getAttribute('href'));
+  }
 
-    expect(sessionLinks().map((link) => link.getAttribute('href'))).toEqual([
-      '/formacion/asistencia/88',
-      '/formacion/asistencia/87',
-      '/formacion/asistencia/89',
-      '/formacion/asistencia/90',
-      '/formacion/asistencia/91',
-    ]);
-    expect(sessionLinks().map((link) => link.getAttribute('data-status'))).toEqual([
-      'pending',
-      'recorded',
-      'cancelled',
-      'upcoming',
-      'closed',
+  function statusFilter(): HTMLSelectElement | null {
+    return root.querySelector('[data-testid="attendance-status-filter"] select');
+  }
+
+  it('enlaza cada sesión con su lista y separa las que quedan por anotar', async () => {
+    signIn([]);
+    await load([recorded, cancelled, pending, upcoming, closed]);
+
+    expect(linksIn('attendance-pending')).toEqual(['/formacion/asistencia/88']);
+    expect(
+      sessionLinks().map((link) => [link.getAttribute('href'), link.getAttribute('data-status')]),
+    ).toEqual([
+      ['/formacion/asistencia/88', 'pending'],
+      ['/formacion/asistencia/91', 'closed'],
+      ['/formacion/asistencia/90', 'upcoming'],
+      ['/formacion/asistencia/89', 'cancelled'],
+      ['/formacion/asistencia/87', 'recorded'],
     ]);
     expect(sessionLinks()[0]!.textContent).toContain(pending.moduleName);
     expect(sessionLinks()[0]!.textContent).toContain('03/12/26');
+  });
+
+  it('ordena ambos grupos de la más reciente a la más antigua', async () => {
+    signIn([]);
+    const at = (base: AttendanceSessionDto, scheduleId: number, sessionDate: string, startTime: string) => ({
+      ...base,
+      scheduleId,
+      sessionDate,
+      startTime,
+    });
+    await load([
+      at(pending, 1, '2026-11-30', '18:00'),
+      at(pending, 2, '2026-12-03', '09:00'),
+      at(pending, 3, '2026-12-03', '15:00'),
+      at(recorded, 4, '2025-12-31', '09:00'),
+      at(upcoming, 5, '2027-01-02', '09:00'),
+      at(recorded, 6, '2026-12-01', '09:00'),
+    ]);
+
+    expect(linksIn('attendance-pending')).toEqual([3, 2, 1].map((id) => `/formacion/asistencia/${id}`));
+    expect(linksIn('attendance-settled')).toEqual([5, 6, 4].map((id) => `/formacion/asistencia/${id}`));
+  });
+
+  it('el filtro acota las demás sesiones sin ocultar las que quedan por anotar', async () => {
+    signIn([]);
+    await load([pending, recorded, cancelled]);
+
+    const select = statusFilter()!;
+    expect(Array.from(select.options, (option) => option.value)).toEqual(['', 'recorded', 'cancelled']);
+
+    select.value = 'recorded';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(linksIn('attendance-pending')).toEqual(['/formacion/asistencia/88']);
+    expect(linksIn('attendance-settled')).toEqual(['/formacion/asistencia/87']);
+
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(linksIn('attendance-settled')).toHaveLength(2);
+  });
+
+  it('no ofrece filtro si las demás sesiones comparten estado', async () => {
+    signIn([]);
+    await load([pending, recorded]);
+
+    expect(statusFilter()).toBeNull();
+  });
+
+  it('avisa cuando no queda nada por anotar', async () => {
+    signIn([]);
+    await load([recorded]);
+
+    expect(root.querySelector('[data-testid="attendance-none-pending"]')).not.toBeNull();
+    expect(linksIn('attendance-settled')).toHaveLength(1);
   });
 
   it('sin sesiones muestra el estado vacío', async () => {
