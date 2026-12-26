@@ -552,7 +552,7 @@ describe('TrainingCalendarPage', () => {
     });
 
     it('muestra los niveles obligatorios en la tarjeta y el diálogo, y nada si no hay', async () => {
-      const { byId, cards, click, root } = await render([
+      const { byId, cards, click, button } = await render([
         {
           ...multi,
           mandatoryLevels: [
@@ -569,13 +569,14 @@ describe('TrainingCalendarPage', () => {
       expect(text).toContain('Insignia de Madera I-II');
       expect(text).toContain('Nivel Grupo');
 
-      const dialog = root.querySelector('app-training-calendar-enroll-dialog dialog')!;
-      await click(cards()[0]!.querySelector('button')!);
-      expect(dialog.textContent).toContain('Insignia de Madera I-II');
-      const rows = dialog.querySelectorAll('dt').length;
-      await click(dialog.querySelector('button')!);
-      await click(cards()[1]!.querySelector('button')!);
-      expect(dialog.querySelectorAll('dt')).toHaveLength(rows - 1);
+      const [dialog] = byId('enroll-dialog');
+      const enroll = (index: number) => byId('module-enroll')[index]!.querySelector('button')!;
+      await click(enroll(0));
+      expect(dialog!.textContent).toContain('Insignia de Madera I-II');
+      const rows = dialog!.querySelectorAll('dt').length;
+      await click(button('enroll-close'));
+      await click(enroll(1));
+      expect(dialog!.querySelectorAll('dt')).toHaveLength(rows - 1);
     });
 
     it('ofrece cancelar solo a quien está inscrito y todavía puede', async () => {
@@ -633,7 +634,7 @@ describe('TrainingCalendarPage', () => {
 
     it.each([
       { status: 409, reloaded: [{ ...enrolled, canCancelEnrollment: false }], focus: '[data-session-id="7"]' },
-      { status: 404, reloaded: [], focus: 'h2' },
+      { status: 404, reloaded: [], focus: '[data-testid="calendar-list-title"]' },
     ])(
       'ante un $status avisa y recarga sin ocultar la lista ni perder el foco',
       async ({ status, reloaded, focus }) => {
@@ -654,8 +655,7 @@ describe('TrainingCalendarPage', () => {
         await page.fixture.whenStable();
         expect(page.byId('cancel-enrollment')).toHaveLength(0);
         expect(page.cards()).toHaveLength(reloaded.length);
-        expect(document.activeElement).not.toBe(document.body);
-        expect(page.all(focus)).toContain(document.activeElement);
+        expect(document.activeElement).toBe(page.all(focus)[0]);
       },
     );
 
@@ -683,14 +683,14 @@ describe('TrainingCalendarPage', () => {
       expect(page.all('[data-session-id="7"]')).toContain(document.activeElement);
     });
 
-    it('ante otro error no recarga y permite reintentar', async () => {
+    it('ante un rechazo sin conflicto no recarga y permite reintentar', async () => {
       const page = await render([enrolled]);
 
       await page.openCancel();
       await page.confirmCancel();
       http
         .expectOne(`${URL}/7/enrollments/me`)
-        .flush(null, { status: 500, statusText: 'Server Error' });
+        .flush(null, { status: 400, statusText: 'Bad Request' });
       await page.fixture.whenStable();
 
       expect(toasts()).toMatchObject([{ kind: 'error' }]);
@@ -698,6 +698,61 @@ describe('TrainingCalendarPage', () => {
       await page.openCancel();
       await page.confirmCancel();
       http.expectOne(`${URL}/7/enrollments/me`).flush(multi);
+    });
+
+    describe.each([0, 500])('cancelación sin respuesta (%i)', (status) => {
+      async function lose() {
+        const page = await render([enrolled]);
+        await page.openCancel();
+        await page.confirmCancel();
+        const request = http.expectOne(`${URL}/7/enrollments/me`);
+        if (status === 0) {
+          request.error(new ProgressEvent('error'));
+        } else {
+          request.flush({ detail: 'Motivo del servidor' }, { status, statusText: 'Error' });
+        }
+        await page.fixture.whenStable();
+
+        expect(page.cancelDialogOpen()).toBe(false);
+        expect(page.button('cancel-enrollment').disabled).toBe(true);
+        expect(toasts()).toHaveLength(1);
+        expect(toasts()[0]!.message).not.toContain('Motivo del servidor');
+        return page;
+      }
+
+      it('si se canceló, lo refleja', async () => {
+        const page = await lose();
+        http.expectOne(URL).flush([multi]);
+        await page.fixture.whenStable();
+
+        expect(page.byId('cancel-enrollment')).toHaveLength(0);
+        expect(toasts().at(-1)).toMatchObject({ kind: 'success' });
+        expect(document.activeElement).toBe(page.all('[data-session-id="7"]')[0]);
+      });
+
+      it('si no se canceló, permite repetirlo', async () => {
+        const page = await lose();
+        http.expectOne(URL).flush([enrolled]);
+        await page.fixture.whenStable();
+
+        expect(toasts().map(({ kind }) => kind)).not.toContain('success');
+        await page.openCancel();
+        await page.confirmCancel();
+        http.expectOne(`${URL}/7/enrollments/me`).flush(multi);
+      });
+
+      it('si la lectura también falla, conserva los datos hasta poder leer', async () => {
+        const page = await lose();
+        http.expectOne(URL).flush(null, { status: 503, statusText: 'Error' });
+        await page.fixture.whenStable();
+
+        expect(page.byId('outdated-notice')).toHaveLength(1);
+        expect(page.button('cancel-enrollment').disabled).toBe(true);
+        await page.click(page.button('outdated-retry'));
+        http.expectOne(URL).flush([multi]);
+        await page.fixture.whenStable();
+        expect(toasts().at(-1)).toMatchObject({ kind: 'success' });
+      });
     });
 
     describe('inscripción', () => {
@@ -714,7 +769,7 @@ describe('TrainingCalendarPage', () => {
           .querySelector('[data-testid="module-status"]')
           ?.getAttribute('data-state');
       const dialog = (page: Page) =>
-        page.root.querySelector<HTMLDialogElement>('app-training-calendar-enroll-dialog dialog')!;
+        page.byId('enroll-dialog')[0] as HTMLDialogElement;
       const inDialog = (page: Page, id: string) =>
         dialog(page).querySelector<HTMLElement>(`[data-testid="${id}"]`);
       const confirmButton = (page: Page) =>
@@ -770,8 +825,7 @@ describe('TrainingCalendarPage', () => {
 
         expect(dialog(page).open).toBe(false);
         expect(toasts()).toMatchObject([{ kind: 'error', message: 'Motivo' }]);
-        expect(page.all('h2')).toContain(document.activeElement);
-        expect(page.root.querySelector('dialog')!.contains(document.activeElement)).toBe(false);
+        expect(document.activeElement).toBe(page.byId('calendar-list-title')[0]);
       });
 
       it.each([null, { detail: 'Un cupo cambió' }])(
@@ -850,13 +904,159 @@ describe('TrainingCalendarPage', () => {
         expect([7, 8].map((id) => stateOf(page, id))).toEqual(['full', 'enrolled']);
       });
 
-      it('otro error deja el diálogo listo para reintentar, sin pedir la lista', async () => {
+      it.each([400, 401, 403])(
+        'un rechazo sin conflicto (%i) deja el diálogo listo para reintentar, sin pedir la lista',
+        async (status) => {
+          const page = await render([multi]);
+          await submit(page);
+          await answer(page, ENROLL, null, { status, statusText: 'Error' });
+
+          http.expectNone(URL);
+          expect(inDialog(page, 'enroll-reason')).not.toBeNull();
+          expect(confirmButton(page).disabled).toBe(false);
+        },
+      );
+
+      describe.each([0, 500])('sin respuesta (%i)', (status) => {
+        const reason = (page: Page) => inDialog(page, 'enroll-reason')!.textContent!.trim();
+
+        async function lose(): Promise<Page> {
+          const page = await render([multi, other]);
+          await submit(page);
+          const request = http.expectOne(ENROLL);
+          if (status === 0) {
+            request.error(new ProgressEvent('error'));
+          } else {
+            request.flush({ detail: 'Motivo del servidor' }, { status, statusText: 'Error' });
+          }
+          await page.fixture.whenStable();
+
+          expect(dialog(page).open).toBe(true);
+          expect(confirmButton(page).disabled).toBe(true);
+          expect(reason(page)).not.toBe('');
+          expect(reason(page)).not.toContain('Motivo del servidor');
+          return page;
+        }
+
+        it('si se guardó, cierra el diálogo y lo confirma', async () => {
+          const page = await lose();
+          await answer(page, URL, [enrolled, other]);
+
+          expect(dialog(page).open).toBe(false);
+          expect(stateOf(page, 7)).toBe('enrolled');
+          expect(toasts()).toMatchObject([
+            { kind: 'success', message: expect.stringContaining(multi.moduleName) },
+          ]);
+          expect(document.activeElement).toBe(cardOf(page, 7));
+        });
+
+        it('si no se guardó, permite repetirlo desde el mismo diálogo', async () => {
+          const page = await lose();
+          const uncertain = reason(page);
+          await answer(page, URL, [multi, other]);
+
+          expect(dialog(page).open).toBe(true);
+          expect(reason(page)).not.toBe(uncertain);
+          expect(toasts()).toHaveLength(0);
+          expect(dialog(page).contains(document.activeElement)).toBe(true);
+          await page.click(confirmButton(page));
+          await answer(page, ENROLL, { enrollmentId: 1, session: enrolled });
+          expect(stateOf(page, 7)).toBe('enrolled');
+        });
+
+        it('si no se guardó y ya no se puede, cierra el diálogo con un solo aviso', async () => {
+          const page = await lose();
+          await answer(page, URL, [{ ...multi, isEnrollmentOpen: false }, other]);
+
+          expect(dialog(page).open).toBe(false);
+          expect(toasts()).toMatchObject([{ kind: 'error' }]);
+        });
+
+        it('si la lectura también falla, conserva los datos y permite reintentarla', async () => {
+          const page = await lose();
+          await answer(page, URL, null, { status: 503, statusText: 'Error' });
+
+          expect(page.cards()).toHaveLength(2);
+          expect(inDialog(page, 'outdated-notice')).not.toBeNull();
+          expect(confirmButton(page).disabled).toBe(true);
+
+          await page.click(inDialog(page, 'outdated-retry')!.querySelector('button')!);
+          await answer(page, URL, [enrolled, other]);
+          expect(dialog(page).open).toBe(false);
+          expect(toasts()).toMatchObject([{ kind: 'success' }]);
+        });
+
+        it('si se cierra el diálogo antes de la lectura, comunica el resultado fuera', async () => {
+          const page = await lose();
+          await page.click(inDialog(page, 'enroll-close')!.querySelector('button')!);
+          await answer(page, URL, [enrolled, other]);
+
+          expect(toasts()).toMatchObject([{ kind: 'success' }]);
+        });
+      });
+
+      it('si la lectura falla con otro 4xx, conserva la lista', async () => {
+        const page = await render([multi, other]);
+        await submit(page);
+        await answer(page, ENROLL, { detail: 'Motivo' }, conflict);
+        await answer(page, URL, null, { status: 404, statusText: 'Error' });
+
+        expect(page.cards()).toHaveLength(2);
+        expect(dialog(page).open).toBe(true);
+        expect(inDialog(page, 'outdated-notice')).not.toBeNull();
+        expect(confirmButton(page).disabled).toBe(true);
+      });
+
+      it.each([401, 403])(
+        'si la lectura pierde el acceso (%i), retira la lista y lleva el foco al título',
+        async (status) => {
+          const page = await render([multi, other]);
+          await submit(page);
+          await answer(page, ENROLL, { detail: 'Motivo' }, conflict);
+          await answer(page, URL, null, { status, statusText: 'Error' });
+
+          expect(page.cards()).toHaveLength(0);
+          expect(dialog(page).open).toBe(false);
+          expect(document.activeElement).toBe(page.byId('calendar-title')[0]);
+          expect(toasts()).toMatchObject([{ kind: 'error', message: 'Motivo' }]);
+        },
+      );
+
+      it('si pierde el acceso con un diálogo sin intentos, lo cierra sin avisos', async () => {
+        const page = await render([multi, { ...enrolled, id: 8 }]);
+        await page.openCancel();
+        await page.confirmCancel();
+        await page.click(enrollAction(page, 7)!);
+        await answer(page, `${URL}/8/enrollments/me`, { detail: 'Motivo' }, conflict);
+        const before = toasts().length;
+        await answer(page, URL, null, { status: 401, statusText: 'Error' });
+
+        expect(dialog(page).open).toBe(false);
+        expect(toasts()).toHaveLength(before);
+      });
+
+      it('al cambiar de cuenta cierra el diálogo y no lo recupera con la lista siguiente', async () => {
         const page = await render([multi]);
         await submit(page);
-        await answer(page, ENROLL, null, { status: 500, statusText: 'Error' });
+        await answer(page, ENROLL, { detail: 'Motivo de la primera' }, conflict);
+        await answer(page, URL, null, { status: 503, statusText: 'Error' });
 
-        http.expectNone(URL);
-        expect(inDialog(page, 'enroll-reason')).not.toBeNull();
+        TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+          id: 3,
+          personId: 3,
+          username: 'otra',
+          email: 'otra@example.test',
+          roles: ['LEADER'],
+          displayName: 'Otra Persona',
+        });
+        await page.fixture.whenStable();
+        expect(dialog(page).open).toBe(false);
+        await answer(page, URL, [multi]);
+
+        expect(dialog(page).open).toBe(false);
+        expect(toasts()).toHaveLength(0);
+        await page.click(enrollAction(page, 7)!);
+        expect(inDialog(page, 'enroll-reason')).toBeNull();
         expect(confirmButton(page).disabled).toBe(false);
       });
 

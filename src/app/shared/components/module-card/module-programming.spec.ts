@@ -2,6 +2,7 @@ import {
   type ModuleProgramming,
   type ProgrammingState,
   canCancelEnrollment,
+  enrollmentRefusal,
   joinNames,
   occupancyLabel,
   programmingLines,
@@ -93,6 +94,18 @@ describe('module-programming', () => {
     expect(canCancelEnrollment(session({ isEnrolled: false, canCancelEnrollment: true }))).toBe(
       false,
     );
+  });
+
+  it('da un motivo solo cuando la acción ya no está disponible', () => {
+    const future = { startsAt: '2099-11-12T12:00:00Z', endsAt: '2099-11-12T16:00:00Z' };
+    const open = session(future);
+    const enrolled = session({ ...future, isEnrolled: true, canCancelEnrollment: true });
+
+    expect(enrollmentRefusal('enroll', open)).toBeNull();
+    expect(enrollmentRefusal('cancel', enrolled)).toBeNull();
+    expect(enrollmentRefusal('enroll', enrolled)).toBeTruthy();
+    expect(enrollmentRefusal('cancel', open)).toBeTruthy();
+    expect(enrollmentRefusal('enroll', undefined)).toBeTruthy();
   });
 
   it('entrega todas las líneas en el orden de la API', () => {

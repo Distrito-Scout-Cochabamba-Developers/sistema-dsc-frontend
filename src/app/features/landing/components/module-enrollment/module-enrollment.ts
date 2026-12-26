@@ -14,15 +14,19 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
-import { type EnrollmentOutcome, OwnEnrollmentService } from '@core/services/own-enrollment.service';
+import {
+  OwnEnrollmentService,
+  type UnconfirmedEnrollment,
+} from '@core/services/own-enrollment.service';
 import { type EnrollmentListRead, enrollmentList } from '@core/utils/enrollment-list';
-import { problemDetailMessage } from '@core/utils/http-error.utils';
+import { unconfirmedMessage, verificationOf } from '@core/utils/enrollment-messages';
 import { onSameUrlNavigation } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { OutdatedNotice } from '@shared/components/feedback/outdated-notice/outdated-notice';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
-import { canCancelEnrollment } from '@shared/components/module-card/module-programming';
+import { enrollmentRefusal } from '@shared/components/module-card/module-programming';
 import { CancelEnrollmentDialog } from '@shared/components/overlays/cancel-enrollment-dialog/cancel-enrollment-dialog';
+import { isFocusLost } from '@shared/utils/focus';
 import { sessionWhen } from '@shared/utils/session-when';
 
 import type { HomeSession } from '../../home.models';
@@ -73,6 +77,10 @@ export class ModuleEnrollment {
   protected readonly list = enrollmentList<HomeSession>({
     read: () => this.service.getUpcomingSessions(),
     onRead: (read) => this.onRead(read),
+    onWithdraw: () => {
+      this.toCancelId.set(null);
+      this.recoverFocus();
+    },
   });
 
   /** Programaciones con una inscripción o cancelación en curso. */
@@ -195,7 +203,7 @@ export class ModuleEnrollment {
       if (outcome.result === 'confirmed') {
         this.toasts.success(this.confirmation(outcome.session));
       } else {
-        this.reject(outcome, 'No se pudo completar la inscripción. Inténtalo de nuevo.');
+        this.toasts.error(unconfirmedMessage(outcome));
       }
     });
   }
@@ -206,43 +214,36 @@ export class ModuleEnrollment {
       return;
     }
 
-    // Sin `takeUntilDestroyed`, igual que al inscribirse.
     this.enrollment.cancel<HomeSession>(session.id).subscribe((outcome) => {
       if (outcome.result === 'confirmed') {
         this.toasts.success(`Inscripción cancelada: ${outcome.session.moduleName}.`);
       } else {
-        this.reject(outcome, 'No se pudo cancelar la inscripción. Inténtalo de nuevo.');
+        this.toasts.error(unconfirmedMessage(outcome));
       }
     });
   }
 
-  private reject(
-    { result, error }: Exclude<EnrollmentOutcome<unknown>, { readonly result: 'confirmed' }>,
-    retryMessage: string,
-  ): void {
-    this.toasts.error(
-      problemDetailMessage(
-        error,
-        result === 'conflict'
-          ? 'La programación cambió y no se pudo completar la acción.'
-          : retryMessage,
-      ),
-    );
-  }
-
-  private onRead({ recovering, sessionId }: EnrollmentListRead): void {
+  private onRead({ recovering, verified }: EnrollmentListRead): void {
+    verified.forEach((write) => this.communicateVerified(write));
     const toCancelId = this.toCancelId();
-    const session = this.toCancel();
-    if (
-      toCancelId !== null &&
-      !this.pending().has(toCancelId) &&
-      !(session && canCancelEnrollment(session))
-    ) {
+    const refusal =
+      toCancelId === null || this.pending().has(toCancelId)
+        ? null
+        : enrollmentRefusal('cancel', this.toCancel());
+    if (toCancelId !== null && refusal !== null) {
       this.toCancelId.set(null);
-      this.toasts.error('La programación cambió y ya no puedes cancelar tu inscripción.');
+      this.toasts.error(refusal);
       this.recoverFocus(toCancelId);
     } else if (recovering) {
-      this.recoverFocus(sessionId);
+      this.recoverFocus(...verified.map(({ sessionId }) => sessionId));
+    }
+  }
+
+  private communicateVerified(write: UnconfirmedEnrollment): void {
+    const session = this.upcoming().find(({ id }) => id === write.sessionId);
+    const verification = verificationOf(write, session, enrollmentRefusal(write.action, session));
+    if (verification) {
+      this.toasts[verification.kind](verification.message);
     }
   }
 
@@ -252,16 +253,10 @@ export class ModuleEnrollment {
   }
 
   /** Si la acción enfocada desapareció, lleva el foco a su fila o, si no está a la vista, al título. */
-  private recoverFocus(sessionId: number | null): void {
+  private recoverFocus(...sessionIds: readonly number[]): void {
     afterNextRender(
       () => {
-        const active = document.activeElement;
-        const lost =
-          !active ||
-          active === document.body ||
-          active.matches(':disabled') ||
-          active.closest('dialog:not([open])');
-        if (lost && !(sessionId !== null && this.modules()?.focusRow(sessionId))) {
+        if (isFocusLost() && !sessionIds.some((id) => this.modules()?.focusRow(id))) {
           this.heading()?.nativeElement.focus({ preventScroll: true });
         }
       },

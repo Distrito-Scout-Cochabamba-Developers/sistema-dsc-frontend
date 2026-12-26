@@ -6,7 +6,7 @@
  *
  * Ejecutar: npx playwright test e2e/inscripcion-modulos.spec.ts --project=chromium
  */
-import { type Locator, type Page, expect, test } from '@playwright/test';
+import { type Locator, type Page, type Route, expect, test } from '@playwright/test';
 
 const PJ = { code: 'PJ', name: 'Programa de Jóvenes' };
 const GI = { code: 'GI', name: 'Gestión Institucional' };
@@ -84,6 +84,8 @@ async function openAs(
   options: {
     readonly signedIn: boolean;
     readonly rejectEnrollment?: string;
+    /** Guarda las escrituras, pero corta la conexión antes de responder. */
+    readonly loseResponses?: boolean;
     readonly sessions?: ReturnType<typeof programmings>;
   },
 ): Promise<Writes> {
@@ -148,15 +150,16 @@ async function openAs(
         json: { status: 409, detail: options.rejectEnrollment },
       });
     }
-    return route.fulfill({
-      status: 201,
-      json: { enrollmentId: 50, session: setEnrolled(id, true) },
-    });
+    const session = setEnrolled(id, true);
+    return options.loseResponses
+      ? route.abort()
+      : route.fulfill({ status: 201, json: { enrollmentId: 50, session } });
   });
   await page.route('**/api/v1/calendar/sessions/*/enrollments/me', (route) => {
     const id = Number(route.request().url().split('/').at(-3));
     writes.push(`${route.request().method()} ${id}`);
-    return route.fulfill({ json: setEnrolled(id, false) });
+    const session = setEnrolled(id, false);
+    return options.loseResponses ? route.abort() : route.fulfill({ json: session });
   });
   await page.goto(path);
   return writes;
@@ -336,6 +339,59 @@ for (const viewport of [
       await expect(item.getByTestId('module-enroll').getByRole('button')).toBeEnabled();
       await expect(item).toBeFocused();
       expect(writes).toEqual(['POST 1']);
+    });
+
+    test('si se pierde la respuesta, la portada muestra lo que se guardó', async ({ page }) => {
+      const writes = await openAs(page, '/', { signedIn: true, loseResponses: true });
+      const row = homeRow(page, 1);
+
+      await row.getByTestId('upcoming-module-enroll').getByRole('button').click();
+      await expect(row).toHaveAttribute('data-state', 'enrolled');
+      await expect(row).toBeFocused();
+      await expectNoHorizontalOverflow(page);
+      await row.getByTestId('upcoming-module-cancel').getByRole('button').click();
+      await page.getByTestId('cancel-enrollment-confirm').getByRole('button').click();
+      await expect(row).toHaveAttribute('data-state', 'open');
+      await expect(row).toBeFocused();
+      expect(writes).toEqual(['POST 1', 'DELETE 1']);
+    });
+
+    test('si se pierde la respuesta, el calendario comprueba el estado antes de permitir otra', async ({
+      page,
+    }) => {
+      const writes = await openAs(page, '/calendario', { signedIn: true, loseResponses: true });
+      const item = page.locator('[data-session-id="1"]');
+      const dialog = page.getByRole('dialog');
+      await item.getByTestId('module-enroll').getByRole('button').click();
+
+      const failRead = (route: Route) => route.fulfill({ status: 503 });
+      await page.route('**/api/v1/calendar/sessions', failRead);
+      await dialog.getByTestId('enroll-confirm').getByRole('button').click();
+      await expect(dialog.getByTestId('outdated-notice')).toBeVisible();
+      await expect(dialog.getByTestId('enroll-reason')).toBeFocused();
+      await expect(dialog.getByTestId('enroll-confirm').getByRole('button')).toBeDisabled();
+      await expectNoHorizontalOverflow(page);
+
+      await page.unroute('**/api/v1/calendar/sessions', failRead);
+      await dialog.getByTestId('outdated-retry').getByRole('button').click();
+      await expect(dialog).toHaveCount(0);
+      await expect(item.getByTestId('module-status')).toHaveAttribute('data-state', 'enrolled');
+      await expect(item).toBeFocused();
+      expect(writes).toEqual(['POST 1']);
+    });
+
+    test('si la lectura pierde el acceso, el calendario retira la lista y lleva el foco al título', async ({
+      page,
+    }) => {
+      await openAs(page, '/calendario', { signedIn: true, rejectEnrollment: 'Motivo' });
+      const item = page.locator('[data-session-id="1"]');
+      await item.getByTestId('module-enroll').getByRole('button').click();
+      await page.route('**/api/v1/calendar/sessions', (route) => route.fulfill({ status: 401 }));
+      await page.getByTestId('enroll-confirm').getByRole('button').click();
+
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(item).toHaveCount(0);
+      await expect(page.getByTestId('calendar-title')).toBeFocused();
     });
 
     test('la portada pública no ofrece inscribirse', async ({ page }) => {

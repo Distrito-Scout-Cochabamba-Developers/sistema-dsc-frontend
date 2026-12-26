@@ -34,6 +34,15 @@ export function problemDetailMessage(error: unknown, fallback: string): string {
 }
 
 /**
+ * Indica si el servidor denegó el acceso (401 o 403).
+ *
+ * @param error - Error desconocido.
+ */
+export function isAccessDenied(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403);
+}
+
+/**
  * Indica si el fallo es transitorio (red o 5xx) y merece reintento manual.
  *
  * @param error - Error desconocido.

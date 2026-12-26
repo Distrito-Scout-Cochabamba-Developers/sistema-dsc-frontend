@@ -473,13 +473,13 @@ describe('Landing', () => {
       expect(enrollButton(2)).toBeNull();
     });
 
-    it('otro error deja el botón listo para reintentar, sin volver a pedir las programaciones', async () => {
+    it('un rechazo sin conflicto deja el botón listo, sin volver a pedir las programaciones', async () => {
       signIn();
       render();
       await respond({ [SESSIONS]: [session(1, 25)] });
 
       enrollButton(1)!.click();
-      http.expectOne(enrollmentUrl(1)).flush(null, { status: 500, statusText: 'Error' });
+      http.expectOne(enrollmentUrl(1)).flush(null, { status: 400, statusText: 'Error' });
       await settle();
 
       http.expectNone(SESSIONS);
@@ -618,12 +618,12 @@ describe('Landing', () => {
         },
       );
 
-      it('otro error cierra el diálogo y deja la acción lista para reintentar', async () => {
+      it('un rechazo sin conflicto cierra el diálogo y deja la acción lista para reintentar', async () => {
         await renderWith(session(1, 25, enrolled));
 
         openDialog(1);
         decide('confirm');
-        http.expectOne(cancellationUrl(1)).flush(null, { status: 500, statusText: 'Error' });
+        http.expectOne(cancellationUrl(1)).flush(null, { status: 400, statusText: 'Error' });
         await settle();
 
         http.expectNone(SESSIONS);
@@ -742,7 +742,182 @@ describe('Landing', () => {
         await respond({ [SESSIONS]: [session(2, 26)] });
 
         expect(sessionIds()).toEqual(['2']);
-        expect(document.activeElement).toBe(root.querySelector('#inicio-modulos'));
+        expect(document.activeElement).toBe(byTestId('home-modules-title'));
+      });
+
+      it.each([
+        { status: 404, kept: true },
+        { status: 401, kept: false },
+        { status: 403, kept: false },
+      ])(
+        'si la lectura falla con $status, conserva la lista: $kept',
+        async ({ status, kept }) => {
+          await renderWith(session(1, 25), session(2, 26));
+          enrollButton(1)!.click();
+          http.expectOne(enrollmentUrl(1)).flush({ detail: 'Motivo' }, conflict);
+          fixture.detectChanges();
+          document.body.append(root);
+          await respond({ [SESSIONS]: status });
+
+          expect(sessionIds()).toEqual(kept ? ['1', '2'] : []);
+          expect(byTestId('outdated-notice') !== null).toBe(kept);
+          expect(byTestId('home-sessions-error') !== null).toBe(!kept);
+          if (!kept) {
+            expect(document.activeElement).toBe(byTestId('home-modules-title'));
+          }
+          expect(toasts()).toMatchObject([{ message: 'Motivo' }]);
+        },
+      );
+
+      it('si pierde el acceso con la cancelación abierta, la cierra sin otro aviso', async () => {
+        await renderWith(
+          session(1, 25),
+          session(2, 26, { isEnrolled: true, canCancelEnrollment: true }),
+        );
+        enrollButton(1)!.click();
+        const request = http.expectOne(enrollmentUrl(1));
+        cancelButton(2)!.click();
+        fixture.detectChanges();
+        request.flush({ detail: 'Motivo' }, conflict);
+        fixture.detectChanges();
+        document.body.append(root);
+        await respond({ [SESSIONS]: 401 });
+
+        expect(cancelDialog().open).toBe(false);
+        expect(document.activeElement).toBe(byTestId('home-modules-title'));
+        expect(toasts()).toMatchObject([{ message: 'Motivo' }]);
+      });
+    });
+
+    describe('escrituras sin respuesta', () => {
+      const ENROLLED = { isEnrolled: true, canCancelEnrollment: true };
+      const actions = [
+        { action: 'enroll', before: {}, saved: ENROLLED, savedState: 'enrolled', state: 'open' },
+        { action: 'cancel', before: ENROLLED, saved: {}, savedState: 'open', state: 'enrolled' },
+      ] as const;
+      type Action = (typeof actions)[number]['action'];
+
+      const actionButton = (action: Action) =>
+        action === 'enroll' ? enrollButton(1)! : cancelButton(1)!;
+
+      /** Pide la acción y pierde la respuesta; la lectura siguiente queda pendiente. */
+      async function lose(action: Action, before: object, status: number): Promise<void> {
+        signIn();
+        render();
+        document.body.append(root);
+        await respond({ [SESSIONS]: [session(1, 25, before), session(2, 26)] });
+        actionButton(action).focus();
+        actionButton(action).click();
+        fixture.detectChanges();
+        if (action === 'cancel') {
+          byTestId('cancel-enrollment-confirm')!.querySelector('button')!.click();
+        }
+        const request = http.expectOne(
+          action === 'enroll' ? enrollmentUrl(1) : cancellationUrl(1),
+        );
+        if (status === 0) {
+          request.error(new ProgressEvent('error'));
+        } else {
+          request.flush({ detail: 'Motivo del servidor' }, { status, statusText: 'Error' });
+        }
+        fixture.detectChanges();
+      }
+
+      afterEach(() => root.remove());
+
+      it.each(actions.flatMap((item) => [0, 500].map((status) => ({ ...item, status }))))(
+        '$action con $status: si se guardó, lo refleja sin repetirlo',
+        async ({ action, before, saved, savedState, status }) => {
+          await lose(action, before, status);
+          expect(actionButton(action).disabled).toBe(true);
+          expect(toasts()).toHaveLength(1);
+          expect(toasts()[0]!.message).not.toContain('Motivo del servidor');
+
+          await respond({ [SESSIONS]: [session(1, 25, saved), session(2, 26)] });
+          expect(rowState(1)).toBe(savedState);
+          expect(toasts().at(-1)).toMatchObject({ kind: 'success' });
+          expect(cancelDialog().open).toBe(false);
+          expect(document.activeElement).toBe(row(1));
+        },
+      );
+
+      it.each(actions)(
+        '$action: si no se guardó, permite repetirlo',
+        async ({ action, before, state }) => {
+          await lose(action, before, 500);
+          await respond({ [SESSIONS]: [session(1, 25, before), session(2, 26)] });
+
+          expect(rowState(1)).toBe(state);
+          expect(actionButton(action).disabled).toBe(false);
+          expect(toasts().map(({ kind }) => kind)).not.toContain('success');
+        },
+      );
+
+      it.each(actions)(
+        '$action: si la lectura también falla, conserva los datos y permite reintentarla',
+        async ({ action, before, saved, state, savedState }) => {
+          await lose(action, before, 0);
+          await respond({ [SESSIONS]: 503 });
+
+          expect(rowState(1)).toBe(state);
+          expect(actionButton(action).disabled).toBe(true);
+          expect(byTestId('outdated-notice')).not.toBeNull();
+          expect(toasts()).toHaveLength(1);
+
+          byTestId('outdated-retry')!.querySelector('button')!.click();
+          await respond({ [SESSIONS]: [session(1, 25, saved), session(2, 26)] });
+          expect(rowState(1)).toBe(savedState);
+          expect(byTestId('outdated-notice')).toBeNull();
+          expect(toasts().at(-1)).toMatchObject({ kind: 'success' });
+        },
+      );
+
+      it('una lectura comunica el resultado de cada escritura sin respuesta', async () => {
+        signIn();
+        render();
+        await respond({ [SESSIONS]: [session(1, 25), session(2, 26)] });
+        enrollButton(1)!.click();
+        enrollButton(2)!.click();
+        for (const id of [1, 2]) {
+          http.expectOne(enrollmentUrl(id)).error(new ProgressEvent('error'));
+        }
+        await respond({ [SESSIONS]: [session(1, 25, ENROLLED), session(2, 26, ENROLLED)] });
+
+        const confirmed = toasts().filter(({ kind }) => kind === 'success');
+        expect(confirmed).toHaveLength(2);
+        expect(confirmed[0]!.message).toContain('Módulo 1');
+        expect(confirmed[1]!.message).toContain('Módulo 2');
+      });
+    });
+
+    describe('cambio de cuenta', () => {
+      async function renderWith(...sessions: object[]): Promise<void> {
+        signIn();
+        render();
+        await respond({ [SESSIONS]: sessions });
+      }
+
+      it('cierra la cancelación abierta y no la recupera con la lista siguiente', async () => {
+        const enrolled = session(1, 25, { isEnrolled: true, canCancelEnrollment: true });
+        await renderWith(enrolled);
+        cancelButton(1)!.click();
+        fixture.detectChanges();
+        expect(cancelDialog().open).toBe(true);
+
+        TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+          id: 2,
+          personId: 2,
+          username: 'otra',
+          email: 'otra@example.test',
+          roles: [],
+          displayName: 'Otra Persona',
+        });
+        fixture.detectChanges();
+        await respond({ [SESSIONS]: [enrolled] });
+
+        expect(sessionIds()).toEqual(['1']);
+        expect(cancelDialog().open).toBe(false);
+        expect(toasts()).toHaveLength(0);
       });
 
       it('al cerrar la sesión descarta la respuesta de la cuenta anterior', async () => {

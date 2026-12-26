@@ -11,16 +11,22 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Observable, Subscription } from 'rxjs';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
-import { OwnEnrollmentService } from '@core/services/own-enrollment.service';
-import { isRetryableHttpError } from '@core/utils/http-error.utils';
+import {
+  OwnEnrollmentService,
+  type UnconfirmedEnrollment,
+} from '@core/services/own-enrollment.service';
+import { isAccessDenied } from '@core/utils/http-error.utils';
 
-/** Qué resolvió una lectura terminada. */
+/** Qué resolvió una lectura correcta. */
 export interface EnrollmentListRead {
-  /** Había un conflicto por verificar o la lista estaba desactualizada. */
+  /** Había escrituras por verificar o la lista estaba desactualizada. */
   readonly recovering: boolean;
-  /** Programación cuyo conflicto se verificó; `null` si no había. */
-  readonly sessionId: number | null;
+  /** Escrituras sin confirmar cuyo estado real ya muestra la lista. */
+  readonly verified: readonly UnconfirmedEnrollment[];
 }
+
+/** Por qué se retiró la lista: cambió la cuenta o el servidor denegó el acceso. */
+export type EnrollmentListWithdrawal = 'account' | 'access';
 
 /** Programaciones de una pantalla, al día con las inscripciones propias. */
 export interface EnrollmentList<S> {
@@ -34,7 +40,7 @@ export interface EnrollmentList<S> {
   readonly error: Signal<unknown>;
   /** La última actualización falló y se muestran los datos anteriores. */
   readonly outdated: Signal<boolean>;
-  /** Programaciones con un conflicto que ninguna lectura verificó todavía. */
+  /** Programaciones con una escritura sin confirmar que ninguna lectura verificó todavía. */
   readonly unverified: Signal<ReadonlySet<number>>;
   /** Programaciones sobre las que no se puede actuar: escritura en curso o sin verificar. */
   readonly blocked: Signal<ReadonlySet<number>>;
@@ -48,13 +54,16 @@ export interface EnrollmentList<S> {
  *
  * @remarks
  * Una escritura confirmada actualiza su programación sin otra lectura, salvo que haya una en curso.
- * Un conflicto obliga a leer de nuevo. Si esa lectura falla por red o 5xx, conserva los datos.
+ * Un conflicto o una respuesta perdida obligan a leer de nuevo. Si esa lectura falla, conserva los
+ * datos, salvo que se haya perdido el acceso.
  *
- * @param options - `read` pide la lista; `onRead` avisa cuando una lectura cambió lo mostrado.
+ * @param options - `read` pide la lista; `onRead` avisa de cada lectura correcta y `onWithdraw`,
+ * cuando se retira la lista mostrada.
  */
 export function enrollmentList<S extends { readonly id: number }>(options: {
   readonly read: () => Observable<readonly S[]>;
   readonly onRead?: (read: EnrollmentListRead) => void;
+  readonly onWithdraw?: (cause: EnrollmentListWithdrawal) => void;
 }): EnrollmentList<S> {
   const auth = inject(AuthSessionService);
   const enrollment = inject(OwnEnrollmentService);
@@ -62,17 +71,14 @@ export function enrollmentList<S extends { readonly id: number }>(options: {
   const reading = signal(false);
   const error = signal<unknown>(undefined);
   const outdated = signal(false);
-  const unverified = signal<ReadonlySet<number>>(new Set());
+  const unverified = signal<readonly UnconfirmedEnrollment[]>([]);
+  const unverifiedIds = computed(() => new Set(unverified().map(({ sessionId }) => sessionId)));
   let current: Subscription | undefined;
 
-  const settle = (items: readonly S[] | undefined, failure?: unknown): void => {
-    const [sessionId = null] = unverified();
-    const recovering = outdated() || sessionId !== null;
+  const show = (items: readonly S[] | undefined, failure?: unknown): void => {
     sessions.set(items);
     error.set(failure);
     outdated.set(false);
-    unverified.set(new Set());
-    options.onRead?.({ recovering, sessionId });
   };
 
   const refresh = (): void => {
@@ -81,14 +87,22 @@ export function enrollmentList<S extends { readonly id: number }>(options: {
     current = options.read().subscribe({
       next: (items) => {
         reading.set(false);
-        settle(items);
+        const verified = unverified();
+        const recovering = outdated() || verified.length > 0;
+        show(items);
+        unverified.set([]);
+        options.onRead?.({ recovering, verified });
       },
       error: (failure: unknown) => {
         reading.set(false);
-        if (sessions() !== undefined && isRetryableHttpError(failure)) {
+        const shown = sessions() !== undefined;
+        if (shown && !isAccessDenied(failure)) {
           outdated.set(true);
-        } else {
-          settle(undefined, failure);
+          return;
+        }
+        show(undefined, failure);
+        if (shown) {
+          options.onWithdraw?.('access');
         }
       },
     });
@@ -104,8 +118,8 @@ export function enrollmentList<S extends { readonly id: number }>(options: {
         if (reading()) {
           refresh();
         }
-      } else if (outcome.result === 'conflict') {
-        unverified.update((ids) => new Set([...ids, outcome.sessionId]));
+      } else if (outcome.result !== 'failed') {
+        unverified.update((writes) => [...writes, outcome]);
         refresh();
       }
     });
@@ -118,10 +132,9 @@ export function enrollmentList<S extends { readonly id: number }>(options: {
     owner = next;
     if (left) {
       untracked(() => {
-        sessions.set(undefined);
-        error.set(undefined);
-        outdated.set(false);
-        unverified.set(new Set());
+        show(undefined);
+        unverified.set([]);
+        options.onWithdraw?.('account');
         refresh();
       });
     }
@@ -136,8 +149,8 @@ export function enrollmentList<S extends { readonly id: number }>(options: {
     reading: reading.asReadonly(),
     error: error.asReadonly(),
     outdated: outdated.asReadonly(),
-    unverified: unverified.asReadonly(),
-    blocked: computed(() => new Set([...enrollment.pending(), ...unverified()])),
+    unverified: unverifiedIds,
+    blocked: computed(() => new Set([...enrollment.pending(), ...unverifiedIds()])),
     refresh,
   };
 }

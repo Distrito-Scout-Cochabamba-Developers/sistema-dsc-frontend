@@ -102,6 +102,30 @@ export function canCancelEnrollment(programming: ModuleProgramming): boolean {
   return programming.isEnrolled && programming.canCancelEnrollment === true;
 }
 
+const NO_LONGER_ALLOWED = {
+  enroll: 'La programación cambió y ya no admite tu inscripción.',
+  cancel: 'La programación cambió y ya no puedes cancelar tu inscripción.',
+} as const;
+
+/**
+ * Explica por qué los datos vigentes ya no admiten una acción que la persona tenía abierta.
+ *
+ * @param action - Inscribirse o cancelar la inscripción.
+ * @param programming - Programación recién leída; ausente si ya no está en la lista.
+ * @returns El motivo, o `null` si la acción sigue disponible.
+ */
+export function enrollmentRefusal(
+  action: keyof typeof NO_LONGER_ALLOWED,
+  programming: ModuleProgramming | null | undefined,
+): string | null {
+  const allowed =
+    !!programming &&
+    (action === 'enroll'
+      ? programmingState(programming) === 'open'
+      : canCancelEnrollment(programming));
+  return allowed ? null : NO_LONGER_ALLOWED[action];
+}
+
 /**
  * Líneas de formación del módulo; sin el detalle, la única que envía la API, o ninguna.
  *

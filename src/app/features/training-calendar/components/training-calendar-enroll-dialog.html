@@ -1,5 +1,6 @@
 <dialog
   #dialog
+  data-testid="enroll-dialog"
   aria-modal="true"
   aria-labelledby="enroll-dialog-title"
   class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,40rem)] w-[min(calc(100%-2rem),32rem)] overflow-y-auto rounded-2xl border border-dsc-border bg-dsc-background p-0 shadow-xl backdrop:bg-dsc-text/55"
@@ -66,14 +67,14 @@
       @if (authenticated()) {
         <app-button
           data-testid="enroll-confirm"
-          [loading]="submitting() || (blocked() && reading())"
+          [loading]="submitting() || updating()"
           [disabled]="blocked()"
           (clicked)="confirmed.emit()"
         >
           {{
             submitting()
               ? 'Inscribiendo…'
-              : blocked() && reading()
+              : updating()
                 ? 'Actualizando…'
                 : 'Confirmar inscripción'
           }}

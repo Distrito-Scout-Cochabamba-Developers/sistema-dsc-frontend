@@ -11,7 +11,7 @@ import { ButtonComponent } from '@shared/components/buttons/button/button.compon
   template: `
     <div
       data-testid="outdated-notice"
-      class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-warning-bg px-4 py-2 text-sm text-warning-ink"
+      class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-warning-bg px-4 py-2 text-sm text-warning-ink"
     >
       <p role="status" class="m-0 min-w-0">
         {{

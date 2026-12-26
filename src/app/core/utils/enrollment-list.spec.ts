@@ -73,18 +73,53 @@ describe('enrollmentList', () => {
     expect(list.sessions()!.map(({ state }) => state)).toEqual(['abierta', 'inscrita']);
   });
 
-  it('un fallo de red conserva los datos; perder el acceso los retira', () => {
+  it.each([0, 400, 404, 429, 500])('si la lectura falla con %i conserva los datos', (status) => {
+    reads[0]!.next([{ id: 1, state: 'abierta' }]);
+    list.refresh();
+    reads[1]!.error(failure(status));
+
+    expect(list.outdated()).toBe(true);
+    expect(list.sessions()).toHaveLength(1);
+    expect(list.error()).toBeUndefined();
+  });
+
+  it.each([401, 403])('si la lectura falla con %i retira los datos', (status) => {
     reads[0]!.next([{ id: 1, state: 'abierta' }]);
     list.refresh();
     reads[1]!.error(failure(0));
-    expect(list.outdated()).toBe(true);
-    expect(list.sessions()).toHaveLength(1);
-
     list.refresh();
-    reads[2]!.error(failure(401));
+    reads[2]!.error(failure(status));
+
     expect(list.sessions()).toBeUndefined();
     expect(list.error()).toBeInstanceOf(HttpErrorResponse);
     expect(list.outdated()).toBe(false);
+  });
+
+  it.each([0, 409, 500])('una escritura que termina con %i se bloquea hasta leer de nuevo', (status) => {
+    reads[0]!.next([{ id: 1, state: 'abierta' }]);
+    const request = enroll(1);
+    if (status === 0) {
+      request.error(new ProgressEvent('error'));
+    } else {
+      request.flush(null, { status, statusText: 'Error' });
+    }
+    expect(reads).toHaveLength(2);
+    expect([...list.blocked()]).toEqual([1]);
+
+    reads[1]!.error(failure(500));
+    expect([...list.blocked()]).toEqual([1]);
+
+    list.refresh();
+    reads[2]!.next([{ id: 1, state: 'abierta' }]);
+    expect(list.blocked().size).toBe(0);
+  });
+
+  it.each([400, 401, 403, 404])('un alta rechazada con %i no pide otra lectura', (status) => {
+    reads[0]!.next([{ id: 1, state: 'abierta' }]);
+    enroll(1).flush(null, { status, statusText: 'Error' });
+
+    expect(reads).toHaveLength(1);
+    expect(list.blocked().size).toBe(0);
   });
 
   it('sin datos previos informa el fallo y permite recuperarse', () => {

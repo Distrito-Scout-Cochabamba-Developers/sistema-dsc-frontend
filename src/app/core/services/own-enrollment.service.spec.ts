@@ -50,10 +50,14 @@ describe('OwnEnrollmentService', () => {
   it.each([
     { action: 'enroll', status: 409, result: 'conflict' },
     { action: 'enroll', status: 404, result: 'failed' },
-    { action: 'enroll', status: 500, result: 'failed' },
+    { action: 'enroll', status: 401, result: 'failed' },
+    { action: 'enroll', status: 500, result: 'unknown' },
+    { action: 'enroll', status: 0, result: 'unknown' },
     { action: 'cancel', status: 409, result: 'conflict' },
     { action: 'cancel', status: 404, result: 'conflict' },
-    { action: 'cancel', status: 0, result: 'failed' },
+    { action: 'cancel', status: 403, result: 'failed' },
+    { action: 'cancel', status: 503, result: 'unknown' },
+    { action: 'cancel', status: 0, result: 'unknown' },
   ] as const)('$action con $status termina en $result y se libera', ({ action, status, result }) => {
     service[action](7);
     const request = http.expectOne(action === 'enroll' ? URL : `${URL}/me`);
@@ -65,6 +69,14 @@ describe('OwnEnrollmentService', () => {
 
     expect(service.pending().size).toBe(0);
     expect(seen).toMatchObject([{ action, sessionId: 7, result }]);
+  });
+
+  it('una respuesta correcta que no se puede leer deja el resultado sin confirmar', () => {
+    service.enroll(7);
+    http.expectOne(URL).flush(null);
+
+    expect(service.pending().size).toBe(0);
+    expect(seen).toMatchObject([{ sessionId: 7, result: 'unknown' }]);
   });
 
   it('una cuenta no ve ni recibe las escrituras de otra', () => {

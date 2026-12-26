@@ -10,31 +10,56 @@ const SESSIONS_PATH = '/api/v1/calendar/sessions';
 /** Escritura sobre la inscripción propia. */
 export type EnrollmentAction = 'enroll' | 'cancel';
 
-/**
- * Cómo terminó una escritura.
- *
- * @remarks
- * `conflict` indica que la programación mostrada ya no corresponde a la del servidor: su estado
- * solo se conoce con una lectura nueva, nunca a partir de `error`.
- */
-export type EnrollmentOutcome<S> = {
+interface EnrollmentWrite {
   readonly action: EnrollmentAction;
   readonly sessionId: number;
-} & (
-  | { readonly result: 'confirmed'; readonly session: S }
-  | { readonly result: 'conflict' | 'failed'; readonly error: unknown }
-);
+}
+
+/** Escritura que el servidor confirmó, con la programación resultante. */
+export interface ConfirmedEnrollment<S> extends EnrollmentWrite {
+  readonly result: 'confirmed';
+  readonly session: S;
+}
+
+/**
+ * Escritura que el servidor no confirmó.
+ *
+ * @remarks
+ * - `conflict`: la programación mostrada ya no corresponde a la del servidor.
+ * - `unknown`: se perdió la respuesta; pudo guardarse.
+ * - `failed`: el servidor la rechazó y lo mostrado sigue siendo válido.
+ *
+ * En los dos primeros casos el estado solo se conoce con una lectura nueva, nunca por `error`.
+ */
+export interface UnconfirmedEnrollment extends EnrollmentWrite {
+  readonly result: 'conflict' | 'unknown' | 'failed';
+  readonly error: unknown;
+}
+
+/** Cómo terminó una escritura. */
+export type EnrollmentOutcome<S> = ConfirmedEnrollment<S> | UnconfirmedEnrollment;
 
 interface Operation {
   readonly owner: number | null;
   readonly sessionId: number;
 }
 
-function isConflict(action: EnrollmentAction, error: unknown): boolean {
-  return (
-    error instanceof HttpErrorResponse &&
-    (error.status === 409 || (action === 'cancel' && error.status === 404))
-  );
+/**
+ * Clasifica el error de una escritura.
+ *
+ * @param action - Escritura pedida; al cancelar, un 404 también es un conflicto.
+ * @param error - Solo un 4xx asegura que no se guardó nada: con otro error pudo guardarse.
+ */
+function unconfirmedResult(
+  action: EnrollmentAction,
+  error: unknown,
+): UnconfirmedEnrollment['result'] {
+  if (!(error instanceof HttpErrorResponse) || error.status < 400 || error.status >= 500) {
+    return 'unknown';
+  }
+  return error.status === 409 || (action === 'cancel' && error.status === 404)
+    ? 'conflict'
+    : 'failed';
 }
 
 /**
@@ -129,7 +154,7 @@ export class OwnEnrollmentService {
           of<EnrollmentOutcome<S>>({
             action,
             sessionId,
-            result: isConflict(action, error) ? 'conflict' : 'failed',
+            result: unconfirmedResult(action, error),
             error,
           }),
         ),

@@ -83,6 +83,9 @@ export class TrainingCalendarEnrollDialog {
   private readonly reason = viewChild<ElementRef<HTMLElement>>('reason');
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
 
+  /** Se está verificando la programación. */
+  protected readonly updating = computed(() => this.blocked() && this.reading());
+
   protected readonly assignedInstructors = computed(() => {
     const session = this.session();
     return session ? programmingInstructors(session) : [];

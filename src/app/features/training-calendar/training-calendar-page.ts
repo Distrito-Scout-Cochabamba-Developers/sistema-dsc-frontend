@@ -25,16 +25,23 @@ import {
   type EnrollmentAction,
   type EnrollmentOutcome,
   OwnEnrollmentService,
+  type UnconfirmedEnrollment,
 } from '@core/services/own-enrollment.service';
-import { type EnrollmentListRead, enrollmentList } from '@core/utils/enrollment-list';
+import {
+  type EnrollmentListRead,
+  type EnrollmentListWithdrawal,
+  enrollmentList,
+} from '@core/utils/enrollment-list';
+import { unconfirmedMessage, verificationOf } from '@core/utils/enrollment-messages';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { OutdatedNotice } from '@shared/components/feedback/outdated-notice/outdated-notice';
 import { ModuleDetailCard } from '@shared/components/module-card/module-detail-card';
-import { canCancelEnrollment } from '@shared/components/module-card/module-programming';
+import { enrollmentRefusal } from '@shared/components/module-card/module-programming';
 import { CancelEnrollmentDialog } from '@shared/components/overlays/cancel-enrollment-dialog/cancel-enrollment-dialog';
 import { StateCard } from '@shared/components/state-card';
 import { boliviaToday } from '@shared/utils/bolivia-today';
+import { isFocusLost } from '@shared/utils/focus';
 import { formatDateTime } from '@shared/utils/format-date';
 import { sessionWhen } from '@shared/utils/session-when';
 
@@ -55,11 +62,6 @@ interface OpenDialog {
   /** Por qué no se completó el último intento. */
   readonly reason: string;
 }
-
-const NO_LONGER_ALLOWED: Readonly<Record<EnrollmentAction, string>> = {
-  enroll: 'La programación cambió y ya no admite tu inscripción.',
-  cancel: 'La programación cambió y ya no puedes cancelar tu inscripción.',
-};
 
 @Component({
   selector: 'app-training-calendar-page',
@@ -85,6 +87,7 @@ export class TrainingCalendarPage {
   private readonly toasts = inject(NotificationToastService);
   private readonly injector = inject(Injector);
 
+  private readonly pageHeading = viewChild<ElementRef<HTMLElement>>('pageHeading');
   private readonly listHeading = viewChild<ElementRef<HTMLElement>>('listHeading');
   private readonly enrollDialog = viewChild(TrainingCalendarEnrollDialog);
   private readonly sessionItems = viewChildren<ElementRef<HTMLElement>>('sessionItem');
@@ -94,6 +97,7 @@ export class TrainingCalendarPage {
   protected readonly list = enrollmentList<CalendarSessionApiDto>({
     read: () => this.calendar.listSessions(),
     onRead: (read) => this.onRead(read),
+    onWithdraw: (cause) => this.onWithdraw(cause),
   });
   private readonly sessions = computed(() => this.list.sessions() ?? []);
   protected readonly errorMessage = computed(() =>
@@ -135,7 +139,7 @@ export class TrainingCalendarPage {
     return session !== null && this.enrollment.pending().has(session.id);
   });
 
-  /** Un conflicto dejó la programación del diálogo sin verificar. */
+  /** Una escritura sin confirmar dejó la programación del diálogo sin verificar. */
   protected readonly unverified = computed(() => {
     const session = this.selected();
     return session !== null && this.list.unverified().has(session.id);
@@ -258,7 +262,7 @@ export class TrainingCalendarPage {
           `Inscripción confirmada: ${moduleName} · ${formatDateTime(startsAt, 'long')}`,
         );
       } else if (this.destroyRef.destroyed || this.enrolling()?.id !== session.id) {
-        this.toasts.error(this.reasonOf(outcome));
+        this.toasts.error(unconfirmedMessage(outcome));
       } else if (outcome.result === 'failed') {
         this.closeIfNotAllowed();
       }
@@ -272,12 +276,11 @@ export class TrainingCalendarPage {
       return;
     }
 
-    // Sin `takeUntilDestroyed`, igual que al inscribirse.
     this.enrollment.cancel<CalendarSessionApiDto>(session.id).subscribe((outcome) => {
       if (outcome.result === 'confirmed') {
         this.toasts.success(`Inscripción cancelada: ${outcome.session.moduleName}`);
       } else {
-        this.toasts.error(this.reasonOf(outcome));
+        this.toasts.error(unconfirmedMessage(outcome));
       }
     });
   }
@@ -292,15 +295,45 @@ export class TrainingCalendarPage {
       this.recoverFocus(outcome.sessionId);
       return;
     }
-    this.setReason(this.reasonOf(outcome));
+    this.setReason(unconfirmedMessage(outcome));
     afterNextRender(() => this.enrollDialog()?.focusReason(), { injector: this.injector });
   }
 
-  private onRead({ recovering, sessionId }: EnrollmentListRead): void {
+  private onRead({ recovering, verified }: EnrollmentListRead): void {
+    verified.forEach((write) => this.communicateVerified(write));
     this.closeIfNotAllowed();
     if (recovering) {
-      this.recoverFocus(sessionId);
+      this.recoverFocus(...verified.map(({ sessionId }) => sessionId));
     }
+  }
+
+  /** Lo que se puede repetir se explica en el diálogo, si sigue abierto; el resto, fuera de él. */
+  private communicateVerified(write: UnconfirmedEnrollment): void {
+    const session = this.sessions().find(({ id }) => id === write.sessionId);
+    const refusal = enrollmentRefusal(write.action, session);
+    const verification = verificationOf(write, session, refusal);
+    if (!verification) {
+      return;
+    }
+    const isOpen = this.dialog()?.sessionId === write.sessionId;
+    if (isOpen && refusal === null) {
+      this.setReason(verification.message);
+      return;
+    }
+    if (isOpen) {
+      this.closeDialog();
+    }
+    this.toasts[verification.kind](verification.message);
+  }
+
+  /** Al perder el acceso conserva el motivo del último intento; otra cuenta no debe verlo. */
+  private onWithdraw(cause: EnrollmentListWithdrawal): void {
+    const reason = this.dialog()?.reason;
+    this.closeDialog();
+    if (cause === 'access' && reason) {
+      this.toasts.error(reason);
+    }
+    this.recoverFocus();
   }
 
   /** Cierra el diálogo si los datos vigentes ya no admiten su acción, y comunica el motivo fuera. */
@@ -309,13 +342,12 @@ export class TrainingCalendarPage {
     if (!dialog || this.enrollment.pending().has(dialog.sessionId)) {
       return;
     }
-    const session = this.selected();
-    const allowed = dialog.action === 'enroll' ? canEnroll : canCancelEnrollment;
-    if (session && allowed(session)) {
+    const refusal = enrollmentRefusal(dialog.action, this.selected());
+    if (refusal === null) {
       return;
     }
     this.closeDialog();
-    this.toasts.error(dialog.reason || NO_LONGER_ALLOWED[dialog.action]);
+    this.toasts.error(dialog.reason || refusal);
     this.recoverFocus(dialog.sessionId);
   }
 
@@ -323,41 +355,21 @@ export class TrainingCalendarPage {
     this.dialog.update((dialog) => dialog && { ...dialog, reason });
   }
 
-  private reasonOf({
-    action,
-    result,
-    error,
-  }: Exclude<EnrollmentOutcome<unknown>, { readonly result: 'confirmed' }>): string {
-    const what = action === 'enroll' ? 'completar' : 'cancelar';
-    return problemDetailMessage(
-      error,
-      result === 'conflict'
-        ? `La programación cambió y no se pudo ${what} la inscripción.`
-        : `No se pudo ${what} la inscripción. Intenta de nuevo.`,
-    );
-  }
-
-  /** Si el botón enfocado desapareció, lleva el foco a su programación o, si ya no está, al título de la lista. */
-  private recoverFocus(sessionId: number | null): void {
+  /** Si el botón enfocado desapareció, lleva el foco a su programación o, si ya no está, al título visible. */
+  private recoverFocus(...sessionIds: readonly number[]): void {
     afterNextRender(
       () => {
-        const active = document.activeElement;
-        if (
-          active &&
-          active !== document.body &&
-          !active.closest('dialog:not([open])') &&
-          !active.matches(':disabled')
-        ) {
+        if (!isFocusLost()) {
           return;
         }
         if (this.dialog()) {
           this.enrollDialog()?.focusReason();
           return;
         }
-        const item = this.sessionItems().find(
-          ({ nativeElement }) => nativeElement.dataset['sessionId'] === String(sessionId),
+        const item = this.sessionItems().find(({ nativeElement }) =>
+          sessionIds.includes(Number(nativeElement.dataset['sessionId'])),
         );
-        (item ?? this.listHeading())?.nativeElement.focus({ preventScroll: true });
+        (item ?? this.listHeading() ?? this.pageHeading())?.nativeElement.focus({ preventScroll: true });
       },
       { injector: this.injector },
     );
