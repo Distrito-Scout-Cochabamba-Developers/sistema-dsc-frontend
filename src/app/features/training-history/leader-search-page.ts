@@ -25,7 +25,7 @@ const MIN_SEARCH_LENGTH = 3;
     <section class="mx-auto max-w-3xl flex flex-col gap-6 md:gap-8 px-4 py-6 md:px-8 md:py-10">
       <header class="border-b border-dsc-border pb-5">
         <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
-          Historial formativo de dirigentes
+          Módulos y niveles de dirigentes
         </h1>
         <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
           Busca a un dirigente para consultar sus niveles de formación y sus módulos aprobados.

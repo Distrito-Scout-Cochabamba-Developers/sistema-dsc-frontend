@@ -38,7 +38,7 @@ export class TrainingLeaderNotFoundError extends TrainingHistoryError {
 export class TrainingHistoryForbiddenError extends TrainingHistoryError {
   /** @param cause - Respuesta HTTP 403. */
   constructor(cause: HttpErrorResponse) {
-    super('No tienes autorización para esta acción sobre el historial formativo.', cause);
+    super('No tienes autorización para esta acción sobre estos módulos y niveles.', cause);
   }
 }
 

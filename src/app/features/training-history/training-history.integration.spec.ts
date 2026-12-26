@@ -65,6 +65,7 @@ const MARTA_HISTORY: TrainingHistoryDto = {
       certificateFileId: 1,
     },
   ],
+  taughtModules: [],
 };
 
 const ANA_HISTORY: TrainingHistoryDto = {
@@ -81,6 +82,7 @@ const ANA_HISTORY: TrainingHistoryDto = {
     },
   ],
   modules: [introduction],
+  taughtModules: [],
 };
 
 describe('Historial formativo (integración de rutas)', () => {

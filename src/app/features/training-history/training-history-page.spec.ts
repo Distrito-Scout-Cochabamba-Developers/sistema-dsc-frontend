@@ -74,6 +74,7 @@ const history: TrainingHistoryDto = {
   asOf: '2026-12-05',
   levels: [manualLevel, confirmedLevel],
   modules: [presentableModule, expiredManualModule, notApprovedModule],
+  taughtModules: [],
 };
 
 const emptyHistory: TrainingHistoryDto = { ...history, levels: [], modules: [] };
@@ -298,6 +299,42 @@ describe('TrainingHistoryPage', () => {
 
     expect(byTestId('state-card')?.getAttribute('data-variant')).toBe('danger');
     expect(byTestId('training-history-retry')).toBeNull();
+  });
+
+  it('sin módulos como disertante no muestra la sección', async () => {
+    await load(history);
+
+    expect(byTestId('taught-section')).toBeNull();
+  });
+
+  it('cuenta los módulos disertados y por disertar', async () => {
+    await load({
+      ...history,
+      levels: [],
+      modules: [],
+      taughtModules: [
+        {
+          moduleId: 1,
+          moduleName: 'Primeros auxilios',
+          deliveredSessions: 2,
+          lastDeliveredOn: '2026-11-28',
+          pendingSessions: 1,
+          nextSessionOn: '2026-12-05',
+        },
+        {
+          moduleId: 2,
+          moduleName: 'Método Scout',
+          deliveredSessions: 4,
+          lastDeliveredOn: '2026-11-08',
+          pendingSessions: 0,
+          nextSessionOn: null,
+        },
+      ],
+    });
+
+    expect(rowsOf('taught-table')).toHaveLength(2);
+    expect(byTestId('delivered-count')?.textContent?.trim()).toBe('2');
+    expect(byTestId('pending-count')?.textContent?.trim()).toBe('1');
   });
 
   it('a un módulo no aprobado le indica reinscribirse y enlaza al calendario', async () => {

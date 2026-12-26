@@ -86,6 +86,22 @@ export interface TrainingModuleEntryDto {
   readonly certificateFileId: number | null;
 }
 
+/** Módulo en el que el dirigente es disertante; las sesiones canceladas no cuentan. */
+export interface TaughtModuleEntryDto {
+  /** Identificador del módulo. */
+  readonly moduleId: number;
+  /** Nombre del módulo. */
+  readonly moduleName: string;
+  /** Sesiones ya disertadas. */
+  readonly deliveredSessions: number;
+  /** Fecha de la última sesión disertada (`yyyy-MM-dd`). */
+  readonly lastDeliveredOn: string | null;
+  /** Sesiones por disertar, incluidas las de hoy. */
+  readonly pendingSessions: number;
+  /** Fecha de la próxima sesión (`yyyy-MM-dd`). */
+  readonly nextSessionOn: string | null;
+}
+
 /** Historial formativo de un dirigente. */
 export interface TrainingHistoryDto {
   /** Dirigente dueño del historial. */
@@ -96,6 +112,8 @@ export interface TrainingHistoryDto {
   readonly levels: readonly TrainingLevelEntryDto[];
   /** Módulos: por fecha de aprobación descendente y los no aprobados al final. */
   readonly modules: readonly TrainingModuleEntryDto[];
+  /** Módulos en los que es disertante, por nombre. */
+  readonly taughtModules: readonly TaughtModuleEntryDto[];
 }
 
 /** Datos para registrar a mano un módulo aprobado antes del sistema. */

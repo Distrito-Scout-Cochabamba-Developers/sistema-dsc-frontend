@@ -67,6 +67,7 @@ const HISTORY: TrainingHistoryDto = {
       certificateFileId: 301,
     },
   ],
+  taughtModules: [],
 };
 
 const REGISTER: RegisterPriorModuleDto = {

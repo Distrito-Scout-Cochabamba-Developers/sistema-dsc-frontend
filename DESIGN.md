@@ -323,7 +323,7 @@ Campos claros, con la etiqueta siempre visible encima.
 
 Encabezado blanco fijo con borde inferior. El enlace activo del encabezado lleva Azul Profundo y subrayado de 2px; en barra lateral y menú móvil, fondo Azul Bruma. El hover solo subraya, para no confundirse con la selección.
 
-Con sesión, el ícono de persona del encabezado abre el menú personal, que reúne las páginas propias (cuadernillo, historial de rama e historial formativo) y, tras un divisor, «Cerrar sesión». Va sin texto, con nombre accesible y un objetivo de 44px. Del encabezado se abre un panel a la vez: notificaciones, menú personal o menú móvil. Escape lo cierra y devuelve el foco a su botón.
+Con sesión, el ícono de persona del encabezado abre el menú personal, que reúne las páginas propias (cuadernillo, historial de rama y módulos y niveles) y, tras un divisor, «Cerrar sesión». Va sin texto, con nombre accesible y un objetivo de 44px. Del encabezado se abre un panel a la vez: notificaciones, menú personal o menú móvil. Escape lo cierra y devuelve el foco a su botón.
 
 Las demás funcionalidades se agrupan en la barra lateral y el menú móvil, en bloques plegables de hasta seis enlaces: Cuadernillos, Módulos y Supervisión. Bloques y enlaces van en orden alfabético. Solo aparece lo que concierne a la persona, por su rol o por su función (Asesor Personal de Formación, Revisor o Disertante); un bloque vacío no se muestra y, sin bloques, no hay barra lateral y el contenido usa todo el ancho.
 

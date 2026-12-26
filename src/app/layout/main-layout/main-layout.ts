@@ -155,7 +155,7 @@ export class MainLayout {
           ...only(
             this.auth.hasAnyRole(...TRAINING_HISTORY_READER_ROLES),
             '/formacion/dirigentes',
-            'Historial formativo de dirigentes',
+            'Módulos y niveles de dirigentes',
           ),
           ...only(supervises, '/formacion/seguimiento', 'Seguimiento de cuadernillos'),
           ...only(supervises, '/formacion/vinculos', 'Vínculos de asesoría'),

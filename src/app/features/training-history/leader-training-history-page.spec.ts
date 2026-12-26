@@ -18,6 +18,7 @@ const HISTORY: TrainingHistoryDto = {
   asOf: '2026-12-05',
   levels: [],
   modules: [],
+  taughtModules: [],
 };
 
 const MODULES_URL = '/api/v1/training-modules';

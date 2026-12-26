@@ -2,7 +2,7 @@
   <header class="flex flex-wrap items-end justify-between gap-4 border-b border-dsc-border pb-5">
     <div class="min-w-0">
       <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
-        {{ ownHistory() ? 'Mi historial formativo' : 'Historial formativo' }}
+        {{ ownHistory() ? 'Mis módulos y niveles' : 'Módulos y niveles' }}
       </h1>
       @if (!ownHistory() && data(); as loaded) {
         <p data-testid="history-leader" class="mt-2 mb-0 text-body text-dsc-text">
@@ -11,8 +11,11 @@
         </p>
       } @else if (ownHistory()) {
         <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
-          Tus niveles de formación y tus módulos, con una orientación de los que hoy son
-          presentables.
+          @if (taughtModules().length) {
+            Los niveles que obtuviste, los módulos que cursaste y los que disertas.
+          } @else {
+            Los niveles que obtuviste y los módulos que cursaste.
+          }
         </p>
       }
     </div>
@@ -33,7 +36,7 @@
       <app-empty-state
         data-testid="training-history-empty"
         icon="clipboard"
-        title="Aún no hay módulos ni niveles en este historial"
+        title="Aún no hay módulos ni niveles todavía"
         description="Un módulo aparece aquí cuando termina su programación: queda aprobado si asististe a todas las sesiones no canceladas."
       />
     } @else {
@@ -76,16 +79,42 @@
         </div>
         <app-data-table
           data-testid="modules-table"
-          caption="Módulos del historial formativo"
-          emptyTitle="Aún no hay módulos en el historial"
+          caption="Módulos cursados"
+          emptyTitle="Aún no hay módulos cursados"
           [columns]="moduleColumns()"
           [rows]="modules()"
           [trackBy]="trackModule"
         />
       </section>
+
+      @if (taughtModules().length) {
+        <section
+          data-testid="taught-section"
+          aria-labelledby="taught-heading"
+          class="flex flex-col gap-3"
+        >
+          <div>
+            <h2 id="taught-heading" class="m-0 text-xl font-bold text-dsc-text">
+              Módulos como disertante
+            </h2>
+            <p class="mt-1 mb-0 text-sm text-dsc-muted tabular-nums">
+              <span data-testid="delivered-count">{{ deliveredCount() }}</span>
+              {{ deliveredCount() === 1 ? 'disertado' : 'disertados' }} ·
+              <span data-testid="pending-count">{{ pendingCount() }}</span> por disertar
+            </p>
+          </div>
+          <app-data-table
+            data-testid="taught-table"
+            caption="Módulos como disertante"
+            [columns]="taughtColumns()"
+            [rows]="taughtModules()"
+            [trackBy]="trackTaughtModule"
+          />
+        </section>
+      }
     }
   } @else {
-    <app-skeleton data-testid="training-history-loading" [lines]="6" label="Cargando el historial formativo" />
+    <app-skeleton data-testid="training-history-loading" [lines]="6" label="Cargando los módulos y niveles" />
   }
 </section>
 
@@ -147,5 +176,29 @@
   <app-status-badge [status]="entry.origin" />
   @if (entry.grantedBy; as by) {
     <span class="mt-1 block text-xs text-dsc-muted">Otorgó {{ by.fullName }}</span>
+  }
+</ng-template>
+
+<ng-template #taughtModuleCell let-entry>
+  <span class="block font-medium text-dsc-text">{{ entry.moduleName }}</span>
+</ng-template>
+<ng-template #deliveredCell let-entry>
+  @if (entry.deliveredSessions) {
+    <span class="block tabular-nums">{{ entry.deliveredSessions }}</span>
+    <span class="block whitespace-nowrap text-xs text-dsc-muted tabular-nums">
+      Última: {{ entry.lastDeliveredOn | dscDate }}
+    </span>
+  } @else {
+    <span class="text-dsc-muted" aria-hidden="true">—</span><span class="sr-only">Ninguna</span>
+  }
+</ng-template>
+<ng-template #pendingCell let-entry>
+  @if (entry.pendingSessions) {
+    <span class="block tabular-nums">{{ entry.pendingSessions }}</span>
+    <span class="block whitespace-nowrap text-xs text-dsc-muted tabular-nums">
+      Próxima: {{ entry.nextSessionOn | dscDate }}
+    </span>
+  } @else {
+    <span class="text-dsc-muted" aria-hidden="true">—</span><span class="sr-only">Ninguna</span>
   }
 </ng-template>

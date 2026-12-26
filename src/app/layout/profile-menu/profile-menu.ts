@@ -21,7 +21,7 @@ const PROFILE_LINKS: readonly NavLink[] = [
   // `/formacion/cuadernillo/:id/envios` también la abren el asesor y el revisor.
   { path: '/formacion/cuadernillo', label: 'Mi cuadernillo', exact: true },
   { path: '/perfil/historial', label: 'Mi historial de rama' },
-  { path: '/formacion/historial', label: 'Mi historial formativo' },
+  { path: '/formacion/historial', label: 'Mis módulos y niveles' },
 ];
 
 /**

@@ -287,8 +287,8 @@ export class PriorModuleDialog {
     const subject = moduleName ? `Módulo «${moduleName}» registrado` : 'Módulo registrado';
     const leader = this.leaderName();
     return leader
-      ? `${subject} en el historial formativo de ${leader}.`
-      : `${subject} en el historial formativo.`;
+      ? `${subject} en los módulos de ${leader}.`
+      : `${subject}.`;
   }
 
   private visibleError(field: {
