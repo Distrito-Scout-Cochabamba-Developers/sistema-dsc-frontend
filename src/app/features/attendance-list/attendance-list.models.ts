@@ -16,6 +16,12 @@ export type AttendeeType = 'LEADER' | 'ROVER' | 'ROVER_WITHOUT_ACCOUNT' | 'UNKNO
  */
 export type AttendanceSessionScope = 'mine' | 'all';
 
+/**
+ * Por qué no se puede anotar una lista pendiente: sesión cancelada, aún no iniciada o plazo del
+ * Disertante cerrado al terminar la programación.
+ */
+export type AttendanceRecordingBlock = 'CANCELLED' | 'NOT_STARTED' | 'CLOSED';
+
 /** Persona usuaria que anotó o corrigió una lista. */
 export interface UserRefDto {
   /** Identificador del usuario. */
@@ -66,8 +72,10 @@ export interface AttendanceSessionDto {
   readonly cancelled: boolean;
   /** La lista ya fue anotada. */
   readonly isRecorded: boolean;
-  /** El usuario puede anotarla ahora: fecha alcanzada, no cancelada, no anotada y con permiso. */
+  /** El usuario puede anotarla ahora. */
   readonly canRecord: boolean;
+  /** Por qué no puede anotarla; `null` si puede o si ya está anotada. */
+  readonly recordingBlock: AttendanceRecordingBlock | null;
 }
 
 /** Filtros de `GET /api/v1/attendance-lists/sessions`; los omitidos los decide la API. */
@@ -100,6 +108,8 @@ export interface AttendanceListDto {
   readonly recordedAt: string | null;
   /** El usuario puede anotarla ahora. */
   readonly canRecord: boolean;
+  /** Por qué no puede anotarla; `null` si puede o si ya está anotada. */
+  readonly recordingBlock: AttendanceRecordingBlock | null;
   /** El usuario puede corregirla: solo la Secretaría Distrital y si ya está anotada. */
   readonly canCorrect: boolean;
   /** Inscritos ordenados por apellidos y nombres. */

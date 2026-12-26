@@ -35,13 +35,19 @@
         <aside
           role="status"
           data-testid="attendance-list-unavailable"
-          [attr.data-reason]="current.cancelled ? 'cancelled' : 'not-started'"
+          [attr.data-reason]="unavailableReason()"
           class="rounded-xl border border-dsc-primary/30 bg-dsc-soft p-4 text-sm text-dsc-navy"
         >
-          @if (current.cancelled) {
-            La sesión está cancelada: su lista de asistencia no se anota.
-          } @else {
-            La lista se podrá anotar desde el día de la sesión.
+          @switch (current.recordingBlock) {
+            @case ('CANCELLED') {
+              La sesión está cancelada: su lista de asistencia no se anota.
+            }
+            @case ('CLOSED') {
+              El plazo para anotar la lista terminó con la última sesión del módulo. Pide a la Secretaría Distrital que la anote.
+            }
+            @default {
+              La lista se podrá anotar desde la hora de inicio de la sesión.
+            }
           }
         </aside>
       }

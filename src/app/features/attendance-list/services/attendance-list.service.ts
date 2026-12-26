@@ -70,7 +70,8 @@ export class AttendanceListService {
    * @throws {InvalidAttendanceEntriesError} Si faltan o sobran inscripciones o hay duplicados.
    * @throws {AttendanceForbiddenError} Si no es Disertante de la sesión ni tiene un rol de registro.
    * @throws {SessionCancelledError} Si la sesión o su programación están canceladas.
-   * @throws {SessionNotStartedError} Si la fecha de la sesión aún no llegó.
+   * @throws {SessionNotStartedError} Si la sesión aún no comenzó.
+   * @throws {AttendanceRecordingClosedError} Si terminó el plazo del Disertante.
    * @throws {AttendanceAlreadyRecordedError} Si la lista ya fue anotada.
    */
   recordList(scheduleId: number, payload: RecordAttendanceListDto): Observable<AttendanceListDto> {

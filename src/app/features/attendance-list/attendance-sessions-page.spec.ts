@@ -22,6 +22,7 @@ const pending: AttendanceSessionDto = {
   cancelled: false,
   isRecorded: false,
   canRecord: true,
+  recordingBlock: null,
 };
 
 const recorded: AttendanceSessionDto = {
@@ -31,8 +32,9 @@ const recorded: AttendanceSessionDto = {
   isRecorded: true,
   canRecord: false,
 };
-const cancelled: AttendanceSessionDto = { ...pending, scheduleId: 89, cancelled: true, canRecord: false };
-const upcoming: AttendanceSessionDto = { ...pending, scheduleId: 90, canRecord: false };
+const cancelled: AttendanceSessionDto = { ...pending, scheduleId: 89, cancelled: true, canRecord: false, recordingBlock: 'CANCELLED' };
+const upcoming: AttendanceSessionDto = { ...pending, scheduleId: 90, canRecord: false, recordingBlock: 'NOT_STARTED' };
+const closed: AttendanceSessionDto = { ...pending, scheduleId: 91, canRecord: false, recordingBlock: 'CLOSED' };
 
 describe('AttendanceSessionsPage', () => {
   let fixture: ComponentFixture<AttendanceSessionsPage>;
@@ -98,19 +100,21 @@ describe('AttendanceSessionsPage', () => {
 
   it('enlaza cada sesión con su lista y marca su estado', async () => {
     signIn([]);
-    await load([pending, recorded, cancelled, upcoming]);
+    await load([pending, recorded, cancelled, upcoming, closed]);
 
     expect(sessionLinks().map((link) => link.getAttribute('href'))).toEqual([
       '/formacion/asistencia/88',
       '/formacion/asistencia/87',
       '/formacion/asistencia/89',
       '/formacion/asistencia/90',
+      '/formacion/asistencia/91',
     ]);
     expect(sessionLinks().map((link) => link.getAttribute('data-status'))).toEqual([
       'pending',
       'recorded',
       'cancelled',
       'upcoming',
+      'closed',
     ]);
     expect(sessionLinks()[0]!.textContent).toContain(pending.moduleName);
     expect(sessionLinks()[0]!.textContent).toContain('03/12/26');

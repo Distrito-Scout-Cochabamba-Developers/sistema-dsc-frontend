@@ -11,6 +11,7 @@ import {
   AttendanceAlreadyRecordedError,
   AttendanceForbiddenError,
   AttendanceNotRecordedError,
+  AttendanceRecordingClosedError,
   InvalidAttendanceEntriesError,
   NoAttendanceChangesError,
   SessionCancelledError,
@@ -29,6 +30,7 @@ const SESSION: AttendanceSessionDto = {
   cancelled: false,
   isRecorded: false,
   canRecord: true,
+  recordingBlock: null,
 };
 
 const LIST: AttendanceListDto = {
@@ -41,6 +43,7 @@ const LIST: AttendanceListDto = {
   recordedBy: { userId: 3, personId: 7, fullName: 'María Rojas' },
   recordedAt: '2026-12-04T14:02:11Z',
   canRecord: false,
+  recordingBlock: null,
   canCorrect: true,
   attendees: [
     {
@@ -233,9 +236,15 @@ describe('AttendanceListService', () => {
       expect((error as SessionCancelledError).cause).toBeInstanceOf(HttpErrorResponse);
     });
 
-    it('al anotar antes de la fecha de la sesión lanza SessionNotStartedError', () => {
+    it('al anotar antes de que comience la sesión lanza SessionNotStartedError', () => {
       expect(recordFailing(409, 'urn:dsc:attendance:session-not-started')).toBeInstanceOf(
         SessionNotStartedError,
+      );
+    });
+
+    it('al anotar con el plazo cerrado lanza AttendanceRecordingClosedError', () => {
+      expect(recordFailing(409, 'urn:dsc:attendance:recording-closed')).toBeInstanceOf(
+        AttendanceRecordingClosedError,
       );
     });
 

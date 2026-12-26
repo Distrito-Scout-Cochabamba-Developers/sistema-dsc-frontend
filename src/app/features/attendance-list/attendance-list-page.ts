@@ -27,8 +27,12 @@ import { StateCard } from '@shared/components/state-card';
 import { ReasonDialogComponent } from '@shared/components/overlays/reason-dialog/reason-dialog';
 import { DscDatePipe, DscDateTimePipe } from '@shared/pipes/dsc-date.pipe';
 
-import { AttendanceAlreadyRecordedError, attendanceListErrorMessage } from './attendance-list.errors';
-import type { AttendanceListDto } from './attendance-list.models';
+import {
+  AttendanceAlreadyRecordedError,
+  AttendanceRecordingClosedError,
+  attendanceListErrorMessage,
+} from './attendance-list.errors';
+import type { AttendanceListDto, AttendanceRecordingBlock } from './attendance-list.models';
 import { CorrectionHistoryComponent } from './components/correction-history/correction-history.component';
 import {
   ATTENDANCE_SESSIONS_PATH,
@@ -41,9 +45,15 @@ import { AttendanceListService } from './services/attendance-list.service';
  * Qué se puede hacer con la lista cargada:
  * - `record`: anotarla (aún no anotada y el usuario puede).
  * - `readonly`: ya anotada; se muestra sin controles.
- * - `unavailable`: sin anotar y no anotable (cancelada o antes de su fecha).
+ * - `unavailable`: sin anotar y no anotable (ver `AttendanceRecordingBlock`).
  */
 export type AttendanceListMode = 'record' | 'readonly' | 'unavailable';
+
+const UNAVAILABLE_REASONS: Record<AttendanceRecordingBlock, string> = {
+  CANCELLED: 'cancelled',
+  NOT_STARTED: 'not-started',
+  CLOSED: 'closed',
+};
 
 /**
  * Pantalla de la lista de asistencia de una sesión, pensada para celular: el Disertante, la
@@ -105,6 +115,12 @@ export class AttendanceListPage implements OnInit {
       return 'readonly';
     }
     return list.canRecord ? 'record' : 'unavailable';
+  });
+
+  /** Motivo por el que la lista no se puede anotar, como valor estable para el template. */
+  protected readonly unavailableReason = computed(() => {
+    const block = this.list()?.recordingBlock;
+    return block ? UNAVAILABLE_REASONS[block] : null;
   });
 
   /** La Secretaría Distrital puede pasar la lista anotada al modo corrección. */
@@ -208,7 +224,10 @@ export class AttendanceListPage implements OnInit {
           this.toasts.error(
             attendanceListErrorMessage(error, 'No se pudo guardar la lista de asistencia.'),
           );
-          if (error instanceof AttendanceAlreadyRecordedError) {
+          if (
+            error instanceof AttendanceAlreadyRecordedError ||
+            error instanceof AttendanceRecordingClosedError
+          ) {
             this.reload();
           }
         },

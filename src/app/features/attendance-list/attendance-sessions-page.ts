@@ -26,13 +26,14 @@ import { ATTENDANCE_SESSIONS_PATH } from './attendance-list.presentation';
 import { AttendanceListService } from './services/attendance-list.service';
 
 /** Estado de una sesión respecto de su lista de asistencia. */
-export type AttendanceSessionStatus = 'cancelled' | 'recorded' | 'pending' | 'upcoming';
+export type AttendanceSessionStatus = 'cancelled' | 'recorded' | 'pending' | 'upcoming' | 'closed';
 
 const STATUS_BADGES: Record<AttendanceSessionStatus, { label: string; color: BadgeColor }> = {
   pending: { label: 'Por anotar', color: 'warning' },
   recorded: { label: 'Anotada', color: 'success' },
   cancelled: { label: 'Cancelada', color: 'danger' },
   upcoming: { label: 'Próxima', color: 'default' },
+  closed: { label: 'Plazo cerrado', color: 'default' },
 };
 
 /**
@@ -47,7 +48,10 @@ export function attendanceSessionStatus(session: AttendanceSessionDto): Attendan
   if (session.isRecorded) {
     return 'recorded';
   }
-  return session.canRecord ? 'pending' : 'upcoming';
+  if (session.canRecord) {
+    return 'pending';
+  }
+  return session.recordingBlock === 'CLOSED' ? 'closed' : 'upcoming';
 }
 
 /**

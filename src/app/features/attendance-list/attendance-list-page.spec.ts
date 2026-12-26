@@ -43,6 +43,7 @@ const pendingList: AttendanceListDto = {
   recordedBy: null,
   recordedAt: null,
   canRecord: true,
+  recordingBlock: null,
   canCorrect: false,
   attendees: [leader, rover],
 };
@@ -231,15 +232,41 @@ describe('AttendanceListPage', () => {
   });
 
   it('no permite anotar una sesión que aún no se puede anotar', async () => {
-    await load({ ...pendingList, canRecord: false });
+    await load({ ...pendingList, canRecord: false, recordingBlock: 'NOT_STARTED' });
 
-    expect(byTestId('attendance-list-unavailable')).not.toBeNull();
+    expect(byTestId('attendance-list-unavailable')?.getAttribute('data-reason')).toBe('not-started');
     expect(checkboxes()).toHaveLength(0);
     expect(saveButton()).toBeNull();
   });
 
+  it('distingue el plazo cerrado de una sesión que aún no comienza', async () => {
+    await load({ ...pendingList, canRecord: false, recordingBlock: 'CLOSED' });
+
+    expect(byTestId('attendance-list-unavailable')?.getAttribute('data-reason')).toBe('closed');
+    expect(checkboxes()).toHaveLength(0);
+    expect(saveButton()).toBeNull();
+  });
+
+  it('si el plazo se cierra antes de guardar, avisa y recarga la lista sin controles', async () => {
+    await load(pendingList);
+
+    saveButton()!.click();
+    http
+      .expectOne(LIST_URL)
+      .flush(
+        { type: 'urn:dsc:attendance:recording-closed', title: 'Conflict' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    http.expectOne(LIST_URL).flush({ ...pendingList, canRecord: false, recordingBlock: 'CLOSED' });
+    await fixture.whenStable();
+
+    expect(toasts.toasts().map((toast) => toast.kind)).toEqual(['error']);
+    expect(byTestId('attendance-list-unavailable')?.getAttribute('data-reason')).toBe('closed');
+    expect(saveButton()).toBeNull();
+  });
+
   it('marca como no anotable una sesión cancelada', async () => {
-    await load({ ...pendingList, cancelled: true, canRecord: false });
+    await load({ ...pendingList, cancelled: true, canRecord: false, recordingBlock: 'CANCELLED' });
 
     expect(byTestId('attendance-list-unavailable')?.getAttribute('data-reason')).toBe('cancelled');
     expect(saveButton()).toBeNull();

@@ -28,11 +28,25 @@ export class SessionCancelledError extends AttendanceListError {
   }
 }
 
-/** La fecha de la sesión aún no llegó (`urn:dsc:attendance:session-not-started`, 409). */
+/** La sesión aún no comenzó (`urn:dsc:attendance:session-not-started`, 409). */
 export class SessionNotStartedError extends AttendanceListError {
   /** @param cause - Respuesta HTTP 409. */
   constructor(cause: HttpErrorResponse) {
-    super('La lista se puede anotar desde el día de la sesión.', cause);
+    super('La lista se puede anotar desde la hora de inicio de la sesión.', cause);
+  }
+}
+
+/**
+ * El plazo del Disertante terminó con la última sesión de la programación
+ * (`urn:dsc:attendance:recording-closed`, 409).
+ */
+export class AttendanceRecordingClosedError extends AttendanceListError {
+  /** @param cause - Respuesta HTTP 409. */
+  constructor(cause: HttpErrorResponse) {
+    super(
+      'El plazo para anotar la lista terminó con la última sesión del módulo. Pide a la Secretaría Distrital que la anote.',
+      cause,
+    );
   }
 }
 
@@ -92,6 +106,7 @@ const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => Atte
   new Map([
     ['urn:dsc:attendance:session-cancelled', SessionCancelledError],
     ['urn:dsc:attendance:session-not-started', SessionNotStartedError],
+    ['urn:dsc:attendance:recording-closed', AttendanceRecordingClosedError],
     ['urn:dsc:attendance:already-recorded', AttendanceAlreadyRecordedError],
     ['urn:dsc:attendance:not-recorded', AttendanceNotRecordedError],
     ['urn:dsc:attendance:invalid-entries', InvalidAttendanceEntriesError],

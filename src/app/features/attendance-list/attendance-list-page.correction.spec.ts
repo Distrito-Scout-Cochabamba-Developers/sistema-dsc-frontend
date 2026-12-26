@@ -23,6 +23,7 @@ const recordedList: AttendanceListDto = {
   recordedBy: { userId: 3, personId: 7, fullName: 'María Rojas' },
   recordedAt: '2026-12-04T14:02:11Z',
   canRecord: false,
+  recordingBlock: null,
   canCorrect: true,
   attendees: [
     {
