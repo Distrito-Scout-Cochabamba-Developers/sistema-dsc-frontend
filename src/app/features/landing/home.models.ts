@@ -6,12 +6,6 @@ import type { StatusBadgeCode } from '@shared/components/ui-elements/status-badg
 /** Programación del calendario. */
 export type HomeSession = ModuleProgramming;
 
-/** Respuesta al inscribirse a una programación. */
-export interface HomeEnrollment {
-  readonly enrollmentId: number;
-  readonly session: HomeSession;
-}
-
 /** Fecha clave de un cuadernillo. */
 export interface HomeKeyDate {
   readonly date: string;

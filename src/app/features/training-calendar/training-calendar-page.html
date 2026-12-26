@@ -40,18 +40,21 @@
     </div>
   </header>
 
-  @if (loading()) {
+  @if (list.loading()) {
     <p class="mt-6 text-sm text-dsc-muted" role="status">Cargando calendario…</p>
-  } @else if (error()) {
+  } @else if (list.error()) {
     <div class="mt-8">
       <app-state-card title="No se pudo cargar el calendario" ctaLabel="Volver al inicio" ctaLink="/">
-        {{ error() }}
+        {{ errorMessage() }}
       </app-state-card>
       @if (retryable()) {
-        <app-button class="mt-4 inline-block" variant="outline" (clicked)="retry()">Reintentar</app-button>
+        <app-button class="mt-4 inline-block" variant="outline" (clicked)="list.refresh()">Reintentar</app-button>
       }
     </div>
   } @else {
+    @if (list.outdated()) {
+      <app-outdated-notice [busy]="list.reading()" (retry)="list.refresh()" />
+    }
     @if (viewMode() === 'month') {
       <div>
         <app-training-calendar-month
@@ -102,7 +105,8 @@
                 [programming]="session"
                 [day]="selectedIsoDate()"
                 (enroll)="openEnroll(session)"
-                (cancelEnrollment)="cancelling.set(session)"
+                [disabled]="list.blocked().has(session.id)"
+                (cancelEnrollment)="openCancel(session)"
               />
             </li>
           }
@@ -112,12 +116,16 @@
   }
 
   <app-training-calendar-enroll-dialog
-    [open]="pending() !== null"
-    [session]="pending()"
+    [open]="enrolling() !== null"
+    [session]="enrolling()"
     [authenticated]="isAuthenticated()"
-    [enrollError]="enrollError()"
-    [submitting]="submitting()"
-    (closed)="closeEnroll()"
+    [enrollError]="enrolling() ? (dialog()?.reason ?? '') : ''"
+    [submitting]="saving()"
+    [blocked]="unverified()"
+    [reading]="list.reading()"
+    [outdated]="unverified() && list.outdated()"
+    (closed)="closeDialog()"
+    (refreshRequested)="list.refresh()"
     (confirmed)="confirmEnroll()"
     (loginRequested)="goLogin()"
   />
@@ -126,8 +134,8 @@
     [open]="cancelling() !== null"
     [moduleName]="cancelling()?.moduleName ?? ''"
     [dates]="cancellingDates()"
-    [busy]="cancelBusy()"
+    [busy]="saving()"
     (confirmed)="confirmCancel()"
-    (dismissed)="cancelling.set(null)"
+    (dismissed)="closeDialog()"
   />
 </section>

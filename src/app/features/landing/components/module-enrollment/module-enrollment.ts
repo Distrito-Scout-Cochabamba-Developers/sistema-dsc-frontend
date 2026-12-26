@@ -1,8 +1,6 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -12,13 +10,18 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
+import { type EnrollmentOutcome, OwnEnrollmentService } from '@core/services/own-enrollment.service';
+import { type EnrollmentListRead, enrollmentList } from '@core/utils/enrollment-list';
 import { problemDetailMessage } from '@core/utils/http-error.utils';
-import { refreshableResource } from '@core/utils/refreshable-resource';
+import { onSameUrlNavigation } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { OutdatedNotice } from '@shared/components/feedback/outdated-notice/outdated-notice';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
+import { canCancelEnrollment } from '@shared/components/module-card/module-programming';
 import { CancelEnrollmentDialog } from '@shared/components/overlays/cancel-enrollment-dialog/cancel-enrollment-dialog';
 import { sessionWhen } from '@shared/utils/session-when';
 
@@ -35,6 +38,7 @@ const PAGE_SIZE = 3;
   imports: [
     ButtonComponent,
     CancelEnrollmentDialog,
+    OutdatedNotice,
     RouterLink,
     SkeletonComponent,
     UpcomingModules,
@@ -44,14 +48,15 @@ const PAGE_SIZE = 3;
 })
 export class ModuleEnrollment {
   private readonly service = inject(HomeService);
+  private readonly enrollment = inject(OwnEnrollmentService);
   private readonly toasts = inject(NotificationToastService);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly list = viewChild(UpcomingModules);
+  private readonly modules = viewChild(UpcomingModules);
   private readonly listElement = viewChild<UpcomingModules, ElementRef<HTMLElement>>(
     UpcomingModules,
     { read: ElementRef },
   );
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly range = viewChild<ElementRef<HTMLElement>>('range');
 
   /** Códigos de los niveles que la persona busca obtener. */
@@ -65,15 +70,20 @@ export class ModuleEnrollment {
    */
   readonly waiting = input(false);
 
-  protected readonly sessions = refreshableResource({
-    stream: () => this.service.getUpcomingSessions(),
+  protected readonly list = enrollmentList<HomeSession>({
+    read: () => this.service.getUpcomingSessions(),
+    onRead: (read) => this.onRead(read),
   });
 
   /** Programaciones con una inscripción o cancelación en curso. */
-  protected readonly pending = signal<ReadonlySet<number>>(new Set());
+  protected readonly pending = this.enrollment.pending;
 
-  /** Programación cuya cancelación espera confirmación. */
-  protected readonly toCancel = signal<HomeSession | null>(null);
+  /** Id de la programación cuya cancelación espera confirmación. */
+  protected readonly toCancelId = signal<number | null>(null);
+
+  protected readonly toCancel = computed(
+    () => this.upcoming().find(({ id }) => id === this.toCancelId()) ?? null,
+  );
 
   protected readonly cancelDates = computed(() => {
     const session = this.toCancel();
@@ -85,9 +95,7 @@ export class ModuleEnrollment {
     return session !== null && this.pending().has(session.id);
   });
 
-  private readonly upcoming = computed(() =>
-    this.sessions.hasValue() ? (this.sessions.value() ?? []) : [],
-  );
+  private readonly upcoming = computed(() => this.list.sessions() ?? []);
 
   private readonly requestedPage = signal(0);
 
@@ -117,6 +125,21 @@ export class ModuleEnrollment {
       isLast: this.page() === this.lastPage(),
     };
   });
+
+  constructor() {
+    this.enrollment
+      .outcomes<HomeSession>()
+      .pipe(takeUntilDestroyed())
+      .subscribe(({ sessionId, result }) => {
+        if (this.toCancelId() === sessionId) {
+          this.toCancelId.set(null);
+          if (result !== 'failed') {
+            this.focusRow(sessionId);
+          }
+        }
+      });
+    onSameUrlNavigation(() => this.list.refresh());
+  }
 
   /**
    * Pasa a la página vecina.
@@ -163,87 +186,87 @@ export class ModuleEnrollment {
   }
 
   protected enroll(session: HomeSession): void {
-    if (this.pending().has(session.id)) {
+    if (this.list.blocked().has(session.id)) {
       return;
     }
-    this.start(session.id);
 
-    // Sin `takeUntilDestroyed`: salir de la portada abortaría una inscripción ya pedida.
-    this.service.enroll(session.id).subscribe({
-      next: ({ session: enrolled }) => {
-        this.finish(session.id);
-        this.replace(enrolled);
-        this.toasts.success(this.confirmation(enrolled));
-      },
-      error: (error: unknown) => {
-        this.finish(session.id);
-        this.toasts.error(
-          problemDetailMessage(error, 'No se pudo completar la inscripción. Inténtalo de nuevo.'),
-        );
-        if (error instanceof HttpErrorResponse && error.status === 409) {
-          this.sessions.reload();
-        }
-      },
+    // Sin `takeUntilDestroyed`: el resultado se comunica aunque se salga de la portada.
+    this.enrollment.enroll<HomeSession>(session.id).subscribe((outcome) => {
+      if (outcome.result === 'confirmed') {
+        this.toasts.success(this.confirmation(outcome.session));
+      } else {
+        this.reject(outcome, 'No se pudo completar la inscripción. Inténtalo de nuevo.');
+      }
     });
   }
 
   protected cancel(): void {
     const session = this.toCancel();
-    if (!session || this.cancelling()) {
+    if (!session || this.list.blocked().has(session.id)) {
       return;
     }
-    this.start(session.id);
 
     // Sin `takeUntilDestroyed`, igual que al inscribirse.
-    this.service.cancelEnrollment(session.id).subscribe({
-      next: (updated) => {
-        this.finish(session.id);
-        this.toCancel.set(null);
-        this.replace(updated);
-        this.focusRow(session.id);
-        this.toasts.success(`Inscripción cancelada: ${updated.moduleName}.`);
-      },
-      error: (error: unknown) => {
-        this.finish(session.id);
-        this.toCancel.set(null);
-        this.toasts.error(
-          problemDetailMessage(error, 'No se pudo cancelar la inscripción. Inténtalo de nuevo.'),
-        );
-        if (error instanceof HttpErrorResponse && (error.status === 409 || error.status === 404)) {
-          this.focusRow(session.id);
-          this.sessions.reload();
-        }
-      },
+    this.enrollment.cancel<HomeSession>(session.id).subscribe((outcome) => {
+      if (outcome.result === 'confirmed') {
+        this.toasts.success(`Inscripción cancelada: ${outcome.session.moduleName}.`);
+      } else {
+        this.reject(outcome, 'No se pudo cancelar la inscripción. Inténtalo de nuevo.');
+      }
     });
   }
 
-  private start(sessionId: number): void {
-    this.pending.update((ids) => new Set([...ids, sessionId]));
+  private reject(
+    { result, error }: Exclude<EnrollmentOutcome<unknown>, { readonly result: 'confirmed' }>,
+    retryMessage: string,
+  ): void {
+    this.toasts.error(
+      problemDetailMessage(
+        error,
+        result === 'conflict'
+          ? 'La programación cambió y no se pudo completar la acción.'
+          : retryMessage,
+      ),
+    );
+  }
+
+  private onRead({ recovering, sessionId }: EnrollmentListRead): void {
+    const toCancelId = this.toCancelId();
+    const session = this.toCancel();
+    if (
+      toCancelId !== null &&
+      !this.pending().has(toCancelId) &&
+      !(session && canCancelEnrollment(session))
+    ) {
+      this.toCancelId.set(null);
+      this.toasts.error('La programación cambió y ya no puedes cancelar tu inscripción.');
+      this.recoverFocus(toCancelId);
+    } else if (recovering) {
+      this.recoverFocus(sessionId);
+    }
   }
 
   /** El diálogo devuelve el foco a la acción que lo abrió, que puede desaparecer. */
   private focusRow(sessionId: number): void {
-    if (!this.destroyRef.destroyed) {
-      afterNextRender(() => this.list()?.focusRow(sessionId), { injector: this.injector });
-    }
+    afterNextRender(() => this.modules()?.focusRow(sessionId), { injector: this.injector });
   }
 
-  private finish(sessionId: number): void {
-    this.pending.update((ids) => new Set([...ids].filter((id) => id !== sessionId)));
-  }
-
-  private replace(updated: HomeSession): void {
-    const wasLoading = this.sessions.isLoading();
-    // Si una recarga falló, no hay lista que actualizar y leerla lanzaría el error.
-    if (this.sessions.hasValue()) {
-      this.sessions.update((sessions) =>
-        sessions?.map((session) => (session.id === updated.id ? updated : session)),
-      );
-    }
-    // Escribir el valor cancela una recarga en curso.
-    if (wasLoading) {
-      this.sessions.reload();
-    }
+  /** Si la acción enfocada desapareció, lleva el foco a su fila o, si no está a la vista, al título. */
+  private recoverFocus(sessionId: number | null): void {
+    afterNextRender(
+      () => {
+        const active = document.activeElement;
+        const lost =
+          !active ||
+          active === document.body ||
+          active.matches(':disabled') ||
+          active.closest('dialog:not([open])');
+        if (lost && !(sessionId !== null && this.modules()?.focusRow(sessionId))) {
+          this.heading()?.nativeElement.focus({ preventScroll: true });
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   private confirmation(session: HomeSession): string {

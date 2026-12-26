@@ -647,6 +647,132 @@ describe('Landing', () => {
       });
     });
 
+    describe('conflictos y lecturas desordenadas', () => {
+      const conflict = { status: 409, statusText: 'Conflict' };
+      const FULL = { status: 'FULL', remainingSeats: 0, isEnrollmentOpen: false };
+
+      async function renderWith(...sessions: object[]): Promise<void> {
+        signIn();
+        render();
+        await respond({ [SESSIONS]: sessions });
+      }
+
+      it('una inscripción confirmada descarta la lectura pedida por un conflicto anterior', async () => {
+        await renderWith(session(1, 25), session(2, 26));
+        enrollButton(1)!.click();
+        enrollButton(1)!.click();
+        enrollButton(2)!.click();
+        const first = http.expectOne(enrollmentUrl(1));
+        const second = http.expectOne(enrollmentUrl(2));
+
+        first.flush({ detail: 'Motivo' }, conflict);
+        const stale = http.expectOne(SESSIONS);
+        second.flush({ enrollmentId: 1, session: session(2, 26, { isEnrolled: true }) });
+        fixture.detectChanges();
+        expect(stale.cancelled).toBe(true);
+        expect(rowState(2)).toBe('enrolled');
+
+        await respond({ [SESSIONS]: [session(1, 25, FULL), session(2, 26, { isEnrolled: true })] });
+        expect([1, 2].map(rowState)).toEqual(['full', 'enrolled']);
+      });
+
+      it('un conflicto posterior a una inscripción confirmada conserva ambas', async () => {
+        await renderWith(session(1, 25), session(2, 26));
+        enrollButton(1)!.click();
+        enrollButton(2)!.click();
+        const first = http.expectOne(enrollmentUrl(1));
+
+        http
+          .expectOne(enrollmentUrl(2))
+          .flush({ enrollmentId: 1, session: session(2, 26, { isEnrolled: true }) });
+        http.expectNone(SESSIONS);
+        first.flush({ detail: 'Motivo' }, conflict);
+        fixture.detectChanges();
+        expect([1, 2].map(rowState)).toEqual(['open', 'enrolled']);
+
+        await respond({ [SESSIONS]: [session(1, 25, FULL), session(2, 26, { isEnrolled: true })] });
+        expect([1, 2].map(rowState)).toEqual(['full', 'enrolled']);
+      });
+
+      it('dos conflictos seguidos verifican ambos con la última lectura', async () => {
+        await renderWith(session(1, 25), session(2, 26));
+        enrollButton(1)!.click();
+        enrollButton(2)!.click();
+        const requests = [1, 2].map((id) => http.expectOne(enrollmentUrl(id)));
+
+        requests[0]!.flush(null, conflict);
+        const stale = http.expectOne(SESSIONS);
+        requests[1]!.flush(null, conflict);
+        expect(stale.cancelled).toBe(true);
+
+        await respond({ [SESSIONS]: [session(1, 25), session(2, 26, FULL)] });
+        expect([1, 2].map(rowState)).toEqual(['open', 'full']);
+        expect(enrollButton(1)!.disabled).toBe(false);
+      });
+
+      it('no permite repetir la acción hasta tener datos vigentes', async () => {
+        await renderWith(session(1, 25), session(2, 26));
+        enrollButton(1)!.click();
+        http.expectOne(enrollmentUrl(1)).flush(null, conflict);
+        fixture.detectChanges();
+
+        expect(rowState(1)).toBe('open');
+        expect(enrollButton(1)!.disabled).toBe(true);
+        expect(enrollButton(2)!.disabled).toBe(false);
+
+        await respond({ [SESSIONS]: 500 });
+        expect(sessionIds()).toEqual(['1', '2']);
+        expect(byTestId('home-sessions-error')).toBeNull();
+        expect(byTestId('outdated-notice')).not.toBeNull();
+        expect(enrollButton(1)!.disabled).toBe(true);
+
+        byTestId('outdated-retry')!.querySelector('button')!.click();
+        await respond({ [SESSIONS]: [session(1, 25), session(2, 26)] });
+        expect(byTestId('outdated-notice')).toBeNull();
+        expect(enrollButton(1)!.disabled).toBe(false);
+      });
+
+      it('si la programación desaparece lleva el foco al título de la lista', async () => {
+        await renderWith(session(1, 25), session(2, 26));
+        enrollButton(1)!.click();
+        http.expectOne(enrollmentUrl(1)).flush(null, conflict);
+        fixture.detectChanges();
+        // El foco solo funciona dentro del documento.
+        document.body.append(root);
+        await respond({ [SESSIONS]: [session(2, 26)] });
+
+        expect(sessionIds()).toEqual(['2']);
+        expect(document.activeElement).toBe(root.querySelector('#inicio-modulos'));
+      });
+
+      it('al cerrar la sesión descarta la respuesta de la cuenta anterior', async () => {
+        await renderWith(session(1, 25));
+        enrollButton(1)!.click();
+        const request = http.expectOne(enrollmentUrl(1));
+        const auth = TestBed.inject(AuthSessionService);
+        auth.clearSession();
+        fixture.detectChanges();
+        expect(request.cancelled).toBe(false);
+
+        auth.applyAuthenticatedProfile({
+          id: 2,
+          personId: 2,
+          username: 'otra',
+          email: 'otra@example.test',
+          roles: [],
+          displayName: 'Otra Persona',
+        });
+        fixture.detectChanges();
+        await respond({ [SESSIONS]: [session(1, 25)] });
+        expect(enrollButton(1)!.disabled).toBe(false);
+
+        request.flush({ enrollmentId: 1, session: session(1, 25, { isEnrolled: true }) });
+        await settle();
+        expect(rowState(1)).toBe('open');
+        expect(toasts()).toHaveLength(0);
+      });
+    });
+
     it('sin cupo o con la inscripción cerrada no ofrece el botón', async () => {
       signIn();
       render();

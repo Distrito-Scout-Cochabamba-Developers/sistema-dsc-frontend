@@ -20,11 +20,5 @@ export interface CalendarSessionApiDto extends ModuleProgramming {
   readonly capacity: number | null;
 }
 
-/** Respuesta 201 de `POST /api/v1/calendar/sessions/{id}/enrollments`. */
-export interface CalendarEnrollmentApiDto {
-  readonly enrollmentId: number;
-  readonly session: CalendarSessionApiDto;
-}
-
 /** Modo de presentación de la página. */
 export type CalendarViewMode = 'month' | 'list';

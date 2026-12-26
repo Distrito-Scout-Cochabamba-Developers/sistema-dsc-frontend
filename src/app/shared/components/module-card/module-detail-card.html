@@ -50,7 +50,12 @@
   }
 
   @if (state() === 'open') {
-    <app-button class="mt-auto" [ariaLabel]="actionLabel('Inscribirme en')" (clicked)="enroll.emit()"
+    <app-button
+      data-testid="module-enroll"
+      class="mt-auto"
+      [disabled]="disabled()"
+      [ariaLabel]="actionLabel('Inscribirme en')"
+      (clicked)="enroll.emit()"
       >Inscribirme</app-button
     >
   } @else if (canCancel()) {
@@ -58,6 +63,7 @@
       data-testid="cancel-enrollment"
       class="mt-auto -ml-4 [&>button]:min-h-11"
       variant="text"
+      [disabled]="disabled()"
       [ariaLabel]="actionLabel('Cancelar inscripción en')"
       (clicked)="cancelEnrollment.emit()"
       >Cancelar inscripción</app-button

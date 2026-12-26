@@ -37,6 +37,9 @@ export class UpcomingModules {
   /** Ids de las programaciones con una inscripción o cancelación en curso. */
   readonly pending = input<ReadonlySet<number>>(new Set());
 
+  /** Ids de las programaciones sin acciones hasta que lleguen sus datos vigentes. */
+  readonly unverified = input<ReadonlySet<number>>(new Set());
+
   /** Códigos de los niveles que la persona busca obtener. */
   readonly levels = input<ReadonlySet<string>>(new Set());
 
@@ -64,10 +67,12 @@ export class UpcomingModules {
    * Lleva el foco a la fila de una programación, cuando su acción ya no está.
    *
    * @param sessionId - Id de la programación.
+   * @returns `false` si la programación no está a la vista.
    */
-  focusRow(sessionId: number): void {
+  focusRow(sessionId: number): boolean {
     const index = this.rows().findIndex(({ session }) => session.id === sessionId);
     this.items()[index]?.nativeElement.focus({ preventScroll: true });
+    return index >= 0;
   }
 
   /** El botón se deshabilita y luego desaparece: el foco pasa a su fila para no perderse. */

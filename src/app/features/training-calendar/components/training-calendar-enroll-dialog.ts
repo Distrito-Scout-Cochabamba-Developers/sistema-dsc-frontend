@@ -22,6 +22,7 @@ import {
   programmingLines,
   seatsLabel,
 } from '@shared/components/module-card/module-programming';
+import { OutdatedNotice } from '@shared/components/feedback/outdated-notice/outdated-notice';
 import { TrainingLines } from '@shared/components/module-card/training-lines';
 import { SummaryList, type SummaryItem } from '@shared/components/summary-list';
 import { InstructorBadgeComponent } from '@shared/components/ui-elements/instructor-badge/instructor-badge.component';
@@ -32,7 +33,7 @@ import type { CalendarSessionApiDto } from '../training-calendar.models';
 @Component({
   selector: 'app-training-calendar-enroll-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, InstructorBadgeComponent, SummaryList, TrainingLines],
+  imports: [ButtonComponent, InstructorBadgeComponent, OutdatedNotice, SummaryList, TrainingLines],
   templateUrl: './training-calendar-enroll-dialog.html',
   styles: `
     :host {
@@ -52,11 +53,20 @@ export class TrainingCalendarEnrollDialog {
   /** Hay JWT; si no, el CTA pide login. */
   readonly authenticated = input(false);
 
-  /** Error RFC 7807 (p. ej. 409 de cupo). */
+  /** Motivo por el que no se completó la inscripción. */
   readonly enrollError = input('');
 
   /** True mientras POST está en curso. */
   readonly submitting = input(false);
+
+  /** Falta verificar la programación: no se puede confirmar. */
+  readonly blocked = input(false);
+
+  /** Hay una actualización de las programaciones en curso. */
+  readonly reading = input(false);
+
+  /** La actualización falló: los datos a la vista pueden no ser los vigentes. */
+  readonly outdated = input(false);
 
   /** Cierre (cancelar, backdrop o Escape). */
   readonly closed = output<void>();
@@ -67,6 +77,10 @@ export class TrainingCalendarEnrollDialog {
   /** El visitante debe autenticarse. */
   readonly loginRequested = output<void>();
 
+  /** La persona pide volver a actualizar los datos. */
+  readonly refreshRequested = output<void>();
+
+  private readonly reason = viewChild<ElementRef<HTMLElement>>('reason');
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly assignedInstructors = computed(() => {
@@ -121,6 +135,11 @@ export class TrainingCalendarEnrollDialog {
         }
       }
     });
+  }
+
+  /** Lleva el foco al motivo, cuando la acción que lo tenía se deshabilitó o desapareció. */
+  focusReason(): void {
+    this.reason()?.nativeElement.focus();
   }
 
   /** El usuario cerró el diálogo nativo. */

@@ -34,6 +34,9 @@ export class ModuleDetailCard {
   /** Día elegido (`YYYY-MM-DD`): señala qué sesiones caen en él si hay varias. */
   readonly day = input<string | null>(null);
 
+  /** Impide inscribirse y cancelar mientras se guarda un cambio o faltan datos recientes. */
+  readonly disabled = input(false);
+
   /** La persona pide inscribirse. */
   readonly enroll = output<void>();
 

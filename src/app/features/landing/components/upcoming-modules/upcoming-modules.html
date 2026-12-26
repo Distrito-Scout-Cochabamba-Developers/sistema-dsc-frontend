@@ -20,6 +20,7 @@
             label="Inscribirme"
             [fullWidth]="true"
             [loading]="pending().has(row.session.id)"
+            [disabled]="unverified().has(row.session.id)"
             [ariaLabel]="'Inscribirme en ' + row.name"
             (clicked)="requestEnrollment(row.session, item)"
           />
@@ -33,7 +34,7 @@
               class="-my-2.5 -me-4 @lg:my-0 [&_button]:min-h-11"
               label="Cancelar inscripción"
               variant="text"
-              [disabled]="pending().has(row.session.id)"
+              [disabled]="pending().has(row.session.id) || unverified().has(row.session.id)"
               [ariaLabel]="'Cancelar inscripción en ' + row.name"
               (clicked)="cancelEnrollment.emit(row.session)"
             />

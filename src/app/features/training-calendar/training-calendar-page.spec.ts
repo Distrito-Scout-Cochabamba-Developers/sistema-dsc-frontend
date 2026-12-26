@@ -102,43 +102,6 @@ describe('TrainingCalendarPage', () => {
       expect(toasts[0]!.message).toContain(openSession.moduleName);
     });
 
-    it('ante 409 marca cupo lleno y muestra el detalle', () => {
-      TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
-        id: 2,
-        personId: 2,
-        username: 'pablo.rocha',
-        email: 'pablo.rocha@example.test',
-        roles: ['ADMIN'],
-        displayName: 'pablo.rocha',
-      });
-
-      const fixture = TestBed.createComponent(TrainingCalendarPage);
-      fixture.detectChanges();
-      http.expectOne('/api/v1/calendar/sessions').flush([openSession]);
-      fixture.detectChanges();
-
-      const enroll = [
-        ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-      ].find((button) => button.textContent?.includes('Inscribirme')) as HTMLButtonElement;
-      enroll.click();
-      fixture.detectChanges();
-
-      const confirm = [
-        ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-      ].find((button) => button.textContent?.includes('Confirmar inscripción')) as HTMLButtonElement;
-      confirm.click();
-
-      http.expectOne('/api/v1/calendar/sessions/42/enrollments').flush(
-        { title: 'Conflict', status: 409, detail: 'El cupo de esta sesión se agotó.' },
-        { status: 409, statusText: 'Conflict' },
-      );
-      fixture.detectChanges();
-
-      const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog');
-      expect(dialog?.textContent).toContain('El cupo de esta sesión se agotó.');
-      expect(textOf(fixture)).toContain('Cupo lleno');
-    });
-
     it('muestra el botón Programar módulo para ADULT_RESOURCES_COORDINATOR y lo oculta para otros roles', () => {
       TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
         id: 3,
@@ -154,6 +117,7 @@ describe('TrainingCalendarPage', () => {
       http.expectOne('/api/v1/calendar/sessions').flush([openSession]);
       caeFixture.detectChanges();
       expect(textOf(caeFixture)).toContain('Programar módulo');
+      caeFixture.destroy();
 
       TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
         id: 4,
@@ -708,6 +672,15 @@ describe('TrainingCalendarPage', () => {
       await page.fixture.whenStable();
 
       expect(page.cards()).toHaveLength(1);
+      expect(page.byId('outdated-notice')).toHaveLength(1);
+      expect(page.button('cancel-enrollment').disabled).toBe(true);
+
+      await page.click(page.button('outdated-retry'));
+      http.expectOne(URL).flush([multi]);
+      await page.fixture.whenStable();
+      expect(page.byId('outdated-notice')).toHaveLength(0);
+      expect(page.byId('cancel-enrollment')).toHaveLength(0);
+      expect(page.all('[data-session-id="7"]')).toContain(document.activeElement);
     });
 
     it('ante otro error no recarga y permite reintentar', async () => {
@@ -725,6 +698,228 @@ describe('TrainingCalendarPage', () => {
       await page.openCancel();
       await page.confirmCancel();
       http.expectOne(`${URL}/7/enrollments/me`).flush(multi);
+    });
+
+    describe('inscripción', () => {
+      const ENROLL = `${URL}/7/enrollments`;
+      const conflict = { status: 409, statusText: 'Conflict' };
+      const other: CalendarSessionApiDto = { ...multi, id: 8, moduleName: 'Otro módulo' };
+
+      type Page = Awaited<ReturnType<typeof render>>;
+      const cardOf = (page: Page, id: number) => page.all(`[data-session-id="${id}"]`)[0]!;
+      const enrollAction = (page: Page, id: number) =>
+        cardOf(page, id).querySelector<HTMLButtonElement>('[data-testid="module-enroll"] button');
+      const stateOf = (page: Page, id: number) =>
+        cardOf(page, id)
+          .querySelector('[data-testid="module-status"]')
+          ?.getAttribute('data-state');
+      const dialog = (page: Page) =>
+        page.root.querySelector<HTMLDialogElement>('app-training-calendar-enroll-dialog dialog')!;
+      const inDialog = (page: Page, id: string) =>
+        dialog(page).querySelector<HTMLElement>(`[data-testid="${id}"]`);
+      const confirmButton = (page: Page) =>
+        inDialog(page, 'enroll-confirm')!.querySelector('button')!;
+
+      async function submit(page: Page, id = 7): Promise<void> {
+        await page.click(enrollAction(page, id)!);
+        await page.click(confirmButton(page));
+      }
+
+      async function answer(
+        page: Page,
+        url: string,
+        body: object | null,
+        options?: { status: number; statusText: string },
+      ): Promise<void> {
+        http.expectOne(url).flush(body, options);
+        await page.fixture.whenStable();
+      }
+
+      it.each([
+        { name: 'ya inscrita', fresh: enrolled, state: 'enrolled' },
+        { name: 'disertante', fresh: { ...multi, isInstructor: true }, state: 'instructor' },
+        { name: 'cerrada', fresh: { ...multi, isEnrollmentOpen: false }, state: 'closed' },
+        { name: 'sin cupo', fresh: { ...multi, remainingSeats: 0 }, state: 'full' },
+        { name: 'cancelada', fresh: { ...multi, status: 'CANCELLED' as const }, state: 'cancelled' },
+      ])(
+        'tras un 409 toma el estado de la lectura nueva: $name',
+        async ({ fresh, state }) => {
+          const page = await render([multi]);
+          await submit(page);
+          await answer(page, ENROLL, { detail: 'Motivo sobre el cupo' }, conflict);
+
+          expect(dialog(page).open).toBe(true);
+          expect(inDialog(page, 'enroll-reason')!.textContent).toContain('Motivo sobre el cupo');
+          expect(stateOf(page, 7)).toBe('open');
+          expect(confirmButton(page).disabled).toBe(true);
+          await page.click(confirmButton(page));
+
+          await answer(page, URL, [fresh]);
+          expect(dialog(page).open).toBe(false);
+          expect(stateOf(page, 7)).toBe(state);
+          expect(toasts()).toMatchObject([{ kind: 'error', message: 'Motivo sobre el cupo' }]);
+          expect(document.activeElement).toBe(cardOf(page, 7));
+        },
+      );
+
+      it('si la programación desaparece, cierra el diálogo y lleva el foco al título', async () => {
+        const page = await render([multi, other]);
+        await submit(page);
+        await answer(page, ENROLL, { detail: 'Motivo' }, conflict);
+        await answer(page, URL, [other]);
+
+        expect(dialog(page).open).toBe(false);
+        expect(toasts()).toMatchObject([{ kind: 'error', message: 'Motivo' }]);
+        expect(page.all('h2')).toContain(document.activeElement);
+        expect(page.root.querySelector('dialog')!.contains(document.activeElement)).toBe(false);
+      });
+
+      it.each([null, { detail: 'Un cupo cambió' }])(
+        'con cupos ilimitados, un 409 (%o) no inventa un cupo y permite volver a confirmar',
+        async (body) => {
+          const unlimited = { ...multi, capacity: null, remainingSeats: null };
+          const page = await render([unlimited]);
+          await submit(page);
+          await answer(page, ENROLL, body, conflict);
+          await answer(page, URL, [{ ...unlimited, enrolledCount: 4 }]);
+
+          expect(stateOf(page, 7)).toBe('open');
+          expect(dialog(page).open).toBe(true);
+          expect(inDialog(page, 'enroll-reason')!.textContent!.trim()).not.toBe('');
+          expect(dialog(page).contains(document.activeElement)).toBe(true);
+          expect(toasts()).toHaveLength(0);
+
+          expect(confirmButton(page).disabled).toBe(false);
+          await page.click(confirmButton(page));
+          await answer(page, ENROLL, { enrollmentId: 1, session: { ...unlimited, isEnrolled: true } });
+          expect(stateOf(page, 7)).toBe('enrolled');
+          expect(dialog(page).open).toBe(false);
+        },
+      );
+
+      it('si falla la lectura conserva los datos y no deja confirmar hasta actualizarlos', async () => {
+        const page = await render([multi, other]);
+        await submit(page);
+        await answer(page, ENROLL, { detail: 'Motivo' }, conflict);
+        await answer(page, URL, null, { status: 503, statusText: 'Error' });
+
+        expect(page.cards()).toHaveLength(2);
+        expect(stateOf(page, 7)).toBe('open');
+        expect(inDialog(page, 'outdated-notice')).not.toBeNull();
+        expect(inDialog(page, 'enroll-reason')).not.toBeNull();
+        expect(confirmButton(page).disabled).toBe(true);
+
+        await page.click(inDialog(page, 'enroll-close')!.querySelector('button')!);
+        expect(enrollAction(page, 7)!.disabled).toBe(true);
+        expect(enrollAction(page, 8)!.disabled).toBe(false);
+
+        await page.click(page.button('outdated-retry'));
+        await answer(page, URL, [multi, other]);
+        expect(page.byId('outdated-notice')).toHaveLength(0);
+        expect(enrollAction(page, 7)!.disabled).toBe(false);
+      });
+
+      it('reintentar desde el diálogo vuelve a habilitar la confirmación', async () => {
+        const page = await render([multi]);
+        await submit(page);
+        await answer(page, ENROLL, { detail: 'Motivo' }, conflict);
+        await answer(page, URL, null, { status: 500, statusText: 'Error' });
+
+        await page.click(inDialog(page, 'outdated-retry')!.querySelector('button')!);
+        await answer(page, URL, [multi]);
+
+        expect(dialog(page).open).toBe(true);
+        expect(inDialog(page, 'outdated-notice')).toBeNull();
+        expect(confirmButton(page).disabled).toBe(false);
+        expect(dialog(page).contains(document.activeElement)).toBe(true);
+      });
+
+      it('descarta una lectura anterior a otra inscripción sin perder el conflicto', async () => {
+        const page = await render([multi, other]);
+        await submit(page);
+        await answer(page, ENROLL, { detail: 'Motivo' }, conflict);
+        const stale = http.expectOne(URL);
+        await page.click(inDialog(page, 'enroll-close')!.querySelector('button')!);
+
+        await submit(page, 8);
+        const enrolledOther = { ...other, isEnrolled: true };
+        await answer(page, `${URL}/8/enrollments`, { enrollmentId: 1, session: enrolledOther });
+
+        expect(stale.cancelled).toBe(true);
+        await answer(page, URL, [{ ...multi, remainingSeats: 0 }, enrolledOther]);
+        expect([7, 8].map((id) => stateOf(page, id))).toEqual(['full', 'enrolled']);
+      });
+
+      it('otro error deja el diálogo listo para reintentar, sin pedir la lista', async () => {
+        const page = await render([multi]);
+        await submit(page);
+        await answer(page, ENROLL, null, { status: 500, statusText: 'Error' });
+
+        http.expectNone(URL);
+        expect(inDialog(page, 'enroll-reason')).not.toBeNull();
+        expect(confirmButton(page).disabled).toBe(false);
+      });
+
+      it('salir y volver conserva la inscripción en curso y la refleja una vez', async () => {
+        const first = await render([multi]);
+        await submit(first);
+        await first.click(confirmButton(first));
+        const request = http.expectOne(ENROLL);
+        first.fixture.destroy();
+        expect(request.cancelled).toBe(false);
+
+        const page = await render([multi]);
+        expect(enrollAction(page, 7)!.disabled).toBe(true);
+        await page.click(enrollAction(page, 7)!);
+        expect(dialog(page).open).toBe(false);
+
+        request.flush({ enrollmentId: 1, session: enrolled });
+        await page.fixture.whenStable();
+        expect(stateOf(page, 7)).toBe('enrolled');
+        expect(toasts()).toMatchObject([{ kind: 'success' }]);
+      });
+
+      it('un conflicto tras salir y volver actualiza la vista actual y comunica el motivo', async () => {
+        const first = await render([multi]);
+        await submit(first);
+        const request = http.expectOne(ENROLL);
+        first.fixture.destroy();
+        const page = await render([multi]);
+
+        request.flush({ detail: 'Motivo' }, conflict);
+        await answer(page, URL, [{ ...multi, isEnrollmentOpen: false }]);
+
+        expect(stateOf(page, 7)).toBe('closed');
+        expect(toasts()).toMatchObject([{ kind: 'error', message: 'Motivo' }]);
+      });
+
+      it.each([
+        { status: 201, body: { enrollmentId: 1, session: enrolled } },
+        { status: 409, body: { detail: 'Motivo' } },
+      ])('con otra cuenta descarta la respuesta $status de la anterior', async ({ status, body }) => {
+        const first = await render([multi]);
+        await submit(first);
+        const request = http.expectOne(ENROLL);
+        first.fixture.destroy();
+
+        const auth = TestBed.inject(AuthSessionService);
+        auth.clearSession();
+        auth.applyAuthenticatedProfile({
+          id: 3,
+          personId: 3,
+          username: 'otra',
+          email: 'otra@example.test',
+          roles: ['LEADER'],
+          displayName: 'Otra Persona',
+        });
+        const page = await render([multi], false);
+        expect(enrollAction(page, 7)!.disabled).toBe(false);
+
+        request.flush(body, { status, statusText: 'Respuesta' });
+        await page.fixture.whenStable();
+        expect(stateOf(page, 7)).toBe('open');
+        expect(toasts()).toHaveLength(0);
+      });
     });
   });
 });
