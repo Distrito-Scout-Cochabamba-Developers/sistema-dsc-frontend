@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T05:28:51Z",
+  "generatedAt": "2026-12-26T02:58:24Z",
   "title": "Design System: Sistema DSC",
   "extensions": {
     "colorMeta": {
@@ -273,6 +273,21 @@
           "oklch(84% 0.062 46.2)",
           "oklch(95% 0.025 46.2)"
         ]
+      },
+      "branch-scouts": {
+        "role": "branch",
+        "displayName": "Exploradores",
+        "canonical": "#293d9b",
+        "tonalRamp": [
+          "oklch(15% 0.070 269.1)",
+          "oklch(27% 0.108 269.1)",
+          "oklch(38% 0.139 269.1)",
+          "oklch(50% 0.155 269.1)",
+          "oklch(61% 0.155 269.1)",
+          "oklch(73% 0.124 269.1)",
+          "oklch(84% 0.077 269.1)",
+          "oklch(95% 0.031 269.1)"
+        ]
       }
     },
     "typographyMeta": {
@@ -351,6 +366,21 @@
         "name": "duration-progress",
         "value": "300ms",
         "purpose": "Barra de progreso."
+      },
+      {
+        "name": "badge-swing",
+        "value": "700ms ease-in-out",
+        "purpose": "Balanceo de una insignia de especialidad al señalarla."
+      },
+      {
+        "name": "celebrate-pop",
+        "value": "500ms cubic-bezier(0.2, 0.9, 0.3, 1.2)",
+        "purpose": "Celebración al marcar todos los requisitos de una especialidad, una sola vez."
+      },
+      {
+        "name": "celebrate-burst",
+        "value": "900ms ease-out",
+        "purpose": "Destellos de esa misma celebración."
       }
     ],
     "breakpoints": [
@@ -462,6 +492,11 @@
         "section": "colors"
       },
       {
+        "name": "The Día y Fecha Rule",
+        "body": "Toda fecha visible lleva el día de la semana y `dd/mm/yy`, con hora de Bolivia en 24 h: «vie 25/12/26, 21:00». El día va abreviado en tablas y texto corrido, y completo donde la persona decide, como al inscribirse o elegir una sesión («Viernes 25/12/26, 21:00 a 22:30»). El formato sale siempre de `@shared/utils/format-date` o de los pipes `dscDate` y `dscDateTime`; una fecha nunca se corta en dos líneas. Los títulos de mes y la cuadrícula del calendario quedan aparte: la columna ya da el día, y cada celda lo dice completo en su nombre accesible.",
+        "section": "typography"
+      },
+      {
         "name": "The Un Título Rule",
         "body": "Cada página tiene un solo título Headline o Display. El resto de la jerarquía se resuelve con Section, Title, peso y espacio.",
         "section": "typography"
@@ -499,10 +534,15 @@
       "Don't añadir hexadecimales ni colores `slate-*` o `sky-*` sueltos cuando existe un token.",
       "Don't usar Montserrat en la aplicación.",
       "Don't usar `space-y-*` ni márgenes sueltos para separar bloques.",
-      "Don't añadir enlaces sueltos a la barra lateral; cada uno pertenece a un bloque.",
+      "Don't añadir enlaces sueltos a la barra lateral; cada uno pertenece a un bloque, en orden alfabético.",
       "Don't añadir sombra a una superficie que no flota.",
       "Don't comunicar un estado solo con color.",
       "Don't usar el hover para cambiar el color de un enlace de navegación; oculta la selección."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "844d97a6adad61ce5227d1a8273bd2b1a46823142db9c8f9e1297bb158210dda"
   }
 }
