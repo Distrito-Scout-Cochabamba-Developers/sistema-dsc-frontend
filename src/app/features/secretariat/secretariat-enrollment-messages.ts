@@ -7,6 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 const ENROLLMENT_CONFLICT_MESSAGES: ReadonlyMap<string, string> = new Map([
   ['urn:dsc:enrollment:session-full', 'Sin cupo en esta programación.'],
   ['urn:dsc:enrollment:enrollment-closed', 'La inscripción está cerrada.'],
+  ['urn:dsc:enrollment:instructor', 'La persona es disertante de este módulo: no puede inscribirse.'],
   ['urn:dsc:enrollment:already-enrolled', 'La persona ya está inscrita.'],
 ]);
 

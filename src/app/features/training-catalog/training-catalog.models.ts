@@ -156,6 +156,8 @@ export interface AdminModuleSessionApiDto {
   readonly startsAt: string;
   readonly endsAt: string;
   readonly isEditable: boolean;
+  /** Solo al editar: personas cuya inscripción se canceló porque ahora son disertantes. */
+  readonly cancelledEnrollments?: readonly string[] | null;
 }
 
 /**

@@ -9,6 +9,7 @@ import {
 describe('Mensajes compartidos de inscripción de Secretaría', () => {
   it.each([
     ['urn:dsc:enrollment:session-full', 'Sin cupo en esta programación.'],
+    ['urn:dsc:enrollment:instructor', 'La persona es disertante de este módulo: no puede inscribirse.'],
     ['urn:dsc:enrollment:enrollment-closed', 'La inscripción está cerrada.'],
     ['urn:dsc:enrollment:already-enrolled', 'La persona ya está inscrita.'],
   ])('traduce %s', (type, message) => {

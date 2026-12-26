@@ -962,6 +962,16 @@ describe('Landing', () => {
       expect(sessionIds()).toEqual(['1']);
     });
 
+    it('a quien dicta un módulo se lo indica y no le ofrece inscribirse', async () => {
+      signIn();
+      render();
+      await respond({ [SESSIONS]: [session(1, 25, { isInstructor: true }), session(2, 26)] });
+
+      expect(row(1).querySelector('[data-state="instructor"]')).not.toBeNull();
+      expect(row(1).querySelector('button')).toBeNull();
+      expect(row(2).querySelector('button')).not.toBeNull();
+    });
+
     it('no repite los accesos de gestión, que ya están en la navegación', async () => {
       signIn('ADMIN', 'DISTRICT_SECRETARY');
       render();

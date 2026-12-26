@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { NotificationToastService } from '@core/services/notification-toast.service';
+
 import { ScheduledModulesPage } from './scheduled-modules-page';
 import type { AdminModuleScheduleApiDto, AdminModuleSessionApiDto } from './training-catalog.models';
 
@@ -199,6 +201,21 @@ describe('ScheduledModulesPage', () => {
     saved.flush({ ...SOONER, capacity: 20 });
     fixture.detectChanges();
     expect(rows()[0]!.querySelector('[data-column="enrolled"]')!.textContent).toContain('20');
+  });
+
+  it('avisa a quién se le canceló la inscripción por pasar a ser disertante', () => {
+    const { click, submit } = setup([SOONER]);
+    const messages = () => TestBed.inject(NotificationToastService).toasts();
+    click('[data-testid="edit-programming"] button');
+    submit();
+    http
+      .expectOne('/api/v1/admin/sessions/2')
+      .flush({ ...SOONER, cancelledEnrollments: ['Daniel Vargas', 'Ana Rojas'] });
+
+    expect(messages()).toHaveLength(2);
+    expect(messages()[1]).toMatchObject({ kind: 'info' });
+    expect(messages()[1]!.message).toContain('Daniel Vargas');
+    expect(messages()[1]!.message).toContain('Ana Rojas');
   });
 
   it('muestra el rechazo del servidor en el formulario y lo mantiene abierto', () => {

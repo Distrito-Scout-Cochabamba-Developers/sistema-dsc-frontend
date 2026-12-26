@@ -49,12 +49,21 @@ export interface ModuleProgramming extends ProgrammingSchedule {
   readonly isEnrollmentOpen: boolean;
   /** Si la persona inscrita todavía puede cancelar; ausente equivale a `false`. */
   readonly canCancelEnrollment?: boolean;
+  /** La persona dicta alguna sesión: no puede inscribirse. */
+  readonly isInstructor?: boolean;
   readonly instructor?: ProgrammingInstructor | null;
   readonly instructors?: readonly ProgrammingInstructor[];
 }
 
 /** Situación de una programación para la persona que la ve. */
-export type ProgrammingState = 'open' | 'enrolled' | 'full' | 'closed' | 'finished' | 'cancelled';
+export type ProgrammingState =
+  | 'open'
+  | 'enrolled'
+  | 'instructor'
+  | 'full'
+  | 'closed'
+  | 'finished'
+  | 'cancelled';
 
 /**
  * Situación de una programación; estar inscrito prevalece mientras siga vigente.
@@ -74,6 +83,9 @@ export function programmingState(
   }
   if (programming.isEnrolled) {
     return 'enrolled';
+  }
+  if (programming.isInstructor) {
+    return 'instructor';
   }
   if (programming.status === 'FULL' || programming.remainingSeats === 0) {
     return 'full';

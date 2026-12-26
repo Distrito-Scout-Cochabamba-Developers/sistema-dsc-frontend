@@ -12,6 +12,7 @@ const STATES: Readonly<
 > = {
   open: { label: 'Disponible', color: 'success' },
   enrolled: { label: 'Inscrito', color: 'primary' },
+  instructor: { label: 'Eres disertante', color: 'info' },
   full: { label: 'Cupo lleno', color: 'warning' },
   closed: { label: 'Inscripción cerrada', color: 'default' },
   finished: { label: 'Finalizado', color: 'default' },

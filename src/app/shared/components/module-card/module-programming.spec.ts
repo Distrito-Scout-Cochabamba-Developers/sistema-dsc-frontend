@@ -44,6 +44,16 @@ describe('module-programming', () => {
     expect(programmingState(session({ isEnrolled: true }), now)).toBe('enrolled');
   });
 
+  it('quien dicta el módulo no puede inscribirse, haya cupo o no', () => {
+    expect(programmingState(session({ isInstructor: true }), now)).toBe('instructor');
+    expect(programmingState(session({ isInstructor: true, remainingSeats: 0 }), now)).toBe(
+      'instructor',
+    );
+    expect(programmingState(session({ isInstructor: true, status: 'CANCELLED' }), now)).toBe(
+      'cancelled',
+    );
+  });
+
   it('marca cupo lleno y finalizado', () => {
     expect(programmingState(session({ status: 'FULL', remainingSeats: 0 }), now)).toBe('full');
     expect(

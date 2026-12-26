@@ -55,6 +55,16 @@ const STATUS_BADGES: Record<string, { readonly label: string; readonly color: Ba
   CANCELLED: { label: 'Cancelado', color: 'danger' },
 };
 
+const SPANISH_LIST = new Intl.ListFormat('es', { type: 'conjunction' });
+
+/** Aviso de las inscripciones canceladas al asignar disertantes. */
+function cancelledEnrollmentsMessage(names: readonly string[]): string {
+  const people = SPANISH_LIST.format(names);
+  return names.length === 1
+    ? `Se canceló la inscripción de ${people} porque ahora es disertante de este módulo.`
+    : `Se cancelaron las inscripciones de ${people} porque ahora son disertantes de este módulo.`;
+}
+
 /** Módulos programados: consulta, alta, edición y cancelación. */
 @Component({
   selector: 'app-scheduled-modules-page',
@@ -202,6 +212,10 @@ export class ScheduledModulesPage {
     if (session) {
       this.replace(session);
       this.toasts.success(`Programación de «${moduleName}» actualizada.`);
+      const names = session.cancelledEnrollments ?? [];
+      if (names.length > 0) {
+        this.toasts.info(cancelledEnrollmentsMessage(names), { durationMs: null });
+      }
       return;
     }
     this.toasts.success(`«${moduleName}» programado. Ya aparece en el calendario.`);

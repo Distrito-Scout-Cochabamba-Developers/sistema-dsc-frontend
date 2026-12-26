@@ -219,7 +219,7 @@ export class TrainingCalendarPage {
               err,
               'El cupo de esta sesión se agotó. Elige otra fecha.',
             );
-            if (!/inscrit/i.test(detail)) {
+            if (/cupo/i.test(detail)) {
               this.markFull(session.id);
             }
             this.enrollError.set(detail);
