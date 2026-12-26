@@ -20,7 +20,11 @@ describe('Consulta de Secretaría', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // La pide el menú del layout, no el panel.
+    http.match('/api/v1/me/capabilities');
+    http.verify();
+  });
 
   async function openPanel(pending: readonly object[] = []) {
     TestBed.inject(AuthSessionService).applyAuthenticatedProfile({

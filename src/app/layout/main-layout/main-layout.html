@@ -11,7 +11,8 @@
       </nav>
       <div class="flex items-center gap-2">
         @if (auth.isAuthenticated()) {
-          <app-notification-inbox />
+          <app-notification-inbox (panelOpenChange)="onInboxToggle($event)" />
+          <app-profile-menu (panelOpenChange)="onProfileToggle($event)" (signOut)="onLogout()" />
           <app-button
             #menuButton
             class="md:hidden"
@@ -31,7 +32,6 @@
             </svg>
             Menú
           </app-button>
-          <button type="button" data-testid="logout" class="rounded-lg bg-dsc-navy px-4 py-2 text-sm font-semibold text-white" (click)="onLogout()">Cerrar sesión</button>
         } @else {
           <a class="rounded-lg bg-dsc-navy px-4 py-2 text-sm font-semibold text-white" routerLink="/auth/login" [queryParams]="{ returnUrl: router.url }">Iniciar sesión</a>
         }
@@ -69,7 +69,7 @@
           [routerLink]="link.path"
           routerLinkActive="bg-dsc-soft text-dsc-dark"
           ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="{ exact: link.path === '/' }"
+          [routerLinkActiveOptions]="linkMatchOptions(link)"
           class="rounded-md px-2 py-3 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
           data-testid="mobile-menu-primary-link"
           (click)="closeMenu()"
@@ -104,7 +104,7 @@
                 <a
                   [routerLink]="link.path"
                   routerLinkActive="bg-dsc-soft font-medium text-dsc-dark"
-                  [routerLinkActiveOptions]="link.exact ? exactPathMatch : subsetPathMatch"
+                  [routerLinkActiveOptions]="linkMatchOptions(link)"
                   ariaCurrentWhenActive="page"
                   class="flex items-center rounded-md py-1.5 pr-2 pl-4 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
                   [class.min-h-11]="mobile"

@@ -1,6 +1,6 @@
 /**
  * Perfil autenticado en la sesión de aplicación.
- * La API no entrega Carnet de Identidad, teléfono ni nombre completo de dirigente.
+ * La API no entrega Carnet de Identidad ni teléfono.
  */
 export interface AuthUserProfile {
   readonly id: number;
@@ -8,7 +8,7 @@ export interface AuthUserProfile {
   readonly username: string;
   readonly email: string;
   readonly roles: readonly string[];
-  /** Nombre visible en UI (username, o email si el username viene vacío). */
+  /** Nombres y apellidos; vacío si la API no los envía. Nunca es el username. */
   readonly displayName: string;
 }
 
@@ -22,15 +22,15 @@ export function toAuthUserProfile(dto: {
   readonly personId?: number;
   readonly username: string;
   readonly email: string;
+  readonly fullName?: string;
   readonly roles: readonly string[] | null;
 }): AuthUserProfile {
-  const username = dto.username?.trim() ?? '';
   return {
     id: dto.id,
     personId: dto.personId ?? 0,
-    username,
+    username: dto.username?.trim() ?? '',
     email: dto.email,
     roles: dto.roles ?? [],
-    displayName: username || dto.email,
+    displayName: dto.fullName?.trim() ?? '',
   };
 }

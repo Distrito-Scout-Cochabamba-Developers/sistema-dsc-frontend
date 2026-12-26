@@ -63,16 +63,32 @@ function programmings() {
   ];
 }
 
+/** Siete programaciones: dos páginas completas y una con un solo módulo. */
+function manyProgrammings() {
+  return [
+    ...programmings(),
+    ...[3, 4, 5, 6, 7].map((id) =>
+      programming(id, `Módulo ${id}`, [PJ], [], [
+        [`2027-01-${10 + id}T19:00:00-04:00`, `2027-01-${10 + id}T21:00:00-04:00`],
+      ]),
+    ),
+  ];
+}
+
 /** Escrituras recibidas por la API simulada, como `MÉTODO id`. */
 type Writes = string[];
 
 async function openAs(
   page: Page,
   path: string,
-  options: { readonly signedIn: boolean; readonly rejectEnrollment?: string },
+  options: {
+    readonly signedIn: boolean;
+    readonly rejectEnrollment?: string;
+    readonly sessions?: ReturnType<typeof programmings>;
+  },
 ): Promise<Writes> {
   const writes: Writes = [];
-  let sessions = programmings();
+  let sessions = options.sessions ?? programmings();
   const setEnrolled = (id: number, isEnrolled: boolean) => {
     sessions = sessions.map((session) =>
       session.id === id
@@ -213,6 +229,57 @@ for (const viewport of [
       await expect(row).toBeFocused();
       expect(writes).toEqual(['POST 2', 'DELETE 2']);
       expect(await homeOrder(page)).toEqual(['1', '2']);
+    });
+
+    test('la portada pagina de a tres y conserva la página al inscribirse y cancelar', async ({
+      page,
+    }) => {
+      const writes = await openAs(page, '/', { signedIn: true, sessions: manyProgrammings() });
+      const pager = page.getByTestId('home-pager');
+      const previous = page.getByTestId('home-pager-previous').getByRole('button');
+      const next = page.getByTestId('home-pager-next').getByRole('button');
+
+      await expect(page.getByTestId('upcoming-module')).toHaveCount(3);
+      expect(await homeOrder(page)).toEqual(['1', '2', '3']);
+      await expect(previous).toBeDisabled();
+      expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await next.scrollIntoViewIfNeeded();
+      const position = await pager.boundingBox();
+
+      await next.click();
+      await expect(homeRow(page, 5)).toBeVisible();
+      expect(await pager.boundingBox()).toEqual(position);
+      const row = homeRow(page, 5);
+      await row.getByTestId('upcoming-module-enroll').getByRole('button').click();
+      await expect(row).toHaveAttribute('data-state', 'enrolled');
+      await expect(row).toBeFocused();
+      expect(await homeOrder(page)).toEqual(['4', '5', '6']);
+      await row.getByTestId('upcoming-module-cancel').getByRole('button').click();
+      await page.getByTestId('cancel-enrollment-confirm').getByRole('button').click();
+      await expect(row).toHaveAttribute('data-state', 'open');
+      expect(await homeOrder(page)).toEqual(['4', '5', '6']);
+      expect(writes).toEqual(['POST 5', 'DELETE 5']);
+
+      // Con el paginador arriba, la última página es más corta que lo desplazado.
+      await pager.evaluate((element) =>
+        window.scrollBy({ top: element.getBoundingClientRect().top - 100, behavior: 'instant' }),
+      );
+      await next.focus();
+      const held = (await pager.boundingBox())!.y;
+      await page.keyboard.press('Enter');
+      await expect(homeRow(page, 7)).toBeVisible();
+      expect(Math.abs((await pager.boundingBox())!.y - held)).toBeLessThanOrEqual(1);
+      expect(await homeOrder(page)).toEqual(['7']);
+      await expect(next).toBeDisabled();
+      await expect(page.getByTestId('home-pager-range')).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(previous).toBeFocused();
+      await expectNoHorizontalOverflow(page);
+
+      await previous.click();
+      await previous.click();
+      await expect(homeRow(page, 1)).toBeVisible();
+      expect(await homeOrder(page)).toEqual(['1', '2', '3']);
     });
 
     test('si el cupo se agotó, la portada muestra el motivo y el estado real', async ({ page }) => {

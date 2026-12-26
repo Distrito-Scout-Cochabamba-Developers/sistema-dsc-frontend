@@ -8,7 +8,8 @@
  * formativo) también: la API devuelve solo el historial de la sesión. `/formacion/cuadernillo`
  * `/formacion/cuadernillo` (Mi cuadernillo), `/formacion/asesorias` (Mis asesorías) y
  * `/formacion/revisiones` (Mis revisiones) solo exigen `authGuard`: todo dirigente puede tener un
- * cuadernillo, ser Asesor Personal de Formación o ser Revisor sin tener un rol de acceso.
+ * cuadernillo, ser Asesor Personal de Formación o ser Revisor sin tener un rol de acceso. La
+ * navegación solo muestra las dos últimas, y la asistencia, a quien le conciernen.
  * `/formacion/vinculos` y `/formacion/seguimiento` (panel y detalle) exigen `BOOKLET_SUPERVISION_ROLES`.
  * `/formacion/confirmacion-niveles` exige `LEVEL_CONFIRMATION_ROLES` (`DISTRICT_TRAINING_MANAGER`).
  * `/formacion/dirigentes` (historial formativo de otros dirigentes) exige `TRAINING_HISTORY_READER_ROLES`.

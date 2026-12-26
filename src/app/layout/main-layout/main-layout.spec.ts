@@ -2,8 +2,10 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { Router, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Observable, Subject, map, of } from 'rxjs';
 
+import { AUTH_ROLE_CODES } from '@core/models/auth-roles';
+import type { MyCapabilities } from '@core/models/capabilities.models';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { AUTH_TOKEN_STORAGE_KEY } from '@core/utils/auth-token.storage';
@@ -19,7 +21,15 @@ class BlankPage {}
 @Component({ template: '<p data-testid="private-page">Ana Rojas</p>' })
 class PrivatePage {}
 
+const NO_CAPABILITIES: MyCapabilities = {
+  canAdvise: false,
+  canReview: false,
+  canTakeAttendance: false,
+};
+
 describe('MainLayout', () => {
+  let capabilities: Observable<MyCapabilities>;
+  let capabilityRequests: number;
   let fixture: ComponentFixture<MainLayout>;
   let root: HTMLElement;
 
@@ -32,6 +42,10 @@ describe('MainLayout', () => {
       roles,
       displayName: 'ana.laura',
     });
+  }
+
+  function grant(granted: Partial<MyCapabilities>): void {
+    capabilities = of({ ...NO_CAPABILITIES, ...granted });
   }
 
   async function render(): Promise<void> {
@@ -58,6 +72,8 @@ describe('MainLayout', () => {
   }
 
   beforeEach(() => {
+    grant({});
+    capabilityRequests = 0;
     sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
     globalThis.localStorage?.removeItem(AUTH_TOKEN_STORAGE_KEY);
     globalThis.localStorage?.removeItem(NAV_CHOICES_STORAGE_KEY);
@@ -66,7 +82,17 @@ describe('MainLayout', () => {
       providers: [
         provideRouter([{ path: '**', component: BlankPage }]),
         // La campana consulta su contador al iniciar sesión; `whenStable` espera la respuesta.
-        provideHttpClient(withInterceptors([() => of(new HttpResponse({ body: { unreadCount: 0 } }))])),
+        provideHttpClient(
+          withInterceptors([
+            ({ url }) => {
+              if (url.endsWith('/me/capabilities')) {
+                capabilityRequests++;
+                return capabilities.pipe(map((body) => new HttpResponse({ body })));
+              }
+              return of(new HttpResponse({ body: { unreadCount: 0 } }));
+            },
+          ]),
+        ),
       ],
     });
   });
@@ -168,62 +194,65 @@ describe('MainLayout', () => {
     expect(headerNav.classList).toContain('md:flex');
   });
 
-  it('sin roles de gestión muestra Listas de asistencia y Mi historial de rama, en menú y sidebar', async () => {
+  it('sin roles ni funciones no hay barra lateral ni bloques en el menú', async () => {
     signIn(['BRANCH_COMMISSIONER']);
     await render();
 
-    expect(linkHrefs('mobile-menu-link')).toEqual([
-      '/formacion/cuadernillo',
-      '/formacion/historial',
-      '/perfil/historial',
-      '/formacion/asesorias',
-      '/formacion/revisiones',
-      '/formacion/asistencia',
-    ]);
-    expect(linkHrefs('sidebar-link')).toEqual([
-      '/formacion/cuadernillo',
-      '/formacion/historial',
-      '/perfil/historial',
-      '/formacion/asesorias',
-      '/formacion/revisiones',
-      '/formacion/asistencia',
-    ]);
-    expect(root.querySelector('aside')).not.toBeNull();
+    expect(root.querySelector('aside')).toBeNull();
+    expect(linkHrefs('mobile-menu-link')).toEqual([]);
+    expect(linkHrefs('mobile-menu-primary-link')).not.toEqual([]);
   });
 
-  it('toda sesión, también sin roles de acceso, enlaza a Mis revisiones en /formacion/revisiones', async () => {
+  it.each<[keyof MyCapabilities, string]>([
+    ['canAdvise', '/formacion/asesorias'],
+    ['canReview', '/formacion/revisiones'],
+    ['canTakeAttendance', '/formacion/asistencia'],
+  ])('con la función %s, sin rol, solo enlaza a %s', async (capability, href) => {
+    grant({ [capability]: true });
     signIn([]);
     await render();
 
-    expect(linkHrefs('sidebar-link')).toContain('/formacion/revisiones');
-    expect(linkHrefs('mobile-menu-link')).toContain('/formacion/revisiones');
+    expect(linkHrefs('sidebar-link')).toEqual([href]);
+    expect(linkHrefs('mobile-menu-link')).toEqual([href]);
   });
 
-  it('Mi historial de rama apunta a /perfil/historial', async () => {
-    signIn([]);
-    await render();
+  it('Secretaría enlaza a la asistencia por su rol, sin esperar sus funciones', async () => {
+    capabilities = new Subject();
+    signIn(['DISTRICT_SECRETARY']);
+    fixture = TestBed.createComponent(MainLayout);
+    root = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
 
-    expect(linkHrefs('sidebar-link')).toContain('/perfil/historial');
+    expect(linkHrefs('sidebar-link')).toContain('/formacion/asistencia');
   });
 
-  it('toda sesión enlaza a su historial formativo en /formacion/historial', async () => {
-    signIn([]);
+  it('las páginas personales no se repiten en la barra lateral ni en el menú móvil', async () => {
+    grant({ canAdvise: true, canReview: true, canTakeAttendance: true });
+    signIn([...AUTH_ROLE_CODES]);
     await render();
 
-    const hrefs = (testId: string): (string | null)[] =>
-      Array.from(root.querySelectorAll<HTMLAnchorElement>(`[data-testid="${testId}"]`)).map((link) =>
-        link.getAttribute('href'),
-      );
-    expect(hrefs('sidebar-link')).toContain('/formacion/historial');
-    expect(hrefs('mobile-menu-link')).toContain('/formacion/historial');
+    const hrefs = [...linkHrefs('sidebar-link'), ...linkHrefs('mobile-menu-link')];
+    for (const personal of ['/formacion/cuadernillo', '/formacion/historial', '/perfil/historial']) {
+      expect(hrefs).not.toContain(personal);
+    }
   });
 
-  it('toda sesión, también la del Disertante sin rol, enlaza a las listas de asistencia', async () => {
-    signIn([]);
+  it('bloques y enlaces van en orden alfabético', async () => {
+    grant({ canAdvise: true, canReview: true, canTakeAttendance: true });
+    signIn([...AUTH_ROLE_CODES]);
     await render();
 
-    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-testid="sidebar-link"]'));
-    expect(links.map((link) => link.getAttribute('href'))).toContain('/formacion/asistencia');
+    const expectSorted = (elements: Iterable<Element>): void => {
+      const labels = Array.from(elements, (element) => element.textContent!.trim());
+      expect(labels.length).toBeGreaterThan(1);
+      expect(labels).toEqual([...labels].sort(new Intl.Collator('es').compare));
+    };
+    for (const nav of [root.querySelector('aside')!, menuPanel()]) {
+      expectSorted(nav.querySelectorAll('[data-nav-group] > button'));
+      for (const group of nav.querySelectorAll('[data-nav-group]')) {
+        expectSorted(group.querySelectorAll('a'));
+      }
+    }
   });
 
   it('la secretaría ve los enlaces de gestión, iguales en menú y sidebar', async () => {
@@ -231,16 +260,11 @@ describe('MainLayout', () => {
     await render();
 
     const expected = [
-      '/formacion/cuadernillo',
-      '/formacion/historial',
-      '/perfil/historial',
-      '/formacion/asesorias',
-      '/formacion/revisiones',
-      '/formacion/asistencia',
       '/secretaria/inscripciones',
+      '/formacion/asistencia',
+      '/admin/lugares',
       '/admin/modulos',
       '/admin/programaciones',
-      '/admin/lugares',
       '/admin/requisitos-formacion',
       '/formacion/dirigentes',
     ];
@@ -248,59 +272,34 @@ describe('MainLayout', () => {
     expect(linkHrefs('sidebar-link')).toEqual(expected);
   });
 
-  it('el administrador ve el catálogo pero no inscripciones ni requisitos', async () => {
+  it('el administrador ve el catálogo pero no inscripciones, asistencia ni requisitos', async () => {
     signIn(['ADMIN']);
     await render();
 
     expect(linkHrefs('mobile-menu-link')).toEqual([
-      '/formacion/cuadernillo',
-      '/formacion/historial',
-      '/perfil/historial',
-      '/formacion/asesorias',
-      '/formacion/revisiones',
-      '/formacion/asistencia',
+      '/admin/lugares',
       '/admin/modulos',
       '/admin/programaciones',
-      '/admin/lugares',
     ]);
   });
 
-  it('el CAE (ADULT_RESOURCES_COORDINATOR) ve Módulos, Requisitos, Seguimiento y Vínculos de asesoría', async () => {
+  it('el CAE (ADULT_RESOURCES_COORDINATOR) ve asistencia, catálogo, requisitos y supervisión', async () => {
     signIn(['ADULT_RESOURCES_COORDINATOR']);
     await render();
 
-    expect(linkHrefs('mobile-menu-link')).toEqual([
-      '/formacion/cuadernillo',
-      '/formacion/historial',
-      '/perfil/historial',
-      '/formacion/asesorias',
-      '/formacion/revisiones',
+    const expected = [
       '/formacion/asistencia',
+      '/admin/lugares',
       '/admin/modulos',
       '/admin/programaciones',
-      '/admin/lugares',
       '/admin/requisitos-formacion',
-      '/formacion/seguimiento',
-      '/formacion/vinculos',
       '/formacion/comision-revisora',
       '/formacion/dirigentes',
-    ]);
-    expect(linkHrefs('sidebar-link')).toEqual([
-      '/formacion/cuadernillo',
-      '/formacion/historial',
-      '/perfil/historial',
-      '/formacion/asesorias',
-      '/formacion/revisiones',
-      '/formacion/asistencia',
-      '/admin/modulos',
-      '/admin/programaciones',
-      '/admin/lugares',
-      '/admin/requisitos-formacion',
       '/formacion/seguimiento',
       '/formacion/vinculos',
-      '/formacion/comision-revisora',
-      '/formacion/dirigentes',
-    ]);
+    ];
+    expect(linkHrefs('mobile-menu-link')).toEqual(expected);
+    expect(linkHrefs('sidebar-link')).toEqual(expected);
   });
 
   it('el Responsable de Formación Distrital enlaza a historiales formativos, seguimiento, vínculos y confirmación de niveles', async () => {
@@ -385,40 +384,66 @@ describe('MainLayout', () => {
     expect(link.textContent).not.toContain('Seleccionado');
   });
 
-  it('no marca Mi cuadernillo cuando se abren los envíos de un cuadernillo', async () => {
+  it('marca Mis revisiones también en sus subrutas', async () => {
+    grant({ canReview: true });
     signIn([]);
-    await TestBed.inject(Router).navigateByUrl('/formacion/cuadernillo/5/envios');
+    await TestBed.inject(Router).navigateByUrl('/formacion/revisiones/300');
     await render();
 
-    const bookletLinks = Array.from(
-      root.querySelectorAll<HTMLAnchorElement>('a[href="/formacion/cuadernillo"]'),
-    );
-    expect(bookletLinks.length).toBeGreaterThan(0);
-    for (const link of bookletLinks) {
-      expect(link.getAttribute('aria-current')).toBeNull();
-      expect(link.classList).not.toContain('text-dsc-dark');
-    }
+    const link = root.querySelector('[data-testid="sidebar-link"][href="/formacion/revisiones"]')!;
+    expect(link.getAttribute('aria-current')).toBe('page');
   });
 
-  it('marca Mi cuadernillo solo en /formacion/cuadernillo y Mis revisiones también en sus subrutas', async () => {
-    signIn([]);
-    const router = TestBed.inject(Router);
-    await router.navigateByUrl('/formacion/cuadernillo');
-    await render();
+  describe('paneles del encabezado', () => {
+    const profileTrigger = () =>
+      root.querySelector<HTMLButtonElement>('[data-testid="profile-menu-trigger"]');
+    const bellTrigger = () =>
+      root.querySelector<HTMLButtonElement>('[data-testid="notification-bell-trigger"]')!;
+    const openPanels = () =>
+      ['profile-menu-panel', 'notification-bell-panel', 'mobile-menu'].filter((testId) => {
+        const panel = root.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+        return panel && !panel.hidden;
+      });
 
-    const bookletLink = root.querySelector<HTMLAnchorElement>(
-      '[data-testid="sidebar-link"][href="/formacion/cuadernillo"]',
-    )!;
-    expect(bookletLink.getAttribute('aria-current')).toBe('page');
+    it('el menú personal solo aparece con sesión', async () => {
+      await render();
+      expect(profileTrigger()).toBeNull();
 
-    await router.navigateByUrl('/formacion/revisiones/300');
-    await fixture.whenStable();
+      signIn([]);
+      await fixture.whenStable();
+      expect(profileTrigger()).not.toBeNull();
+    });
 
-    const reviewsLink = root.querySelector<HTMLAnchorElement>(
-      '[data-testid="sidebar-link"][href="/formacion/revisiones"]',
-    )!;
-    expect(reviewsLink.getAttribute('aria-current')).toBe('page');
-    expect(bookletLink.getAttribute('aria-current')).toBeNull();
+    it('solo hay uno abierto a la vez', async () => {
+      signIn([]);
+      await render();
+
+      const steps: [HTMLButtonElement, string][] = [
+        [menuButton(), 'mobile-menu'],
+        [profileTrigger()!, 'profile-menu-panel'],
+        [bellTrigger(), 'notification-bell-panel'],
+        [profileTrigger()!, 'profile-menu-panel'],
+        [menuButton(), 'mobile-menu'],
+        [bellTrigger(), 'notification-bell-panel'],
+      ];
+      for (const [button, panel] of steps) {
+        button.click();
+        await fixture.whenStable();
+        expect(openPanels()).toEqual([panel]);
+      }
+    });
+
+    it('al abrir la campana muestra los enlaces de una función recién asignada', async () => {
+      signIn([]);
+      await render();
+      expect(capabilityRequests).toBe(1);
+      grant({ canReview: true });
+
+      bellTrigger().click();
+      await fixture.whenStable();
+
+      expect(linkHrefs('sidebar-link')).toEqual(['/formacion/revisiones']);
+    });
   });
 
   describe('bloques de funcionalidades', () => {
@@ -436,22 +461,27 @@ describe('MainLayout', () => {
     };
 
     it('abre los personales y deja plegados los de gestión', async () => {
+      grant({ canAdvise: true });
       signIn(['ADULT_RESOURCES_COORDINATOR']);
       await render();
 
-      expect(['training', 'tasks', 'modules', 'supervision'].map(isOpen)).toEqual([
-        true,
-        true,
-        false,
-        false,
-      ]);
+      expect(['booklets', 'modules', 'supervision'].map(isOpen)).toEqual([true, false, false]);
     });
 
-    it('no muestra bloques sin enlaces', async () => {
+    it('abre Módulos si la persona solo anota asistencia', async () => {
+      grant({ canTakeAttendance: true });
       signIn([]);
       await render();
 
-      expect(group('training')).not.toBeNull();
+      expect(isOpen('modules')).toBe(true);
+    });
+
+    it('no muestra bloques sin enlaces', async () => {
+      grant({ canReview: true });
+      signIn([]);
+      await render();
+
+      expect(group('booklets')).not.toBeNull();
       expect(group('modules')).toBeNull();
       expect(group('supervision')).toBeNull();
     });
@@ -471,25 +501,48 @@ describe('MainLayout', () => {
       expect(isOpen('modules')).toBe(false);
     });
 
+    it('abre el bloque de la página actual aunque sus enlaces lleguen después', async () => {
+      localStorage.setItem(NAV_CHOICES_STORAGE_KEY, JSON.stringify({ booklets: false }));
+      const response = new Subject<MyCapabilities>();
+      capabilities = response;
+      signIn([]);
+      await TestBed.inject(Router).navigateByUrl('/formacion/revisiones/300');
+      fixture = TestBed.createComponent(MainLayout);
+      root = fixture.nativeElement as HTMLElement;
+      fixture.detectChanges();
+      expect(group('booklets')).toBeNull();
+
+      response.next({ ...NO_CAPABILITIES, canReview: true });
+      response.complete();
+      await fixture.whenStable();
+
+      expect(isOpen('booklets')).toBe(true);
+    });
+
     it('recuerda los bloques que la persona abrió o cerró', async () => {
+      grant({ canAdvise: true });
       signIn(['ADULT_RESOURCES_COORDINATOR']);
       await render();
       await toggle('supervision');
-      await toggle('training');
+      await toggle('booklets');
 
       fixture.destroy();
       await render();
 
       expect(isOpen('supervision')).toBe(true);
-      expect(isOpen('training')).toBe(false);
+      expect(isOpen('booklets')).toBe(false);
     });
 
-    it('ignora elecciones guardadas ilegibles', async () => {
-      localStorage.setItem(NAV_CHOICES_STORAGE_KEY, '{mal');
+    it.each([
+      ['ilegibles', '{mal'],
+      ['de bloques que ya no existen', '{"training":false,"tasks":false}'],
+    ])('ignora elecciones guardadas %s', async (_, stored) => {
+      localStorage.setItem(NAV_CHOICES_STORAGE_KEY, stored);
+      grant({ canAdvise: true });
       signIn([]);
       await render();
 
-      expect(isOpen('training')).toBe(true);
+      expect(isOpen('booklets')).toBe(true);
     });
   });
 
@@ -509,6 +562,8 @@ describe('MainLayout', () => {
     }
 
     async function logout(): Promise<void> {
+      root.querySelector<HTMLButtonElement>('[data-testid="profile-menu-trigger"]')!.click();
+      await fixture.whenStable();
       root.querySelector<HTMLButtonElement>('[data-testid="logout"]')!.click();
       await fixture.whenStable();
     }

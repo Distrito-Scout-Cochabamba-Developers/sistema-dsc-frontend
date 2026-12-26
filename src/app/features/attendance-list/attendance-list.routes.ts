@@ -6,7 +6,7 @@ import { Routes } from '@angular/router';
 export const ATTENDANCE_LIST_ROUTES: Routes = [
   {
     path: '',
-    title: 'Listas de asistencia | DSC',
+    title: 'Lista de asistencia a módulos | DSC',
     loadComponent: () => import('./attendance-sessions-page').then((m) => m.AttendanceSessionsPage),
   },
   {

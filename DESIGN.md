@@ -226,7 +226,7 @@ Las tablas usan cifras tabulares en todo el sistema.
 
 ## Layout
 
-El contenedor general mide como máximo 90rem, con 16px de margen lateral en móvil y 32px desde 768px. Con sesión iniciada, el escritorio añade una barra lateral de 16rem; en móvil esa navegación pasa a un menú bajo el encabezado fijo.
+El contenedor general mide como máximo 90rem, con 16px de margen lateral en móvil y 32px desde 768px. Con sesión iniciada, el escritorio añade una barra lateral de 16rem si la persona tiene funcionalidades que mostrar; en móvil esa navegación pasa a un menú bajo el encabezado fijo.
 
 Las páginas de lectura y formularios se estrechan (42rem a 56rem) para mantener líneas cómodas. Las tablas y el calendario usan el ancho disponible.
 
@@ -323,7 +323,11 @@ Campos claros, con la etiqueta siempre visible encima.
 
 Encabezado blanco fijo con borde inferior. El enlace activo del encabezado lleva Azul Profundo y subrayado de 2px; en barra lateral y menú móvil, fondo Azul Bruma. El hover solo subraya, para no confundirse con la selección.
 
-Las funcionalidades se agrupan en bloques plegables de hasta cinco enlaces: Mi formación, Mis tareas, Módulos y Supervisión. Los personales aparecen abiertos; los de gestión, plegados. El bloque de la página actual se abre solo y la elección de cada persona se recuerda. Un enlace nuevo entra en un bloque existente, nunca suelto.
+Con sesión, el ícono de persona del encabezado abre el menú personal, que reúne las páginas propias (cuadernillo, historial de rama e historial formativo) y, tras un divisor, «Cerrar sesión». Va sin texto, con nombre accesible y un objetivo de 44px. Del encabezado se abre un panel a la vez: notificaciones, menú personal o menú móvil. Escape lo cierra y devuelve el foco a su botón.
+
+Las demás funcionalidades se agrupan en la barra lateral y el menú móvil, en bloques plegables de hasta seis enlaces: Cuadernillos, Módulos y Supervisión. Bloques y enlaces van en orden alfabético. Solo aparece lo que concierne a la persona, por su rol o por su función (Asesor Personal de Formación, Revisor o Disertante); un bloque vacío no se muestra y, sin bloques, no hay barra lateral y el contenido usa todo el ancho.
+
+Lo personal aparece abierto; lo de gestión, plegado. Módulos se abre si la persona solo anota asistencia. El bloque de la página actual se abre solo y la elección de cada persona se recuerda. Un enlace nuevo entra en un bloque existente o, si es de la propia formación, en el menú personal; nunca suelto.
 
 ### Dialogs
 
@@ -362,7 +366,7 @@ Esqueletos para la carga, un estado vacío con ícono, explicación y acción op
 - **Don't** añadir hexadecimales ni colores `slate-*` o `sky-*` sueltos cuando existe un token.
 - **Don't** usar Montserrat en la aplicación.
 - **Don't** usar `space-y-*` ni márgenes sueltos para separar bloques.
-- **Don't** añadir enlaces sueltos a la barra lateral; cada uno pertenece a un bloque.
+- **Don't** añadir enlaces sueltos a la barra lateral; cada uno pertenece a un bloque, en orden alfabético.
 - **Don't** añadir sombra a una superficie que no flota.
 - **Don't** comunicar un estado solo con color.
 - **Don't** usar el hover para cambiar el color de un enlace de navegación; oculta la selección.

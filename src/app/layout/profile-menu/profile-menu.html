@@ -1,0 +1,49 @@
+<button
+  #trigger
+  type="button"
+  data-testid="profile-menu-trigger"
+  class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-dsc-border/30 focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2 focus-visible:outline-none"
+  [class]="active() ? 'bg-dsc-soft text-dsc-dark' : 'text-dsc-text'"
+  aria-label="Mi formación y sesión"
+  title="Mi formación y sesión"
+  [attr.aria-current]="active() ? 'true' : null"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="open() ? panelId : null"
+  (click)="toggle()"
+>
+  <ng-icon name="lucideCircleUser" size="24" aria-hidden="true" />
+</button>
+
+@if (open()) {
+  <div
+    [id]="panelId"
+    data-testid="profile-menu-panel"
+    class="fixed inset-x-4 top-16 z-40 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl border border-dsc-border bg-dsc-background p-2 text-sm shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-64"
+  >
+    <nav aria-label="Mi formación">
+      <ul class="m-0 list-none p-0">
+        @for (link of links; track link.path) {
+          <li>
+            <a
+              [routerLink]="link.path"
+              routerLinkActive="bg-dsc-soft font-medium text-dsc-dark"
+              [routerLinkActiveOptions]="linkMatchOptions(link)"
+              ariaCurrentWhenActive="page"
+              class="flex min-h-11 items-center rounded-md px-3 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dsc-primary"
+              data-testid="profile-menu-link"
+              (click)="close()"
+            >{{ link.label }}</a>
+          </li>
+        }
+      </ul>
+    </nav>
+    <div class="mt-2 border-t border-dsc-border pt-2">
+      <button
+        type="button"
+        data-testid="logout"
+        class="flex min-h-11 w-full cursor-pointer items-center rounded-md px-3 text-left underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dsc-primary"
+        (click)="onSignOut()"
+      >Cerrar sesión</button>
+    </div>
+  </div>
+}

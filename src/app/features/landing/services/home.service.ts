@@ -76,7 +76,7 @@ export class HomeService {
               ({ status, endsAt }) =>
                 status !== 'CANCELLED' && status !== 'FINISHED' && Date.parse(endsAt) >= from,
             )
-            .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
+            .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id - b.id),
         ),
       );
   }

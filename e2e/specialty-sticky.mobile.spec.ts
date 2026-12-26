@@ -32,7 +32,7 @@ for (const signedIn of [false, true]) {
     }) => {
       await mockApi(page, signedIn);
       await page.goto('/especialidades/lobatos/natacion');
-      await expect(page.getByTestId('logout')).toHaveCount(signedIn ? 1 : 0);
+      await expect(page.getByTestId('profile-menu-trigger')).toHaveCount(signedIn ? 1 : 0);
       const mark = page.getByTestId('requirement-mark').nth(5);
       await mark.evaluate((element) => element.scrollIntoView({ block: 'start' }));
 
@@ -48,7 +48,7 @@ for (const signedIn of [false, true]) {
     test('al tocar el buscador, su etiqueta queda a la vista', async ({ page }) => {
       await mockApi(page, signedIn);
       await page.goto('/especialidades/lobatos');
-      await expect(page.getByTestId('logout')).toHaveCount(signedIn ? 1 : 0);
+      await expect(page.getByTestId('profile-menu-trigger')).toHaveCount(signedIn ? 1 : 0);
       await page.getByRole('searchbox').tap();
 
       const label = page.locator('app-specialty-search label');

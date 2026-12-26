@@ -20,7 +20,11 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // La pide el menú del layout, no el panel.
+    http.match('/api/v1/me/capabilities');
+    http.verify();
+  });
 
   /** Abre el panel y deja una búsqueda sin coincidencias del Carnet de Identidad ficticio 5556667. */
   async function openWithNoMatch() {

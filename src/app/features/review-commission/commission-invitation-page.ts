@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { CapabilitiesService } from '@core/services/capabilities.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
 import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -75,6 +76,7 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 })
 export class CommissionInvitationPage {
   private readonly service = inject(ReviewCommissionService);
+  private readonly capabilities = inject(CapabilitiesService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly resource = refreshableResource({ stream: () => this.service.getMyInvitations() });
@@ -162,7 +164,12 @@ export class CommissionInvitationPage {
       .respond(invitation.id, answer)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.finish(answer === 'accept' ? ACCEPTED : REJECTED),
+        next: () => {
+          this.finish(answer === 'accept' ? ACCEPTED : REJECTED);
+          if (answer === 'accept') {
+            this.capabilities.refresh();
+          }
+        },
         error: (error: unknown) => this.onError(error),
       });
   }

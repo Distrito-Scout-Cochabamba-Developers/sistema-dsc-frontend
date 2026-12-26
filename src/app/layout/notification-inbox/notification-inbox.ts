@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { NotificationsService } from '@core/services/notifications.service';
@@ -36,6 +36,9 @@ export class NotificationInbox {
   protected readonly service = inject(NotificationsService);
   private readonly router = inject(Router);
 
+  /** Notifica cuando la bandeja se abre o se cierra. */
+  readonly panelOpenChange = output<boolean>();
+
   /** Notificaciones sin los enlaces que no son rutas internas. */
   protected readonly items = computed<readonly NotificationBellItem[]>(() =>
     this.service
@@ -44,6 +47,7 @@ export class NotificationInbox {
   );
 
   protected onPanelChange(open: boolean): void {
+    this.panelOpenChange.emit(open);
     if (open) {
       this.service.loadLatest();
     }

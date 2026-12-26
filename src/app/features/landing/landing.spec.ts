@@ -47,9 +47,13 @@ describe('Landing', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
+    displayName = 'Ana María Rojas';
   });
 
   afterEach(() => http.verify());
+
+  /** Nombre que envía la API; vacío en un backend anterior. */
+  let displayName = '';
 
   function signIn(...roles: AuthRoleCode[]): void {
     TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
@@ -58,7 +62,7 @@ describe('Landing', () => {
       username: 'ana',
       email: 'ana@example.test',
       roles,
-      displayName: 'ana',
+      displayName,
     });
   }
 
@@ -117,6 +121,18 @@ describe('Landing', () => {
     byTestId('cancel-enrollment-confirm')!.closest<HTMLDialogElement>('dialog')!;
   const cancellationUrl = (id: number) => `${SESSIONS}/${id}/enrollments/me`;
   const enrollmentUrl = (id: number) => `${SESSIONS}/${id}/enrollments`;
+  const pagerButton = (which: 'previous' | 'next') =>
+    byTestId(`home-pager-${which}`)!.querySelector('button')!;
+  const pagerNumbers = () =>
+    byTestId('home-pager-range')!
+      .querySelector('[aria-hidden="true"]')!
+      .textContent!.match(/\d+/g)!
+      .map(Number);
+  async function turnPage(which: 'previous' | 'next'): Promise<void> {
+    pagerButton(which).focus();
+    pagerButton(which).click();
+    await settle();
+  }
   const toasts = () => TestBed.inject(NotificationToastService).toasts();
 
   describe('sin sesión', () => {
@@ -201,10 +217,21 @@ describe('Landing', () => {
       await respond();
 
       expect(byTestId('public-home')).toBeNull();
-      expect(byTestId('home-greeting')?.textContent).toContain('Ana Rojas');
+      expect(byTestId('home-greeting')?.textContent).toContain('Ana María Rojas');
       expect(calendarLinks()).toHaveLength(1);
       expect(stepId()).toBe('up-to-date');
       expect(byTestId('home-step-action')).toBeNull();
+    });
+
+    it('sin el nombre en la sesión usa el del historial, y nunca el usuario', async () => {
+      displayName = '';
+      signIn();
+      render();
+      const greeting = () => byTestId('home-greeting')!.textContent;
+      expect(greeting()).not.toContain('ana');
+
+      await respond();
+      expect(greeting()).toContain('Ana Rojas');
     });
 
     it('ofrece un acceso directo a Especialidades después de lo que sigue', async () => {
@@ -241,29 +268,137 @@ describe('Landing', () => {
       expect(values.slice(1)).toEqual(['2', '1']);
     });
 
-    it('pone primero los módulos en los que la persona está inscrita', async () => {
-      signIn();
-      render();
-      await respond({ [SESSIONS]: [session(1, 25), session(2, 26, { isEnrolled: true })] });
+    describe('páginas de los próximos módulos', () => {
+      const days = (...ids: number[]) => ids.map((id) => session(id, 10 + id));
 
-      expect(sessionIds()).toEqual(['2', '1']);
-    });
+      async function renderWith(...sessions: object[]): Promise<void> {
+        signIn();
+        render();
+        await respond({ [SESSIONS]: sessions });
+      }
 
-    it('muestra todas las inscritas y hasta cuatro más, con prioridad para las que admiten inscripción', async () => {
-      signIn();
-      render();
-      await respond({
-        [SESSIONS]: [
-          session(1, 10, { isEnrollmentOpen: false }),
-          session(2, 11),
-          session(3, 12),
-          session(4, 13),
+      it('ordena todas por fecha, sin adelantar las inscritas ni omitir las cerradas o llenas', async () => {
+        await renderWith(
+          session(8, 20, { isEnrolled: true }),
           session(5, 14),
-          ...[6, 7, 8, 9, 10].map((id) => session(id, 15 + id, { isEnrolled: true })),
-        ],
+          session(7, 15, { isEnrolled: true }),
+          session(2, 11, { isEnrollmentOpen: false }),
+          session(3, 15),
+          session(4, 13, { status: 'FULL', isEnrollmentOpen: false }),
+          session(9, 12, { status: 'CANCELLED' }),
+          session(1, 21),
+        );
+
+        const pages = [sessionIds()];
+        while (!pagerButton('next').disabled) {
+          await turnPage('next');
+          pages.push(sessionIds());
+        }
+        expect(pages).toEqual([['2', '4', '5'], ['3', '7', '8'], ['1']]);
       });
 
-      expect(sessionIds()).toEqual(['6', '7', '8', '9', '10', '2', '3', '4', '5']);
+      it('recorre las páginas, con la última incompleta y los extremos deshabilitados', async () => {
+        await renderWith(...days(1, 2, 3, 4, 5, 6, 7, 8));
+
+        expect(sessionIds()).toEqual(['1', '2', '3']);
+        expect(pagerNumbers()).toEqual([1, 3, 8]);
+        expect(pagerButton('previous').disabled).toBe(true);
+        expect(pagerButton('next').disabled).toBe(false);
+        const range = byTestId('home-pager-range');
+        expect(range?.getAttribute('role')).toBe('status');
+
+        await turnPage('next');
+        expect(sessionIds()).toEqual(['4', '5', '6']);
+        expect(pagerNumbers()).toEqual([4, 6, 8]);
+        expect(pagerButton('previous').disabled).toBe(false);
+        expect(document.activeElement).toBe(pagerButton('next'));
+
+        await turnPage('next');
+        expect(sessionIds()).toEqual(['7', '8']);
+        expect(pagerNumbers()).toEqual([7, 8, 8]);
+        expect(pagerButton('next').disabled).toBe(true);
+        expect(document.activeElement).toBe(range);
+
+        await turnPage('previous');
+        expect(document.activeElement).toBe(pagerButton('previous'));
+        await turnPage('previous');
+        expect(sessionIds()).toEqual(['1', '2', '3']);
+        expect(document.activeElement).toBe(range);
+        expect(byTestId('home-pager-range')).toBe(range);
+      });
+
+      it.each([1, 3])('con %i no muestra el paginador', async (count) => {
+        await renderWith(...days(1, 2, 3).slice(0, count));
+
+        expect(sessionIds()).toHaveLength(count);
+        expect(byTestId('home-pager')).toBeNull();
+        expect(byTestId('home-calendar-link')).not.toBeNull();
+      });
+
+      it('inscribirse y cancelar en la segunda página no cambia la página ni mueve la fila', async () => {
+        await renderWith(...days(1, 2, 3, 4, 5, 6, 7));
+        await turnPage('next');
+
+        enrollButton(5)!.click();
+        http.expectOne({ method: 'POST', url: enrollmentUrl(5) }).flush({
+          enrollmentId: 5,
+          session: session(5, 15, { isEnrolled: true, canCancelEnrollment: true }),
+        });
+        await settle();
+        expect(sessionIds()).toEqual(['4', '5', '6']);
+        expect(rowState(5)).toBe('enrolled');
+        expect(document.activeElement).toBe(row(5));
+
+        cancelButton(5)!.click();
+        fixture.detectChanges();
+        byTestId('cancel-enrollment-confirm')!.querySelector('button')!.click();
+        http.expectOne({ method: 'DELETE', url: cancellationUrl(5) }).flush(session(5, 15));
+        await settle();
+        expect(sessionIds()).toEqual(['4', '5', '6']);
+        expect(rowState(5)).toBe('open');
+        expect(document.activeElement).toBe(row(5));
+      });
+
+      it('una inscripción en curso sigue así al cambiar de página y volver', async () => {
+        await renderWith(...days(1, 2, 3, 4));
+
+        enrollButton(2)!.click();
+        const request = http.expectOne(enrollmentUrl(2));
+        await turnPage('next');
+        await turnPage('previous');
+        expect(enrollButton(2)!.disabled).toBe(true);
+
+        await turnPage('next');
+        request.flush({ enrollmentId: 5, session: session(2, 12, { isEnrolled: true }) });
+        await settle();
+        expect(sessionIds()).toEqual(['4']);
+        await turnPage('previous');
+        expect(rowState(2)).toBe('enrolled');
+      });
+
+      it.each([
+        { left: [1, 2, 3, 4, 5], shown: ['4', '5'], pager: true },
+        { left: [1, 2], shown: ['1', '2'], pager: false },
+      ])(
+        'si al recargar quedan $left.length, muestra la última página que existe',
+        async ({ left, shown, pager }) => {
+          await renderWith(...days(1, 2, 3, 4, 5, 6, 7));
+          await turnPage('next');
+          await turnPage('next');
+          expect(sessionIds()).toEqual(['7']);
+
+          enrollButton(7)!.click();
+          http
+            .expectOne(enrollmentUrl(7))
+            .flush({ detail: 'Motivo' }, { status: 409, statusText: 'Conflict' });
+          // La recarga queda pendiente: `whenStable` no terminaría.
+          fixture.detectChanges();
+          await respond({ [SESSIONS]: days(...left) });
+
+          expect(sessionIds()).toEqual(shown);
+          expect(byTestId('home-pager') !== null).toBe(pager);
+        },
+      );
     });
 
     it('inscribe en un clic y actualiza la fila sin moverla ni perder el foco', async () => {
@@ -372,13 +507,13 @@ describe('Landing', () => {
         await respond({ [SESSIONS]: sessions });
       }
 
-      it('pide confirmación, envía una sola petición y conserva el lugar de una inscrita al cargar', async () => {
+      it('pide confirmación, envía una sola petición y conserva el lugar de la fila', async () => {
         await renderWith(
-          ...[1, 2, 3, 4, 5].map((id) => session(id, 10 + id)),
-          session(6, 20, enrolled),
+          session(1, 20),
           session(7, 21, enrolled),
+          session(8, 22, enrolled),
         );
-        expect(sessionIds()).toEqual(['6', '7', '1', '2', '3', '4']);
+        expect(sessionIds()).toEqual(['1', '7', '8']);
         expect(cancelButton(7)!.getAttribute('aria-label')).toContain('Módulo 7');
         expect(cancelButton(7)!.getAttribute('aria-label')).toContain('21/11/99');
 
@@ -396,7 +531,7 @@ describe('Landing', () => {
         await settle();
 
         expect(cancelDialog().open).toBe(false);
-        expect(sessionIds()).toEqual(['6', '7', '1', '2', '3', '4']);
+        expect(sessionIds()).toEqual(['1', '7', '8']);
         expect(rowState(7)).toBe('open');
         expect(cancelButton(7)).toBeNull();
         expect(document.activeElement).toBe(row(7));
@@ -409,7 +544,7 @@ describe('Landing', () => {
           .expectOne({ method: 'POST', url: enrollmentUrl(7) })
           .flush({ enrollmentId: 8, session: session(7, 21, enrolled) });
         await settle();
-        expect(sessionIds()).toEqual(['6', '7', '1', '2', '3', '4']);
+        expect(sessionIds()).toEqual(['1', '7', '8']);
         expect(cancelButton(7)).not.toBeNull();
       });
 
@@ -476,7 +611,7 @@ describe('Landing', () => {
           await respond({ [SESSIONS]: [session(1, 25), session(2, 26, reloaded)] });
 
           expect(toasts()[0]).toMatchObject({ kind: 'error', message: 'Motivo del servidor' });
-          expect(sessionIds()).toEqual(['2', '1']);
+          expect(sessionIds()).toEqual(['1', '2']);
           expect(rowState(2)).toBe(state);
           expect(cancelButton(2)).toBeNull();
           expect(document.activeElement).toBe(row(2));
@@ -524,8 +659,11 @@ describe('Landing', () => {
         ],
       });
 
-      expect([1, 2, 3, 4].map(rowState)).toEqual(['full', 'full', 'closed', 'enrolled']);
-      expect([1, 2, 3, 4].map(enrollButton)).toEqual([null, null, null, null]);
+      expect([1, 2, 3].map(rowState)).toEqual(['full', 'full', 'closed']);
+      expect([1, 2, 3].map(enrollButton)).toEqual([null, null, null]);
+      await turnPage('next');
+      expect(rowState(4)).toBe('enrolled');
+      expect(enrollButton(4)).toBeNull();
     });
 
     it('muestra todas las líneas y sesiones, y usa los datos anteriores si faltan', async () => {
@@ -604,12 +742,14 @@ describe('Landing', () => {
       });
 
       const requirement = (id: number) => inRow(id, 'module-requirement')[0];
-      expect(
-        [1, 2, 3, 4, 5].map((id) => requirement(id)?.getAttribute('data-requirement')),
-      ).toEqual(['own', 'own', 'other', 'approved', undefined]);
+      const kinds = (...ids: number[]) =>
+        ids.map((id) => requirement(id)?.getAttribute('data-requirement'));
+      expect(kinds(1, 2, 3)).toEqual(['own', 'own', 'other']);
       expect(requirement(1)?.textContent).toContain(own.name);
       expect(requirement(1)?.textContent).not.toContain(other.name);
       expect(requirement(3)?.textContent).toContain(other.name);
+      await turnPage('next');
+      expect(kinds(4, 5)).toEqual(['approved', undefined]);
       expect(enrollButton(4)).not.toBeNull();
     });
 
@@ -789,7 +929,7 @@ describe('Landing', () => {
 
         expect(byTestId('home-no-leader')).not.toBeNull();
         expect(byTestId('home-step-error')).toBeNull();
-        expect(byTestId('home-greeting')?.textContent).toContain('ana');
+        expect(byTestId('home-greeting')?.textContent).toContain('Ana María Rojas');
       },
     );
 

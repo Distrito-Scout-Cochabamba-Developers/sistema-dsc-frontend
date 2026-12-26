@@ -67,9 +67,7 @@ export class PersonalHome {
   );
 
   protected readonly greeting = computed(() => {
-    const name = this.history.isLoading()
-      ? null
-      : (this.myHistory()?.leader.fullName ?? this.auth.currentUser()?.displayName);
+    const name = this.auth.currentUser()?.displayName || this.myHistory()?.leader.fullName;
     return name ? `Hola, ${name}` : 'Hola';
   });
 

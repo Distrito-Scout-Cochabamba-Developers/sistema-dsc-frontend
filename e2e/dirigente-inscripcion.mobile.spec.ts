@@ -96,12 +96,25 @@ test.describe('Dirigente en móvil: inscripción a una programación de un módu
       await page.getByLabel('Usuario o correo').fill(IDENTIFIER!);
       await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD!);
       await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+      await expect(page.getByTestId('profile-menu-trigger')).toBeVisible();
     });
 
     await test.step('el encabezado cabe en una línea', async () => {
       const header = await page.getByRole('banner').boundingBox();
       expect(header!.height, 'el encabezado con sesión no debe partirse en dos líneas').toBeLessThan(90);
+    });
+
+    await test.step('el menú personal cabe en pantalla y se cierra al abrir el menú', async () => {
+      const profile = page.getByTestId('profile-menu-trigger');
+      await profile.click();
+      const panel = page.getByTestId('profile-menu-panel');
+      await expectInsideViewportWidth(page, panel);
+      await expect(panel.getByTestId('logout')).toBeInViewport();
+
+      const menuButton = page.getByTestId('mobile-menu-button').getByRole('button');
+      await menuButton.click();
+      await expect(panel).toBeHidden();
+      await menuButton.click();
     });
 
     await test.step('abre el menú y va directo al calendario; el menú se cierra al navegar', async () => {

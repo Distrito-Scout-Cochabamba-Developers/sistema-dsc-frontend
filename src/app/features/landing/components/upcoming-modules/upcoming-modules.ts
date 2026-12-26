@@ -15,8 +15,8 @@ import {
   programmingState,
 } from '@shared/components/module-card/module-programming';
 import { ProgrammingStatus } from '@shared/components/module-card/programming-status';
+import { sessionWhen } from '@shared/utils/session-when';
 
-import { sessionDates } from '../../home-session';
 import type { HomeSession } from '../../home.models';
 
 /** Lista de programaciones en versión minimalista, con su inscripción (presentational). */
@@ -56,7 +56,7 @@ export class UpcomingModules {
       session,
       state: programmingState(session),
       canCancel: canCancelEnrollment(session),
-      name: `${session.moduleName}, ${sessionDates(session)[0]}`,
+      name: `${session.moduleName}, ${sessionWhen(session)[0]}`,
     })),
   );
 

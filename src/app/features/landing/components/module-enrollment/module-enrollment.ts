@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   Injector,
   afterNextRender,
   computed,
@@ -19,13 +20,13 @@ import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { CancelEnrollmentDialog } from '@shared/components/overlays/cancel-enrollment-dialog/cancel-enrollment-dialog';
+import { sessionWhen } from '@shared/utils/session-when';
 
-import { type HomeSessionGroup, homeSessions, sessionDates } from '../../home-session';
 import type { HomeSession } from '../../home.models';
 import { HomeService } from '../../services/home.service';
 import { UpcomingModules } from '../upcoming-modules/upcoming-modules';
 
-const MAX_OTHER_SESSIONS = 4;
+const PAGE_SIZE = 3;
 
 /** Próximos módulos de la portada con sesión: inscripción en un clic y cancelación con confirmación. */
 @Component({
@@ -39,56 +40,7 @@ const MAX_OTHER_SESSIONS = 4;
     UpcomingModules,
   ],
   host: { class: 'block' },
-  template: `
-    <section
-      class="rounded-2xl border border-dsc-border bg-dsc-background p-5"
-      aria-labelledby="inicio-modulos"
-    >
-      <div class="flex flex-wrap items-center justify-between gap-x-3">
-        <h2 id="inicio-modulos" class="m-0 text-lg font-bold text-dsc-text">Próximos módulos</h2>
-        <a
-          data-testid="home-calendar-link"
-          routerLink="/calendario"
-          class="inline-flex min-h-11 items-center text-sm font-semibold text-dsc-primary-hover no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
-          >Ver calendario</a
-        >
-      </div>
-      @if (waiting() || (sessions.isLoading() && !sessions.hasValue())) {
-        <app-skeleton class="mt-3" [lines]="4" label="Cargando los próximos módulos" />
-      } @else if (sessions.error()) {
-        <p role="alert" data-testid="home-sessions-error" class="mt-3 mb-3 text-sm text-dsc-danger">
-          No se pudieron cargar los módulos.
-        </p>
-        <app-button variant="outline" size="sm" (clicked)="sessions.reload()"
-          >Reintentar</app-button
-        >
-      } @else if (shown().length > 0) {
-        <app-upcoming-modules
-          class="-mb-5"
-          [sessions]="shown()"
-          [canEnroll]="true"
-          [pending]="pending()"
-          [levels]="levels()"
-          [approved]="approved()"
-          (enroll)="enroll($event)"
-          (cancelEnrollment)="toCancel.set($event)"
-        />
-      } @else {
-        <p data-testid="home-sessions-empty" class="mt-3 mb-0 text-sm text-dsc-muted">
-          Todavía no hay módulos programados.
-        </p>
-      }
-    </section>
-
-    <app-cancel-enrollment-dialog
-      [open]="toCancel() !== null"
-      [moduleName]="toCancel()?.moduleName ?? ''"
-      [dates]="cancelDates()"
-      [busy]="cancelling()"
-      (confirmed)="cancel()"
-      (dismissed)="toCancel.set(null)"
-    />
-  `,
+  templateUrl: './module-enrollment.html',
 })
 export class ModuleEnrollment {
   private readonly service = inject(HomeService);
@@ -96,6 +48,11 @@ export class ModuleEnrollment {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly list = viewChild(UpcomingModules);
+  private readonly listElement = viewChild<UpcomingModules, ElementRef<HTMLElement>>(
+    UpcomingModules,
+    { read: ElementRef },
+  );
+  private readonly range = viewChild<ElementRef<HTMLElement>>('range');
 
   /** Códigos de los niveles que la persona busca obtener. */
   readonly levels = input.required<ReadonlySet<string>>();
@@ -120,7 +77,7 @@ export class ModuleEnrollment {
 
   protected readonly cancelDates = computed(() => {
     const session = this.toCancel();
-    return session ? sessionDates(session) : [];
+    return session ? sessionWhen(session) : [];
   });
 
   protected readonly cancelling = computed(() => {
@@ -128,21 +85,88 @@ export class ModuleEnrollment {
     return session !== null && this.pending().has(session.id);
   });
 
-  private readonly pinned = signal<ReadonlyMap<number, HomeSessionGroup>>(new Map());
-
-  protected readonly shown = computed(() =>
-    homeSessions(
-      this.sessions.hasValue() ? this.sessions.value() : [],
-      MAX_OTHER_SESSIONS,
-      this.pinned(),
-    ),
+  private readonly upcoming = computed(() =>
+    this.sessions.hasValue() ? (this.sessions.value() ?? []) : [],
   );
+
+  private readonly requestedPage = signal(0);
+
+  private readonly lastPage = computed(() =>
+    Math.max(0, Math.ceil(this.upcoming().length / PAGE_SIZE) - 1),
+  );
+
+  /** Una recarga puede traer menos páginas: se muestra la última que exista. */
+  private readonly page = computed(() => Math.min(this.requestedPage(), this.lastPage()));
+
+  protected readonly shown = computed(() => {
+    const start = this.page() * PAGE_SIZE;
+    return this.upcoming().slice(start, start + PAGE_SIZE);
+  });
+
+  /** Posición de la página en la lista completa; `null` si todo cabe en una. */
+  protected readonly pager = computed(() => {
+    if (this.lastPage() === 0) {
+      return null;
+    }
+    const from = this.page() * PAGE_SIZE + 1;
+    return {
+      from,
+      to: from + this.shown().length - 1,
+      total: this.upcoming().length,
+      isFirst: this.page() === 0,
+      isLast: this.page() === this.lastPage(),
+    };
+  });
+
+  /**
+   * Pasa a la página vecina.
+   *
+   * @param step - `1` para la siguiente y `-1` para la anterior.
+   */
+  protected turnPage(step: 1 | -1): void {
+    const page = Math.min(Math.max(this.page() + step, 0), this.lastPage());
+    const top = this.rangeTop();
+    const height = this.listElement()?.nativeElement.offsetHeight ?? 0;
+    this.requestedPage.set(page);
+
+    afterNextRender(
+      () => {
+        this.holdPosition(top, height);
+        // En los extremos el botón se deshabilita y perdería el foco.
+        if (page === (step === 1 ? this.lastPage() : 0)) {
+          this.range()?.nativeElement.focus({ preventScroll: true });
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private rangeTop(): number {
+    return this.range()?.nativeElement.getBoundingClientRect().top ?? 0;
+  }
+
+  /**
+   * Una página más corta al final del documento obliga al navegador a subir el desplazamiento, y
+   * el paginador escaparía del puntero: en ese caso la lista conserva el alto que tenía.
+   */
+  private holdPosition(top: number, height: number): void {
+    const list = this.listElement()?.nativeElement;
+    if (!list) {
+      return;
+    }
+    list.style.minHeight = '';
+    if (this.rangeTop() > top) {
+      list.style.minHeight = `${height}px`;
+      // Con el alto de vuelta, el navegador puede haber recuperado ya el desplazamiento.
+      window.scrollBy({ top: this.rangeTop() - top, behavior: 'instant' });
+    }
+  }
 
   protected enroll(session: HomeSession): void {
     if (this.pending().has(session.id)) {
       return;
     }
-    this.start(session);
+    this.start(session.id);
 
     // Sin `takeUntilDestroyed`: salir de la portada abortaría una inscripción ya pedida.
     this.service.enroll(session.id).subscribe({
@@ -168,7 +192,7 @@ export class ModuleEnrollment {
     if (!session || this.cancelling()) {
       return;
     }
-    this.start(session);
+    this.start(session.id);
 
     // Sin `takeUntilDestroyed`, igual que al inscribirse.
     this.service.cancelEnrollment(session.id).subscribe({
@@ -193,12 +217,8 @@ export class ModuleEnrollment {
     });
   }
 
-  /** Marca la petición en curso y fija el lugar que la fila tiene ahora. */
-  private start({ id, isEnrolled }: HomeSession): void {
-    this.pending.update((ids) => new Set([...ids, id]));
-    this.pinned.update((groups) =>
-      groups.has(id) ? groups : new Map([...groups, [id, isEnrolled ? 'enrolled' : 'other']]),
-    );
+  private start(sessionId: number): void {
+    this.pending.update((ids) => new Set([...ids, sessionId]));
   }
 
   /** El diálogo devuelve el foco a la acción que lo abrió, que puede desaparecer. */
@@ -227,7 +247,7 @@ export class ModuleEnrollment {
   }
 
   private confirmation(session: HomeSession): string {
-    const dates = sessionDates(session);
+    const dates = sessionWhen(session);
     const intro = dates.length > 1 ? `Primera de ${dates.length} sesiones: ` : '';
     return `Inscripción confirmada: ${session.moduleName}. ${intro}${dates[0]}.`;
   }

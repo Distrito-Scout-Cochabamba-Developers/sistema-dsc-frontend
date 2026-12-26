@@ -1,0 +1,87 @@
+<section
+  class="rounded-2xl border border-dsc-border bg-dsc-background p-5"
+  aria-labelledby="inicio-modulos"
+>
+  <div class="flex flex-wrap items-center justify-between gap-x-3">
+    <h2 id="inicio-modulos" class="m-0 text-lg font-bold text-dsc-text">Próximos módulos</h2>
+    <a
+      data-testid="home-calendar-link"
+      routerLink="/calendario"
+      class="inline-flex min-h-11 items-center text-sm font-semibold text-dsc-primary-hover no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary"
+      >Ver calendario</a
+    >
+  </div>
+  @if (waiting() || (sessions.isLoading() && !sessions.hasValue())) {
+    <app-skeleton class="mt-3" [lines]="4" label="Cargando los próximos módulos" />
+  } @else if (sessions.error()) {
+    <p role="alert" data-testid="home-sessions-error" class="mt-3 mb-3 text-sm text-dsc-danger">
+      No se pudieron cargar los módulos.
+    </p>
+    <app-button variant="outline" size="sm" (clicked)="sessions.reload()">Reintentar</app-button>
+  } @else if (shown().length > 0) {
+    @if (pager(); as pager) {
+      <div
+        data-testid="home-pager"
+        role="group"
+        aria-label="Páginas de próximos módulos"
+        class="-mx-4 flex items-center justify-between sm:justify-start"
+      >
+        <app-button
+          data-testid="home-pager-previous"
+          class="[&_button]:min-h-11"
+          label="Anterior"
+          variant="text"
+          [disabled]="pager.isFirst"
+          (clicked)="turnPage(-1)"
+        />
+        <p
+          #range
+          data-testid="home-pager-range"
+          role="status"
+          tabindex="-1"
+          class="m-0 min-w-24 rounded-sm text-center text-sm text-dsc-muted tabular-nums focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-dsc-primary"
+        >
+          @if (pager.from === pager.to) {
+            <span class="sr-only">Módulo </span>{{ pager.to }} de {{ pager.total }}
+          } @else {
+            <span aria-hidden="true">{{ pager.from }}–{{ pager.to }} de {{ pager.total }}</span>
+            <span class="sr-only"
+              >Módulos {{ pager.from }} a {{ pager.to }} de {{ pager.total }}</span
+            >
+          }
+        </p>
+        <app-button
+          data-testid="home-pager-next"
+          class="[&_button]:min-h-11"
+          label="Siguiente"
+          variant="text"
+          [disabled]="pager.isLast"
+          (clicked)="turnPage(1)"
+        />
+      </div>
+    }
+    <app-upcoming-modules
+      class="-mb-5"
+      [sessions]="shown()"
+      [canEnroll]="true"
+      [pending]="pending()"
+      [levels]="levels()"
+      [approved]="approved()"
+      (enroll)="enroll($event)"
+      (cancelEnrollment)="toCancel.set($event)"
+    />
+  } @else {
+    <p data-testid="home-sessions-empty" class="mt-3 mb-0 text-sm text-dsc-muted">
+      Todavía no hay módulos programados.
+    </p>
+  }
+</section>
+
+<app-cancel-enrollment-dialog
+  [open]="toCancel() !== null"
+  [moduleName]="toCancel()?.moduleName ?? ''"
+  [dates]="cancelDates()"
+  [busy]="cancelling()"
+  (confirmed)="cancel()"
+  (dismissed)="toCancel.set(null)"
+/>

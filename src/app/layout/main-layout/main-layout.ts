@@ -15,18 +15,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-  type IsActiveMatchOptions,
   NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter } from 'rxjs';
 
 import {
+  ATTENDANCE_REGISTRATION_ROLES,
   BOOKLET_SUPERVISION_ROLES,
   CURRICULUM_CONFIG_ROLES,
   LEVEL_CONFIRMATION_ROLES,
@@ -34,33 +34,24 @@ import {
   TRAINING_HISTORY_READER_ROLES,
 } from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { CapabilitiesService } from '@core/services/capabilities.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { DscLogoBadge } from '@shared/components/dsc-logo-badge';
 import { ToastContainer } from '@shared/components/feedback/toast-container/toast-container';
 
+import { type NavLink, hasActiveLink, injectCurrentPath, linkMatchOptions } from '../nav-link';
 import { NotificationInbox } from '../notification-inbox/notification-inbox';
+import { ProfileMenu } from '../profile-menu/profile-menu';
 import { readNavChoices, writeNavChoices } from './nav-choices.storage';
-
-/**
- * Enlace de la navegación de funcionalidades (sidebar y menú móvil).
- */
-export interface FeatureNavLink {
-  /** Ruta absoluta del enlace. */
-  readonly path: string;
-  /** Texto visible, según el vocabulario de `GLOSSARY.md`. */
-  readonly label: string;
-  /** Si es `true`, solo se marca activo en la ruta exacta (no en sus subrutas). */
-  readonly exact?: boolean;
-}
 
 /** Bloque plegable de la navegación de funcionalidades. */
 export interface FeatureNavGroup {
-  readonly id: 'training' | 'tasks' | 'modules' | 'supervision';
+  readonly id: 'booklets' | 'modules' | 'supervision';
   readonly label: string;
   /** Si se muestra abierto mientras la persona no elija otra cosa. */
   readonly openByDefault: boolean;
-  readonly links: readonly FeatureNavLink[];
+  readonly links: readonly NavLink[];
 }
 
 /**
@@ -74,7 +65,7 @@ export interface FeatureNavGroup {
 @Component({
   selector: 'app-main-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, DscLogoBadge, NgTemplateOutlet, ButtonComponent, ToastContainer, NotificationInbox],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, DscLogoBadge, NgTemplateOutlet, ButtonComponent, ToastContainer, NotificationInbox, ProfileMenu],
   templateUrl: './main-layout.html',
   host: {
     '(document:keydown.escape)': 'onEscape()',
@@ -88,32 +79,19 @@ export class MainLayout {
   /** Toasts globales que se pintan en `app-toast-container`. */
   protected readonly toasts = inject(NotificationToastService);
 
+  private readonly capabilities = inject(CapabilitiesService);
   private readonly document = inject(DOCUMENT);
 
   /** Id del panel de navegación móvil (destino de `aria-controls`). */
   protected readonly mobileMenuId = 'menu-movil';
 
-  /** Coincidencia exacta de ruta (ignorando query params) para evitar falsos activos en subrutas compartidas. */
-  protected readonly exactPathMatch: IsActiveMatchOptions = {
-    paths: 'exact',
-    queryParams: 'ignored',
-    fragment: 'ignored',
-    matrixParams: 'ignored',
-  };
-
-  /** Coincidencia por prefijo de ruta (comportamiento habitual del menú). */
-  protected readonly subsetPathMatch: IsActiveMatchOptions = {
-    paths: 'subset',
-    queryParams: 'ignored',
-    fragment: 'ignored',
-    matrixParams: 'ignored',
-  };
+  protected readonly linkMatchOptions = linkMatchOptions;
 
   /** Enlaces públicos del encabezado; en móvil con sesión se listan dentro del menú. */
-  protected readonly primaryLinks: readonly FeatureNavLink[] = [
+  protected readonly primaryLinks: readonly NavLink[] = [
     { path: '/calendario', label: 'Calendario' },
     { path: '/especialidades', label: 'Especialidades' },
-    { path: '/', label: 'Inicio' },
+    { path: '/', label: 'Inicio', exact: true },
   ];
 
   /** Estado del menú móvil. */
@@ -125,61 +103,42 @@ export class MainLayout {
 
   private readonly menuButton = viewChild<ButtonComponent>('menuButton');
 
-  /** Indica si el usuario autenticado puede administrar requisitos de formación. */
-  protected readonly canManageCurriculum = computed(() =>
-    this.auth.hasAnyRole(...CURRICULUM_CONFIG_ROLES),
-  );
-
-  /** Indica si puede abrir programaciones y editar el catálogo de módulos. */
-  protected readonly canManageCatalog = computed(() =>
-    this.auth.hasAnyRole(...TRAINING_CATALOG_ROLES),
-  );
-
   /**
-   * Funcionalidades por bloque: las personales para toda sesión (ni el Disertante, ni el Asesor
-   * Personal de Formación, ni el Revisor tienen rol de acceso) y las de gestión según rol.
+   * Funcionalidades por bloque, en orden alfabético y solo las que conciernen a la persona: por rol
+   * o, si no hay rol que las dé (Disertante, Asesor Personal de Formación, Revisor), por su función.
    */
   protected readonly featureGroups = computed<readonly FeatureNavGroup[]>(() => {
+    const isSecretary = this.auth.hasRole('DISTRICT_SECRETARY');
+    const managesCatalog = this.auth.hasAnyRole(...TRAINING_CATALOG_ROLES);
+    const managesCurriculum = this.auth.hasAnyRole(...CURRICULUM_CONFIG_ROLES);
     const supervises = this.auth.hasAnyRole(...BOOKLET_SUPERVISION_ROLES);
-    const only = (visible: boolean, path: string, label: string): readonly FeatureNavLink[] =>
+    const takesAttendance =
+      this.auth.hasAnyRole(...ATTENDANCE_REGISTRATION_ROLES) || this.capabilities.canTakeAttendance();
+    const only = (visible: boolean, path: string, label: string): readonly NavLink[] =>
       visible ? [{ path, label }] : [];
 
     const groups: readonly FeatureNavGroup[] = [
       {
-        id: 'training',
-        label: 'Mi formación',
+        id: 'booklets',
+        label: 'Cuadernillos',
         openByDefault: true,
         links: [
-          // `/formacion/cuadernillo/:id/envios` también la abren el asesor y el revisor.
-          { path: '/formacion/cuadernillo', label: 'Mi cuadernillo', exact: true },
-          { path: '/formacion/historial', label: 'Mi historial formativo' },
-          { path: '/perfil/historial', label: 'Mi historial de rama' },
-        ],
-      },
-      {
-        id: 'tasks',
-        label: 'Mis tareas',
-        openByDefault: true,
-        links: [
-          { path: '/formacion/asesorias', label: 'Mis asesorías' },
-          { path: '/formacion/revisiones', label: 'Mis revisiones' },
-          { path: '/formacion/asistencia', label: 'Listas de asistencia' },
+          ...only(this.capabilities.canAdvise(), '/formacion/asesorias', 'Mis asesorías'),
+          ...only(this.capabilities.canReview(), '/formacion/revisiones', 'Mis revisiones'),
         ],
       },
       {
         id: 'modules',
         label: 'Módulos',
-        openByDefault: false,
+        // Para quien solo anota asistencia es una tarea personal, no de gestión.
+        openByDefault: !isSecretary && !managesCatalog && !managesCurriculum,
         links: [
-          ...only(
-            this.auth.hasRole('DISTRICT_SECRETARY'),
-            '/secretaria/inscripciones',
-            'Inscripción a módulos de formación',
-          ),
-          ...only(this.canManageCatalog(), '/admin/modulos', 'Módulos de formación'),
-          ...only(this.canManageCatalog(), '/admin/programaciones', 'Módulos programados'),
-          ...only(this.canManageCatalog(), '/admin/lugares', 'Lugares'),
-          ...only(this.canManageCurriculum(), '/admin/requisitos-formacion', 'Requisitos de formación'),
+          ...only(isSecretary, '/secretaria/inscripciones', 'Inscripción a módulos de formación'),
+          ...only(takesAttendance, '/formacion/asistencia', 'Lista de asistencia a módulos'),
+          ...only(managesCatalog, '/admin/lugares', 'Lugares'),
+          ...only(managesCatalog, '/admin/modulos', 'Módulos de formación'),
+          ...only(managesCatalog, '/admin/programaciones', 'Módulos programados'),
+          ...only(managesCurriculum, '/admin/requisitos-formacion', 'Requisitos de formación'),
         ],
       },
       {
@@ -187,41 +146,30 @@ export class MainLayout {
         label: 'Supervisión',
         openByDefault: false,
         links: [
-          ...only(supervises, '/formacion/seguimiento', 'Seguimiento de cuadernillos'),
+          ...only(supervises, '/formacion/comision-revisora', 'Comisión Revisora'),
           ...only(
             this.auth.hasAnyRole(...LEVEL_CONFIRMATION_ROLES),
             '/formacion/confirmacion-niveles',
             'Confirmación de niveles',
           ),
-          ...only(supervises, '/formacion/vinculos', 'Vínculos de asesoría'),
-          ...only(supervises, '/formacion/comision-revisora', 'Comisión Revisora'),
           ...only(
             this.auth.hasAnyRole(...TRAINING_HISTORY_READER_ROLES),
             '/formacion/dirigentes',
             'Historial formativo de dirigentes',
           ),
+          ...only(supervises, '/formacion/seguimiento', 'Seguimiento de cuadernillos'),
+          ...only(supervises, '/formacion/vinculos', 'Vínculos de asesoría'),
         ],
       },
     ];
     return groups.filter(({ links }) => links.length > 0);
   });
 
-  private readonly currentPath = toSignal(
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      map(() => this.pathOf(this.router.url)),
-    ),
-    { initialValue: this.pathOf(this.router.url) },
-  );
+  private readonly currentPath = injectCurrentPath();
 
-  private readonly activeGroupId = computed(() => {
-    const current = this.currentPath();
-    return this.featureGroups().find(({ links }) =>
-      links.some(
-        ({ path, exact }) => current === path || (!exact && current.startsWith(`${path}/`)),
-      ),
-    )?.id;
-  });
+  private readonly activeGroupId = computed(
+    () => this.featureGroups().find(({ links }) => hasActiveLink(links, this.currentPath()))?.id,
+  );
 
   /** Bloque de la página actual, abierto hasta que la persona lo cierre. */
   private readonly revealedGroupId = signal<FeatureNavGroup['id'] | undefined>(undefined);
@@ -260,8 +208,19 @@ export class MainLayout {
     writeNavChoices(this.groupChoices());
   }
 
-  private pathOf(url: string): string {
-    return url.split(/[?#]/, 1)[0] ?? url;
+  /** Cierra el menú móvil al abrir otro panel del encabezado: solo uno a la vez. */
+  protected onProfileToggle(open: boolean): void {
+    if (open) {
+      this.closeMenu();
+    }
+  }
+
+  /** La campana avisa de asignaciones nuevas, que pueden sumar enlaces a la navegación. */
+  protected onInboxToggle(open: boolean): void {
+    if (open) {
+      this.closeMenu();
+      this.capabilities.refresh();
+    }
   }
 
   /** Abre o cierra el menú móvil. */

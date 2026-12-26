@@ -16,6 +16,8 @@ export interface UserProfileApiDto {
   readonly personId: number;
   readonly username: string;
   readonly email: string;
+  /** Nombres y apellidos; ausente en un backend anterior. */
+  readonly fullName?: string;
   readonly roles: readonly string[];
 }
 

@@ -142,6 +142,7 @@ describe('App', () => {
     expect(root.querySelector('a[href="/admin/requisitos-formacion"]')?.textContent?.trim()).toBe(
       'Requisitos de formación',
     );
+    TestBed.inject(HttpTestingController).expectOne('/api/v1/me/capabilities');
   });
 
   it('hidrata la sesión desde /api/v1/auth/me cuando hay token', () => {
@@ -159,12 +160,13 @@ describe('App', () => {
       personId: 7,
       username: 'dirigent',
       email: 'dirigent@dsc.org',
+      fullName: 'Diego Gente',
       roles: ['BRANCH_COMMISSIONER'],
     });
 
     const auth = TestBed.inject(AuthSessionService);
     expect(auth.isAuthenticated()).toBe(true);
-    expect(auth.currentUser()?.displayName).toBe('dirigent');
+    expect(auth.currentUser()?.displayName).toBe('Diego Gente');
     expect(auth.roles()).toEqual(['BRANCH_COMMISSIONER']);
   });
 });

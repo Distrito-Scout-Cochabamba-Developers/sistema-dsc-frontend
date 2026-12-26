@@ -3,11 +3,15 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { AuthSessionService } from '@core/services/auth-session.service';
+import { CapabilitiesService } from '@core/services/capabilities.service';
+
 import { CommissionInvitationPage } from './commission-invitation-page';
 import { OVERDUE_INVITATION, PENDING_INVITATION } from './review-commission.fixtures';
 import type { MembershipDto } from './review-commission.models';
 
 const MINE_URL = '/api/v1/me/review-commission/invitations';
+const CAPABILITIES_URL = '/api/v1/me/capabilities';
 const ANSWER_URL = `/api/v1/review-commission/invitations/${PENDING_INVITATION.id}`;
 
 /** jsdom no implementa `showModal()` ni `close()`. */
@@ -88,6 +92,29 @@ describe('CommissionInvitationPage', () => {
 
     expect(result()).toBe('accepted');
     expect(byTestId('invitation')).toBeNull();
+  });
+
+  it('al aceptar actualiza las funciones de la persona, que ya puede revisar', async () => {
+    TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+      id: 1,
+      personId: 1,
+      username: 'ana',
+      email: 'ana@example.test',
+      roles: [],
+      displayName: 'ana',
+    });
+    const none = { canAdvise: false, canReview: false, canTakeAttendance: false };
+    await settle();
+    http.expectOne(CAPABILITIES_URL).flush(none);
+    await load([PENDING_INVITATION]);
+
+    await click('invitation-accept');
+    http.expectOne(`${ANSWER_URL}/accept`).flush({ ...PENDING_INVITATION, status: 'ACCEPTED' });
+    await settle();
+    http.expectOne(CAPABILITIES_URL).flush({ ...none, canReview: true });
+    await settle();
+
+    expect(TestBed.inject(CapabilitiesService).canReview()).toBe(true);
   });
 
   it('rechaza solo después de confirmar', async () => {
