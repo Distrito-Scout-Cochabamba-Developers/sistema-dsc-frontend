@@ -188,7 +188,8 @@ export class TrainingHistoryPage {
     () =>
       this.modules().length === 0 &&
       this.levels().length === 0 &&
-      this.taughtModules().length === 0,
+      this.taughtModules().length === 0 &&
+      !this.data()?.roverProgrammings?.length,
   );
 
   private readonly moduleCell = viewChild.required<ModuleCell>('moduleCell');

@@ -1,0 +1,130 @@
+@if (auth.hasRole('DISTRICT_SECRETARY')) {
+  <section
+    class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10"
+    aria-labelledby="registration-title"
+  >
+    <header class="border-b border-dsc-border pb-5">
+      <h1
+        id="registration-title"
+        class="m-0 text-headline-lg font-bold text-dsc-navy md:text-headline-lg-desktop"
+      >
+        Alta y promoción de dirigentes
+      </h1>
+      <p class="mb-0 mt-2 text-dsc-muted">
+        Busca por Carnet de Identidad para comprobar las participaciones como Rover.
+      </p>
+    </header>
+    @if (!person() && !canRegister() && !mode() && !completed()) {
+      <form
+        class="flex flex-col gap-4 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-6"
+        method="post"
+        autocomplete="off"
+        (submit)="search($event)"
+      >
+        <app-text-field
+          inputId="registration-ci"
+          name="ci"
+          label="Carnet de Identidad"
+          inputMode="numeric"
+          inputPattern="[0-9]{4,10}"
+          [required]="true"
+          [maxLength]="10"
+          [disabled]="busy()"
+          [value]="ci()"
+          (valueChange)="
+            ci.set($event); extension.set(''); needsExtension.set(false); message.set('')
+          "
+        />
+        @if (needsExtension()) {
+          <app-select
+            inputId="registration-extension"
+            name="extension"
+            label="Complemento"
+            [options]="extensions"
+            [required]="true"
+            [disabled]="busy()"
+            [(value)]="extension"
+          />
+        }
+        <app-button type="submit" [loading]="busy()" [disabled]="busy()">Buscar</app-button>
+      </form>
+    } @else {
+      <div
+        class="flex flex-wrap items-start justify-between gap-3 border-l-4 border-dsc-primary bg-dsc-soft p-4"
+      >
+        @if (person(); as match) {
+          <div class="min-w-0 break-words">
+            <h2 class="m-0 text-lg font-semibold text-dsc-navy">
+              {{ match.firstName }} {{ match.lastName }}
+            </h2>
+            <p class="mb-0 mt-1 text-sm text-dsc-dark">CI {{ ci() }} {{ match.extension }}</p>
+            @if (mode() === 'promotion') {
+              <p class="mb-0 mt-2 text-sm text-dsc-dark">
+                Se conservarán
+                {{
+                  match.roverParticipationCount === 1
+                    ? 'la inscripción y su asistencia'
+                    : 'las ' + match.roverParticipationCount + ' inscripciones y sus asistencias'
+                }}
+                como Rover sin cuenta.
+              </p>
+            }
+          </div>
+        } @else if (ci()) {
+          <span class="font-semibold text-dsc-navy">CI {{ ci() }} {{ extension() }}</span>
+        }
+        @if (completed()) {
+          <span class="font-semibold text-dsc-navy">Alta confirmada</span>
+        }
+        <app-button variant="outline" [disabled]="busy()" (clicked)="reset()"
+          >Buscar otra persona</app-button
+        >
+      </div>
+    }
+    <div role="status" aria-live="polite">
+      @if (message()) {
+        <p class="m-0 text-sm font-medium text-dsc-dark">{{ message() }}</p>
+      }
+      @if (pendingId()) {
+        <a
+          class="mt-2 inline-block font-semibold text-dsc-dark underline"
+          routerLink="/secretaria/inscripciones"
+        >
+          Reintentar envío de la invitación #{{ pendingId() }}
+        </a>
+      }
+    </div>
+    @if (canRegister() && !mode()) {
+      <app-button (clicked)="mode.set('normal'); message.set('')">Registrar dirigente</app-button>
+    }
+    @if (mode()) {
+      <form
+        method="post"
+        autocomplete="off"
+        (submit)="submit($event)"
+        class="flex flex-col gap-4 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-6"
+      >
+        <h2 class="m-0 text-lg font-semibold text-dsc-navy">
+          {{ mode() === 'promotion' ? 'Promover a dirigente' : 'Registrar dirigente' }}
+        </h2>
+        <app-leader-fields
+          [firstName]="person()?.registeredFirstName ?? person()?.firstName ?? ''"
+          [lastName]="person()?.registeredLastName ?? person()?.lastName ?? ''"
+          [phone]="person()?.phone ?? ''"
+          [disabled]="busy()"
+        />
+        <p class="m-0 text-sm text-dsc-muted">
+          La persona recibirá un enlace de un solo uso para activar su cuenta. Luego podrá completar
+          su historial de grupo scout, rama y cargo.
+        </p>
+        <app-button type="submit" [loading]="busy()" [disabled]="busy()">
+          {{
+            mode() === 'promotion'
+              ? 'Promover y enviar invitación'
+              : 'Registrar y enviar invitación'
+          }}
+        </app-button>
+      </form>
+    }
+  </section>
+}

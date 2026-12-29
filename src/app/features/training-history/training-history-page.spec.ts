@@ -96,6 +96,24 @@ describe('TrainingHistoryPage', () => {
 
   afterEach(() => http.verify());
 
+  it('muestra dos programaciones de Rover y distingue ausencia de asistencia sin registrar', async () => {
+    await load({
+      ...emptyHistory,
+      roverProgrammings: [
+        { programmingId: 1, moduleName: 'Liderazgo', sessions: [{ partNumber: 1, date: '2026-03-10', present: true }] },
+        { programmingId: 2, moduleName: 'Liderazgo', sessions: [
+          { partNumber: 1, date: '2026-05-10', present: false },
+          { partNumber: 2, date: '2026-05-11', present: null },
+        ] },
+      ],
+    });
+    expect(byTestId('training-history-empty')).toBeNull();
+    expect(root.textContent?.match(/Liderazgo/g)).toHaveLength(2);
+    expect(root.textContent).toContain('Presente');
+    expect(root.textContent).toContain('Ausente');
+    expect(root.textContent).toContain('Asistencia sin registrar');
+  });
+
   function start(): void {
     fixture.detectChanges();
     TestBed.tick();

@@ -260,6 +260,7 @@ describe('MainLayout', () => {
     await render();
 
     const expected = [
+      '/secretaria/dirigentes',
       '/secretaria/inscripciones',
       '/formacion/asistencia',
       '/admin/lugares',

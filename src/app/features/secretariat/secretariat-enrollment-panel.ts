@@ -1,4 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,10 +16,7 @@ import type { Subscription } from 'rxjs';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { apiUrl } from '@core/utils/api-url.utils';
 import { DatePickerComponent } from '@shared/components/form-controls/date-picker/date-picker.component';
-import {
-  SelectComponent,
-  type SelectOption,
-} from '@shared/components/form-controls/select/select.component';
+import { SelectComponent } from '@shared/components/form-controls/select/select.component';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { ModuleCard } from '@shared/components/module-card/module-card';
@@ -35,6 +33,8 @@ import {
   enrollmentConflictMessage,
   problemType,
 } from './secretariat-enrollment-messages';
+import { CI_EXTENSIONS } from './ci-extensions';
+import { LeaderFields, readLeaderFields } from './leader-fields';
 import { SecretariatNewRoverForm, type NewRoverOutcome } from './secretariat-new-rover-form';
 
 /** Campos de la coincidencia mostrados por el panel de solo lectura. */
@@ -65,6 +65,8 @@ const RETRY_RESOLUTIONS: ReadonlyMap<string, string> = new Map([
     DatePickerComponent,
     SelectComponent,
     SecretariatNewRoverForm,
+    LeaderFields,
+    RouterLink,
     TextFieldComponent,
     ButtonComponent,
     BadgeComponent,
@@ -77,17 +79,7 @@ const RETRY_RESOLUTIONS: ReadonlyMap<string, string> = new Map([
 })
 export class SecretariatEnrollmentPanel {
   /** Opciones departamentales para el complemento del Carnet de Identidad. */
-  protected readonly extensionOptions: SelectOption[] = [
-    { value: 'BE', label: 'BE' },
-    { value: 'CB', label: 'CB' },
-    { value: 'CH', label: 'CH' },
-    { value: 'LP', label: 'LP' },
-    { value: 'OR', label: 'OR' },
-    { value: 'PD', label: 'PD' },
-    { value: 'PT', label: 'PT' },
-    { value: 'SC', label: 'SC' },
-    { value: 'TJ', label: 'TJ' },
-  ];
+  protected readonly extensionOptions = CI_EXTENSIONS;
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly sessionWhen = sessionWhen;
@@ -115,6 +107,8 @@ export class SecretariatEnrollmentPanel {
    * Solo identificadores, sin datos personales; la búsqueda no los descarta.
    */
   protected readonly pendingInvitations = signal<readonly number[]>([]);
+  /** Invitaciones de altas que no tienen inscripción asociada. */
+  protected readonly pendingRegistrations = signal<readonly number[]>([]);
   private lookup: Subscription | undefined;
   private confirmation: Subscription | undefined;
   private sessionRequest: Subscription | undefined;
@@ -123,12 +117,15 @@ export class SecretariatEnrollmentPanel {
     // El panel nunca usa las programaciones de demostración del calendario público.
     this.loadSessions();
 
-    // Permite reintentar tras recargar la página: solo se conservan identificadores de inscripción.
+    // Permite reintentar tras recargar la página usando solo identificadores.
     this.http
-      .get<readonly { readonly enrollmentId: number }[]>(apiUrl('/api/v1/secretariat/invitations/pending'))
+      .get<readonly { readonly enrollmentId: number | null; readonly invitationId: number | null }[]>(apiUrl('/api/v1/secretariat/invitations/pending'))
       .pipe(takeUntilDestroyed())
       .subscribe({
-        next: (pending) => this.pendingInvitations.set(pending.map(({ enrollmentId }) => enrollmentId)),
+        next: (pending) => {
+          this.pendingInvitations.set(pending.flatMap(({ enrollmentId }) => enrollmentId == null ? [] : [enrollmentId]));
+          this.pendingRegistrations.set(pending.flatMap(({ enrollmentId, invitationId }) => enrollmentId == null && invitationId != null ? [invitationId] : []));
+        },
         error: () => undefined,
       });
 
@@ -184,9 +181,8 @@ export class SecretariatEnrollmentPanel {
     if (!this.canCreate() || this.busy() || !this.auth.hasRole('DISTRICT_SECRETARY')) return;
     const form = event.currentTarget as HTMLFormElement;
     if (!form.reportValidity()) return;
-    const values = new FormData(form);
-    const field = (name: string) => String(values.get(name) ?? '').trim();
-    if (['firstName', 'lastName', 'phone', 'email'].some((name) => !field(name))) {
+    const fields = readLeaderFields(form);
+    if (!fields) {
       this.message.set('Completa nombres, apellidos, celular y correo.');
       return;
     }
@@ -194,7 +190,7 @@ export class SecretariatEnrollmentPanel {
     this.confirming.set(true);
     this.confirmation = this.http.post(apiUrl(`/api/v1/secretariat/participants/sessions/${this.session()}/enrollments`), {
       ci: this.ci().trim(), extension: this.extension() || null,
-      firstName: field('firstName'), lastName: field('lastName'), phone: field('phone'), email: field('email'),
+      ...fields,
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.confirming.set(false); this.busy.set(false); this.canCreate.set(false); this.noMatch.set(false);
@@ -223,17 +219,24 @@ export class SecretariatEnrollmentPanel {
   }
 
   /** Reintento manual del correo; nunca vuelve a inscribir. */
-  protected retryInvitation(id: number): void {
+  protected retryInvitation(id: number, standalone = false): void {
     if (this.busy() || !this.auth.hasRole('DISTRICT_SECRETARY')) return;
     this.busy.set(true);
-    this.http.post(apiUrl(`/api/v1/secretariat/invitations/${id}/retry`), null)
+    const target = standalone ? this.pendingRegistrations : this.pendingInvitations;
+    const resolve = (message: string) => {
+      this.busy.set(false);
+      target.update((ids) => ids.filter((value) => value !== id));
+      this.message.set(message);
+    };
+    const path = standalone ? 'standalone/' : '';
+    this.http.post(apiUrl(`/api/v1/secretariat/invitations/${path}${id}/retry`), null)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => this.invitationResolved(id, 'El correo de activación fue enviado.'),
+        next: () => resolve('El correo de activación fue enviado.'),
         error: (error: unknown) => {
           const status = error instanceof HttpErrorResponse ? error.status : 0;
           const resolved = RETRY_RESOLUTIONS.get(problemType(error));
-          if (resolved) this.invitationResolved(id, resolved);
-          else if (status === 401 || status === 403) this.invitationResolved(id, 'El reintento requiere una sesión activa de Secretaría.');
+          if (resolved) resolve(resolved);
+          else if (status === 401 || status === 403) resolve('El reintento requiere una sesión activa de Secretaría.');
           else {
             this.busy.set(false);
             this.message.set('No se pudo entregar el correo. Sigue pendiente; puedes reintentar.');
@@ -244,12 +247,6 @@ export class SecretariatEnrollmentPanel {
 
   private addPending(id: number): void {
     this.pendingInvitations.update((ids) => (ids.includes(id) ? ids : [...ids, id]));
-  }
-
-  private invitationResolved(id: number, message: string): void {
-    this.busy.set(false);
-    this.pendingInvitations.update((ids) => ids.filter((x) => x !== id));
-    this.message.set(message);
   }
 
   /** Ante un Carnet de Identidad ambiguo o existente bajo otros complementos, vuelve a la búsqueda pidiendo el complemento. */

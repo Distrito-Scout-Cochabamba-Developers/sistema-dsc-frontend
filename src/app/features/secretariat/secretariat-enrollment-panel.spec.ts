@@ -310,6 +310,15 @@ describe('Consulta de Secretaría', () => {
     expect(retryButton(root)).toBeUndefined();
   });
 
+  it('reintenta una invitación de promoción sin crear una inscripción', async () => {
+    const { harness, root } = await openPanel([{ invitationId: 13, enrollmentId: null }]);
+    retryButton(root)!.click();
+    http.expectOne({ method: 'POST', url: '/api/v1/secretariat/invitations/standalone/13/retry' }).flush({ invitation: 'SENT' });
+    harness.detectChanges();
+    expect(retryButton(root)).toBeUndefined();
+    expect(root.textContent).toContain('correo de activación fue enviado');
+  });
+
   it('conserva las invitaciones pendientes al buscar a otra persona', async () => {
     const { harness, root } = await openPanel([{ enrollmentId: 9, attempts: 1, lastFailureCode: null, createdAt: '2026-11-24T10:00:00Z' }]);
     expect(retryButton(root)).toBeDefined();
