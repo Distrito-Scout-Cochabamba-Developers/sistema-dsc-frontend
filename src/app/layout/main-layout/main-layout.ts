@@ -70,6 +70,7 @@ export class MainLayout {
   protected readonly featureLinks = computed<readonly FeatureNavLink[]>(() => {
     const links: FeatureNavLink[] = [];
     if (this.auth.hasRole('DISTRICT_SECRETARY')) {
+      links.push({ path: '/secretaria/dirigentes', label: 'Alta y promoción de dirigentes' });
       links.push({ path: '/secretaria/inscripciones', label: 'Inscripción a módulos de formación' });
     }
     if (this.canManageCatalog()) {

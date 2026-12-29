@@ -45,6 +45,18 @@ export const routes: Routes = [
         pathMatch: 'full',
       },
       {
+        path: 'formacion/historial',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('@features/training-history/training-history-page').then((m) => m.TrainingHistoryPage),
+      },
+      {
+        path: 'secretaria/dirigentes',
+        canActivate: [roleGuard('DISTRICT_SECRETARY')],
+        loadComponent: () =>
+          import('@features/secretariat/leader-registration-page').then((m) => m.LeaderRegistrationPage),
+      },
+      {
         path: 'secretaria/inscripciones',
         canActivate: [roleGuard('DISTRICT_SECRETARY')],
         loadComponent: () =>

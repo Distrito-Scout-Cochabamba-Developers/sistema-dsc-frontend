@@ -163,6 +163,7 @@ describe('MainLayout', () => {
     await render();
 
     const expected = [
+      'Alta y promoción de dirigentes',
       'Inscripción a módulos de formación',
       'Módulos de formación',
       'Requisitos de formación',
