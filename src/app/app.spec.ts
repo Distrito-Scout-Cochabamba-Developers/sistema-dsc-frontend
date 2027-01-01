@@ -42,6 +42,21 @@ describe('App', () => {
     TestBed.inject(HttpTestingController).expectNone('/api/v1/auth/me');
   });
 
+  it('el enlace antiguo de autorregistro de asistencia lleva al inicio', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const router = TestBed.inject(Router);
+
+    for (const path of ['/asistencia/88', '/asistencia']) {
+      await router.navigateByUrl('/calendario');
+      expect(router.url).toBe('/calendario');
+      await router.navigateByUrl(path);
+      expect(router.url).toBe('/');
+    }
+  });
+
   it('expone requisitos de formación con carga diferida y guards', async () => {
     const children = routes.find((route) => route.path === '')?.children ?? [];
     const route = children.find((route) => route.path === 'admin/requisitos-formacion');
