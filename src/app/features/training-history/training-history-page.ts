@@ -18,7 +18,9 @@ import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
+import { RoverProgrammings } from '@shared/components/rover-programmings';
 import { StateCard, type StateCardVariant } from '@shared/components/state-card';
+import { CardComponent } from '@shared/components/ui-elements/card/card.component';
 import {
   DataTable,
   type DataTableCellContext,
@@ -112,10 +114,12 @@ function toLoadFailure(error: unknown, ownHistory: boolean): LoadFailure {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonComponent,
+    CardComponent,
     DataTable,
     DscDatePipe,
     EmptyStateComponent,
     RouterLink,
+    RoverProgrammings,
     SkeletonComponent,
     StateCard,
     StatusBadge,

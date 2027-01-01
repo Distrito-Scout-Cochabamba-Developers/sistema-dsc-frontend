@@ -1,204 +1,277 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   effect,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+
 import { AuthSessionService } from '@core/services/auth-session.service';
-import { apiUrl } from '@core/utils/api-url.utils';
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { SelectComponent } from '@shared/components/form-controls/select/select.component';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
+import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
+import { RoverProgrammings, type RoverProgramming } from '@shared/components/rover-programmings';
+import { CardComponent } from '@shared/components/ui-elements/card/card.component';
+
 import { CI_EXTENSIONS } from './ci-extensions';
-import { LeaderFields, readLeaderFields } from './leader-fields';
-import { EXTENSION_REQUIRED_TYPE, problemType } from './secretariat-enrollment-messages';
+import { LeaderFields, readLeaderFields, type LeaderData } from './leader-fields';
+import {
+  EXTENSION_REQUIRED_MESSAGE,
+  EXTENSION_REQUIRED_TYPE,
+  RETRY_RESOLUTIONS,
+  problemType,
+} from './secretariat-enrollment-messages';
+import {
+  LeaderRegistrationService,
+  type CiQuery,
+  type RegisteredPerson,
+} from './services/leader-registration.service';
 
-/** Resultado de la consulta de identidad, sin datos de otras personas. */
-interface Participant {
-  readonly personId: number;
-  readonly firstName: string;
-  readonly lastName: string;
-  readonly registeredFirstName?: string;
-  readonly registeredLastName?: string;
-  readonly phone: string;
-  readonly extension: string;
-  readonly hasAccount: boolean;
-  readonly roverParticipationCount: number;
-}
+/** Paso actual del alta, con los datos que solo existen en ese paso. */
+type RegistrationStep =
+  | { readonly kind: 'search' }
+  | { readonly kind: 'account-exists' }
+  | { readonly kind: 'not-rover'; readonly person: RegisteredPerson | null }
+  | {
+      readonly kind: 'promote';
+      readonly person: RegisteredPerson;
+      readonly programmings: readonly RoverProgramming[];
+    }
+  | { readonly kind: 'register'; readonly person: RegisteredPerson | null }
+  | { readonly kind: 'done'; readonly promoted: boolean; readonly pendingId: number | null };
 
-/** Alta de dirigentes por Secretaría, independiente de la selección de una programación. */
+const SEARCH: RegistrationStep = { kind: 'search' };
+
+/** Promoción de Rover y alta de dirigentes por Secretaría, sin elegir una programación. */
 @Component({
   selector: 'app-leader-registration-page',
-  imports: [RouterLink, ButtonComponent, SelectComponent, TextFieldComponent, LeaderFields],
+  imports: [
+    ButtonComponent,
+    CardComponent,
+    DialogComponent,
+    LeaderFields,
+    RoverProgrammings,
+    SelectComponent,
+    TextFieldComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './leader-registration-page.html',
 })
 export class LeaderRegistrationPage {
-  private readonly http = inject(HttpClient);
+  private readonly registration = inject(LeaderRegistrationService);
+  private readonly toasts = inject(NotificationToastService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly auth = inject(AuthSessionService);
+
   protected readonly extensions = CI_EXTENSIONS;
   protected readonly ci = signal('');
   protected readonly extension = signal('');
   protected readonly needsExtension = signal(false);
-  protected readonly person = signal<Participant | null>(null);
-  protected readonly mode = signal<'promotion' | 'normal' | null>(null);
+  protected readonly step = signal<RegistrationStep>(SEARCH);
   protected readonly busy = signal(false);
-  protected readonly message = signal('');
-  protected readonly pendingId = signal<number | null>(null);
-  protected readonly canRegister = signal(false);
-  protected readonly completed = signal(false);
+  protected readonly error = signal('');
+  /** Datos validados que esperan la confirmación en el diálogo. */
+  protected readonly draft = signal<LeaderData | null>(null);
+
+  /** Persona identificada en el paso actual, si ya estaba registrada. */
+  protected readonly person = computed(() => {
+    const step = this.step();
+    return 'person' in step ? step.person : null;
+  });
 
   constructor() {
+    // El shell puede cerrar sesión sin desmontar la página: no deben quedar datos personales.
     effect(() => {
       if (!this.auth.hasRole('DISTRICT_SECRETARY')) this.reset();
     });
   }
 
-  /** Descarta los datos de la consulta anterior antes de identificar otra persona. */
+  /** Descarta los datos de la consulta anterior antes de identificar a otra persona. */
   protected reset(): void {
-    this.completed.set(false);
-    this.person.set(null);
-    this.canRegister.set(false);
-    this.mode.set(null);
-    this.message.set('');
-    this.pendingId.set(null);
-    this.ci.set('');
-    this.extension.set('');
-    this.needsExtension.set(false);
+    this.step.set(SEARCH);
+    this.draft.set(null);
+    this.error.set('');
+    this.editCi('');
   }
 
-  /** Busca por CI en el cuerpo de la petición y pide el complemento solo si hace falta. */
+  /** Un Carnet de Identidad distinto invalida el complemento elegido. */
+  protected editCi(ci: string): void {
+    this.ci.set(ci);
+    this.extension.set('');
+    this.needsExtension.set(false);
+    this.error.set('');
+  }
+
+  /** Consulta la elegibilidad y pide el complemento solo si hace falta. */
   protected search(event: Event): void {
     event.preventDefault();
-    if (this.busy() || !this.auth.hasRole('DISTRICT_SECRETARY')) return;
-    const ci = this.ci().trim();
-    if (!/^[0-9]{4,10}$/.test(ci) || (this.needsExtension() && !this.extension())) {
-      this.message.set(
+    if (this.busy()) return;
+    if (!/^[0-9]{4,10}$/.test(this.ci().trim()) || (this.needsExtension() && !this.extension())) {
+      this.error.set(
         'Ingresa un Carnet de Identidad de 4 a 10 dígitos y el complemento solicitado.',
       );
       return;
     }
-    this.busy.set(true);
-    this.message.set('');
-    this.http
-      .post<Participant>(
-        apiUrl('/api/v1/secretariat/participants/lookup'),
-        { ci, extension: this.extension() || null },
-        { cache: 'no-store' },
+    this.start();
+    this.registration
+      .findCandidate(this.query())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ person, programmings }) => {
+          this.busy.set(false);
+          this.step.set({ kind: 'promote', person, programmings });
+        },
+        error: (error: unknown) => {
+          if (problemType(error) === 'urn:dsc:secretariat:no-rover-participation') {
+            this.loadIneligiblePerson();
+            return;
+          }
+          this.busy.set(false);
+          if (problemType(error) === 'urn:dsc:secretariat:participant-not-found')
+            this.step.set({ kind: 'not-rover', person: null });
+          else this.fail(error);
+        },
+      });
+  }
+
+  /** Abre el alta ordinaria que se ofrece a quien no participó como Rover sin cuenta. */
+  protected startRegistration(): void {
+    this.step.set({ kind: 'register', person: this.person() });
+  }
+
+  /** Valida el formulario y pide confirmación: el alta crea una cuenta y envía un correo. */
+  protected review(event: Event): void {
+    event.preventDefault();
+    if (this.busy()) return;
+    const form = event.currentTarget as HTMLFormElement;
+    if (!form.reportValidity()) return;
+    const leader = readLeaderFields(form);
+    this.error.set(leader ? '' : 'Completa nombres, apellidos, celular y correo.');
+    this.draft.set(leader);
+  }
+
+  /** Envía el alta confirmada una sola vez y descarta los datos personales al terminar. */
+  protected confirm(): void {
+    const step = this.step();
+    const leader = this.draft();
+    if (!leader || this.busy() || (step.kind !== 'promote' && step.kind !== 'register')) return;
+    const promoted = step.kind === 'promote';
+    const request = promoted
+      ? this.registration.promote(step.person.personId, this.query(), leader)
+      : this.registration.register(step.person?.personId ?? null, this.query(), leader);
+    this.start();
+    request
+      .pipe(
+        finalize(() => this.draft.set(null)),
+        takeUntilDestroyed(this.destroyRef),
       )
+      .subscribe({
+        next: ({ invitation, invitationId }) => {
+          this.busy.set(false);
+          this.reset();
+          const sent = invitation === 'SENT';
+          this.step.set({ kind: 'done', promoted, pendingId: sent ? null : invitationId });
+          const action = promoted ? 'Promoción confirmada.' : 'Dirigente registrado.';
+          if (sent) this.toasts.success(`${action} Se envió la invitación de cuenta.`);
+          else this.toasts.info(`${action} La invitación de cuenta quedó pendiente de envío.`);
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.fail(error);
+        },
+      });
+  }
+
+  /** Reintenta el correo pendiente sin salir de la pantalla ni repetir el alta. */
+  protected retryInvitation(invitationId: number): void {
+    if (this.busy()) return;
+    this.start();
+    this.registration
+      .retryInvitation(invitationId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.closePendingInvitation();
+          this.toasts.success('Se envió la invitación de cuenta.');
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          const resolution = RETRY_RESOLUTIONS.get(problemType(error));
+          if (resolution) {
+            this.closePendingInvitation();
+            this.toasts.info(resolution);
+          } else this.toasts.error('No se pudo enviar la invitación. Sigue pendiente.');
+        },
+      });
+  }
+
+  private start(): void {
+    this.busy.set(true);
+    this.error.set('');
+  }
+
+  private query(): CiQuery {
+    return {
+      ci: this.ci().trim(),
+      extension: this.person()?.extension || this.extension() || null,
+    };
+  }
+
+  /** La persona existe pero no puede promoverse: se recuperan sus datos para el alta ordinaria. */
+  private loadIneligiblePerson(): void {
+    this.registration
+      .findPerson(this.query())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (person) => {
           this.busy.set(false);
-          this.person.set(person);
-          if (person.hasAccount)
-            this.message.set('Esta persona ya tiene una cuenta. Busca otro Carnet de Identidad.');
-          else if (person.roverParticipationCount > 0) this.mode.set('promotion');
-          else this.offerRegistration();
+          this.step.set({ kind: 'not-rover', person });
         },
         error: (error: unknown) => {
           this.busy.set(false);
-          if (problemType(error) === 'urn:dsc:secretariat:participant-not-found')
-            this.offerRegistration();
-          else this.showError(error);
+          this.fail(error);
         },
       });
   }
 
-  private offerRegistration(): void {
-    this.mode.set(null);
-    this.canRegister.set(true);
-    this.message.set(
-      'No hay participaciones como Rover sin cuenta. Puedes registrar a la persona como dirigente.',
-    );
+  private closePendingInvitation(): void {
+    this.step.update((step) => (step.kind === 'done' ? { ...step, pendingId: null } : step));
   }
 
-  /** Envía el alta elegida una sola vez y elimina los datos personales al confirmarla. */
-  protected submit(event: Event): void {
-    event.preventDefault();
-    const mode = this.mode();
-    const person = this.person();
-    if (
-      !mode ||
-      (mode === 'promotion' && !person) ||
-      this.busy() ||
-      !this.auth.hasRole('DISTRICT_SECRETARY')
-    )
-      return;
-    const form = event.currentTarget as HTMLFormElement;
-    if (!form.reportValidity()) return;
-    const fields = readLeaderFields(form);
-    if (!fields) {
-      this.message.set('Completa nombres, apellidos, celular y correo.');
+  /** Conserva el formulario si el dato es corregible; en otro caso vuelve a la búsqueda. */
+  private fail(error: unknown): void {
+    const type = problemType(error);
+    const status = error instanceof HttpErrorResponse ? error.status : 0;
+    if (type === 'urn:dsc:secretariat:email-in-use') {
+      this.error.set('Este correo ya pertenece a otra cuenta. Ingresa otro correo.');
       return;
     }
-    const path = mode === 'promotion' && person ? `${person.personId}/promotion` : 'leaders';
-    const params: Record<string, number> = {};
-    if (mode === 'normal' && person) params['personId'] = person.personId;
-    this.busy.set(true);
-    this.message.set('');
-    this.http
-      .post<{ invitation: string; invitationId: number }>(
-        apiUrl(`/api/v1/secretariat/participants/${path}`),
-        {
-          ci: this.ci().trim(),
-          extension: person?.extension || this.extension() || null,
-          ...fields,
-        },
-        { params },
-      )
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (result) => {
-          this.busy.set(false);
-          this.reset();
-          this.completed.set(true);
-          const action = mode === 'promotion' ? 'Promoción confirmada.' : 'Dirigente registrado.';
-          if (result.invitation === 'SENT')
-            this.message.set(`${action} Se envió la invitación de cuenta.`);
-          else {
-            this.pendingId.set(result.invitationId);
-            this.message.set(`${action} La invitación de cuenta quedó pendiente de envío.`);
-          }
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.showError(error);
-        },
-      });
-  }
-
-  /** Resuelve conflictos de identidad y elegibilidad sin exponer los detalles del servidor. */
-  private showError(error: unknown): void {
-    const type = problemType(error);
-    if (type === 'urn:dsc:secretariat:email-in-use') {
-      this.message.set('Este correo ya pertenece a otra cuenta. Ingresa otro correo.');
-    } else if (type === 'urn:dsc:secretariat:no-rover-participation') {
-      this.offerRegistration();
-    } else if (error instanceof HttpErrorResponse && error.status === 400) {
-      this.message.set('Revisa los datos obligatorios.');
+    if (status === 400) {
+      this.error.set('Revisa los datos ingresados.');
+      return;
+    }
+    const ci = this.ci();
+    this.reset();
+    if (type === 'urn:dsc:secretariat:account-exists') {
+      this.ci.set(ci);
+      this.step.set({ kind: 'account-exists' });
+    } else if (type === EXTENSION_REQUIRED_TYPE) {
+      this.ci.set(ci);
+      this.needsExtension.set(true);
+      this.error.set(EXTENSION_REQUIRED_MESSAGE);
+    } else if (status === 401 || status === 403) {
+      this.error.set('El alta requiere una sesión activa de Secretaría Distrital.');
     } else {
-      const ci = this.ci();
-      this.reset();
-      if (type === EXTENSION_REQUIRED_TYPE) {
-        this.ci.set(ci);
-        this.needsExtension.set(true);
-        this.message.set('Selecciona el complemento del Carnet de Identidad y vuelve a buscar.');
-      } else if (type === 'urn:dsc:secretariat:account-exists') {
-        this.message.set('Esta persona ya tiene una cuenta.');
-      } else if (error instanceof HttpErrorResponse && [401, 403].includes(error.status)) {
-        this.message.set('El alta requiere una sesión activa de Secretaría Distrital.');
-      } else {
-        this.message.set(
-          'Vuelve a buscar el Carnet de Identidad para comprobar el estado del alta.',
-        );
-      }
+      this.ci.set(ci);
+      this.error.set('No se pudo comprobar el resultado. Vuelve a buscar el Carnet de Identidad.');
     }
   }
 }

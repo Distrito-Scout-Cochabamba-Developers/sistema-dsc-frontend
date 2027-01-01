@@ -21,6 +21,12 @@ export const UNCERTAIN_RESULT_MESSAGE =
 export const SESSION_EXPIRED_MESSAGE = 'La sesión ha caducado. Inicia sesión nuevamente.';
 export const FORBIDDEN_MESSAGE = 'No tienes autorización para confirmar inscripciones.';
 
+/** Respuestas del reintento que cierran la invitación pendiente en lugar de mantenerla. */
+export const RETRY_RESOLUTIONS: ReadonlyMap<string, string> = new Map([
+  ['urn:dsc:invitation:already-sent', 'El correo de activación fue enviado.'],
+  ['urn:dsc:invitation:not-eligible', 'La cuenta ya no admite una invitación.'],
+]);
+
 /** Mensaje de un conflicto de cupo, cierre o duplicado; `undefined` si el tipo no es de esos. */
 export function enrollmentConflictMessage(type: unknown): string | undefined {
   return typeof type === 'string' ? ENROLLMENT_CONFLICT_MESSAGES.get(type) : undefined;

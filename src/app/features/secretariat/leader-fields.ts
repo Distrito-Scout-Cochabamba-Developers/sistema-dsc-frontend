@@ -54,8 +54,21 @@ export class LeaderFields {
   readonly disabled = input(false);
 }
 
-/** Extrae los datos del formulario con los mismos recortes en todos los canales. */
-export function readLeaderFields(form: HTMLFormElement) {
+/** Datos obligatorios de un dirigente, ya recortados. */
+export interface LeaderData {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly phone: string;
+  readonly email: string;
+}
+
+/**
+ * Extrae los datos del formulario con los mismos recortes en todos los canales.
+ *
+ * @param form - Formulario que contiene `app-leader-fields`.
+ * @returns Los datos, o `null` si falta alguno.
+ */
+export function readLeaderFields(form: HTMLFormElement): LeaderData | null {
   const values = new FormData(form);
   const field = (name: string) => String(values.get(name) ?? '').trim();
   const data = {

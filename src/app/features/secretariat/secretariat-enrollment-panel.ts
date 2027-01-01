@@ -28,6 +28,7 @@ import {
   EXTENSION_REQUIRED_MESSAGE,
   EXTENSION_REQUIRED_TYPE,
   FORBIDDEN_MESSAGE,
+  RETRY_RESOLUTIONS,
   SESSION_EXPIRED_MESSAGE,
   UNCERTAIN_RESULT_MESSAGE,
   enrollmentConflictMessage,
@@ -50,12 +51,6 @@ interface Participant {
   readonly condition: 'ROVER' | 'LEADER' | null;
   readonly isEnrolled: boolean;
 }
-
-/** Respuestas del reintento que cierran la invitación pendiente en lugar de mantenerla. */
-const RETRY_RESOLUTIONS: ReadonlyMap<string, string> = new Map([
-  ['urn:dsc:invitation:already-sent', 'El correo de activación fue enviado.'],
-  ['urn:dsc:invitation:not-eligible', 'La cuenta ya no admite una invitación.'],
-]);
 
 /** Busca una persona sin modificar su perfil ni inscribirla en la programación elegida. */
 @Component({
@@ -399,7 +394,6 @@ export class SecretariatEnrollmentPanel {
       .post<Participant>(
         apiUrl('/api/v1/secretariat/participants/lookup'),
         { ci, extension: extension || null, sessionId: Number(this.session()) },
-        { cache: 'no-store' },
       )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

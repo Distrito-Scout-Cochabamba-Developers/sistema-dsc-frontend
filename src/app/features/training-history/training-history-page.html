@@ -43,23 +43,7 @@
       @if (loaded.roverProgrammings?.length) {
         <section aria-labelledby="rover-heading" class="flex flex-col gap-3">
           <h2 id="rover-heading" class="m-0 text-xl font-bold text-dsc-text">Participaciones como Rover sin cuenta</h2>
-          <ul class="m-0 list-none divide-y divide-dsc-border rounded-xl border border-dsc-border bg-dsc-background p-0">
-            @for (programming of loaded.roverProgrammings; track programming.programmingId) {
-              <li class="p-4">
-                <h3 class="m-0 font-semibold text-dsc-navy">{{ programming.moduleName }}</h3>
-                @for (session of programming.sessions; track session.partNumber) {
-                  <div class="mt-2 flex flex-wrap justify-between gap-2 text-sm">
-                    <span>Sesión {{ session.partNumber }} · {{ session.date | dscDate }}</span>
-                    <span class="font-medium text-dsc-dark">
-                      {{ session.present === null ? 'Asistencia sin registrar' : session.present ? 'Presente' : 'Ausente' }}
-                    </span>
-                  </div>
-                } @empty {
-                  <p class="mb-0 text-sm text-dsc-muted">Sin sesiones vigentes.</p>
-                }
-              </li>
-            }
-          </ul>
+          <app-card><app-rover-programmings [programmings]="loaded.roverProgrammings!" /></app-card>
         </section>
       }
       <dl class="m-0 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-dsc-border bg-dsc-border">

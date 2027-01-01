@@ -1,130 +1,219 @@
 @if (auth.hasRole('DISTRICT_SECRETARY')) {
   <section
-    class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10"
+    class="mx-auto flex max-w-[90rem] flex-col gap-6 px-4 py-6 md:gap-8 md:px-8 md:py-10"
     aria-labelledby="registration-title"
   >
     <header class="border-b border-dsc-border pb-5">
       <h1
         id="registration-title"
-        class="m-0 text-headline-lg font-bold text-dsc-navy md:text-headline-lg-desktop"
+        class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop"
       >
         Alta y promoción de dirigentes
       </h1>
-      <p class="mb-0 mt-2 text-dsc-muted">
-        Busca por Carnet de Identidad para comprobar las participaciones como Rover.
+      <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
+        Busca a la persona por su Carnet de Identidad para promoverla de Rover o registrarla como
+        dirigente.
       </p>
     </header>
-    @if (!person() && !canRegister() && !mode() && !completed()) {
-      <form
-        class="flex flex-col gap-4 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-6"
-        method="post"
-        autocomplete="off"
-        (submit)="search($event)"
-      >
-        <app-text-field
-          inputId="registration-ci"
-          name="ci"
-          label="Carnet de Identidad"
-          inputMode="numeric"
-          inputPattern="[0-9]{4,10}"
-          [required]="true"
-          [maxLength]="10"
-          [disabled]="busy()"
-          [value]="ci()"
-          (valueChange)="
-            ci.set($event); extension.set(''); needsExtension.set(false); message.set('')
-          "
-        />
-        @if (needsExtension()) {
-          <app-select
-            inputId="registration-extension"
-            name="extension"
-            label="Complemento"
-            [options]="extensions"
-            [required]="true"
-            [disabled]="busy()"
-            [(value)]="extension"
-          />
+
+    @let current = step();
+    <div class="grid items-start gap-6 lg:grid-cols-12">
+      <div class="flex min-w-0 flex-col gap-4 lg:col-span-5" aria-live="polite">
+        @switch (current.kind) {
+          @case ('search') {
+            <app-card title="Buscar persona">
+              <form
+                data-testid="registration-search"
+                class="flex flex-col gap-4"
+                method="post"
+                autocomplete="off"
+                (submit)="search($event)"
+              >
+                <app-text-field
+                  inputId="registration-ci"
+                  name="ci"
+                  label="Carnet de Identidad"
+                  inputMode="numeric"
+                  inputPattern="[0-9]{4,10}"
+                  [required]="true"
+                  [maxLength]="10"
+                  [disabled]="busy()"
+                  [value]="ci()"
+                  (valueChange)="editCi($event)"
+                />
+                @if (needsExtension()) {
+                  <app-select
+                    inputId="registration-extension"
+                    name="extension"
+                    label="Complemento (extensión departamental)"
+                    placeholder="Selecciona el complemento"
+                    [options]="extensions"
+                    [required]="true"
+                    [disabled]="busy()"
+                    [(value)]="extension"
+                  />
+                }
+                <app-button type="submit" [loading]="busy()" [disabled]="busy()">Buscar</app-button>
+              </form>
+            </app-card>
+          }
+          @case ('done') {
+            <app-card [title]="current.promoted ? 'Promoción confirmada' : 'Dirigente registrado'">
+              <div data-testid="registration-done" class="flex flex-col gap-4">
+                @if (current.pendingId; as pendingId) {
+                  <p class="m-0 text-sm text-dsc-text">
+                    La cuenta está creada, pero el correo para activarla sigue pendiente de envío.
+                  </p>
+                  <app-button
+                    data-testid="retry-invitation"
+                    [loading]="busy()"
+                    [disabled]="busy()"
+                    (clicked)="retryInvitation(pendingId)"
+                    >Reintentar envío</app-button
+                  >
+                } @else {
+                  <p class="m-0 text-sm text-dsc-text">
+                    La persona activará su cuenta con el enlace que recibe por correo y luego
+                    completará su historial de grupo scout, rama y cargo.
+                  </p>
+                }
+                <app-button
+                  data-testid="search-again"
+                  variant="outline"
+                  [disabled]="busy()"
+                  (clicked)="reset()"
+                  >Buscar a otra persona</app-button
+                >
+              </div>
+            </app-card>
+          }
+          @default {
+            <app-card>
+              <div data-testid="registration-person" class="flex flex-col gap-4">
+                <div class="min-w-0 break-words">
+                  @if (person(); as match) {
+                    <h2 class="m-0 text-lg font-semibold text-dsc-text">
+                      {{ match.firstName }} {{ match.lastName }}
+                    </h2>
+                  }
+                  <p class="m-0 text-sm text-dsc-muted">
+                    Carnet de Identidad: {{ ci() }} {{ person()?.extension || extension() }}
+                  </p>
+                </div>
+
+                @if (current.kind === 'account-exists') {
+                  <p data-testid="account-exists" class="m-0 text-sm font-medium text-dsc-text">
+                    Esta persona ya tiene una cuenta: no necesita promoción ni alta.
+                  </p>
+                } @else if (current.kind === 'not-rover') {
+                  <p data-testid="not-rover" class="m-0 text-sm font-medium text-dsc-text">
+                    No hay participaciones como Rover sin cuenta. Puedes registrar a la persona como
+                    dirigente.
+                  </p>
+                  <app-button data-testid="start-registration" (clicked)="startRegistration()"
+                    >Registrar dirigente</app-button
+                  >
+                } @else if (current.kind === 'promote') {
+                  <div class="flex flex-col gap-3 border-t border-dsc-border pt-4">
+                    <p class="m-0 text-sm text-dsc-muted">
+                      Participaciones como Rover sin cuenta que se conservarán:
+                    </p>
+                    <app-rover-programmings [programmings]="current.programmings" />
+                  </div>
+                }
+                <app-button
+                  data-testid="search-again"
+                  variant="outline"
+                  [disabled]="busy()"
+                  (clicked)="reset()"
+                  >Buscar a otra persona</app-button
+                >
+              </div>
+            </app-card>
+          }
         }
-        <app-button type="submit" [loading]="busy()" [disabled]="busy()">Buscar</app-button>
-      </form>
-    } @else {
-      <div
-        class="flex flex-wrap items-start justify-between gap-3 border-l-4 border-dsc-primary bg-dsc-soft p-4"
-      >
-        @if (person(); as match) {
-          <div class="min-w-0 break-words">
-            <h2 class="m-0 text-lg font-semibold text-dsc-navy">
-              {{ match.firstName }} {{ match.lastName }}
-            </h2>
-            <p class="mb-0 mt-1 text-sm text-dsc-dark">CI {{ ci() }} {{ match.extension }}</p>
-            @if (mode() === 'promotion') {
-              <p class="mb-0 mt-2 text-sm text-dsc-dark">
-                Se conservarán
-                {{
-                  match.roverParticipationCount === 1
-                    ? 'la inscripción y su asistencia'
-                    : 'las ' + match.roverParticipationCount + ' inscripciones y sus asistencias'
-                }}
-                como Rover sin cuenta.
+
+        @if (current.kind === 'search' && error()) {
+          <p
+            data-testid="registration-error"
+            role="alert"
+            class="m-0 rounded-xl border border-dsc-danger/30 bg-danger-soft px-4 py-3 text-sm text-dsc-danger"
+          >
+            {{ error() }}
+          </p>
+        }
+      </div>
+
+      @if (current.kind === 'promote' || current.kind === 'register') {
+        <app-card
+          class="min-w-0 lg:col-span-7"
+          [title]="current.kind === 'promote' ? 'Promover a dirigente' : 'Registrar dirigente'"
+          subtitle="Recibirá un correo con un enlace de un solo uso para activar su cuenta."
+        >
+          <form
+            data-testid="leader-form"
+            method="post"
+            autocomplete="off"
+            class="flex flex-col gap-4"
+            (submit)="review($event)"
+          >
+            <app-leader-fields
+              [firstName]="person()?.registeredFirstName ?? person()?.firstName ?? ''"
+              [lastName]="person()?.registeredLastName ?? person()?.lastName ?? ''"
+              [phone]="person()?.phone ?? ''"
+              [disabled]="busy()"
+            />
+            @if (error()) {
+              <p
+                data-testid="registration-error"
+                role="alert"
+                class="m-0 rounded-xl border border-dsc-danger/30 bg-danger-soft px-4 py-3 text-sm text-dsc-danger"
+              >
+                {{ error() }}
               </p>
             }
-          </div>
-        } @else if (ci()) {
-          <span class="font-semibold text-dsc-navy">CI {{ ci() }} {{ extension() }}</span>
-        }
-        @if (completed()) {
-          <span class="font-semibold text-dsc-navy">Alta confirmada</span>
-        }
-        <app-button variant="outline" [disabled]="busy()" (clicked)="reset()"
-          >Buscar otra persona</app-button
-        >
-      </div>
-    }
-    <div role="status" aria-live="polite">
-      @if (message()) {
-        <p class="m-0 text-sm font-medium text-dsc-dark">{{ message() }}</p>
-      }
-      @if (pendingId()) {
-        <a
-          class="mt-2 inline-block font-semibold text-dsc-dark underline"
-          routerLink="/secretaria/inscripciones"
-        >
-          Reintentar envío de la invitación #{{ pendingId() }}
-        </a>
+            <app-button type="submit" [disabled]="busy()">{{
+              current.kind === 'promote' ? 'Promover a dirigente' : 'Registrar dirigente'
+            }}</app-button>
+          </form>
+        </app-card>
       }
     </div>
-    @if (canRegister() && !mode()) {
-      <app-button (clicked)="mode.set('normal'); message.set('')">Registrar dirigente</app-button>
-    }
-    @if (mode()) {
-      <form
-        method="post"
-        autocomplete="off"
-        (submit)="submit($event)"
-        class="flex flex-col gap-4 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-6"
-      >
-        <h2 class="m-0 text-lg font-semibold text-dsc-navy">
-          {{ mode() === 'promotion' ? 'Promover a dirigente' : 'Registrar dirigente' }}
-        </h2>
-        <app-leader-fields
-          [firstName]="person()?.registeredFirstName ?? person()?.firstName ?? ''"
-          [lastName]="person()?.registeredLastName ?? person()?.lastName ?? ''"
-          [phone]="person()?.phone ?? ''"
-          [disabled]="busy()"
-        />
-        <p class="m-0 text-sm text-dsc-muted">
-          La persona recibirá un enlace de un solo uso para activar su cuenta. Luego podrá completar
-          su historial de grupo scout, rama y cargo.
-        </p>
-        <app-button type="submit" [loading]="busy()" [disabled]="busy()">
-          {{
-            mode() === 'promotion'
-              ? 'Promover y enviar invitación'
-              : 'Registrar y enviar invitación'
-          }}
-        </app-button>
-      </form>
-    }
   </section>
+
+  <app-dialog
+    size="sm"
+    [open]="draft() !== null"
+    [dismissible]="!busy()"
+    (closed)="draft.set(null)"
+  >
+    <h2 dialog-header class="m-0">
+      {{ step().kind === 'promote' ? 'Confirmar promoción' : 'Confirmar alta' }}
+    </h2>
+    @if (draft(); as leader) {
+      <p class="m-0 text-sm break-words text-dsc-muted">
+        Se creará la cuenta de dirigente de
+        <strong class="text-dsc-text">{{ leader.firstName }} {{ leader.lastName }}</strong> y se
+        enviará la invitación a
+        <strong data-testid="confirm-email" class="text-dsc-text">{{ leader.email }}</strong
+        >.
+      </p>
+    }
+    <app-button
+      dialog-footer
+      data-testid="confirm-cancel"
+      variant="outline"
+      [disabled]="busy()"
+      (clicked)="draft.set(null)"
+      >Cancelar</app-button
+    >
+    <app-button
+      dialog-footer
+      data-testid="confirm-registration"
+      [loading]="busy()"
+      [disabled]="busy()"
+      (clicked)="confirm()"
+      >Confirmar y enviar</app-button
+    >
+  </app-dialog>
 }

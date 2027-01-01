@@ -5,6 +5,9 @@
  * `/api/v1/training-history/leaders` y `/api/v1/files`.
  */
 
+import type { RoverProgramming } from '@shared/components/rover-programmings';
+
+
 /** Origen de un módulo aprobado: calculado por el sistema o registro manual previo al sistema. */
 export type ModuleApprovalOrigin = 'SYSTEM' | 'MANUAL_REGISTRATION';
 
@@ -100,13 +103,6 @@ export interface TaughtModuleEntryDto {
   readonly pendingSessions: number;
   /** Fecha de la próxima sesión (`yyyy-MM-dd`). */
   readonly nextSessionOn: string | null;
-}
-
-/** Programación cursada como Rover sin cuenta y asistencia por sesión. */
-export interface RoverProgramming {
-  readonly programmingId: number;
-  readonly moduleName: string;
-  readonly sessions: readonly { readonly partNumber: number; readonly date: string; readonly present: boolean | null }[];
 }
 
 /** Historial formativo de un dirigente. */

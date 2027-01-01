@@ -108,10 +108,9 @@ describe('TrainingHistoryPage', () => {
       ],
     });
     expect(byTestId('training-history-empty')).toBeNull();
-    expect(root.textContent?.match(/Liderazgo/g)).toHaveLength(2);
-    expect(root.textContent).toContain('Presente');
-    expect(root.textContent).toContain('Ausente');
-    expect(root.textContent).toContain('Asistencia sin registrar');
+    expect(root.querySelectorAll('[data-testid="rover-programming"]')).toHaveLength(2);
+    const sessions = [...root.querySelectorAll('[data-testid="rover-session"]')];
+    expect(sessions.map((session) => session.getAttribute('data-present'))).toEqual(['true', 'false', null]);
   });
 
   function start(): void {
