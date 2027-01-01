@@ -8,6 +8,8 @@
  */
 import { type Locator, type Page, type Route, expect, test } from '@playwright/test';
 
+import { expectNoHorizontalOverflow } from './support';
+
 const PJ = { code: 'PJ', name: 'Programa de Jóvenes' };
 const GI = { code: 'GI', name: 'Gestión Institucional' };
 const AE = { code: 'AE', name: 'Adultos en el Escultismo' };
@@ -163,12 +165,6 @@ async function openAs(
   });
   await page.goto(path);
   return writes;
-}
-
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-  ).toBeLessThanOrEqual(0);
 }
 
 const homeRow = (page: Page, id: number): Locator =>

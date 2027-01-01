@@ -21,9 +21,8 @@
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-// Sin depender de @types/node (no está en devDependencies): Playwright corre en Node.
-const env =
-  (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+import { env, expectNoHorizontalOverflow } from './support';
+
 const DISERTANTE = env['E2E_DISERTANTE_IDENTIFIER'];
 const OTRO_DISERTANTE = env['E2E_OTRO_DISERTANTE_IDENTIFIER'];
 const PASSWORD = env['E2E_DISERTANTE_PASSWORD'];
@@ -40,7 +39,6 @@ interface AttendeeResponse {
   readonly attendeeType: string;
 }
 
-/** Inicia sesión y abre la pantalla de sesiones del usuario. */
 async function openSessionsAs(page: Page, identifier: string): Promise<void> {
   await page.goto(`/auth/login?returnUrl=${encodeURIComponent(SESSIONS_PATH)}`);
   await page.locator('input[autocomplete="username"]').fill(identifier);
@@ -50,15 +48,6 @@ async function openSessionsAs(page: Page, identifier: string): Promise<void> {
   await expect(page.getByTestId('attendance-session').first()).toBeVisible();
 }
 
-/** Falla si la página genera scroll horizontal en el viewport móvil. */
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow, 'la página no debe desbordar el ancho del viewport').toBeLessThanOrEqual(0);
-}
-
-/** Falla si no hay controles o si alguno mide menos de 44px de alto. */
 async function expectTouchable(controls: Locator): Promise<void> {
   const heights = await controls.evaluateAll((elements) =>
     elements.map((element) => element.getBoundingClientRect().height),
@@ -67,7 +56,6 @@ async function expectTouchable(controls: Locator): Promise<void> {
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(MIN_TOUCH_HEIGHT);
 }
 
-/** Falla si la pantalla ofrece marcar o guardar la asistencia. */
 async function expectNotRecordable(page: Page): Promise<void> {
   await expect(page.getByRole('main').getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByTestId('attendance-checklist-toggle-all')).toHaveCount(0);

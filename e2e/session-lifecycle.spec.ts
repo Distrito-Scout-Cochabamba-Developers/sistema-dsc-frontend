@@ -17,8 +17,8 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
-const env =
-  (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+import { env } from './support';
+
 const IDENTIFIER = env['E2E_ADMIN_IDENTIFIER'];
 const PASSWORD = env['E2E_ADMIN_PASSWORD'];
 

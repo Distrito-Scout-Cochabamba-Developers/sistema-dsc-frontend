@@ -16,19 +16,10 @@
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-// Sin depender de @types/node (no está en devDependencies): Playwright corre en Node.
-const env =
-  (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+import { env, expectNoHorizontalOverflow } from './support';
+
 const IDENTIFIER = env['E2E_DIRIGENTE_IDENTIFIER'];
 const PASSWORD = env['E2E_DIRIGENTE_PASSWORD'];
-
-/** Falla si la página genera scroll horizontal en el viewport móvil. */
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow, 'la página no debe desbordar el ancho del viewport').toBeLessThanOrEqual(0);
-}
 
 /** Falla si el elemento se sale horizontalmente del viewport. */
 async function expectInsideViewportWidth(page: Page, locator: Locator): Promise<void> {
