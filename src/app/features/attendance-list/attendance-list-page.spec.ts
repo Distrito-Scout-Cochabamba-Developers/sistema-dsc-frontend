@@ -201,8 +201,8 @@ describe('AttendanceListPage', () => {
     http
       .expectOne(LIST_URL)
       .flush(
-        { type: 'urn:dsc:attendance:invalid-entries', title: 'Bad Request' },
-        { status: 400, statusText: 'Bad Request' },
+        { title: 'Internal Server Error' },
+        { status: 500, statusText: 'Internal Server Error' },
       );
     await fixture.whenStable();
 
@@ -263,6 +263,78 @@ describe('AttendanceListPage', () => {
     expect(toasts.toasts().map((toast) => toast.kind)).toEqual(['error']);
     expect(byTestId('attendance-list-unavailable')?.getAttribute('data-reason')).toBe('closed');
     expect(saveButton()).toBeNull();
+  });
+
+  it.each([
+    { type: 'session-cancelled', block: 'CANCELLED', reason: 'cancelled' },
+    { type: 'session-not-started', block: 'NOT_STARTED', reason: 'not-started' },
+  ] as const)(
+    'si al guardar la API responde $type, avisa y recarga la lista sin controles',
+    async ({ type, block, reason }) => {
+      await load(pendingList);
+
+      saveButton()!.click();
+      http
+        .expectOne(LIST_URL)
+        .flush(
+          { type: `urn:dsc:attendance:${type}`, title: 'Conflict' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      http.expectOne(LIST_URL).flush({ ...pendingList, canRecord: false, recordingBlock: block });
+      await fixture.whenStable();
+
+      expect(toasts.toasts().map((toast) => toast.kind)).toEqual(['error']);
+      expect(byTestId('attendance-list-unavailable')?.getAttribute('data-reason')).toBe(reason);
+      expect(checkboxes()).toHaveLength(0);
+      expect(saveButton()).toBeNull();
+    },
+  );
+
+  describe('si cambiaron los inscritos con la lista abierta', () => {
+    const newcomer: AttendeeDto = { ...leader, enrollmentId: 43, personId: 14, firstName: 'Eva' };
+
+    async function saveWithStaleAttendees(): Promise<void> {
+      await load(pendingList);
+      await check(1);
+      saveButton()!.click();
+      http
+        .expectOne(LIST_URL)
+        .flush(
+          { type: 'urn:dsc:attendance:invalid-entries', title: 'Bad Request' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+    }
+
+    it('avisa, recarga conservando lo marcado y permite volver a guardar', async () => {
+      await saveWithStaleAttendees();
+      http.expectOne(LIST_URL).flush({ ...pendingList, attendees: [newcomer, rover] });
+      await fixture.whenStable();
+
+      expect(toasts.toasts().map((toast) => toast.kind)).toEqual(['error']);
+      expect(checkboxes().map((box) => box.checked)).toEqual([false, true]);
+
+      saveButton()!.click();
+      expect(http.expectOne(LIST_URL).request.body).toEqual({
+        entries: [
+          { enrollmentId: 43, present: false },
+          { enrollmentId: 42, present: true },
+        ],
+      });
+    });
+
+    it('si entretanto otra persona la anotó, muestra la asistencia anotada', async () => {
+      await saveWithStaleAttendees();
+      http.expectOne(LIST_URL).flush(recordedList);
+      await fixture.whenStable();
+
+      const statuses = Array.from(
+        root.querySelectorAll('[data-testid="attendance-checklist-status"]'),
+      );
+      expect(statuses.map((status) => status.getAttribute('data-present'))).toEqual([
+        'true',
+        'false',
+      ]);
+    });
   });
 
   it('marca como no anotable una sesión cancelada', async () => {

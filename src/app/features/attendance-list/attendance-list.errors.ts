@@ -44,7 +44,7 @@ export class AttendanceRecordingClosedError extends AttendanceListError {
   /** @param cause - Respuesta HTTP 409. */
   constructor(cause: HttpErrorResponse) {
     super(
-      'El plazo para anotar la lista terminó con la última sesión del módulo. Pide a la Secretaría Distrital que la anote.',
+      'El plazo para anotar la lista terminó con la última sesión del módulo. Pide a la Secretaría Distrital o al Coordinador de Adultos en el Escultismo que la anote.',
       cause,
     );
   }

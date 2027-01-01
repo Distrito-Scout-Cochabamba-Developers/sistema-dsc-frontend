@@ -1,7 +1,7 @@
 import { joinPersonName } from '@core/utils/person-name.utils';
 import type { AttendanceChecklistAttendee } from '@shared/components/form-controls/attendance-checklist/attendance-checklist.component';
 
-import type { AttendanceEntryDto, AttendeeDto } from './attendance-list.models';
+import type { AttendanceEntryDto, AttendanceListDto, AttendeeDto } from './attendance-list.models';
 
 /** Ruta de las sesiones con lista de asistencia. */
 export const ATTENDANCE_SESSIONS_PATH = '/formacion/asistencia';
@@ -33,4 +33,25 @@ export function toAttendanceEntries(
   attendees: readonly AttendanceChecklistAttendee[],
 ): AttendanceEntryDto[] {
   return attendees.map((attendee) => ({ enrollmentId: attendee.id, present: attendee.present }));
+}
+
+/**
+ * Traslada lo marcado en pantalla a una lista recién cargada, emparejando por inscripción.
+ * Los inscritos que no estaban en pantalla quedan como llegaron.
+ *
+ * @param list - Lista devuelta por la API.
+ * @param marked - Estado de la checklist antes de recargar.
+ */
+export function withMarkedAttendance(
+  list: AttendanceListDto,
+  marked: readonly AttendanceChecklistAttendee[],
+): AttendanceListDto {
+  const presentById = new Map(marked.map((attendee) => [attendee.id, attendee.present]));
+  return {
+    ...list,
+    attendees: list.attendees.map((attendee) => ({
+      ...attendee,
+      present: presentById.get(attendee.enrollmentId) ?? attendee.present,
+    })),
+  };
 }

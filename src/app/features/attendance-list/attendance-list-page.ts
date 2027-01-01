@@ -30,6 +30,9 @@ import { DscDatePipe, DscDateTimePipe } from '@shared/pipes/dsc-date.pipe';
 import {
   AttendanceAlreadyRecordedError,
   AttendanceRecordingClosedError,
+  InvalidAttendanceEntriesError,
+  SessionCancelledError,
+  SessionNotStartedError,
   attendanceListErrorMessage,
 } from './attendance-list.errors';
 import type { AttendanceListDto, AttendanceRecordingBlock } from './attendance-list.models';
@@ -38,6 +41,7 @@ import {
   ATTENDANCE_SESSIONS_PATH,
   toAttendanceEntries,
   toChecklistAttendees,
+  withMarkedAttendance,
 } from './attendance-list.presentation';
 import { AttendanceListService } from './services/attendance-list.service';
 
@@ -147,8 +151,12 @@ export class AttendanceListPage implements OnInit {
     this.reload();
   }
 
-  /** Vuelve a pedir la lista de la sesión. */
-  reload(): void {
+  /**
+   * Vuelve a pedir la lista de la sesión.
+   *
+   * @param keepMarked - Conserva lo marcado en pantalla si la lista sigue sin anotar.
+   */
+  reload(keepMarked = false): void {
     this.loading.set(true);
     this.loadError.set(null);
     this.service
@@ -156,7 +164,9 @@ export class AttendanceListPage implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (list) => {
-          this.setList(list);
+          this.setList(
+            keepMarked && !list.isRecorded ? withMarkedAttendance(list, this.draft()) : list,
+          );
           this.loading.set(false);
         },
         error: (error: unknown) => {
@@ -221,12 +231,21 @@ export class AttendanceListPage implements OnInit {
         },
         error: (error: unknown) => {
           this.saving.set(false);
+          if (error instanceof InvalidAttendanceEntriesError) {
+            this.toasts.error(
+              'Los inscritos de la sesión cambiaron. Revisa la lista actualizada y vuelve a guardarla.',
+            );
+            this.reload(true);
+            return;
+          }
           this.toasts.error(
             attendanceListErrorMessage(error, 'No se pudo guardar la lista de asistencia.'),
           );
           if (
             error instanceof AttendanceAlreadyRecordedError ||
-            error instanceof AttendanceRecordingClosedError
+            error instanceof AttendanceRecordingClosedError ||
+            error instanceof SessionCancelledError ||
+            error instanceof SessionNotStartedError
           ) {
             this.reload();
           }
