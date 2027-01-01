@@ -133,6 +133,7 @@ export class MainLayout {
         // Para quien solo anota asistencia es una tarea personal, no de gestión.
         openByDefault: !isSecretary && !managesCatalog && !managesCurriculum,
         links: [
+          ...only(isSecretary, '/secretaria/dirigentes', 'Alta y promoción de dirigentes'),
           ...only(isSecretary, '/secretaria/inscripciones', 'Inscripción a módulos de formación'),
           ...only(takesAttendance, '/formacion/asistencia', 'Lista de asistencia a módulos'),
           ...only(managesCatalog, '/admin/lugares', 'Lugares'),

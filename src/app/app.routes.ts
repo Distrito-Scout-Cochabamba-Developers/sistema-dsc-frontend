@@ -61,6 +61,12 @@ export const routes: Routes = [
           import('@features/specialties/specialties.routes').then((m) => m.SPECIALTIES_ROUTES),
       },
       {
+        path: 'secretaria/dirigentes',
+        canActivate: [roleGuard('DISTRICT_SECRETARY')],
+        loadComponent: () =>
+          import('@features/secretariat/leader-registration-page').then((m) => m.LeaderRegistrationPage),
+      },
+      {
         path: 'secretaria/inscripciones',
         canActivate: [roleGuard('DISTRICT_SECRETARY')],
         loadComponent: () =>

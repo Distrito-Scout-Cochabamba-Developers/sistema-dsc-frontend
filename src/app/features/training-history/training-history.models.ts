@@ -102,6 +102,13 @@ export interface TaughtModuleEntryDto {
   readonly nextSessionOn: string | null;
 }
 
+/** Programación cursada como Rover sin cuenta y asistencia por sesión. */
+export interface RoverProgramming {
+  readonly programmingId: number;
+  readonly moduleName: string;
+  readonly sessions: readonly { readonly partNumber: number; readonly date: string; readonly present: boolean | null }[];
+}
+
 /** Historial formativo de un dirigente. */
 export interface TrainingHistoryDto {
   /** Dirigente dueño del historial. */
@@ -114,6 +121,8 @@ export interface TrainingHistoryDto {
   readonly modules: readonly TrainingModuleEntryDto[];
   /** Módulos en los que es disertante, por nombre. */
   readonly taughtModules: readonly TaughtModuleEntryDto[];
+  /** Participaciones anteriores a la promoción. */
+  readonly roverProgrammings?: readonly RoverProgramming[];
 }
 
 /** Datos para registrar a mano un módulo aprobado antes del sistema. */
