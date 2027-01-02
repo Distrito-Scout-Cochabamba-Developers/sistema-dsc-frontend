@@ -1,15 +1,18 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { AUTH_TOKEN_STORAGE_KEY } from '@core/utils/auth-token.storage';
+import { typeDate } from '@shared/components/form-controls/date-picker/date-picker.testing';
 
 import type {
   LeaderSearchResultDto,
+  LeaderTrainingLevelDto,
   TrainingHistoryDto,
+  TrainingLevelCatalogItemDto,
   TrainingModuleEntryDto,
 } from './training-history.models';
 import { LEADER_TRAINING_HISTORY_ROUTES, TRAINING_HISTORY_ROUTES } from './training-history.routes';
@@ -204,6 +207,73 @@ describe('Historial formativo (integración de rutas)', () => {
 
     expect(byTestId('levels-leader')?.textContent).toContain('9330033');
   });
+
+  it('de la lista de niveles se registra uno al mismo dirigente y se vuelve a la lista con el nivel nuevo', async () => {
+    const levelsUrl = '/api/v1/leaders/933003/training-levels';
+    const catalog: readonly TrainingLevelCatalogItemDto[] = [
+      { code: 'IM III', name: 'IM III', trainingLineCode: 'PJ', isActive: true },
+    ];
+    const granted: LeaderTrainingLevelDto = {
+      id: 11,
+      levelCode: 'IM III',
+      levelName: 'IM III',
+      lineCode: 'PJ',
+      grantedOn: '2025-08-10',
+      grantedAt: '2026-12-05T14:20:00Z',
+      origin: 'MANUAL_REGISTRATION',
+      grantedBy: RITA,
+      certificateFileId: null,
+      current: true,
+      withdrawal: null,
+    };
+    // Las páginas se importan de forma diferida: con la máquina cargada superan el segundo por defecto.
+    const nextRequest = (url: string) =>
+      vi.waitFor(
+        () => {
+          harness.detectChanges();
+          return http.expectOne(url);
+        },
+        { timeout: 4000 },
+      );
+    const choose = (id: string, value: string): void => {
+      const select = root().querySelector<HTMLSelectElement>(`select#${id}`)!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      harness.detectChanges();
+    };
+
+    vi.useRealTimers();
+    signIn(['DISTRICT_TRAINING_MANAGER']);
+    await harness.navigateByUrl('/formacion/dirigentes/933003/niveles');
+    (await nextRequest(MARTA_HISTORY_URL)).flush(MARTA_HISTORY);
+    (await nextRequest(levelsUrl)).flush([]);
+
+    byTestId('register-level')!.click();
+    (await nextRequest('/api/v1/training-levels')).flush(catalog);
+    (await nextRequest(MARTA_HISTORY_URL)).flush(MARTA_HISTORY);
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(byTestId('grant-level-leader')?.textContent).toContain('9330033');
+      expect(root().querySelectorAll('select#grant-level-line option[value="PJ"]')).toHaveLength(1);
+    });
+    choose('grant-level-line', 'PJ');
+    choose('grant-level-level', 'IM III');
+    typeDate(root(), 'grant-level-date', '2025-08-10');
+    harness.detectChanges();
+    root().querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    const registration = await nextRequest(levelsUrl);
+    expect(registration.request.method).toBe('POST');
+    registration.flush(granted, { status: 201, statusText: 'Created' });
+
+    (await nextRequest(MARTA_HISTORY_URL)).flush(MARTA_HISTORY);
+    (await nextRequest(levelsUrl)).flush([granted]);
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(byTestId('leader-levels-table')?.textContent).toContain('IM III');
+    });
+    expect(TestBed.inject(Router).url).toBe('/formacion/dirigentes/933003/niveles');
+  }, 20_000);
 
   it('Mi historial muestra el módulo aprobado con la fecha de la última sesión y el nivel manual', async () => {
     signIn([]);
