@@ -34,7 +34,8 @@ export interface PersonSearchOption {
  * @remarks
  * `searchChange` emite el texto sin espacios en los extremos tras una pausa al escribir, también si
  * es más corto que `minLength` (el padre descarta resultados viejos); la lista solo se abre desde
- * `minLength` caracteres.
+ * `minLength` caracteres. Desde que cambia el texto hasta que se emite, los candidatos anteriores se
+ * retiran y no se pueden elegir; después, el padre debe activar `searching` o entregar los nuevos.
  */
 @Component({
   selector: 'app-person-search',
@@ -78,7 +79,7 @@ export class PersonSearch {
   protected readonly activeIndex = signal(-1);
 
   /** Último texto emitido en `searchChange`. */
-  private readonly emitted = signal<string | null>(null);
+  private readonly emitted = signal('');
 
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -94,14 +95,18 @@ export class PersonSearch {
     () => this.open() && this.trimmed().length >= this.minLength() && !this.searchError(),
   );
 
+  /** Los candidatos recibidos no corresponden todavía al texto escrito. */
+  protected readonly pending = computed(
+    () => this.searching() || this.emitted() !== this.trimmed(),
+  );
+
   protected readonly noResults = computed(
-    () =>
-      this.emitted() === this.trimmed() && !this.searching() && this.candidates().length === 0,
+    () => !this.pending() && this.candidates().length === 0,
   );
 
   protected readonly activeOptionId = computed(() => {
     const index = this.activeIndex();
-    return this.expanded() && !this.searching() && index >= 0 && index < this.candidates().length
+    return this.expanded() && !this.pending() && index >= 0 && index < this.candidates().length
       ? this.optionId(index)
       : null;
   });
@@ -135,7 +140,7 @@ export class PersonSearch {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    const count = this.searching() ? 0 : this.candidates().length;
+    const count = this.pending() ? 0 : this.candidates().length;
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();

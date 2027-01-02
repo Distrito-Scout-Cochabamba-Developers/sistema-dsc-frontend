@@ -594,6 +594,12 @@
           <p class="mt-1 text-sm font-medium text-dsc-text">
             {{ (selectedDate() | dscDate: 'long') || 'Sin fecha seleccionada' }}
           </p>
+
+          @if (selectedDate()) {
+            <p class="mt-1 text-xs text-dsc-muted">
+              {{ selectedDate() | daysAgo }}
+            </p>
+          }
         </div>
       </div>
 
@@ -601,6 +607,131 @@
   </section>
 
 
+
+  <!-- ====================================== -->
+  <!-- SUBIDA DE ARCHIVOS -->
+  <!-- ====================================== -->
+  <section class="space-y-6 mt-8">
+    <div>
+      <h2 class="text-lg font-semibold text-dsc-text">
+        Subida de archivos
+      </h2>
+
+      <p class="mt-1 text-sm text-dsc-muted">
+        Elige o arrastra archivos. Un archivo de tipo o tamaño no permitido se rechaza sin perder los ya elegidos.
+      </p>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="min-w-0 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
+        <app-file-upload
+          inputId="demo-file-single"
+          label="Certificado"
+          accept="application/pdf,image/jpeg,image/png"
+          [maxSizeMb]="50"
+          [required]="true"
+          (filesChange)="singleFile.set($event)"
+        />
+        <p class="mt-4 text-xs text-dsc-muted">Archivos emitidos: {{ singleFile().length }}</p>
+      </div>
+
+      <div class="min-w-0 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
+        <app-file-upload
+          inputId="demo-file-multiple"
+          label="Evidencias (varios archivos)"
+          accept=".pdf,image/*"
+          [maxSizeMb]="5"
+          [multiple]="true"
+          (filesChange)="multipleFiles.set($event)"
+        />
+        <p class="mt-4 text-xs text-dsc-muted">Archivos emitidos: {{ multipleFiles().length }}</p>
+      </div>
+
+      <div class="min-w-0 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
+        <app-file-upload
+          inputId="demo-file-error"
+          label="Certificado con error"
+          accept="application/pdf"
+          [maxSizeMb]="50"
+          [required]="true"
+          errorMessage="Adjunta el certificado para continuar."
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================== -->
+  <!-- BÚSQUEDA DE PERSONA -->
+  <!-- ====================================== -->
+  <section class="space-y-6 mt-8">
+    <div>
+      <h2 class="text-lg font-semibold text-dsc-text">
+        Búsqueda de persona
+      </h2>
+
+      <p class="mt-1 text-sm text-dsc-muted">
+        La página busca y entrega los candidatos. Se navega con flechas, Enter elige y Escape cierra la lista.
+      </p>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
+        <app-person-search
+          inputId="demo-person-search"
+          label="Dirigente"
+          hint="Prueba con «654», «quispe» o «carla», que no tiene grupo."
+          [candidates]="personCandidates()"
+          (searchChange)="personQuery.set($event)"
+          (selectionChange)="selectedPerson.set($event)"
+        />
+        <p class="mt-4 text-xs text-dsc-muted">
+          Persona elegida: {{ selectedPerson()?.fullName ?? 'ninguna' }}
+        </p>
+      </div>
+
+      <div class="min-w-0 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
+        <app-person-search
+          inputId="demo-advisor-search"
+          label="Elegir asesor"
+          placeholder="Nombre del asesor"
+          hint="Sin texto secundario. Toca el campo para ver la lista."
+          [minLength]="0"
+          [candidates]="advisorCandidates()"
+          (searchChange)="advisorQuery.set($event)"
+          (selectionChange)="selectedAdvisor.set($event)"
+        />
+        <p class="mt-4 text-xs text-dsc-muted">
+          Asesor elegido: {{ selectedAdvisor()?.fullName ?? 'ninguno' }}
+        </p>
+      </div>
+
+      <div class="min-w-0 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
+        <app-person-search
+          inputId="demo-person-searching"
+          label="Búsqueda en curso"
+          hint="Toca el campo para ver el estado de carga."
+          [minLength]="0"
+          [searching]="true"
+        />
+      </div>
+
+      <div class="min-w-0 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
+        <app-person-search
+          inputId="demo-person-empty"
+          label="Sin resultados"
+          hint="Escribe cualquier nombre de tres letras o más."
+        />
+      </div>
+
+      <div class="min-w-0 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
+        <app-person-search
+          inputId="demo-person-error"
+          label="Búsqueda con error"
+          searchError="No se pudo buscar. Inténtalo de nuevo."
+        />
+      </div>
+    </div>
+  </section>
 
   <!-- ====================================== -->
   <!-- LISTA DE ASISTENCIA -->
