@@ -58,6 +58,8 @@ export class ButtonComponent {
 
   // Comportamiento.
   readonly type = input<ButtonType>('button');
+  /** `id` del formulario que envía un botón `submit` situado fuera de él (p. ej. en el pie de un diálogo). */
+  readonly form = input<string>('');
   readonly disabled = input<boolean>(false);
   readonly loading = input<boolean>(false);
   readonly fullWidth = input<boolean>(false);

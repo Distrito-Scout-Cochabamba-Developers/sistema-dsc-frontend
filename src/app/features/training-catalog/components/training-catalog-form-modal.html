@@ -1,17 +1,13 @@
-<dialog
-  #dialog
-  aria-modal="true"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,40rem)] w-[min(calc(100%-2rem),32rem)] overflow-y-auto rounded-2xl border border-dsc-border bg-dsc-background p-0 shadow-xl backdrop:bg-dsc-text/55"
-  (close)="onNativeClose()"
->
-  <form data-testid="module-form" class="p-6" (submit)="onSubmit($event)" novalidate>
-    <h2 class="m-0 text-xl font-bold text-dsc-text">{{ title() }}</h2>
-    <p class="mt-2 mb-0 text-sm text-dsc-muted">
+<app-dialog [open]="open()" [dismissible]="!submitting()" (closed)="closed.emit()">
+  <h2 dialog-header class="m-0 text-lg font-bold">{{ title() }}</h2>
+
+  <form id="module-form" data-testid="module-form" dialog-initial-focus novalidate (submit)="onSubmit($event)">
+    <p class="m-0 text-sm text-dsc-muted">
       Esto es el catálogo de módulos (sin fecha). La programación con horario se abre aparte.
     </p>
 
     @if (saveError()) {
-      <p class="mt-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
+      <p class="mt-2 mb-0 rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
         {{ saveError() }}
       </p>
     }
@@ -46,12 +42,25 @@
         [formField]="catalogForm.description"
       />
     </div>
-
-    <div class="mt-6 flex justify-end gap-3">
-      <app-button variant="outline" (clicked)="closed.emit()">Cerrar</app-button>
-      <app-button type="submit" [loading]="submitting()" [disabled]="submitting()">
-        {{ submitting() ? 'Guardando…' : 'Guardar' }}
-      </app-button>
-    </div>
   </form>
-</dialog>
+
+  <div dialog-footer class="flex w-full justify-end gap-3">
+    <app-button
+      data-testid="module-form-close"
+      variant="outline"
+      [disabled]="submitting()"
+      (clicked)="closed.emit()"
+    >
+      Cerrar
+    </app-button>
+    <app-button
+      data-testid="module-form-save"
+      type="submit"
+      form="module-form"
+      [loading]="submitting()"
+      [disabled]="submitting()"
+    >
+      {{ submitting() ? 'Guardando…' : 'Guardar' }}
+    </app-button>
+  </div>
+</app-dialog>

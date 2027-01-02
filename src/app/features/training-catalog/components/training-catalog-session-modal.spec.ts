@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { nativeDateInput } from '@shared/components/form-controls/date-picker/date-picker.testing';
+import { pressEnter, pressEscape } from '@shared/components/overlays/dialog/dialog.testing';
 
 import type {
   AdminModuleSessionApiDto,
@@ -22,7 +23,10 @@ import { TrainingCatalogSessionModal } from './training-catalog-session-modal';
       [module]="module()"
       [session]="session()"
       [facilities]="facilities()"
-      (saved)="lastSaved.set($event)"
+      [saveError]="saveError()"
+      [submitting]="submitting()"
+      (closed)="onClosed()"
+      (saved)="onSaved($event)"
       (cancelRequested)="lastCancelRequested.set($event)"
     />
   `,
@@ -54,8 +58,22 @@ class TestHostComponent {
     { id: 7, name: 'Salón Pequeño', capacity: 10, isActive: true, isUsed: true },
     { id: 8, name: 'Local Antiguo', capacity: 5, isActive: false, isUsed: true },
   ]);
+  readonly saveError = signal('');
+  readonly submitting = signal(false);
   readonly lastSaved = signal<TrainingSessionDraft | null>(null);
+  savedCount = 0;
+  closedCount = 0;
   readonly lastCancelRequested = signal<AdminModuleSessionApiDto | null>(null);
+
+  onSaved(draft: TrainingSessionDraft): void {
+    this.savedCount++;
+    this.lastSaved.set(draft);
+  }
+
+  onClosed(): void {
+    this.closedCount++;
+    this.open.set(false);
+  }
 }
 
 beforeEach(() => {
@@ -652,5 +670,94 @@ describe('TrainingCatalogSessionModal (inscripciones)', () => {
     fixture.detectChanges();
     submit();
     expect(fixture.componentInstance.lastSaved()).toBeNull();
+  });
+});
+
+describe('TrainingCatalogSessionModal (ventana)', () => {
+  function setup() {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    // Fuera del documento, un botón no envía su formulario.
+    document.body.append(root);
+    fixture.detectChanges();
+    const host = fixture.componentInstance;
+    const dialog = root.querySelector('dialog')!;
+    const run = (action: () => void) => {
+      action();
+      fixture.detectChanges();
+    };
+    const field = (id: string) => root.querySelector<HTMLInputElement>(id)!;
+    const button = (id: string) =>
+      root.querySelector<HTMLButtonElement>(`[data-testid="${id}"] button`)!;
+    const type = (id: string, value: string) =>
+      run(() => {
+        field(id).value = value;
+        field(id).dispatchEvent(new Event('input'));
+      });
+    const fill = () => {
+      run(() => root.querySelectorAll<HTMLButtonElement>('[role="radio"]')[1]!.click());
+      type('#session-instructor-external-name', 'Dra. Elena');
+      type('#session-instructor-external-phone', '70712345');
+    };
+    return { host, root, dialog, run, field, button, type, fill };
+  }
+
+  it.each([
+    ['el botón', ({ button }: ReturnType<typeof setup>) => button('session-form-save').click()],
+    [
+      'Enter',
+      ({ field }: ReturnType<typeof setup>) =>
+        pressEnter(field('#session-instructor-external-name')),
+    ],
+  ])('%s publica una sola vez y queda bloqueado mientras guarda', (_, send) => {
+    const view = setup();
+    view.fill();
+    view.run(() => send(view));
+    expect(view.host.savedCount).toBe(1);
+
+    view.run(() => view.host.submitting.set(true));
+    view.run(() => send(view));
+    expect(view.host.savedCount).toBe(1);
+  });
+
+  it('un rechazo conserva la ventana abierta y lo escrito, y permite reintentar', () => {
+    const { host, dialog, run, field, button, fill } = setup();
+    fill();
+    run(() => button('session-form-save').click());
+    run(() => host.saveError.set('El lugar está ocupado.'));
+
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector('[role="alert"]')!.textContent).toContain(host.saveError());
+    expect(field('#session-instructor-external-name').value).toBe('Dra. Elena');
+    run(() => button('session-form-save').click());
+    expect(host.savedCount).toBe(2);
+  });
+
+  it('Cerrar y Escape descartan sin publicar, y al reabrir el formulario está limpio', () => {
+    const { host, dialog, run, field, button, type } = setup();
+    type('#session-capacity', '12');
+    run(() => button('session-form-close').click());
+    expect([host.closedCount, dialog.open]).toEqual([1, false]);
+
+    run(() => host.open.set(true));
+    expect(field('#session-capacity').value).toBe('');
+    run(() => pressEscape(dialog));
+    expect([host.closedCount, dialog.open]).toEqual([2, false]);
+    expect(host.savedCount).toBe(0);
+  });
+
+  it('la X descarta sin publicar', () => {
+    const { host, dialog, run } = setup();
+    run(() => dialog.querySelector<HTMLElement>('[data-testid="dialog-close"]')!.click());
+    expect([host.closedCount, host.savedCount]).toEqual([1, 0]);
+  });
+
+  it('no se puede cerrar mientras guarda', () => {
+    const { host, dialog, run, button } = setup();
+    run(() => host.submitting.set(true));
+    run(() => button('session-form-close').click());
+    run(() => pressEscape(dialog));
+    expect(dialog.querySelector('[data-testid="dialog-close"]')).toBeNull();
+    expect([host.closedCount, dialog.open]).toEqual([0, true]);
   });
 });

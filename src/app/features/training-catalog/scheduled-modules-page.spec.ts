@@ -259,6 +259,42 @@ describe('ScheduledModulesPage', () => {
     expect(ids()).toEqual([]);
   });
 
+  it('cancela desde la edición: cierra el formulario y abre una sola confirmación, la de esa programación', () => {
+    const { fixture, root, click } = setup([SOONER, LATER]);
+    document.body.append(root);
+    const openDialogs = () => [...root.querySelectorAll<HTMLDialogElement>('dialog[open]')];
+    const opener = root.querySelectorAll<HTMLElement>('[data-testid="edit-programming"] button')[1]!;
+    opener.focus();
+    opener.click();
+    fixture.detectChanges();
+    expect(openDialogs()).toHaveLength(1);
+
+    root.querySelector<HTMLElement>('[data-testid="session-form-cancel-programming"] button')!.focus();
+    click('[data-testid="session-form-cancel-programming"] button');
+    const [confirmation, ...others] = openDialogs();
+    expect(others).toEqual([]);
+    expect(confirmation!.closest('app-training-catalog-cancel-session-dialog')).not.toBeNull();
+    expect(confirmation!.textContent).toContain(LATER.moduleName);
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(confirmation!.contains(document.activeElement)).toBe(true);
+
+    click('[data-testid="cancel-session-back"] button');
+    expect(openDialogs()).toEqual([]);
+    expect(document.body.style.overflow).toBe('');
+    expect(document.activeElement).toBe(opener);
+
+    opener.click();
+    fixture.detectChanges();
+    click('[data-testid="session-form-cancel-programming"] button');
+    click('[data-testid="cancel-session-confirm"] button');
+    http
+      .expectOne('/api/v1/admin/sessions/1/cancel')
+      .flush({ ...LATER, status: 'CANCELLED', isEditable: false });
+    fixture.detectChanges();
+    expect(openDialogs()).toEqual([]);
+    expect(document.body.style.overflow).toBe('');
+  });
+
   it('cancela una sola sesión, y al editar no la envía y conserva su número de parte', () => {
     const schedules = [
       schedule(801, '2099-12-10', { partNumber: 1 }),

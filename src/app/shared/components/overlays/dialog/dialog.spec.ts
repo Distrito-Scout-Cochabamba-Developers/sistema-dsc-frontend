@@ -50,6 +50,20 @@ class ConditionalHost {
   readonly shown = signal(false);
 }
 
+@Component({
+  imports: [DialogComponent],
+  template: `
+    <app-dialog [open]="open()">
+      <h2 dialog-header>Título</h2>
+      <p data-testid="text">Texto</p>
+      <div dialog-initial-focus><input data-testid="marked-field" /></div>
+    </app-dialog>
+  `,
+})
+class MarkedHost {
+  readonly open = signal(true);
+}
+
 /** jsdom no implementa `showModal()` ni `close()`: se emulan con el atributo `open` y el evento `close`. */
 function polyfillDialog(): void {
   const proto = HTMLDialogElement.prototype as HTMLDialogElement & Record<string, unknown>;
@@ -149,6 +163,23 @@ describe('DialogComponent', () => {
     openFromButton(fixture, root);
 
     expect(dialogEl(root).contains(document.activeElement)).toBe(true);
+  });
+
+  it('al abrirse enfoca el primer control del contenedor marcado y muestra el contenido desde el principio', () => {
+    polyfillDialog();
+    const fixture = TestBed.createComponent(MarkedHost);
+    const root = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(root);
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(byTestId(root, 'marked-field'));
+
+    const scroller = byTestId(root, 'text').parentElement!;
+    scroller.scrollTop = 80;
+    fixture.componentInstance.open.set(false);
+    fixture.detectChanges();
+    fixture.componentInstance.open.set(true);
+    fixture.detectChanges();
+    expect(scroller.scrollTop).toBe(0);
   });
 
   it('atrapa el foco: Tab en el último elemento vuelve al primero y Shift+Tab en el primero va al último', () => {

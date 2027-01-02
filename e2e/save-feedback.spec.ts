@@ -79,7 +79,7 @@ async function saveLastModule(page: Page, save: SaveResponse): Promise<void> {
   await page.route('**/api/v1/admin/modules/30', (route) => route.fulfill(save));
   await page.goto('/admin/modulos');
   await page.getByTestId('edit-module').last().click();
-  await page.getByTestId('module-form').locator('button[type="submit"]').click();
+  await page.getByTestId('module-form-save').getByRole('button').click();
 }
 
 async function saveRequirements(page: Page, save: SaveResponse): Promise<void> {
