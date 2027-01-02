@@ -215,4 +215,62 @@ describe('PersonSearch', () => {
     );
     expect(withCi).toEqual([true, false]);
   });
+
+  it('con minLength 0 y sin candidatos lo indica al enfocar', () => {
+    fixture.componentRef.setInput('minLength', 0);
+    combobox().dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+
+    expect(byTestId('person-search-no-results')).not.toBeNull();
+  });
+
+  describe('al escribir otra consulta', () => {
+    beforeEach(() => {
+      type('6543');
+      vi.advanceTimersByTime(300);
+      showCandidates([ANA, LUIS]);
+    });
+
+    it('retira los candidatos anteriores antes de emitir la nueva', () => {
+      type('Eva');
+
+      expect(options()).toHaveLength(0);
+      expect(byTestId('person-search-no-results')).toBeNull();
+      expect(byTestId('person-search-searching')).not.toBeNull();
+    });
+
+    it('no elige con el teclado un candidato anterior', () => {
+      type('Eva');
+      press('ArrowDown');
+      press('Enter');
+      press('ArrowUp');
+      press('Enter');
+
+      expect(combobox().getAttribute('aria-activedescendant')).toBeNull();
+      expect(selections).toEqual([]);
+    });
+
+    it('ofrece y permite elegir los candidatos de la nueva consulta', () => {
+      type('Eva');
+      vi.advanceTimersByTime(300);
+      showCandidates([SIN_CI]);
+      press('ArrowDown');
+      press('Enter');
+
+      expect(searches).toEqual(['6543', 'Eva']);
+      expect(selections).toEqual([SIN_CI]);
+    });
+
+    it('borrar el texto cierra la lista y avisa al padre', () => {
+      type('');
+      vi.advanceTimersByTime(300);
+      fixture.detectChanges();
+      press('ArrowDown');
+      press('Enter');
+
+      expect(options()).toHaveLength(0);
+      expect(searches).toEqual(['6543', '']);
+      expect(selections).toEqual([]);
+    });
+  });
 });

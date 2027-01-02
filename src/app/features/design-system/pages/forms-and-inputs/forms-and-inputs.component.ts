@@ -2,6 +2,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   signal
 } from '@angular/core';
 
@@ -36,8 +37,13 @@ import {
 } from '../../../../shared/components/form-controls/textarea/textarea.component';
 
 import { FileUpload } from '@shared/components/form-controls/file-upload/file-upload';
+import {
+  PersonSearch,
+  type PersonSearchOption,
+} from '@shared/components/form-controls/person-search/person-search';
 import { DaysAgoPipe } from '@shared/pipes/days-ago.pipe';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
+import { matchesSearch } from '@shared/utils/matches-search';
 import { DatePickerComponent } from
   '../../../../shared/components/form-controls/date-picker/date-picker.component';
 
@@ -59,6 +65,7 @@ import {
     DscDatePipe,
     DaysAgoPipe,
     FileUpload,
+    PersonSearch,
     CheckboxComponent,
     RadioGroupComponent,
     ToggleComponent,
@@ -196,6 +203,28 @@ export class FormsAndInputsComponent {
   readonly multipleFiles = signal<readonly File[]>([]);
 
   // ==========================================
+  // BÚSQUEDA DE PERSONA
+  // ==========================================
+  private readonly demoPeople: readonly PersonSearchOption[] = [
+    { personId: 1, fullName: 'Ana Quispe Mamani', ci: '6543210', secondaryText: 'Grupo 5 San Andrés' },
+    { personId: 2, fullName: 'Luis Choque Flores', ci: '6549876', secondaryText: 'Grupo 12 Tunari' },
+    { personId: 3, fullName: 'Carla Rojas Vargas', ci: '1122334' },
+  ];
+
+  private readonly demoAdvisors: readonly PersonSearchOption[] = [
+    { personId: 4, fullName: 'Marta Salinas Rocha' },
+    { personId: 5, fullName: 'Jorge Peña Ortiz' },
+  ];
+
+  readonly personQuery = signal('');
+  readonly personCandidates = computed(() => filterPeople(this.demoPeople, this.personQuery()));
+  readonly selectedPerson = signal<PersonSearchOption | null>(null);
+
+  readonly advisorQuery = signal('');
+  readonly advisorCandidates = computed(() => filterPeople(this.demoAdvisors, this.advisorQuery()));
+  readonly selectedAdvisor = signal<PersonSearchOption | null>(null);
+
+  // ==========================================
   // LISTA DE ASISTENCIA
   // ==========================================
   readonly demoAttendees: AttendanceChecklistAttendee[] = [
@@ -207,4 +236,11 @@ export class FormsAndInputsComponent {
   readonly attendanceReadonly = signal(false);
   readonly attendanceState = signal<AttendanceChecklistAttendee[]>(this.demoAttendees);
 
+}
+
+function filterPeople(
+  people: readonly PersonSearchOption[],
+  query: string,
+): readonly PersonSearchOption[] {
+  return people.filter(({ fullName, ci }) => matchesSearch(`${fullName} ${ci ?? ''}`, query));
 }
