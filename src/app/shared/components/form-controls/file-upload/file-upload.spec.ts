@@ -137,4 +137,58 @@ describe('FileUpload', () => {
     fixture.detectChanges();
     expect(emitted).toEqual([]);
   });
+
+  it.each([
+    ['tipo no permitido', makeFile('notas.docx', 'application/msword')],
+    ['tamaño excedido', makeFile('grande.pdf', 'application/pdf', 50 * MB + 1)],
+  ])('un rechazo por %s conserva la selección válida', (_reason, rejected) => {
+    const { fixture, emitted, root } = setup();
+    const valid = makeFile('cert.pdf', 'application/pdf');
+    pick(fixture, valid);
+    pick(fixture, rejected);
+    expect(emitted).toEqual([[valid]]);
+    expect(items(root)).toHaveLength(1);
+    expect(items(root)[0]!.textContent).toContain('cert.pdf');
+    expect(alertsOf(root)).toHaveLength(1);
+  });
+
+  it('elegir un archivo válido después de un rechazo retira el error', () => {
+    const { fixture, root } = setup();
+    pick(fixture, makeFile('notas.docx', 'application/msword'));
+    pick(fixture, makeFile('cert.pdf', 'application/pdf'));
+    expect(alertsOf(root)).toHaveLength(0);
+    expect(fileInput(root).getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('acepta un archivo de exactamente maxSizeMb', () => {
+    const { fixture, emitted } = setup({ maxSizeMb: 50 });
+    const file = makeFile('justo.pdf', 'application/pdf', 50 * MB);
+    pick(fixture, file);
+    expect(emitted).toEqual([[file]]);
+  });
+
+  it('con varios archivos emite la lista vigente al agregar y al quitar uno', () => {
+    const { fixture, emitted, root } = setup({ multiple: true });
+    const a = makeFile('a.pdf', 'application/pdf');
+    const b = makeFile('b.png', 'image/png');
+    const c = makeFile('c.jpg', 'image/jpeg');
+    pick(fixture, a, b);
+    pick(fixture, c);
+    items(root)[1]!.querySelector<HTMLButtonElement>('[data-testid="file-upload-remove"]')!.click();
+    fixture.detectChanges();
+    expect(fileInput(root).multiple).toBe(true);
+    expect(emitted).toEqual([[a, b], [a, b, c], [a, c]]);
+    expect(items(root)).toHaveLength(2);
+  });
+
+  it('el selector y cada botón de quitar se alcanzan con teclado y tienen nombre propio', () => {
+    const { fixture, root } = setup({ multiple: true });
+    pick(fixture, makeFile('a.pdf', 'application/pdf'), makeFile('b.png', 'image/png'));
+    const buttons = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('button[data-testid="file-upload-remove"]'),
+    );
+    expect([fileInput(root), ...buttons].map((control) => control.tabIndex)).toEqual([0, 0, 0]);
+    expect(buttons[0]!.getAttribute('aria-label')).toContain('a.pdf');
+    expect(buttons[1]!.getAttribute('aria-label')).toContain('b.png');
+  });
 });

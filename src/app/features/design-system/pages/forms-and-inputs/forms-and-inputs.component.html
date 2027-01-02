@@ -609,6 +609,58 @@
 
 
   <!-- ====================================== -->
+  <!-- SUBIDA DE ARCHIVOS -->
+  <!-- ====================================== -->
+  <section class="space-y-6 mt-8">
+    <div>
+      <h2 class="text-lg font-semibold text-dsc-text">
+        Subida de archivos
+      </h2>
+
+      <p class="mt-1 text-sm text-dsc-muted">
+        Elige o arrastra archivos. Un archivo de tipo o tamaño no permitido se rechaza sin perder los ya elegidos.
+      </p>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="min-w-0 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
+        <app-file-upload
+          inputId="demo-file-single"
+          label="Certificado"
+          accept="application/pdf,image/jpeg,image/png"
+          [maxSizeMb]="50"
+          [required]="true"
+          (filesChange)="singleFile.set($event)"
+        />
+        <p class="mt-4 text-xs text-dsc-muted">Archivos emitidos: {{ singleFile().length }}</p>
+      </div>
+
+      <div class="min-w-0 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
+        <app-file-upload
+          inputId="demo-file-multiple"
+          label="Evidencias (varios archivos)"
+          accept=".pdf,image/*"
+          [maxSizeMb]="5"
+          [multiple]="true"
+          (filesChange)="multipleFiles.set($event)"
+        />
+        <p class="mt-4 text-xs text-dsc-muted">Archivos emitidos: {{ multipleFiles().length }}</p>
+      </div>
+
+      <div class="min-w-0 rounded-xl border border-dsc-border bg-dsc-background p-4 sm:p-5">
+        <app-file-upload
+          inputId="demo-file-error"
+          label="Certificado con error"
+          accept="application/pdf"
+          [maxSizeMb]="50"
+          [required]="true"
+          errorMessage="Adjunta el certificado para continuar."
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================== -->
   <!-- LISTA DE ASISTENCIA -->
   <!-- ====================================== -->
   <section class="space-y-6 mt-8">

@@ -35,6 +35,7 @@ import {
   TextareaComponent
 } from '../../../../shared/components/form-controls/textarea/textarea.component';
 
+import { FileUpload } from '@shared/components/form-controls/file-upload/file-upload';
 import { DaysAgoPipe } from '@shared/pipes/days-ago.pipe';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 import { DatePickerComponent } from
@@ -57,6 +58,7 @@ import {
   imports: [
     DscDatePipe,
     DaysAgoPipe,
+    FileUpload,
     CheckboxComponent,
     RadioGroupComponent,
     ToggleComponent,
@@ -186,6 +188,12 @@ export class FormsAndInputsComponent {
   // SELECTOR FECHA SIMPLE
   // ==========================================
   readonly selectedDate = signal('');
+
+  // ==========================================
+  // SUBIDA DE ARCHIVOS
+  // ==========================================
+  readonly singleFile = signal<readonly File[]>([]);
+  readonly multipleFiles = signal<readonly File[]>([]);
 
   // ==========================================
   // LISTA DE ASISTENCIA
