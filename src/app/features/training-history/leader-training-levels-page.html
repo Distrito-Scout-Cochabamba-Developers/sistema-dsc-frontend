@@ -84,16 +84,41 @@
   <span class="block text-xs text-dsc-muted">por {{ level.grantedBy.fullName }}</span>
 </ng-template>
 <ng-template #actionsCell let-level>
-  @if (level.current) {
-    <app-button
-      data-testid="withdraw-level"
-      variant="outline"
-      color="danger"
-      [ariaLabel]="'Retirar ' + level.levelName"
-      (clicked)="startWithdrawal(level)"
-      >Retirar</app-button
-    >
-  }
+  <div class="flex flex-wrap gap-2">
+    @if (level.certificateFileId !== null) {
+      <app-button
+        data-testid="level-certificate"
+        variant="outline"
+        [ariaLabel]="
+          'Descargar certificado de ' +
+          level.levelName +
+          ', registrado el ' +
+          (level.grantedAt | dscDateTime)
+        "
+        [loading]="certificateDownload.fileId() === level.certificateFileId"
+        [disabled]="certificateDownload.fileId() !== null"
+        (clicked)="
+          certificateDownload.start({
+            fileId: level.certificateFileId,
+            levelName: level.levelName,
+          })
+        "
+      >
+        <ng-icon button-icon-left name="lucideDownload" aria-hidden="true" />
+        Certificado
+      </app-button>
+    }
+    @if (canManage() && level.current) {
+      <app-button
+        data-testid="withdraw-level"
+        variant="outline"
+        color="danger"
+        [ariaLabel]="'Retirar ' + level.levelName"
+        (clicked)="startWithdrawal(level)"
+        >Retirar</app-button
+      >
+    }
+  </div>
 </ng-template>
 
 <app-reason-dialog

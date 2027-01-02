@@ -353,6 +353,121 @@ describe('LeaderTrainingLevelsPage', () => {
     });
   });
 
+  describe('certificado', () => {
+    const CERTIFIED: LeaderTrainingLevelDto = { ...CURRENT, certificateFileId: 901 };
+    const CERTIFIED_WITHDRAWN: LeaderTrainingLevelDto = {
+      ...WITHDRAWN,
+      certificateFileId: 900,
+      grantedAt: '2026-12-01T15:00:00Z',
+    };
+
+    let saved: string[];
+
+    beforeEach(() => {
+      saved = [];
+      URL.createObjectURL ??= () => '';
+      URL.revokeObjectURL ??= () => undefined;
+      vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        saved.push(this.download);
+      });
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    function certificateButton(row: HTMLElement): HTMLButtonElement | null {
+      return byTestId('level-certificate', row)?.querySelector('button') ?? null;
+    }
+
+    it('guarda el certificado con el nombre que indica la API', async () => {
+      await open('DISTRICT_SECRETARY', [CERTIFIED]);
+
+      certificateButton(rows()[0]!)!.click();
+      http.expectOne({ method: 'GET', url: '/api/v1/files/901' }).flush(new Blob(['%PDF']), {
+        headers: { 'Content-Disposition': 'attachment; filename=diploma.pdf' },
+      });
+      await settle();
+
+      expect(saved).toEqual(['diploma.pdf']);
+    });
+
+    it('sin nombre en la respuesta usa el del nivel con la extensión de su contenido', async () => {
+      await open('DISTRICT_SECRETARY', [CERTIFIED]);
+
+      certificateButton(rows()[0]!)!.click();
+      http.expectOne('/api/v1/files/901').flush(new Blob(['\x89PNG'], { type: 'image/png' }));
+      await settle();
+
+      expect(saved).toHaveLength(1);
+      expect(saved[0]).toMatch(/IM III\.png$/);
+    });
+
+    it('lo ofrecen los niveles vigentes o retirados que tienen certificado, y solo ellos', async () => {
+      await open('DISTRICT_SECRETARY', [CERTIFIED, CERTIFIED_WITHDRAWN, { ...WITHDRAWN, id: 9 }]);
+
+      expect(rows().map((row) => certificateButton(row) !== null)).toEqual([true, true, false]);
+      expect(byTestId('withdraw-level')).toBeNull();
+    });
+
+    it('el nombre accesible distingue dos registros del mismo nivel', async () => {
+      await open('DISTRICT_SECRETARY', [CERTIFIED, CERTIFIED_WITHDRAWN]);
+
+      const names = rows().map((row) => certificateButton(row)!.getAttribute('aria-label'));
+      expect(names[0]).toContain('IM III');
+      expect(names[1]).toContain('IM III');
+      expect(names[0]).not.toBe(names[1]);
+    });
+
+    it('mientras descarga lo indica y no admite otra descarga', async () => {
+      await open('DISTRICT_SECRETARY', [CERTIFIED, CERTIFIED_WITHDRAWN]);
+      const [first, second] = rows().map((row) => certificateButton(row)!);
+
+      first!.click();
+      first!.click();
+      second!.click();
+      fixture.detectChanges();
+
+      const request = http.expectOne('/api/v1/files/901');
+      expect(first!.getAttribute('aria-busy')).toBe('true');
+      expect(second!.getAttribute('aria-busy')).toBeNull();
+      expect([first!.disabled, second!.disabled]).toEqual([true, true]);
+
+      request.flush(new Blob(['%PDF']));
+      await settle();
+      expect([first!.disabled, second!.disabled]).toEqual([false, false]);
+      expect(saved).toHaveLength(1);
+    });
+
+    it('si falla avisa y permite reintentar', async () => {
+      await open('DISTRICT_SECRETARY', [CERTIFIED]);
+
+      certificateButton(rows()[0]!)!.click();
+      http
+        .expectOne('/api/v1/files/901')
+        .flush(new Blob(['{}']), { status: 404, statusText: 'Not Found' });
+      await settle();
+
+      expect(
+        TestBed.inject(NotificationToastService)
+          .toasts()
+          .map(({ kind }) => kind),
+      ).toEqual(['error']);
+      expect(saved).toEqual([]);
+      expect(certificateButton(rows()[0]!)!.disabled).toBe(false);
+    });
+
+    it('al salir de la pantalla cancela la descarga', async () => {
+      await open('DISTRICT_SECRETARY', [CERTIFIED]);
+      certificateButton(rows()[0]!)!.click();
+
+      fixture.destroy();
+
+      expect(http.expectOne('/api/v1/files/901').cancelled).toBe(true);
+    });
+  });
+
   describe('enlaces', () => {
     it('vuelve al historial del dirigente', async () => {
       await open('DISTRICT_SECRETARY', [CURRENT]);

@@ -121,16 +121,4 @@ export class SubmissionService {
       .delete<void>(apiUrl(`/api/v1/booklets/${bookletId}/incorrect-branch`))
       .pipe(bookletDomainErrors());
   }
-
-  /**
-   * Descarga un archivo de un envío.
-   *
-   * @param fileId - Identificador del archivo (`SubmissionFileDto.fileId`).
-   * @returns Observable con el contenido.
-   */
-  downloadFile(fileId: number): Observable<Blob> {
-    return this.http
-      .get(apiUrl(`/api/v1/files/${fileId}`), { responseType: 'blob' })
-      .pipe(bookletDomainErrors());
-  }
 }

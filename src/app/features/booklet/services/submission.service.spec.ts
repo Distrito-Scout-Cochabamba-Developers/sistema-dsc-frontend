@@ -188,14 +188,4 @@ describe('SubmissionService', () => {
     expect(result.error).toBeUndefined();
     expect(result.values).toHaveLength(1);
   });
-
-  it('descarga un archivo del envío', () => {
-    const content = new Blob(['%PDF']);
-    const result = capture(service.downloadFile(501));
-    const request = http.expectOne({ method: 'GET', url: '/api/v1/files/501' });
-    expect(request.request.responseType).toBe('blob');
-    request.flush(content);
-
-    expect(result.values).toEqual([content]);
-  });
 });

@@ -12,6 +12,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideDownload } from '@ng-icons/lucide';
 import { catchError, map, of, throwError } from 'rxjs';
 
 import { TRAINING_LEVEL_GRANT_ROLES } from '@core/models/auth-roles';
@@ -29,6 +31,7 @@ import {
 import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
 import { DscDatePipe, DscDateTimePipe } from '@shared/pipes/dsc-date.pipe';
 
+import { injectCertificateDownload } from './certificate-download';
 import { TrainingHistoryService } from './services/training-history.service';
 import { TrainingLevelGrantsService } from './services/training-level-grants.service';
 import {
@@ -68,11 +71,13 @@ function isStaleList(error: unknown): boolean {
     DataTable,
     DscDatePipe,
     DscDateTimePipe,
+    NgIcon,
     ReasonDialogComponent,
     RouterLink,
     StateCard,
     StatusBadge,
   ],
+  providers: [provideIcons({ lucideDownload })],
   templateUrl: './leader-training-levels-page.html',
 })
 export class LeaderTrainingLevelsPage {
@@ -120,6 +125,15 @@ export class LeaderTrainingLevelsPage {
     this.auth.hasAnyRole(...TRAINING_LEVEL_GRANT_ROLES),
   );
 
+  /** Quien solo consulta también necesita las acciones si algún nivel tiene certificado. */
+  private readonly hasActions = computed(
+    () =>
+      this.canManage() ||
+      (this.levels() ?? []).some(({ certificateFileId }) => certificateFileId !== null),
+  );
+
+  protected readonly certificateDownload = injectCertificateDownload(this.personId);
+
   protected readonly reasonMaxLength = WITHDRAWAL_REASON_MAX_LENGTH;
 
   protected readonly withdrawing = signal<LeaderTrainingLevelDto | null>(null);
@@ -139,7 +153,7 @@ export class LeaderTrainingLevelsPage {
     { key: 'grantedOn', header: 'Obtenido el', cell: this.grantedOnCell() },
     { key: 'origin', header: 'Origen', cell: this.originCell() },
     { key: 'registration', header: 'Registrado', cell: this.registrationCell() },
-    ...(this.canManage()
+    ...(this.hasActions()
       ? [{ key: 'actions', header: 'Acciones', cell: this.actionsCell(), unlabeledOnMobile: true }]
       : []),
   ]);
