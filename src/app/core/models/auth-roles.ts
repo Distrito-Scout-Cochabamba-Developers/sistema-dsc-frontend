@@ -68,6 +68,12 @@ export const PRIOR_MODULE_REGISTRATION_ROLES = [
   'DISTRICT_TRAINING_MANAGER',
 ] as const satisfies readonly AuthRoleCode[];
 
+/** Roles que registran y retiran niveles de formación a mano (espejo de `TrainingLevelGrantRoles`). */
+export const TRAINING_LEVEL_GRANT_ROLES = [
+  'DISTRICT_TRAINING_MANAGER',
+  'ADULT_RESOURCES_COORDINATOR',
+] as const satisfies readonly AuthRoleCode[];
+
 /**
  * Roles que supervisan cuadernillos y vínculos de asesoría (espejo de
  * `BookletSupervisionRoles` del backend).

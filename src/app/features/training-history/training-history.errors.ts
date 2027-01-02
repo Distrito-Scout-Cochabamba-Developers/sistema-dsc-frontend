@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { problemDetailMessage } from '@core/utils/http-error.utils';
 
+import { WITHDRAWAL_REASON_MAX_LENGTH } from './training-history.models';
+
 /**
  * Error de dominio del historial formativo, traducido desde un Problem Details de la API.
  * Conserva la respuesta HTTP original en `cause`.
@@ -33,7 +35,7 @@ export class TrainingLeaderNotFoundError extends TrainingHistoryError {
 
 /**
  * Acceso denegado (`urn:dsc:authorization:forbidden`, 403): la sesión no puede ver este historial
- * o no puede registrar módulos previos.
+ * o no puede registrar módulos previos ni gestionar niveles.
  */
 export class TrainingHistoryForbiddenError extends TrainingHistoryError {
   /** @param cause - Respuesta HTTP 403. */
@@ -52,7 +54,7 @@ export class CertificateRequiredError extends TrainingHistoryError {
 
 /**
  * El certificado no existe, tiene otro propósito o lo subió otra persona
- * (`urn:dsc:training-history:invalid-certificate`, 400).
+ * (`invalid-certificate` de `training-history` o `training-level`, 400).
  */
 export class InvalidCertificateError extends TrainingHistoryError {
   /** @param cause - Respuesta HTTP 400. */
@@ -61,7 +63,10 @@ export class InvalidCertificateError extends TrainingHistoryError {
   }
 }
 
-/** El certificado ya se usó en otro registro (`urn:dsc:training-history:certificate-already-used`, 409). */
+/**
+ * El certificado ya se usó en otro registro
+ * (`certificate-already-used` de `training-history` o `training-level`, 409).
+ */
 export class CertificateAlreadyUsedError extends TrainingHistoryError {
   /** @param cause - Respuesta HTTP 409. */
   constructor(cause: HttpErrorResponse) {
@@ -104,6 +109,62 @@ export class LeaderSearchTooShortError extends TrainingHistoryError {
   }
 }
 
+/** La fecha de obtención es futura en hora de Bolivia (`urn:dsc:training-level:granted-on-in-future`, 400). */
+export class GrantedOnInFutureError extends TrainingHistoryError {
+  /** @param cause - Respuesta HTTP 400. */
+  constructor(cause: HttpErrorResponse) {
+    super('La fecha de obtención no puede ser futura.', cause);
+  }
+}
+
+/** El nivel no existe o está inactivo (`urn:dsc:training-level:level-not-found`, 400). */
+export class LevelNotFoundError extends TrainingHistoryError {
+  /** @param cause - Respuesta HTTP 400. */
+  constructor(cause: HttpErrorResponse) {
+    super('El nivel seleccionado no existe o está inactivo.', cause);
+  }
+}
+
+/** El dirigente ya tiene vigente ese nivel (`urn:dsc:training-level:already-granted`, 409). */
+export class LevelAlreadyGrantedError extends TrainingHistoryError {
+  /** @param cause - Respuesta HTTP 409. */
+  constructor(cause: HttpErrorResponse) {
+    super('El dirigente ya tiene este nivel.', cause);
+  }
+}
+
+/** Falta el motivo del retiro (`urn:dsc:training-level:withdrawal-reason-required`, 400). */
+export class WithdrawalReasonRequiredError extends TrainingHistoryError {
+  /** @param cause - Respuesta HTTP 400. */
+  constructor(cause: HttpErrorResponse) {
+    super('Indica el motivo del retiro.', cause);
+  }
+}
+
+/** El motivo del retiro supera el máximo (`urn:dsc:training-level:withdrawal-reason-too-long`, 400). */
+export class WithdrawalReasonTooLongError extends TrainingHistoryError {
+  /** @param cause - Respuesta HTTP 400. */
+  constructor(cause: HttpErrorResponse) {
+    super(`El motivo admite hasta ${WITHDRAWAL_REASON_MAX_LENGTH} caracteres.`, cause);
+  }
+}
+
+/** El nivel otorgado no existe o es de otro dirigente (`urn:dsc:training-level:grant-not-found`, 404). */
+export class GrantNotFoundError extends TrainingHistoryError {
+  /** @param cause - Respuesta HTTP 404. */
+  constructor(cause: HttpErrorResponse) {
+    super('No se encontró el nivel otorgado a este dirigente.', cause);
+  }
+}
+
+/** El nivel ya estaba retirado; se conserva el primer retiro (`urn:dsc:training-level:already-withdrawn`, 409). */
+export class LevelAlreadyWithdrawnError extends TrainingHistoryError {
+  /** @param cause - Respuesta HTTP 409. */
+  constructor(cause: HttpErrorResponse) {
+    super('Este nivel ya fue retirado.', cause);
+  }
+}
+
 const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => TrainingHistoryError> =
   new Map([
     ['urn:dsc:training-history:leader-not-found', TrainingLeaderNotFoundError],
@@ -115,6 +176,15 @@ const ERRORS_BY_TYPE: ReadonlyMap<string, new (cause: HttpErrorResponse) => Trai
     ['urn:dsc:training-history:module-not-found', PriorModuleNotFoundError],
     ['urn:dsc:training-history:duplicate-prior-module', DuplicatePriorModuleError],
     ['urn:dsc:training-history:search-too-short', LeaderSearchTooShortError],
+    ['urn:dsc:training-level:granted-on-in-future', GrantedOnInFutureError],
+    ['urn:dsc:training-level:level-not-found', LevelNotFoundError],
+    ['urn:dsc:training-level:already-granted', LevelAlreadyGrantedError],
+    ['urn:dsc:training-level:withdrawal-reason-required', WithdrawalReasonRequiredError],
+    ['urn:dsc:training-level:withdrawal-reason-too-long', WithdrawalReasonTooLongError],
+    ['urn:dsc:training-level:grant-not-found', GrantNotFoundError],
+    ['urn:dsc:training-level:already-withdrawn', LevelAlreadyWithdrawnError],
+    ['urn:dsc:training-level:invalid-certificate', InvalidCertificateError],
+    ['urn:dsc:training-level:certificate-already-used', CertificateAlreadyUsedError],
   ]);
 
 /**

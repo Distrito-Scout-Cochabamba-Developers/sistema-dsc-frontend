@@ -2,6 +2,7 @@
  * Modelos del historial formativo del dirigente.
  * Corresponden a los contratos HTTP de `/api/v1/me/training-history`,
  * `/api/v1/leaders/{personId}/training-history`, `/api/v1/leaders/{personId}/prior-modules`,
+ * `/api/v1/leaders/{personId}/training-levels`, `/api/v1/training-levels`,
  * `/api/v1/training-history/leaders` y `/api/v1/files`.
  */
 
@@ -175,4 +176,67 @@ export interface LeaderSearchResultDto {
   readonly ci: string;
   /** Grupo scout del dirigente, si tiene. */
   readonly groupName: string | null;
+}
+
+/** Longitud máxima del motivo de retiro de un nivel, sin contar espacios de los extremos. */
+export const WITHDRAWAL_REASON_MAX_LENGTH = 255;
+
+/** Datos para registrar a mano un nivel ya obtenido. */
+export interface GrantTrainingLevelDto {
+  /** Código del nivel del catálogo. */
+  readonly levelCode: string;
+  /** Fecha en que se obtuvo (`yyyy-MM-dd`); no puede ser futura en hora de Bolivia. */
+  readonly grantedOn: string;
+  /** Certificado opcional subido antes con el propósito `TRAINING_LEVEL_CERTIFICATE`. */
+  readonly certificateFileId?: number;
+  /** Observaciones opcionales. */
+  readonly notes?: string;
+}
+
+/** Retiro de un nivel otorgado. */
+export interface TrainingLevelWithdrawalDto {
+  /** Motivo del retiro. */
+  readonly reason: string;
+  /** Instante del retiro (ISO-8601 UTC). */
+  readonly withdrawnAt: string;
+  /** Quién lo retiró. */
+  readonly withdrawnBy: PersonRefDto;
+}
+
+/** Nivel otorgado a un dirigente, vigente o retirado. */
+export interface LeaderTrainingLevelDto {
+  /** Identificador del nivel otorgado; identifica el retiro. */
+  readonly id: number;
+  /** Código estable del nivel (p. ej. `PJ_BASIC`). */
+  readonly levelCode: string;
+  /** Nombre visible del nivel. */
+  readonly levelName: string;
+  /** Código de la línea de formación del nivel. */
+  readonly lineCode: string;
+  /** Fecha en que se obtuvo (`yyyy-MM-dd`). */
+  readonly grantedOn: string;
+  /** Instante en que se registró (ISO-8601 UTC). */
+  readonly grantedAt: string;
+  /** Cómo se obtuvo el nivel. */
+  readonly origin: TrainingLevelOrigin;
+  /** Quién lo otorgó. */
+  readonly grantedBy: PersonRefDto;
+  /** Certificado de respaldo; `null` si no se adjuntó. */
+  readonly certificateFileId: number | null;
+  /** `true` si está vigente; `false` si fue retirado. */
+  readonly current: boolean;
+  /** Datos del retiro; `null` si está vigente. */
+  readonly withdrawal: TrainingLevelWithdrawalDto | null;
+}
+
+/** Nivel de formación del catálogo (`GET /api/v1/training-levels`). */
+export interface TrainingLevelCatalogItemDto {
+  /** Código estable del nivel; se envía como `levelCode` al registrarlo. */
+  readonly code: string;
+  /** Nombre visible del nivel. */
+  readonly name: string;
+  /** Código de la línea de formación (`PJ`, `GI`, `AE`). */
+  readonly trainingLineCode: string;
+  /** Indica si el nivel está activo. */
+  readonly isActive: boolean;
 }
