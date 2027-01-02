@@ -75,7 +75,10 @@ test.describe('Corrección de la lista de asistencia en móvil', () => {
     const absentRow = page.getByTestId('attendance-checklist-item').filter({ has: page.locator(ABSENT) });
     const enrollmentId = (await absentRow.getAttribute('data-attendee-id'))!;
     const events = page.getByTestId('audit-timeline-item');
-    const eventsBefore = await events.count();
+    const loaded = page.waitForResponse((response) => response.url().endsWith('/corrections'));
+    await page.reload();
+    const eventsBefore = ((await (await loaded).json()) as unknown[]).length;
+    await expect(events).toHaveCount(eventsBefore);
 
     await test.step('la ausencia pasa a presente y el módulo queda aprobado', async () => {
       await correct(page, enrollmentId, 'Llegó tarde, e2e');

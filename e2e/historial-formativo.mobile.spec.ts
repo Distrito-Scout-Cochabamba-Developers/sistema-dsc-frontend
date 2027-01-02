@@ -11,6 +11,9 @@ import { expect, test } from '@playwright/test';
 
 import { DEMO_PASSWORD, expectNoHorizontalOverflow, signIn } from './support';
 
+/** Cualquier persona que no sea `demo.nuevo`; el rechazo no depende de que exista. */
+const OTHER_LEADER_ID = 1;
+
 const CERTIFICATE = {
   name: 'certificado.pdf',
   mimeType: 'application/pdf',
@@ -88,7 +91,7 @@ test.describe('Historial formativo en móvil', () => {
       requested ||= /\/leaders\/\d+\/training-history/.test(request.url());
     });
     await signIn(page, 'demo.nuevo', DEMO_PASSWORD!, '/formacion/historial');
-    await page.goto('/formacion/dirigentes/16/historial');
+    await page.goto(`/formacion/dirigentes/${OTHER_LEADER_ID}/historial`);
 
     await expect(page).not.toHaveURL(/\/formacion\/dirigentes/);
     await expect(page.getByTestId('history-leader')).toHaveCount(0);
