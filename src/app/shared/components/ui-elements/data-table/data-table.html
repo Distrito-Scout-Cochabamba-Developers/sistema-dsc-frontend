@@ -3,31 +3,129 @@
 } @else if (rows().length === 0) {
   <app-empty-state [title]="emptyTitle()" [description]="emptyDescription()" />
 } @else {
+  @if (sortOptions().length > 0) {
+    <div
+      data-testid="data-table-mobile-sort"
+      role="group"
+      [attr.aria-label]="'Orden de ' + caption()"
+      class="mb-3 flex items-end gap-2 md:hidden"
+    >
+      <app-select
+        class="min-w-0 flex-1"
+        [inputId]="sortSelectId"
+        label="Ordenar por"
+        placeholder="Sin ordenar"
+        [options]="sortOptions()"
+        [value]="sort()?.key ?? ''"
+        (valueChange)="sortBy($event)"
+      />
+      <app-button
+        class="shrink-0 [&>button]:min-h-11"
+        variant="outline"
+        [disabled]="sort() === null"
+        [label]="sort()?.direction === 'desc' ? 'Descendente' : 'Ascendente'"
+        (clicked)="sortBy(sort()!.key)"
+      >
+        <ng-icon
+          button-icon-left
+          [name]="sort()?.direction === 'desc' ? 'lucideArrowDown' : 'lucideArrowUp'"
+          aria-hidden="true"
+        />
+      </app-button>
+    </div>
+  }
   <!-- `relative` contiene los `sr-only` de las celdas dentro del scroll. -->
-  <div class="relative overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background md:overflow-x-auto">
+  <div
+    class="relative overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background md:overflow-x-auto"
+  >
     <table role="table" class="block w-full border-collapse text-left text-sm md:table">
-      <caption class="sr-only">{{ caption() }}</caption>
+      <caption class="sr-only">
+        {{
+          caption()
+        }}
+      </caption>
       <thead
         role="rowgroup"
         class="hidden border-b border-dsc-border bg-dsc-soft/60 text-xs tracking-wide text-dsc-dark uppercase md:table-header-group"
       >
         <tr role="row">
+          @if (selectable()) {
+            <th role="columnheader" scope="col" class="w-px py-3 pl-4">
+              <span class="sr-only">Selección</span>
+            </th>
+          }
           @for (column of columns(); track column.key) {
+            @let direction = directionOf(column.key);
             <th
               role="columnheader"
               scope="col"
               class="px-4 py-3 align-bottom font-semibold"
               [class.text-right]="column.align === 'end'"
               [class]="column.pinned ? pinnedHeaderClass : ''"
+              [attr.data-sort-column]="column.sortable ? column.key : null"
+              [attr.aria-sort]="
+                !column.sortable
+                  ? null
+                  : direction === 'asc'
+                    ? 'ascending'
+                    : direction === 'desc'
+                      ? 'descending'
+                      : 'none'
+              "
             >
-              {{ column.header }}
+              @if (column.sortable) {
+                <button
+                  type="button"
+                  class="-mx-2 -my-1 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-left font-semibold tracking-wide uppercase hover:bg-dsc-primary/15 focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:outline-none"
+                  (click)="sortBy(column.key)"
+                >
+                  {{ column.header }}
+                  <ng-icon
+                    class="shrink-0"
+                    [class.opacity-60]="direction === null"
+                    [name]="
+                      direction === 'asc'
+                        ? 'lucideArrowUp'
+                        : direction === 'desc'
+                          ? 'lucideArrowDown'
+                          : 'lucideArrowUpDown'
+                    "
+                    aria-hidden="true"
+                  />
+                </button>
+              } @else {
+                {{ column.header }}
+              }
             </th>
           }
         </tr>
       </thead>
       <tbody role="rowgroup" class="block divide-y divide-dsc-border md:table-row-group">
-        @for (row of rows(); track trackBy()(row)) {
-          <tr data-testid="data-table-row" role="row" class="block px-4 py-3 md:table-row md:p-0">
+        @for (row of visibleRows(); track trackBy()(row)) {
+          @let selected = selectable() && selectedKeys().has(trackBy()(row));
+          <tr
+            data-testid="data-table-row"
+            role="row"
+            class="block px-4 py-3 md:table-row md:p-0"
+            [class.bg-dsc-soft]="selected"
+          >
+            @if (selectable()) {
+              <td role="cell" class="block align-top md:table-cell md:w-px md:py-2 md:pl-4">
+                <label
+                  class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-dsc-text md:size-7 md:min-h-0 md:justify-center"
+                >
+                  <input
+                    type="checkbox"
+                    class="size-5 shrink-0 cursor-pointer accent-dsc-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dsc-primary md:size-4"
+                    [checked]="selected"
+                    (change)="toggleRow(row)"
+                  />
+                  <span class="min-w-0 wrap-break-word md:sr-only"
+                    >Seleccionar {{ labelOf(row) }}</span
+                  >
+                </label>
+              </td>
+            }
             @for (column of columns(); track column.key) {
               <td
                 role="cell"
@@ -35,6 +133,8 @@
                 [attr.data-label]="column.header"
                 class="flex items-start justify-between gap-4 py-1.5 align-top before:shrink-0 before:text-xs before:font-semibold before:tracking-wide before:text-dsc-muted before:uppercase before:content-[attr(data-label)] md:table-cell md:px-4 md:py-3 md:before:content-none"
                 [class]="column.pinned ? pinnedCellClass : ''"
+                [class.md:bg-dsc-background]="column.pinned && !selected"
+                [class.md:bg-dsc-soft]="column.pinned && selected"
                 [class.before:hidden]="column.unlabeledOnMobile"
               >
                 <div

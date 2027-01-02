@@ -105,6 +105,87 @@
     </app-card>
   </section>
 
+  <!-- ESTADOS DE DOMINIO -->
+  <section class="space-y-4">
+    <div>
+      <h2 class="text-lg font-semibold text-dsc-text">Estados de dominio</h2>
+      <p class="mt-1 text-sm text-dsc-muted">
+        Cada código de <code>app-status-badge</code> con su etiqueta y color únicos.
+      </p>
+    </div>
+
+    <app-card title="app-status-badge">
+      <ul
+        data-testid="status-badge-catalog"
+        class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        @for (code of statusCodes; track code) {
+          <li class="flex min-w-0 flex-col items-start gap-1">
+            <app-status-badge [status]="code" />
+            <code class="text-xs text-dsc-muted">{{ code }}</code>
+          </li>
+        }
+      </ul>
+    </app-card>
+  </section>
+
+  <!-- TABLA DE DATOS -->
+  <section class="space-y-4">
+    <div>
+      <h2 class="text-lg font-semibold text-dsc-text">Tabla de datos</h2>
+      <p class="mt-1 text-sm text-dsc-muted">
+        Orden por columna y selección de filas; en móvil, cada fila es una tarjeta.
+      </p>
+    </div>
+
+    <app-data-table
+      data-testid="data-table-example"
+      caption="Módulos de ejemplo"
+      [columns]="moduleColumns()"
+      [rows]="moduleRows"
+      [trackBy]="trackModule"
+      [selectable]="true"
+      (sortChange)="lastSort.set($event)"
+      (selectionChange)="selectedModules.set($event)"
+    />
+
+    <dl class="space-y-1 text-sm text-dsc-text" aria-live="polite">
+      <div class="flex flex-wrap gap-x-2">
+        <dt class="font-semibold"><code>sortChange</code></dt>
+        <dd data-testid="data-table-sort-event">
+          @if (lastSort(); as sort) {
+            {{ sort.key }}, {{ sort.direction }}
+          } @else {
+            Sin eventos
+          }
+        </dd>
+      </div>
+      <div class="flex flex-wrap gap-x-2">
+        <dt class="font-semibold"><code>selectionChange</code></dt>
+        <dd data-testid="data-table-selection-event">{{ selectedNames() || 'Ninguna fila' }}</dd>
+      </div>
+    </dl>
+
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <app-data-table
+        caption="Ejemplo vacío"
+        emptyTitle="Sin módulos"
+        emptyDescription="Cuando haya módulos, aparecerán aquí."
+        [columns]="moduleColumns()"
+        [rows]="[]"
+      />
+      <app-data-table
+        caption="Ejemplo en carga"
+        [columns]="moduleColumns()"
+        [rows]="[]"
+        [loading]="true"
+      />
+    </div>
+
+    <ng-template #dateCell let-row>{{ (row.date | dscDate) || 'Sin fecha' }}</ng-template>
+    <ng-template #statusCell let-row><app-status-badge [status]="row.status" /></ng-template>
+  </section>
+
   <!-- AVATARS -->
   <section class="space-y-4">
     <div>
