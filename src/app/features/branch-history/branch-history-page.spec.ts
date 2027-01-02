@@ -78,7 +78,7 @@ describe('BranchHistoryPage', () => {
   }
 
   function rows(): HTMLTableRowElement[] {
-    return Array.from(root.querySelectorAll<HTMLTableRowElement>('tbody tr'));
+    return Array.from(root.querySelectorAll<HTMLTableRowElement>('[data-testid="data-table-row"]'));
   }
 
   function cellTexts(row: HTMLTableRowElement): string[] {
@@ -114,6 +114,12 @@ describe('BranchHistoryPage', () => {
     );
   }
 
+  function statuses(element: Element): (string | null)[] {
+    return Array.from(element.querySelectorAll('[data-testid="status-badge"]')).map((badge) =>
+      badge.getAttribute('data-status'),
+    );
+  }
+
   it('marca el registro actual y el principal, y destaca la rama actual', async () => {
     await load(history);
 
@@ -121,10 +127,10 @@ describe('BranchHistoryPage', () => {
       'Exploradores',
     );
     const [current, closed] = rows();
-    expect(current!.getAttribute('data-current-branch')).toBe('true');
-    expect(current!.querySelectorAll('app-badge')).toHaveLength(2);
-    expect(closed!.getAttribute('data-current-branch')).toBeNull();
-    expect(closed!.querySelectorAll('app-badge')).toHaveLength(0);
+    expect(current!.getAttribute('aria-current')).toBe('true');
+    expect(statuses(current!)).toEqual(['CURRENT', 'PRIMARY']);
+    expect(closed!.getAttribute('aria-current')).toBeNull();
+    expect(statuses(closed!)).toEqual([]);
   });
 
   it('sin registro principal vigente lo indica en lugar de una rama actual', async () => {
@@ -141,7 +147,7 @@ describe('BranchHistoryPage', () => {
     const empty = root.querySelector('[data-testid="empty-state"]')!;
     expect(root.querySelector('table')).toBeNull();
 
-    buttonsIn(empty, 'add-first-record')[0]!.click();
+    buttonsIn(empty, 'empty-state-action')[0]!.click();
     expect(fixture.componentInstance.dialogRequest()).toEqual({ mode: 'create' });
     fixture.detectChanges();
     flushCatalogs();

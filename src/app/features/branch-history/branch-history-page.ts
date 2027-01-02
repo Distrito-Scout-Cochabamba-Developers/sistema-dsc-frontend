@@ -3,9 +3,11 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  TemplateRef,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -13,8 +15,14 @@ import { NotificationToastService } from '@core/services/notification-toast.serv
 import { onSameUrlNavigation } from '@core/utils/refreshable-resource';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
-import { BadgeComponent } from '@shared/components/ui-elements/badge/badge.component';
-import { CardComponent } from '@shared/components/ui-elements/card/card.component';
+import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
+import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
+import {
+  DataTable,
+  type DataTableCellContext,
+  type DataTableColumn,
+} from '@shared/components/ui-elements/data-table/data-table';
+import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 
 import {
@@ -31,6 +39,8 @@ const SUCCESS_MESSAGES: Record<BranchRecordDialogMode, string> = {
   edit: 'Registro actualizado.',
   close: 'Registro cerrado. Si cambiaste de rama, agrega el nuevo registro.',
 };
+
+type RecordCell = TemplateRef<DataTableCellContext<BranchRecordDto>>;
 
 /** Solicitud de apertura del diálogo de registro (#212). */
 export interface BranchRecordDialogRequest {
@@ -51,13 +61,44 @@ export interface BranchRecordDialogRequest {
 @Component({
   selector: 'app-branch-history-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, BadgeComponent, BranchRecordDialog, CardComponent, DscDatePipe],
+  imports: [
+    BranchRecordDialog,
+    ButtonComponent,
+    DataTable,
+    DscDatePipe,
+    EmptyStateComponent,
+    SkeletonComponent,
+    StatusBadge,
+  ],
   templateUrl: './branch-history-page.html',
 })
 export class BranchHistoryPage implements OnInit {
   private readonly service = inject(BranchHistoryService);
   private readonly toasts = inject(NotificationToastService);
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly groupCell = viewChild.required<RecordCell>('groupCell');
+  private readonly startCell = viewChild.required<RecordCell>('startCell');
+  private readonly endCell = viewChild.required<RecordCell>('endCell');
+  private readonly statusCell = viewChild.required<RecordCell>('statusCell');
+  private readonly actionsCell = viewChild.required<RecordCell>('actionsCell');
+
+  protected readonly columns = computed<readonly DataTableColumn<BranchRecordDto>[]>(() => [
+    { key: 'scoutGroupName', header: 'Grupo scout', cell: this.groupCell() },
+    { key: 'branchName', header: 'Rama' },
+    { key: 'positionName', header: 'Cargo' },
+    { key: 'startDate', header: 'Inicio', cell: this.startCell() },
+    { key: 'endDate', header: 'Fin', cell: this.endCell() },
+    { key: 'status', header: 'Estado', cell: this.statusCell() },
+    {
+      key: 'actions',
+      header: 'Acciones',
+      cell: this.actionsCell(),
+      align: 'end',
+      pinned: true,
+      unlabeledOnMobile: true,
+    },
+  ]);
 
   /** Historial cargado; `null` hasta la primera respuesta. */
   protected readonly history = signal<BranchHistoryDto | null>(null);
@@ -139,7 +180,8 @@ export class BranchHistoryPage implements OnInit {
   }
 
   /** Indica si el registro define la rama actual (principal y vigente). */
-  protected isCurrentPrimary(record: BranchRecordDto): boolean {
-    return record.isCurrent && record.isPrimary;
-  }
+  protected readonly isCurrentPrimary = (record: BranchRecordDto): boolean =>
+    record.isCurrent && record.isPrimary;
+
+  protected readonly trackRecord = (record: BranchRecordDto): number => record.id;
 }

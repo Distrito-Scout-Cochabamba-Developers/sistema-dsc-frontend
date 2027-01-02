@@ -30,28 +30,16 @@
   }
 
   @if (loading() && !history()) {
-    <div
-      role="status"
-      aria-label="Cargando tu historial"
-      class="h-40 animate-pulse rounded-2xl bg-dsc-background motion-reduce:animate-none"
-    ></div>
+    <app-skeleton [lines]="4" label="Cargando tu historial" />
   } @else if (history()) {
     @if (records().length === 0) {
-      <section
-        data-testid="empty-state"
-        class="rounded-2xl border border-dashed border-dsc-border bg-dsc-background p-8 text-center"
-      >
-        <h2 class="m-0 text-lg font-bold text-dsc-text">Aún no registras situación actual</h2>
-        <p class="mx-auto mt-2 mb-0 max-w-md text-sm text-dsc-muted">
-          Registra el grupo scout, la rama y el cargo que tienes hoy para que el distrito conozca tu
-          situación actual.
-        </p>
-        <div class="mt-5 flex justify-center">
-          <app-button data-testid="add-first-record" (clicked)="openDialog('create')"
-            >Registrar situación actual</app-button
-          >
-        </div>
-      </section>
+      <app-empty-state
+        icon="users"
+        title="Aún no registras situación actual"
+        description="Registra el grupo scout, la rama y el cargo que tienes hoy para que el distrito conozca tu situación actual."
+        actionLabel="Registrar situación actual"
+        (action)="openDialog('create')"
+      />
     } @else {
       <div data-testid="current-branch" class="rounded-2xl border border-dsc-primary/30 bg-dsc-soft/60 p-5">
         <p class="m-0 text-xs font-semibold tracking-wide text-dsc-dark uppercase">Rama actual</p>
@@ -62,108 +50,14 @@
         }
       </div>
 
-      <!-- TODO(#184): migrar a app-data-table. -->
-      <app-card variant="default" padding="none">
-        <div class="relative md:overflow-x-auto">
-          <table class="block w-full border-collapse text-left text-sm md:table">
-            <caption class="sr-only">
-              Registros de mi historial de rama
-            </caption>
-            <thead
-              class="hidden border-b border-dsc-border bg-dsc-soft/60 text-xs tracking-wide text-dsc-dark uppercase md:table-header-group"
-            >
-              <tr>
-                <th scope="col" class="px-4 py-3 font-semibold">Grupo scout</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Rama</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Cargo</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Inicio</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Fin</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Estado</th>
-                <th scope="col" class="px-4 py-3 font-semibold">
-                  <span class="sr-only">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody class="block md:table-row-group">
-              @for (record of records(); track record.id) {
-                <tr
-                  class="block border-b border-dsc-border py-2 last:border-b-0 md:table-row md:py-0"
-                  [class.bg-dsc-soft]="isCurrentPrimary(record)"
-                  [attr.data-current-branch]="isCurrentPrimary(record) ? 'true' : null"
-                >
-                  <td
-                    data-label="Grupo scout"
-                    class="block font-medium text-dsc-text md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-dsc-muted before:content-[attr(data-label)] md:before:content-none"
-                  >
-                    {{ record.scoutGroupName }}
-                  </td>
-                  <td
-                    data-label="Rama"
-                    class="block md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-dsc-muted before:content-[attr(data-label)] md:before:content-none"
-                  >
-                    {{ record.branchName }}
-                  </td>
-                  <td
-                    data-label="Cargo"
-                    class="block md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-dsc-muted before:content-[attr(data-label)] md:before:content-none"
-                  >
-                    {{ record.positionName }}
-                  </td>
-                  <td
-                    data-label="Inicio"
-                    class="block whitespace-nowrap tabular-nums md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-dsc-muted before:content-[attr(data-label)] md:before:content-none"
-                  >
-                    {{ record.startDate | dscDate }}
-                  </td>
-                  <td
-                    data-label="Fin"
-                    class="block whitespace-nowrap tabular-nums md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-dsc-muted before:content-[attr(data-label)] md:before:content-none"
-                  >
-                    {{ record.endDate ? (record.endDate | dscDate) : 'Vigente' }}
-                  </td>
-                  <td
-                    data-label="Estado"
-                    class="block md:table-cell px-4 py-1 md:py-3 before:mr-2 before:font-semibold before:text-dsc-muted before:content-[attr(data-label)] md:before:content-none"
-                  >
-                    <!-- TODO(#187): migrar a app-status-badge. -->
-                    <div class="inline-flex flex-wrap gap-1.5">
-                      @if (record.isCurrent) {
-                        <app-badge size="sm" color="success">Actual</app-badge>
-                      }
-                      @if (record.isPrimary) {
-                        <app-badge size="sm" color="primary">Principal</app-badge>
-                      }
-                    </div>
-                  </td>
-                  <td
-                    class="block px-4 py-1 md:table-cell md:py-3 md:text-right md:whitespace-nowrap"
-                  >
-                    <div class="flex flex-nowrap items-center gap-1 md:justify-end">
-                      <app-button
-                        data-testid="edit-record"
-                        variant="text"
-                        size="sm"
-                        (clicked)="openDialog('edit', record)"
-                        >Editar</app-button
-                      >
-                      @if (record.isCurrent) {
-                        <app-button
-                          data-testid="close-record"
-                          variant="text"
-                          color="danger"
-                          size="sm"
-                          (clicked)="openDialog('close', record)"
-                          >Cerrar</app-button
-                        >
-                      }
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </app-card>
+      <app-data-table
+        data-testid="branch-records"
+        caption="Registros de mi historial de rama"
+        [columns]="columns()"
+        [rows]="records()"
+        [trackBy]="trackRecord"
+        [isCurrent]="isCurrentPrimary"
+      />
     }
   }
 
@@ -176,3 +70,42 @@
     />
   }
 </section>
+
+<ng-template #groupCell let-record>
+  <span class="font-medium text-dsc-text">{{ record.scoutGroupName }}</span>
+</ng-template>
+<ng-template #startCell let-record>
+  <span class="whitespace-nowrap tabular-nums">{{ record.startDate | dscDate }}</span>
+</ng-template>
+<ng-template #endCell let-record>
+  <span class="whitespace-nowrap tabular-nums">{{
+    record.endDate ? (record.endDate | dscDate) : 'Vigente'
+  }}</span>
+</ng-template>
+<ng-template #statusCell let-record>
+  <span class="inline-flex flex-wrap gap-1.5">
+    @if (record.isCurrent) {
+      <app-status-badge status="CURRENT" />
+    }
+    @if (record.isPrimary) {
+      <app-status-badge status="PRIMARY" />
+    }
+  </span>
+</ng-template>
+<ng-template #actionsCell let-record>
+  <div class="flex items-center gap-1 md:justify-end">
+    <app-button data-testid="edit-record" variant="text" size="sm" (clicked)="openDialog('edit', record)"
+      >Editar</app-button
+    >
+    @if (record.isCurrent) {
+      <app-button
+        data-testid="close-record"
+        variant="text"
+        color="danger"
+        size="sm"
+        (clicked)="openDialog('close', record)"
+        >Cerrar</app-button
+      >
+    }
+  </div>
+</ng-template>

@@ -19,6 +19,7 @@ interface Row {
       [rows]="rows()"
       [loading]="loading()"
       [trackBy]="trackById"
+      [isCurrent]="isCurrent"
     />
     <ng-template #scoreCell let-row>
       <strong data-testid="score-cell">{{ row.score * 10 }}</strong>
@@ -34,6 +35,7 @@ class HostComponent {
   readonly rows = signal<readonly Row[]>([]);
   readonly loading = signal(false);
   readonly trackById = (row: Row): number => row.id;
+  readonly isCurrent = (row: Row): boolean => row.id === 2;
 }
 
 describe('DataTable', () => {
@@ -54,6 +56,16 @@ describe('DataTable', () => {
     const rows = root.querySelectorAll('[data-testid="data-table-row"]');
     expect(rows).toHaveLength(2);
     expect(rows[1]!.querySelector('[data-column="name"]')?.textContent).toContain('Luis');
+  });
+
+  it('señala la fila actual y solo esa', () => {
+    const root = render([
+      { id: 1, name: 'Ana', score: 3 },
+      { id: 2, name: 'Luis', score: 5 },
+    ]);
+
+    const rows = Array.from(root.querySelectorAll('[data-testid="data-table-row"]'));
+    expect(rows.map((row) => row.getAttribute('aria-current'))).toEqual([null, 'true']);
   });
 
   it('usa la plantilla de celda de la columna cuando existe', () => {

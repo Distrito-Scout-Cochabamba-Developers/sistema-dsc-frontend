@@ -37,7 +37,10 @@ export type StatusBadgeCode =
   | 'UPCOMING'
   | 'DUE_SOON'
   | 'OVERDUE'
-  | 'MET';
+  | 'MET'
+  // Historial de grupo, rama y cargo (BranchRecord.isCurrent, isPrimary)
+  | 'CURRENT'
+  | 'PRIMARY';
 
 /** Etiqueta y color de un estado de dominio. */
 export interface StatusBadgeAppearance {
@@ -90,4 +93,8 @@ export const STATUS_BADGE_MAP: Readonly<Record<StatusBadgeCode, StatusBadgeAppea
   DUE_SOON: { label: 'Por vencer', color: 'warning' },
   OVERDUE: { label: 'Vencida', color: 'danger' },
   MET: { label: 'Cumplida', color: 'success' },
+
+  // Historial de grupo, rama y cargo
+  CURRENT: { label: 'Actual', color: 'success' },
+  PRIMARY: { label: 'Principal', color: 'primary' },
 };

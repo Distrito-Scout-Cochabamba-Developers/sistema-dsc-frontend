@@ -131,13 +131,13 @@ describe('Historia 3.2: historial de grupo, rama y cargo', () => {
   }
 
   function highlightedRows(): string[] {
-    return Array.from(root.querySelectorAll('tbody tr[data-current-branch="true"]')).map(
+    return Array.from(root.querySelectorAll('[data-testid="data-table-row"][aria-current="true"]')).map(
       (row) => row.querySelectorAll('td')[1]?.textContent?.trim() ?? '',
     );
   }
 
   function row(branchName: string): HTMLTableRowElement {
-    const found = Array.from(root.querySelectorAll<HTMLTableRowElement>('tbody tr')).find(
+    const found = Array.from(root.querySelectorAll<HTMLTableRowElement>('[data-testid="data-table-row"]')).find(
       (candidate) => candidate.querySelectorAll('td')[1]?.textContent?.trim() === branchName,
     );
     expect(found, `fila de ${branchName}`).toBeDefined();
@@ -158,7 +158,7 @@ describe('Historia 3.2: historial de grupo, rama y cargo', () => {
     await openPage({ currentBranch: null, records: [] });
     expect(root.querySelector('[data-testid="empty-state"]')).not.toBeNull();
 
-    click('add-first-record');
+    click('empty-state-action');
     flushCatalogs();
     fillRecord('SCOUTS', '2020-03-01');
     await submitDialog();

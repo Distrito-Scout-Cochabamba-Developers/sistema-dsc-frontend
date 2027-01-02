@@ -66,6 +66,9 @@ describe('StatusBadge', () => {
       'DUE_SOON',
       'OVERDUE',
       'MET',
+      // BranchRecord.isCurrent & isPrimary
+      'CURRENT',
+      'PRIMARY',
     ];
 
     for (const code of contractCodes) {

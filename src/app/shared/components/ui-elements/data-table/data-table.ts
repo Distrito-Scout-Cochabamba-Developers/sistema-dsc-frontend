@@ -109,6 +109,9 @@ export class DataTable<T> {
   /** Texto opcional del estado vacío. */
   readonly emptyDescription = input<string>();
 
+  /** Indica la fila vigente: se resalta y lleva `aria-current`. */
+  readonly isCurrent = input<(row: T) => boolean>();
+
   /** Añade una casilla por fila para seleccionar varias. */
   readonly selectable = input(false);
 

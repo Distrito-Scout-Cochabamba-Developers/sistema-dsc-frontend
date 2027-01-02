@@ -102,12 +102,15 @@
       </thead>
       <tbody role="rowgroup" class="block divide-y divide-dsc-border md:table-row-group">
         @for (row of visibleRows(); track trackBy()(row)) {
+          @let current = isCurrent()?.(row) ?? false;
           @let selected = selectable() && selectedKeys().has(trackBy()(row));
+          @let highlighted = current || selected;
           <tr
             data-testid="data-table-row"
             role="row"
             class="block px-4 py-3 md:table-row md:p-0"
-            [class.bg-dsc-soft]="selected"
+            [class.bg-dsc-soft]="highlighted"
+            [attr.aria-current]="current || null"
           >
             @if (selectable()) {
               <td role="cell" class="block align-top md:table-cell md:w-px md:py-2 md:pl-4">
@@ -133,10 +136,10 @@
                 [attr.data-label]="column.header"
                 class="flex items-start justify-between gap-4 py-1.5 align-top before:shrink-0 before:text-xs before:font-semibold before:tracking-wide before:uppercase before:content-[attr(data-label)] md:table-cell md:px-4 md:py-3 md:before:content-none"
                 [class]="column.pinned ? pinnedCellClass : ''"
-                [class.md:bg-dsc-background]="column.pinned && !selected"
-                [class.md:bg-dsc-soft]="column.pinned && selected"
-                [class.before:text-dsc-muted]="!selected"
-                [class.before:text-dsc-text]="selected"
+                [class.md:bg-dsc-background]="column.pinned && !highlighted"
+                [class.md:bg-dsc-soft]="column.pinned && highlighted"
+                [class.before:text-dsc-muted]="!highlighted"
+                [class.before:text-dsc-text]="highlighted"
                 [class.before:hidden]="column.unlabeledOnMobile"
               >
                 <div

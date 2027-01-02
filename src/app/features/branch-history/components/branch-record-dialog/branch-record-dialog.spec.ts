@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { pressEnter, pressEscape } from '@shared/components/overlays/dialog/dialog.testing';
 import { nativeDateInput, typeDate } from '@shared/components/form-controls/date-picker/date-picker.testing';
 
 import type { BranchRecordDto } from '../../branch-history.models';
@@ -329,6 +330,91 @@ describe('BranchRecordDialog', () => {
     root(fixture).querySelector<HTMLButtonElement>('[data-testid="cancel"] button')!.click();
 
     expect(host.closedCount()).toBe(1);
+  });
+
+  describe('ventana compartida', () => {
+    function dialog(fixture: ComponentFixture<TestHost>): HTMLDialogElement {
+      return root(fixture).querySelector('dialog')!;
+    }
+
+    function fillValid(fixture: ComponentFixture<TestHost>): void {
+      choose(fixture, 'branch-record-group', '1');
+      choose(fixture, 'branch-record-branch', 'CUBS');
+      choose(fixture, 'branch-record-position', '4');
+      enterDate(fixture, 'branch-record-start', '2024-03-01');
+    }
+
+    it.each([
+      ['Escape', (element: HTMLDialogElement) => pressEscape(element)],
+      [
+        'la X',
+        (element: HTMLDialogElement) =>
+          element.querySelector<HTMLButtonElement>('[data-testid="dialog-close"]')!.click(),
+      ],
+    ])('%s cierra una sola vez sin guardar', async (_, close) => {
+      const { fixture, host } = setup('edit', CURRENT_RECORD);
+
+      close(dialog(fixture));
+      await fixture.whenStable();
+
+      expect(host.closedCount()).toBe(1);
+      expect(host.saved()).toBeNull();
+    });
+
+    it.each([
+      [
+        'el botón del pie',
+        (fixture: ComponentFixture<TestHost>) =>
+          root(fixture).querySelector<HTMLButtonElement>('[data-testid="save"] button')!.click(),
+      ],
+      [
+        'Enter en una fecha',
+        (fixture: ComponentFixture<TestHost>) =>
+          pressEnter(root(fixture).querySelector<HTMLInputElement>('input#branch-record-start')!),
+      ],
+    ])('%s envía el formulario', async (_, send) => {
+      const { fixture, http } = setup();
+      document.body.appendChild(fixture.nativeElement);
+      fillValid(fixture);
+
+      send(fixture);
+      await fixture.whenStable();
+
+      http.expectOne('/api/v1/me/branch-history').flush(CURRENT_RECORD);
+    });
+
+    it.each([
+      ['create', null, 'branch-record-group'],
+      ['close', CURRENT_RECORD, 'branch-record-end'],
+    ] as const)('al abrir en modo %s enfoca el primer campo', (mode, record, inputId) => {
+      TestBed.configureTestingModule({
+        providers: [provideHttpClient(), provideHttpClientTesting()],
+      });
+      const fixture = TestBed.createComponent(TestHost);
+      document.body.appendChild(fixture.nativeElement);
+      fixture.componentInstance.mode.set(mode);
+      fixture.componentInstance.record.set(record);
+      fixture.detectChanges();
+      flushCatalogs(TestBed.inject(HttpTestingController));
+
+      expect(document.activeElement?.id).toBe(inputId);
+    });
+
+    it('mientras guarda no envía otra vez ni se cierra', async () => {
+      const { fixture, http, host } = setup();
+      fillValid(fixture);
+
+      const form = root(fixture).querySelector('form')!;
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+      await fixture.whenStable();
+      const request = http.expectOne('/api/v1/me/branch-history');
+      fixture.detectChanges();
+      pressEscape(dialog(fixture));
+
+      expect(host.closedCount()).toBe(0);
+      request.flush(CURRENT_RECORD);
+    });
   });
 
   describe('validación de fechas', () => {

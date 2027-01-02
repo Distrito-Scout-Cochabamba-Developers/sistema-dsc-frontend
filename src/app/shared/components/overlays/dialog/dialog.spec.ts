@@ -58,7 +58,10 @@ class ConditionalHost {
     <app-dialog [open]="open()">
       <h2 dialog-header>Título</h2>
       <p data-testid="text">Texto</p>
-      <div dialog-initial-focus><input data-testid="marked-field" /></div>
+      <div dialog-initial-focus>
+        <input tabindex="-1" aria-hidden="true" />
+        <input data-testid="marked-field" />
+      </div>
     </app-dialog>
   `,
 })

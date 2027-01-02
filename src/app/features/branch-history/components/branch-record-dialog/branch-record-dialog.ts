@@ -1,8 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  ElementRef,
   computed,
   effect,
   inject,
@@ -10,7 +8,6 @@ import {
   output,
   signal,
   untracked,
-  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { type FieldState, FormField, form, required, submit } from '@angular/forms/signals';
@@ -23,6 +20,8 @@ import {
   SelectComponent,
   type SelectOption,
 } from '@shared/components/form-controls/select/select.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
+import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 import { boliviaToday } from '@shared/utils/bolivia-today';
 import { endNotBeforeStart } from '@shared/utils/end-not-before-start.validator';
@@ -66,7 +65,6 @@ const EMPTY_MODEL: BranchRecordFormModel = {
   isPrimary: true,
 };
 
-// TODO(#179): migrar el `<dialog>` local a `app-dialog`.
 /**
  * Diálogo para agregar, corregir o cerrar un registro del historial de rama propio.
  *
@@ -83,19 +81,16 @@ const EMPTY_MODEL: BranchRecordFormModel = {
     ButtonComponent,
     CheckboxComponent,
     DatePickerComponent,
+    DialogComponent,
     DscDatePipe,
+    ErrorNotice,
     SelectComponent,
   ],
   templateUrl: './branch-record-dialog.html',
-  styles: `
-    :host {
-      display: contents;
-    }
-  `,
+  host: { class: 'contents' },
 })
 export class BranchRecordDialog {
   private readonly service = inject(BranchHistoryService);
-  private readonly destroyRef = inject(DestroyRef);
 
   /** Acción a realizar. */
   readonly mode = input<BranchRecordDialogMode>('create');
@@ -106,10 +101,8 @@ export class BranchRecordDialog {
   /** La API confirmó la acción; la página muestra el aviso de éxito y recarga. */
   readonly saved = output<BranchRecordSaved>();
 
-  /** Cierre sin guardar (cancelar, backdrop o Escape). */
+  /** Cierre sin guardar (cancelar, X, fondo o Escape). */
   readonly closed = output<void>();
-
-  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly scoutGroupOptions = toOptions(this.service.listScoutGroups(), (item) => ({
     value: String(item.id),
@@ -166,8 +159,6 @@ export class BranchRecordDialog {
   protected readonly title = computed(() => TITLES[this.mode()]);
 
   constructor() {
-    this.destroyRef.onDestroy(() => document.body.style.removeProperty('overflow'));
-
     effect(() => {
       const record = this.mode() === 'create' ? null : this.record();
       untracked(() => {
@@ -177,22 +168,6 @@ export class BranchRecordDialog {
         this.recordForm().reset();
       });
     });
-
-    effect(() => {
-      const el = this.dialog()?.nativeElement;
-      if (!el) {
-        return;
-      }
-      document.body.style.overflow = 'hidden';
-      if (!el.open && typeof el.showModal === 'function') {
-        el.showModal();
-      }
-    });
-  }
-
-  /** El usuario cerró el diálogo nativo. */
-  protected onNativeClose(): void {
-    this.closed.emit();
   }
 
   /**
@@ -202,6 +177,9 @@ export class BranchRecordDialog {
    */
   protected onSubmit(event: Event): void {
     event.preventDefault();
+    if (this.submitting()) {
+      return;
+    }
     void submit(this.recordForm, async () => {
       this.submitting.set(true);
       this.apiError.set('');
