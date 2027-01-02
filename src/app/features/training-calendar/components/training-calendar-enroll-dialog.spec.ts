@@ -71,6 +71,15 @@ function setup(authenticated = true) {
 }
 
 describe('TrainingCalendarEnrollDialog', () => {
+  it.each([
+    [true, ['enroll-close', 'enroll-confirm']],
+    [false, ['enroll-close', 'enroll-login']],
+  ])('con cuenta: %s, las acciones son hijas directas del pie, que las apila en móvil', (authenticated, ids) => {
+    const { dialog } = setup(authenticated);
+    const actions = [...dialog.querySelectorAll('footer > app-button')];
+    expect(actions.map((action) => action.getAttribute('data-testid'))).toEqual(ids);
+  });
+
   it('sin cuenta solo ofrece iniciar sesión', () => {
     const { button, run, counts } = setup(false);
     expect(button('enroll-confirm')).toBeNull();

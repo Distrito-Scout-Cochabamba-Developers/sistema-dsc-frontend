@@ -45,23 +45,23 @@
     </div>
   </form>
 
-  <div dialog-footer class="flex w-full justify-end gap-3">
-    <app-button
-      data-testid="module-form-close"
-      variant="outline"
-      [disabled]="submitting()"
-      (clicked)="closed.emit()"
-    >
-      Cerrar
-    </app-button>
-    <app-button
-      data-testid="module-form-save"
-      type="submit"
-      form="module-form"
-      [loading]="submitting()"
-      [disabled]="submitting()"
-    >
-      {{ submitting() ? 'Guardando…' : 'Guardar' }}
-    </app-button>
-  </div>
+  <app-button
+    dialog-footer
+    data-testid="module-form-close"
+    variant="outline"
+    [disabled]="submitting()"
+    (clicked)="closed.emit()"
+  >
+    Cerrar
+  </app-button>
+  <app-button
+    dialog-footer
+    data-testid="module-form-save"
+    type="submit"
+    form="module-form"
+    [loading]="submitting()"
+    [disabled]="submitting()"
+  >
+    {{ submitting() ? 'Guardando…' : 'Guardar' }}
+  </app-button>
 </app-dialog>

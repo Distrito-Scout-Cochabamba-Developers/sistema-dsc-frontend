@@ -85,6 +85,12 @@ const SAVE = '[data-testid="module-form-save"] button';
 describe('TrainingCatalogFormModal', () => {
   afterEach(() => document.body.replaceChildren());
 
+  it('las acciones son hijas directas del pie, que las apila en móvil', async () => {
+    const { dialog } = await setup();
+    const actions = [...dialog.querySelectorAll('footer > app-button')];
+    expect(actions.map((action) => action.getAttribute('data-testid'))).toEqual(['module-form-close', 'module-form-save']);
+  });
+
   it('crea un módulo con los datos recortados y las líneas elegidas', async () => {
     const { host, name, description, type, checks, run, click } = await setup();
     await type(name(), '  Primeros auxilios ');

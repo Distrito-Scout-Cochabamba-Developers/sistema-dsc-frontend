@@ -64,6 +64,12 @@ const BACK = '[data-testid="cancel-session-back"] button';
 const CONFIRM = '[data-testid="cancel-session-confirm"] button';
 
 describe('TrainingCatalogCancelSessionDialog', () => {
+  it('las acciones son hijas directas del pie, que las apila en móvil', () => {
+    const { dialog } = setup();
+    const actions = [...dialog.querySelectorAll('footer > app-button')];
+    expect(actions.map((action) => action.getAttribute('data-testid'))).toEqual(['cancel-session-back', 'cancel-session-confirm']);
+  });
+
   it('identifica la programación y limita el motivo a 255 caracteres', () => {
     const { host, dialog, reason } = setup();
     expect(dialog.textContent).toContain(host.session.moduleName);

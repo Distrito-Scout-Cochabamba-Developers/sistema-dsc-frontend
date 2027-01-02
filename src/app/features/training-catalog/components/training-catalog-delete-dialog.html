@@ -13,24 +13,24 @@
     </app-error-notice>
   }
 
-  <div dialog-footer class="flex w-full justify-end gap-3">
-    <app-button
-      dialog-initial-focus
-      data-testid="delete-module-cancel"
-      variant="outline"
-      [disabled]="submitting()"
-      (clicked)="closed.emit()"
-    >
-      Cancelar
-    </app-button>
-    <app-button
-      data-testid="delete-module-confirm"
-      color="danger"
-      [loading]="submitting()"
-      [disabled]="submitting()"
-      (clicked)="confirmed.emit()"
-    >
-      {{ submitting() ? 'Eliminando…' : 'Eliminar' }}
-    </app-button>
-  </div>
+  <app-button
+    dialog-footer
+    dialog-initial-focus
+    data-testid="delete-module-cancel"
+    variant="outline"
+    [disabled]="submitting()"
+    (clicked)="closed.emit()"
+  >
+    Cancelar
+  </app-button>
+  <app-button
+    dialog-footer
+    data-testid="delete-module-confirm"
+    color="danger"
+    [loading]="submitting()"
+    [disabled]="submitting()"
+    (clicked)="confirmed.emit()"
+  >
+    {{ submitting() ? 'Eliminando…' : 'Eliminar' }}
+  </app-button>
 </app-dialog>

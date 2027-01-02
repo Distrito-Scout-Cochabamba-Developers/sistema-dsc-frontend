@@ -28,24 +28,24 @@
     }
   </form>
 
-  <div dialog-footer class="flex w-full justify-end gap-3">
-    <app-button
-      data-testid="cancel-session-back"
-      variant="outline"
-      [disabled]="submitting()"
-      (clicked)="closed.emit()"
-    >
-      Volver
-    </app-button>
-    <app-button
-      data-testid="cancel-session-confirm"
-      type="submit"
-      form="cancel-session-form"
-      color="danger"
-      [loading]="submitting()"
-      [disabled]="submitting()"
-    >
-      {{ submitting() ? 'Cancelando…' : 'Confirmar cancelación' }}
-    </app-button>
-  </div>
+  <app-button
+    dialog-footer
+    data-testid="cancel-session-back"
+    variant="outline"
+    [disabled]="submitting()"
+    (clicked)="closed.emit()"
+  >
+    Volver
+  </app-button>
+  <app-button
+    dialog-footer
+    data-testid="cancel-session-confirm"
+    type="submit"
+    form="cancel-session-form"
+    color="danger"
+    [loading]="submitting()"
+    [disabled]="submitting()"
+  >
+    {{ submitting() ? 'Cancelando…' : 'Confirmar cancelación' }}
+  </app-button>
 </app-dialog>

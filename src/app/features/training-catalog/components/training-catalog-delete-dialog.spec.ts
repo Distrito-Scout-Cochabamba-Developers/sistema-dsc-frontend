@@ -57,6 +57,12 @@ const CANCEL = '[data-testid="delete-module-cancel"] button';
 const CONFIRM = '[data-testid="delete-module-confirm"] button';
 
 describe('TrainingCatalogDeleteDialog', () => {
+  it('las acciones son hijas directas del pie, que las apila en móvil', () => {
+    const { dialog } = setup();
+    const actions = [...dialog.querySelectorAll('footer > app-button')];
+    expect(actions.map((action) => action.getAttribute('data-testid'))).toEqual(['delete-module-cancel', 'delete-module-confirm']);
+  });
+
   it('identifica el módulo que se va a eliminar', () => {
     const { host, dialog } = setup();
     expect(dialog.open).toBe(true);
