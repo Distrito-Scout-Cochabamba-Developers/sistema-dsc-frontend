@@ -11,6 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { isFocusLost } from '@shared/utils/focus';
+
 /** Ancho máximo del panel del diálogo: `sm` confirmaciones, `md` formularios cortos, `lg` contenido amplio. */
 export type DialogSize = 'sm' | 'md' | 'lg';
 
@@ -31,6 +33,9 @@ const FOCUSABLE = [
 
 let nextDialogId = 0;
 
+/** Diálogos abiertos, del primero al que está encima; solo este último puede mover el foco. */
+const openDialogs: DialogComponent[] = [];
+
 /**
  * Diálogo modal compartido sobre `<dialog>` nativo (`showModal()`).
  *
@@ -39,7 +44,9 @@ let nextDialogId = 0;
  * `closed` (Esc, botón de cerrar o clic en el fondo). Al abrirse muestra el contenido desde el
  * principio y enfoca el elemento marcado con `dialog-initial-focus` o `autofocus`; si es un
  * contenedor, su primer control (sin marca, el primero del diálogo); atrapa el foco con Tab y, al cerrarse o destruirse,
- * lo devuelve al elemento que tenía el foco antes de abrirse.
+ * lo devuelve al elemento que tenía el foco antes de abrirse. Si el control enfocado se deshabilita o
+ * desaparece, el propio diálogo guarda el foco y se lo devuelve cuando vuelve a estar disponible,
+ * salvo que el padre ya lo haya movido.
  *
  * @example
  * <app-dialog [open]="abierto()" size="sm" (closed)="abierto.set(false)">
@@ -76,7 +83,7 @@ export class DialogComponent {
   protected readonly titleId = `app-dialog-title-${nextDialogId++}`;
   protected readonly panelClasses = computed(
     () =>
-      `${SIZE_CLASSES[this.size()]} fixed inset-0 m-auto h-fit max-h-[min(90dvh,48rem)] overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background p-0 text-dsc-text shadow-xl backdrop:bg-dsc-text/55`,
+      `${SIZE_CLASSES[this.size()]} fixed inset-0 m-auto h-fit max-h-[min(90dvh,48rem)] overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background p-0 text-dsc-text shadow-xl outline-none backdrop:bg-dsc-text/55`,
   );
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -84,6 +91,8 @@ export class DialogComponent {
   private returnFocusTo: HTMLElement | null = null;
   private previousBodyOverflow: string | null = null;
   private pointerDownTarget: EventTarget | null = null;
+  private lastFocused: HTMLElement | null = null;
+  private readonly controlsObserver = new MutationObserver(() => this.recoverFocus());
 
   constructor() {
     effect(() => {
@@ -140,6 +149,13 @@ export class DialogComponent {
     }
   }
 
+  protected onFocusIn(event: FocusEvent): void {
+    if (openDialogs.at(-1) === this) {
+      const target = event.target as HTMLElement;
+      this.lastFocused = target === this.dialog().nativeElement ? null : target;
+    }
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Tab') {
       return;
@@ -152,7 +168,8 @@ export class DialogComponent {
       return;
     }
     const active = document.activeElement;
-    if (event.shiftKey && (active === first || !this.dialog().nativeElement.contains(active))) {
+    const panel = this.dialog().nativeElement;
+    if (event.shiftKey && (active === first || active === panel || !panel.contains(active))) {
       event.preventDefault();
       last.focus();
     } else if (!event.shiftKey && active === last) {
@@ -165,6 +182,8 @@ export class DialogComponent {
     this.returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.previousBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    openDialogs.push(this);
+    this.controlsObserver.observe(el, { subtree: true, childList: true, attributeFilter: ['disabled'] });
     el.showModal();
     // El navegador recuerda el desplazamiento de la apertura anterior.
     this.body().nativeElement.scrollTop = 0;
@@ -176,6 +195,9 @@ export class DialogComponent {
   }
 
   private release(): void {
+    this.controlsObserver.disconnect();
+    openDialogs.splice(openDialogs.indexOf(this), 1);
+    this.lastFocused = null;
     document.body.style.overflow = this.previousBodyOverflow ?? '';
     this.previousBodyOverflow = null;
     const target = this.returnFocusTo;
@@ -183,6 +205,21 @@ export class DialogComponent {
     if (target?.isConnected) {
       target.focus();
     }
+    openDialogs.at(-1)?.recoverFocus();
+  }
+
+  /** Si nada útil tiene el foco, lo devuelve al último control enfocado o, si no se puede, lo guarda en el diálogo. */
+  private recoverFocus(): void {
+    if (openDialogs.at(-1) !== this || !isFocusLost()) {
+      return;
+    }
+    const control = this.lastFocused;
+    if (control?.isConnected && !control.matches(':disabled')) {
+      control.focus({ preventScroll: true });
+      return;
+    }
+    this.dialog().nativeElement.focus({ preventScroll: true });
+    this.lastFocused = control;
   }
 
   private focusables(): HTMLElement[] {

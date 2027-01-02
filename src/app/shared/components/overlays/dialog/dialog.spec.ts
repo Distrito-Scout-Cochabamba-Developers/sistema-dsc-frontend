@@ -1,6 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { isFocusLost } from '@shared/utils/focus';
+
 import { DialogComponent, type DialogSize } from './dialog';
 
 @Component({
@@ -62,6 +64,30 @@ class ConditionalHost {
 })
 class MarkedHost {
   readonly open = signal(true);
+}
+
+@Component({
+  imports: [DialogComponent],
+  template: `
+    <app-dialog [open]="true">
+      <h2 dialog-header>Título</h2>
+      <input data-testid="field" />
+      <p tabindex="-1" data-testid="reason">Motivo</p>
+      @if (!removed()) {
+        <button type="button" data-testid="action" [disabled]="busy()">acción</button>
+      }
+    </app-dialog>
+    <app-dialog [open]="nestedOpen()">
+      <h2 dialog-header>Anidado</h2>
+      <button type="button" data-testid="nested-action" dialog-initial-focus [disabled]="nestedBusy()">acción</button>
+    </app-dialog>
+  `,
+})
+class BusyHost {
+  readonly busy = signal(false);
+  readonly removed = signal(false);
+  readonly nestedOpen = signal(false);
+  readonly nestedBusy = signal(false);
 }
 
 /** jsdom no implementa `showModal()` ni `close()`: se emulan con el atributo `open` y el evento `close`. */
@@ -285,5 +311,71 @@ describe('DialogComponent', () => {
     fixture.detectChanges();
     expect(host.closedCount).toBe(1);
     expect(dialogEl(root).open).toBe(true);
+  });
+
+  describe('si el control enfocado deja de estar disponible', () => {
+    async function setupBusy() {
+      polyfillDialog();
+      const fixture = TestBed.createComponent(BusyHost);
+      document.body.appendChild(fixture.nativeElement);
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+      const [outer, nested] = Array.from(root.querySelectorAll('dialog'));
+      byTestId(root, 'action').focus();
+      return { fixture, host: fixture.componentInstance, root, outer: outer!, nested: nested! };
+    }
+
+    it('conserva el foco en el diálogo mientras está deshabilitado y lo devuelve al habilitarse', async () => {
+      const { fixture, host, root, outer } = await setupBusy();
+
+      host.busy.set(true);
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(outer);
+
+      host.busy.set(false);
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(byTestId(root, 'action'));
+    });
+
+    it('si desaparece, deja el foco en el diálogo', async () => {
+      const { fixture, host, outer } = await setupBusy();
+
+      host.removed.set(true);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(outer);
+    });
+
+    it('no quita el foco a quien ya lo movió', async () => {
+      const { fixture, host, root } = await setupBusy();
+      host.busy.set(true);
+      await fixture.whenStable();
+      expect(isFocusLost()).toBe(true);
+
+      byTestId(root, 'reason').focus();
+      host.busy.set(false);
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(byTestId(root, 'reason'));
+    });
+
+    it('no quita el foco a un diálogo anidado y lo recupera cuando este se cierra', async () => {
+      const { fixture, host, root, outer, nested } = await setupBusy();
+      host.nestedOpen.set(true);
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(byTestId(root, 'nested-action'));
+
+      host.busy.set(true);
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(byTestId(root, 'nested-action'));
+
+      host.nestedBusy.set(true);
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(nested);
+
+      host.nestedOpen.set(false);
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(outer);
+    });
   });
 });
