@@ -431,6 +431,37 @@ describe('TrainingCatalogPage', () => {
     expect(levels()).toEqual([]);
   });
 
+  it('dos envíos seguidos del módulo hacen una sola petición, y tras un rechazo se puede reintentar', async () => {
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    const root = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    flushCatalog();
+    fixture.detectChanges();
+    root.querySelector<HTMLElement>('button[aria-label="Editar"]')!.click();
+    fixture.detectChanges();
+    const form = root.querySelector('[data-testid="module-form"]')!;
+    const send = () => form.dispatchEvent(new Event('submit', { cancelable: true }));
+    // El segundo envío llega con el primero ya emitido y antes de volver a pintar.
+    const settleMicrotasks = async () => {
+      for (let turn = 0; turn < 10; turn++) {
+        await Promise.resolve();
+      }
+    };
+    const request = { method: 'PUT', url: '/api/v1/admin/modules/1' };
+
+    send();
+    await settleMicrotasks();
+    send();
+    await settleMicrotasks();
+    http.expectOne(request).flush({}, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+
+    send();
+    await settleMicrotasks();
+    http.expectOne(request).flush({ ...sample, unreachableLevels: [] });
+    flushCatalog();
+  });
+
   it('elimina un módulo tras confirmar', () => {
     const fixture = TestBed.createComponent(TrainingCatalogPage);
     fixture.detectChanges();
@@ -451,6 +482,7 @@ describe('TrainingCatalogPage', () => {
     const confirmBtn = [...(confirm?.querySelectorAll('button') ?? [])].find(
       (button) => button.textContent?.trim() === 'Eliminar',
     );
+    confirmBtn?.click();
     confirmBtn?.click();
     fixture.detectChanges();
 

@@ -140,6 +140,9 @@ export class SessionEditor {
   }
 
   protected save(draft: TrainingSessionDraft): void {
+    if (this.submitting()) {
+      return;
+    }
     const current = this.session();
     const partNumbers = freePartNumbers(current, draft.schedules.length);
     const payload = {

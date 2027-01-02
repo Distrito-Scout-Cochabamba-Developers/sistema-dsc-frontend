@@ -308,6 +308,9 @@ export class ScheduledModulesPage {
   }
 
   private cancel(request: Observable<AdminModuleSessionApiDto>, message: string): void {
+    if (this.cancelBusy()) {
+      return;
+    }
     this.cancelBusy.set(true);
     this.cancelError.set('');
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

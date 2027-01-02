@@ -168,7 +168,7 @@ export class TrainingCatalogPage {
   /** `DELETE /api/v1/admin/modules/{id}`. */
   protected confirmDelete(): void {
     const current = this.deleting();
-    if (!current) {
+    if (!current || this.deleteSubmitting()) {
       return;
     }
 
@@ -198,6 +198,9 @@ export class TrainingCatalogPage {
    * @param draft - Valores del formulario.
    */
   protected save(draft: WriteTrainingModuleDto): void {
+    if (this.submitting()) {
+      return;
+    }
     this.submitting.set(true);
     this.saveError.set('');
     const current = this.editing();
