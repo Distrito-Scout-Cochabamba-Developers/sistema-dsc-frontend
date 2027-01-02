@@ -9,11 +9,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * Días de calendario transcurridos hasta hoy en Bolivia: `Hoy`, `Ayer` o `Hace 15 días`.
  *
  * @remarks
- * Una fecha futura indica cuánto falta (`Mañana`, `En 15 días`), para que un plazo nunca se lea como
+ * Acompaña a la fecha visible, no la sustituye. Una fecha futura indica cuánto falta (`Mañana`, `En 15 días`), para que un plazo nunca se lea como
  * vencido. Es un pipe puro: el texto se recalcula al cambiar el valor, no al pasar la medianoche.
  *
  * @example
- * {{ submission.submittedAt | daysAgo }}
+ * {{ submission.submittedAt | dscDate }} · {{ submission.submittedAt | daysAgo }}
  */
 @Pipe({ name: 'daysAgo' })
 export class DaysAgoPipe implements PipeTransform {

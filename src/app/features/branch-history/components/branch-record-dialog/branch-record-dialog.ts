@@ -103,7 +103,6 @@ export class BranchRecordDialog {
   /** Registro a corregir o cerrar; se ignora en alta. */
   readonly record = input<BranchRecordDto | null>(null);
 
-  // TODO(#182): la página puede reemplazar su banner por un toast al recibir este evento.
   /** La API confirmó la acción; la página muestra el aviso de éxito y recarga. */
   readonly saved = output<BranchRecordSaved>();
 

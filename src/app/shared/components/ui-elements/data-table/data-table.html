@@ -20,7 +20,7 @@
         (valueChange)="sortBy($event)"
       />
       <app-button
-        class="shrink-0 [&>button]:min-h-11"
+        class="shrink-0"
         variant="outline"
         [disabled]="sort() === null"
         [label]="sort()?.direction === 'desc' ? 'Descendente' : 'Ascendente'"
