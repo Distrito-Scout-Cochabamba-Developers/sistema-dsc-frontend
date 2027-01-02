@@ -189,8 +189,6 @@ export interface GrantTrainingLevelDto {
   readonly grantedOn: string;
   /** Certificado opcional subido antes con el propósito `TRAINING_LEVEL_CERTIFICATE`. */
   readonly certificateFileId?: number;
-  /** Observaciones opcionales. */
-  readonly notes?: string;
 }
 
 /** Retiro de un nivel otorgado. */

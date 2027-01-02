@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
+import { AuthSessionService } from '@core/services/auth-session.service';
+
 import { LeaderSearchPage } from './leader-search-page';
 import type { LeaderSearchResultDto } from './training-history.models';
 
@@ -95,5 +97,26 @@ describe('LeaderSearchPage', () => {
     await settle();
 
     expect(root.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it.each([
+    ['DISTRICT_TRAINING_MANAGER', true],
+    ['ADULT_RESOURCES_COORDINATOR', true],
+    ['DISTRICT_SECRETARY', false],
+  ])('a %s le ofrece registrar un nivel: %s', (role, offered) => {
+    TestBed.inject(AuthSessionService).applyAuthenticatedProfile({
+      id: 1,
+      personId: 7,
+      username: 'luis.paz',
+      email: 'luis.paz@example.test',
+      roles: [role],
+      displayName: 'luis.paz',
+    });
+    fixture.detectChanges();
+
+    const link = root.querySelector('[data-testid="register-level-link"]');
+    expect(link?.getAttribute('href') ?? null).toBe(
+      offered ? '/formacion/dirigentes/registrar-nivel' : null,
+    );
   });
 });

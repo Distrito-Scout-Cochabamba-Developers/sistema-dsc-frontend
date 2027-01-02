@@ -44,7 +44,6 @@ const GRANT: GrantTrainingLevelDto = {
   levelCode: 'IM_III',
   grantedOn: '2025-08-10',
   certificateFileId: 301,
-  notes: 'Curso en La Paz',
 };
 
 const WITHDRAWN: LeaderTrainingLevelDto = {

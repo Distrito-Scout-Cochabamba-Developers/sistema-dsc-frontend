@@ -1,0 +1,184 @@
+<section class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 md:gap-8 md:px-8 md:py-10">
+  <header class="border-b border-dsc-border pb-5">
+    <a
+      data-testid="back-to-leader-search"
+      routerLink="/formacion/dirigentes"
+      class="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-dsc-dark underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary md:min-h-10"
+    >
+      <span aria-hidden="true">←</span> Volver a la búsqueda de dirigentes
+    </a>
+    <h1
+      class="m-0 mt-2 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop"
+    >
+      Registrar nivel de formación
+    </h1>
+    <p class="mt-2 mb-0 max-w-2xl text-body text-dsc-muted">
+      Para niveles que el dirigente ya obtuvo. Quedará con origen «Registro manual» y tu nombre como
+      quien lo otorgó.
+    </p>
+  </header>
+
+  <form class="flex flex-col gap-5" novalidate (submit)="onSubmit($event)">
+    @if (apiError()) {
+      <p
+        data-testid="grant-level-api-error"
+        role="alert"
+        class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger"
+      >
+        {{ apiError() }}
+      </p>
+    }
+
+    <div>
+      @if (model().leader; as leader) {
+        <div
+          data-testid="grant-level-leader"
+          class="flex items-center justify-between gap-3 rounded-xl border border-dsc-border bg-dsc-surface px-4 py-3"
+        >
+          <div class="min-w-0">
+            <p class="m-0 text-xs text-dsc-muted">Dirigente</p>
+            <p class="m-0 font-semibold break-words text-dsc-text">{{ leader.fullName }}</p>
+            @if (leader.ci) {
+              <p class="m-0 text-sm tabular-nums text-dsc-muted">CI {{ leader.ci }}</p>
+            }
+          </div>
+          <app-button
+            data-testid="grant-level-change-leader"
+            variant="text"
+            class="shrink-0"
+            ariaLabel="Cambiar dirigente"
+            [disabled]="submitting()"
+            (clicked)="changeLeader()"
+          >
+            Cambiar
+          </app-button>
+        </div>
+      } @else if (preselected.isLoading()) {
+        <p data-testid="grant-level-leader-loading" role="status" class="m-0 text-sm text-dsc-muted">
+          Cargando dirigente…
+        </p>
+      } @else {
+        @if (preselected.error()) {
+          <p
+            data-testid="grant-level-preselected-error"
+            role="alert"
+            class="m-0 mb-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger"
+          >
+            No se pudo cargar el dirigente indicado. Búscalo por su Carnet de Identidad.
+          </p>
+        }
+        <app-leader-picker
+          data-testid="grant-level-leader-search"
+          inputId="grant-level-leader"
+          (leaderSelected)="chooseLeader($event)"
+        />
+      }
+      @if (leaderError()) {
+        <p
+          data-testid="grant-level-leader-error"
+          role="alert"
+          class="m-0 mt-1.5 text-sm text-dsc-danger"
+        >
+          {{ leaderError() }}
+        </p>
+      }
+    </div>
+
+    <!-- El atributo nativo deshabilita de una vez todos los controles mientras se guarda. -->
+    <fieldset class="m-0 flex min-w-0 flex-col gap-5 border-0 p-0" [disabled]="submitting()">
+      <legend class="sr-only">Nivel obtenido</legend>
+
+      @if (levels.error()) {
+        <div
+          data-testid="grant-level-catalog-error"
+          role="alert"
+          class="flex flex-wrap items-center gap-x-2 text-sm text-dsc-danger"
+        >
+          No se pudo cargar el catálogo de niveles.
+          <button
+            type="button"
+            data-testid="grant-level-catalog-retry"
+            class="min-h-11 font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
+            (click)="levels.reload()"
+          >
+            Reintentar
+          </button>
+        </div>
+      }
+
+      <div class="grid items-start gap-5 sm:grid-cols-2">
+        <div>
+          <app-select
+            inputId="grant-level-line"
+            label="Línea de formación"
+            [placeholder]="levels.isLoading() ? 'Cargando líneas…' : 'Elige la línea'"
+            [options]="lineOptions()"
+            [ariaDescribedBy]="lineError() ? 'grant-level-line-error' : null"
+            [formField]="grantForm.lineCode"
+            (valueChange)="onLineChange()"
+          />
+          @if (lineError()) {
+            <p
+              id="grant-level-line-error"
+              data-testid="grant-level-line-error"
+              role="alert"
+              class="m-0 mt-1.5 text-sm text-dsc-danger"
+            >
+              {{ lineError() }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <app-select
+            inputId="grant-level-level"
+            label="Nivel de formación"
+            [placeholder]="model().lineCode ? 'Elige el nivel' : 'Elige primero la línea'"
+            [options]="levelOptions()"
+            [ariaDescribedBy]="levelError() ? 'grant-level-level-error' : null"
+            [formField]="grantForm.levelCode"
+          />
+          @if (levelError()) {
+            <p
+              id="grant-level-level-error"
+              data-testid="grant-level-level-error"
+              role="alert"
+              class="m-0 mt-1.5 text-sm text-dsc-danger"
+            >
+              {{ levelError() }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <app-date-picker
+        inputId="grant-level-date"
+        label="Fecha de obtención"
+        hint="No puede ser futura."
+        [maxDate]="today"
+        [errorMessage]="dateError()"
+        [formField]="grantForm.grantedOn"
+      />
+
+      <app-file-upload
+        inputId="grant-level-certificate"
+        label="Certificado de respaldo (opcional)"
+        [accept]="certificateAccept"
+        [maxSizeMb]="certificateMaxSizeMb"
+        [disabled]="submitting()"
+        [errorMessage]="certificateError()"
+        (filesChange)="onCertificateChange($event)"
+      />
+    </fieldset>
+
+    <app-button
+      data-testid="grant-level-submit"
+      type="submit"
+      class="[&>button]:w-full sm:self-end"
+      [loading]="submitting()"
+      [disabled]="submitting()"
+    >
+      {{ submitting() ? 'Registrando…' : 'Registrar nivel' }}
+    </app-button>
+  </form>
+</section>

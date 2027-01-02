@@ -66,7 +66,7 @@ export class TrainingLevelGrantsService {
    * Registra a mano un nivel que el dirigente ya obtuvo.
    *
    * @param personId - Identificador del dirigente.
-   * @param payload - Nivel, fecha de obtención, certificado subido y observaciones.
+   * @param payload - Nivel, fecha de obtención y certificado subido, si hay.
    * @returns Observable con el nivel otorgado.
    * @throws {GrantedOnInFutureError} Si la fecha de obtención es futura.
    * @throws {LevelNotFoundError} Si el nivel no existe o está inactivo.
