@@ -99,7 +99,7 @@ export class SecretariatNewRoverForm {
       if (type === 'urn:dsc:enrollment:person-exists') return this.finished.emit('person-exists');
       if (type === EXTENSION_REQUIRED_TYPE) return this.finished.emit('extension-required');
       const message = enrollmentConflictMessage(type);
-      if (message) this.toasts.error(message);
+      if (message) this.toasts.error(message, { durationMs: null });
       else this.finished.emit('uncertain');
       return;
     }

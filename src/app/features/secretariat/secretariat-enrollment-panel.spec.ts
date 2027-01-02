@@ -62,6 +62,13 @@ describe('Consulta de Secretaría', () => {
       .map((toast) => toast.kind);
   }
 
+  /** Tipos de los toasts que siguen a la vista pasado el cierre automático. */
+  function expireToasts(): string[] {
+    vi.advanceTimersByTime(60_000);
+    vi.useRealTimers();
+    return toastKinds();
+  }
+
   /** Formulario de búsqueda por Carnet de Identidad (distinto del formulario de filtros). */
   function searchForm(root: HTMLElement) {
     return root.querySelector('input[name="ci"]')!.closest('form')!;
@@ -157,6 +164,24 @@ describe('Consulta de Secretaría', () => {
     harness.detectChanges();
     expect(toastKinds()).toEqual(['error', 'error', 'success']);
     expect(root.querySelector('[data-testid="participant-result"]')).toBeNull();
+  });
+
+  it.each([
+    ['urn:dsc:enrollment:session-full', 409, ['error']],
+    ['urn:dsc:enrollment:already-enrolled', 409, ['error']],
+    ['urn:dsc:secretariat:identity-changed', 409, ['error']],
+    ['about:blank', 401, ['error']],
+    ['about:blank', 403, []],
+  ])('al confirmar, el aviso de %s (%i) solo sigue a la vista si pide hacer algo', async (type, status, left) => {
+    const { harness, root } = await openPanel();
+    search(root).flush({ personId: 8, condition: 'LEADER', isEnrolled: false, firstName: 'Persona', lastName: 'Ficticia', ciNumber: '5556667' });
+    harness.detectChanges();
+    root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
+    vi.useFakeTimers();
+    http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments')
+      .flush({ type }, { status, statusText: 'Error' });
+    expect(toastKinds()).toEqual(['error']);
+    expect(expireToasts()).toEqual(left);
   });
 
   it('bloquea cambios durante confirmación y advierte resultado incierto tras error de red', async () => {
@@ -382,9 +407,10 @@ describe('Consulta de Secretaría', () => {
       leaderForm(root).querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value = value;
     }
     leaderForm(root).dispatchEvent(new Event('submit', { cancelable: true }));
+    vi.useFakeTimers();
     http.expectOne('/api/v1/secretariat/participants/sessions/42/enrollments').flush({ type: 'urn:dsc:secretariat:identity-changed' }, { status: 409, statusText: 'Conflict' });
+    expect(expireToasts()).toEqual(['error']);
     harness.detectChanges();
-    expect(toastKinds()).toEqual(['error']);
     expect(panelMessage(root)).toBeUndefined();
     expect(root.querySelector('input[name="firstName"]')).toBeNull();
   });

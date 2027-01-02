@@ -152,9 +152,12 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
     type(root, 'firstName', 'Rover');
     type(root, 'lastName', 'Ficticio');
     submitRover(root);
+    vi.useFakeTimers();
     http
       .expectOne({ method: 'POST', url: createPath })
       .flush({ type: `urn:dsc:enrollment:${type_}`, detail: 'dato privado' }, { status: 409, statusText: 'Conflict' });
+    vi.advanceTimersByTime(60_000);
+    vi.useRealTimers();
     harness.detectChanges();
     const [toast, ...others] = TestBed.inject(NotificationToastService).toasts();
     expect(toast!.kind).toBe('error');
@@ -170,9 +173,12 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
     type(root, 'firstName', 'Rover');
     type(root, 'lastName', 'Ficticio');
     submitRover(root);
+    vi.useFakeTimers();
     http
       .expectOne({ method: 'POST', url: createPath })
       .flush({ type: 'urn:dsc:enrollment:person-exists' }, { status: 409, statusText: 'Conflict' });
+    vi.advanceTimersByTime(60_000);
+    vi.useRealTimers();
     harness.detectChanges();
     expect(toastKinds()).toEqual(['error']);
     expect(root.querySelector('form[name="new-rover"]')).toBeNull();

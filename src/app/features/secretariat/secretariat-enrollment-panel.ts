@@ -155,19 +155,19 @@ export class SecretariatEnrollmentPanel {
           this.busy.set(false);
           if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
             this.editCi('');
-            this.toasts.error(error.status === 401 ? SESSION_EXPIRED_MESSAGE : FORBIDDEN_MESSAGE);
+            this.warnAccess(error.status === 401);
             return;
           }
           const type = problemType(error);
           const conflict = enrollmentConflictMessage(type);
           if (conflict) {
             if (type === 'urn:dsc:enrollment:already-enrolled') this.participant.update((current) => current ? { ...current, isEnrolled: true } : null);
-            this.toasts.error(conflict);
+            this.warnUntilClosed(conflict);
           }
           else if (type === EXTENSION_REQUIRED_TYPE) this.askForComplement();
           else if (type === 'urn:dsc:secretariat:identity-changed') {
             this.participant.set(null);
-            this.toasts.error('La identidad cambió. Vuelve a buscar antes de confirmar.');
+            this.warnUntilClosed('La identidad cambió. Vuelve a buscar antes de confirmar.');
           } else {
             this.participant.set(null);
             this.warnUncertainResult();
@@ -209,10 +209,10 @@ export class SecretariatEnrollmentPanel {
         const type = problemType(error);
         const status = error instanceof HttpErrorResponse ? error.status : 0;
         const conflict = enrollmentConflictMessage(type);
-        if (type === 'urn:dsc:secretariat:identity-changed') { this.closeCreation(); this.toasts.error('El Carnet de Identidad ya tiene coincidencias. Vuelve a buscar.'); }
+        if (type === 'urn:dsc:secretariat:identity-changed') { this.closeCreation(); this.warnUntilClosed('El Carnet de Identidad ya tiene coincidencias. Vuelve a buscar.'); }
         else if (type === EXTENSION_REQUIRED_TYPE) this.askForComplement();
         else if (type === 'urn:dsc:secretariat:email-in-use') this.message.set('El correo ya pertenece a otra cuenta. Usa otro correo; no se creó nada.');
-        else if (conflict) this.toasts.error(conflict);
+        else if (conflict) this.warnUntilClosed(conflict);
         else if (status === 400) this.message.set('Revisa los datos obligatorios.');
         else if (status === 401 || status === 403) { this.closeCreation(); this.toasts.error('La inscripción requiere una sesión activa de Secretaría.'); }
         else { this.closeCreation(); this.warnUncertainResult(); }
@@ -253,9 +253,18 @@ export class SecretariatEnrollmentPanel {
       });
   }
 
-  /** Queda abierto hasta cerrarlo: hay que verificar la inscripción antes de reintentar. */
   private warnUncertainResult(): void {
-    this.toasts.error(UNCERTAIN_RESULT_MESSAGE, { durationMs: null });
+    this.warnUntilClosed(UNCERTAIN_RESULT_MESSAGE);
+  }
+
+  private warnAccess(sessionExpired: boolean): void {
+    if (sessionExpired) this.warnUntilClosed(SESSION_EXPIRED_MESSAGE);
+    else this.toasts.error(FORBIDDEN_MESSAGE);
+  }
+
+  /** Error que pide hacer algo: no se cierra solo, para que dé tiempo a leerlo y actuar. */
+  private warnUntilClosed(message: string): void {
+    this.toasts.error(message, { durationMs: null });
   }
 
   private addPending(id: number): void {
@@ -286,10 +295,10 @@ export class SecretariatEnrollmentPanel {
     }
     else if (outcome === 'extension-required') this.askForComplement();
     else if (outcome === 'person-exists')
-      this.toasts.error('Ya existe una persona con ese Carnet de Identidad. Vuelve a buscar para inscribirla.');
+      this.warnUntilClosed('Ya existe una persona con ese Carnet de Identidad. Vuelve a buscar para inscribirla.');
     else if (outcome === 'unauthorized' || outcome === 'forbidden') {
       this.editCi('');
-      this.toasts.error(outcome === 'unauthorized' ? SESSION_EXPIRED_MESSAGE : FORBIDDEN_MESSAGE);
+      this.warnAccess(outcome === 'unauthorized');
     } else this.warnUncertainResult();
   }
 
