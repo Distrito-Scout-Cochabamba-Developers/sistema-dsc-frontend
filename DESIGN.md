@@ -245,7 +245,7 @@ La escala es de 4px. El espacio indica pertenencia: un título queda siempre má
 
 El corte principal es 768px (`md`); 640px y 1024px afinan filtros y rejillas.
 
-Los botones miden 40px por defecto. En listas táctiles, menús y cierres de diálogo, el objetivo sube a 44px o 48px.
+Los botones y selectores miden 44px en móvil y 40px desde `md`. En listas táctiles, menús y cierres de diálogo, el objetivo sube a 44px o 48px.
 
 ### Named Rules
 
