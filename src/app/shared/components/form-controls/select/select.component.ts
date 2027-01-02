@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   input,
   model,
   output,
@@ -52,8 +53,22 @@ export class SelectComponent implements FormValueControl<string> {
   /** Texto de ayuda debajo del selector. */
   readonly hint = input<string>('');
 
-  /** Identificador externo para `aria-describedby`. */
+  /** Error mostrado bajo el selector; lo marca como inválido. */
+  readonly errorMessage = input<string>('');
+
+  /** Identificadores externos que se suman a `aria-describedby`. */
   readonly ariaDescribedBy = input<string | null>(null);
+
+  protected readonly describedBy = computed(
+    () =>
+      [
+        this.hint() ? `${this.inputId()}-hint` : null,
+        this.errorMessage() ? `${this.inputId()}-error` : null,
+        this.ariaDescribedBy(),
+      ]
+        .filter(Boolean)
+        .join(' ') || null,
+  );
 
   /** Texto que se muestra cuando no hay selección. */
   readonly placeholder = input<string>('Seleccionar opción');
@@ -69,6 +84,13 @@ export class SelectComponent implements FormValueControl<string> {
 
   /** Estado de interacción del control. */
   readonly touched = input<boolean>(false);
+
+  /** Validez del campo enlazado con `[formField]`. */
+  readonly invalid = input<boolean>(false);
+
+  protected readonly hasError = computed(
+    () => !!this.errorMessage() || (this.touched() && this.invalid()),
+  );
 
   /** Notifica cuando el selector pierde el foco. */
   readonly touch = output<void>();

@@ -10,46 +10,31 @@
         Para cambiar de rama, cierra este registro y luego agrega uno nuevo.
       </p>
     } @else {
-      <div>
-        <app-select
-          inputId="branch-record-group"
-          label="Grupo scout"
-          placeholder="Elige el grupo scout"
-          [options]="scoutGroupOptions()"
-          [formField]="recordForm.scoutGroupId"
-        />
-        @if (
-          recordForm.scoutGroupId().touched() && recordForm.scoutGroupId().errors()[0];
-          as error
-        ) {
-          <p class="mt-1 text-sm text-dsc-danger" role="alert">{{ error.message }}</p>
-        }
-      </div>
-      <div>
-        <app-select
-          inputId="branch-record-branch"
-          label="Rama"
-          placeholder="Elige la rama"
-          [options]="branchOptions()"
-          [formField]="recordForm.branchCode"
-        />
-        @if (recordForm.branchCode().touched() && recordForm.branchCode().errors()[0]; as error) {
-          <p class="mt-1 text-sm text-dsc-danger" role="alert">{{ error.message }}</p>
-        }
-      </div>
-      <div>
-        <app-select
-          inputId="branch-record-position"
-          label="Cargo"
-          placeholder="Elige el cargo"
-          [hint]="positionHint()"
-          [options]="positionOptions()"
-          [formField]="recordForm.positionId"
-        />
-        @if (recordForm.positionId().touched() && recordForm.positionId().errors()[0]; as error) {
-          <p class="mt-1 text-sm text-dsc-danger" role="alert">{{ error.message }}</p>
-        }
-      </div>
+      <app-select
+        inputId="branch-record-group"
+        label="Grupo scout"
+        placeholder="Elige el grupo scout"
+        [options]="scoutGroupOptions()"
+        [errorMessage]="scoutGroupError()"
+        [formField]="recordForm.scoutGroupId"
+      />
+      <app-select
+        inputId="branch-record-branch"
+        label="Rama"
+        placeholder="Elige la rama"
+        [options]="branchOptions()"
+        [errorMessage]="branchError()"
+        [formField]="recordForm.branchCode"
+      />
+      <app-select
+        inputId="branch-record-position"
+        label="Cargo"
+        placeholder="Elige el cargo"
+        [hint]="positionHint()"
+        [options]="positionOptions()"
+        [errorMessage]="positionError()"
+        [formField]="recordForm.positionId"
+      />
       <app-date-picker
         inputId="branch-record-start"
         label="Fecha de inicio"

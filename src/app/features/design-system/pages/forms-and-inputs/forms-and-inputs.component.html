@@ -479,6 +479,15 @@
         (valueChange)="selectedRegion.set($event)"
       />
 
+      <app-select
+        class="mt-4"
+        inputId="demo-region-error"
+        label="Región de respaldo"
+        [options]="regions"
+        placeholder="Seleccionar región"
+        errorMessage="Elige la región de respaldo."
+      />
+
       <div class="mt-auto pt-6">
         <p class="text-[11px] text-dsc-muted">
           Soporta navegación nativa con teclado
