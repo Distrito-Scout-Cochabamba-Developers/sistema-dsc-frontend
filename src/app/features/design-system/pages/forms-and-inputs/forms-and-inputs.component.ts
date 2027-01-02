@@ -35,6 +35,7 @@ import {
   TextareaComponent
 } from '../../../../shared/components/form-controls/textarea/textarea.component';
 
+import { DaysAgoPipe } from '@shared/pipes/days-ago.pipe';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 import { DatePickerComponent } from
   '../../../../shared/components/form-controls/date-picker/date-picker.component';
@@ -55,6 +56,7 @@ import {
   standalone: true,
   imports: [
     DscDatePipe,
+    DaysAgoPipe,
     CheckboxComponent,
     RadioGroupComponent,
     ToggleComponent,

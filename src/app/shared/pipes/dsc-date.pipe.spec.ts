@@ -11,6 +11,10 @@ describe('DscDatePipe', () => {
     expect(pipe.transform('2026-12-05T02:30:00Z')).toBe('vie 04/12/26');
   });
 
+  it('a las 02:00 UTC muestra todavía el día anterior de Bolivia', () => {
+    expect(pipe.transform('2026-12-06T02:00:00Z')).toBe('sáb 05/12/26');
+  });
+
   it('admite el día completo', () => {
     expect(pipe.transform('2025-01-01', 'long')).toBe('Miércoles 01/01/25');
   });

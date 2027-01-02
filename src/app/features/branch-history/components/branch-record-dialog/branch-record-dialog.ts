@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { type FieldState, FormField, form, required, submit, validate } from '@angular/forms/signals';
+import { type FieldState, FormField, form, required, submit } from '@angular/forms/signals';
 import { type Observable, firstValueFrom, map, throwError } from 'rxjs';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -25,6 +25,8 @@ import {
 } from '@shared/components/form-controls/select/select.component';
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 import { boliviaToday } from '@shared/utils/bolivia-today';
+import { endNotBeforeStart } from '@shared/utils/end-not-before-start.validator';
+import { notFuture } from '@shared/utils/not-future.validator';
 
 import type {
   BranchCode,
@@ -144,27 +146,9 @@ export class BranchRecordDialog {
     required(p.positionId, { message: 'Elige el cargo.', when: editsRecord });
     required(p.startDate, { message: 'Indica la fecha de inicio.', when: editsRecord });
     required(p.endDate, { message: 'Indica la fecha de fin.', when: () => this.isClose() });
-    validate(p.startDate, ({ value }) =>
-      value() > this.today()
-        ? { kind: 'futureDate', message: 'La fecha de inicio no puede ser futura.' }
-        : undefined,
-    );
-    validate(p.endDate, ({ value, valueOf }) => {
-      const end = value();
-      if (!end) {
-        return undefined;
-      }
-      if (end > this.today()) {
-        return { kind: 'futureDate', message: 'La fecha de fin no puede ser futura.' };
-      }
-      const start = valueOf(p.startDate);
-      return start && end < start
-        ? {
-            kind: 'endBeforeStart',
-            message: 'La fecha de fin no puede ser anterior a la de inicio.',
-          }
-        : undefined;
-    });
+    notFuture(p.startDate, { message: 'La fecha de inicio no puede ser futura.' });
+    notFuture(p.endDate, { message: 'La fecha de fin no puede ser futura.' });
+    endNotBeforeStart(p.endDate, p.startDate);
   });
 
   protected readonly startDateError = computed(() => visibleError(this.recordForm.startDate()));

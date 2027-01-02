@@ -594,6 +594,12 @@
           <p class="mt-1 text-sm font-medium text-dsc-text">
             {{ (selectedDate() | dscDate: 'long') || 'Sin fecha seleccionada' }}
           </p>
+
+          @if (selectedDate()) {
+            <p class="mt-1 text-xs text-dsc-muted">
+              {{ selectedDate() | daysAgo }}
+            </p>
+          }
         </div>
       </div>
 
