@@ -131,18 +131,18 @@ describe('AttendanceChecklistComponent', () => {
     expect(emitted.at(-1)!.map((a) => a.present)).toEqual([true, true, true]);
     expect(rows(root).every((row) => row.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked)).toBe(true);
     expect(counts(root)).toEqual({ present: '3', total: '3' });
-    expect(toggleAll(root).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('con todos presentes, el mismo botón los desmarca a todos', () => {
     const root = setup({ attendees: ATTENDEES.map((a) => ({ ...a, present: true })) });
-    expect(toggleAll(root).getAttribute('aria-pressed')).toBe('true');
+    const unmarkName = toggleAll(root).textContent;
 
     toggleAll(root).click();
     fixture.detectChanges();
 
     expect(emitted.at(-1)!.map((a) => a.present)).toEqual([false, false, false]);
-    expect(toggleAll(root).getAttribute('aria-pressed')).toBe('false');
+    expect(toggleAll(root).textContent).not.toBe(unmarkName);
+    expect(toggleAll(root).hasAttribute('aria-pressed')).toBe(false);
   });
 
   it('no altera el arreglo recibido por input', () => {

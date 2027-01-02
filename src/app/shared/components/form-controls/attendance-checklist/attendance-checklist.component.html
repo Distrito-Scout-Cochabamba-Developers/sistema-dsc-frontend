@@ -21,7 +21,6 @@
         variant="outline"
         data-testid="attendance-checklist-toggle-all"
         [disabled]="disabled()"
-        [ariaPressed]="allPresent()"
         (clicked)="toggleAll()"
       >
         {{ allPresent() ? 'Desmarcar todos' : 'Marcar todos' }}
