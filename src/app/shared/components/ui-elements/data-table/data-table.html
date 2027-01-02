@@ -131,10 +131,12 @@
                 role="cell"
                 [attr.data-column]="column.key"
                 [attr.data-label]="column.header"
-                class="flex items-start justify-between gap-4 py-1.5 align-top before:shrink-0 before:text-xs before:font-semibold before:tracking-wide before:text-dsc-muted before:uppercase before:content-[attr(data-label)] md:table-cell md:px-4 md:py-3 md:before:content-none"
+                class="flex items-start justify-between gap-4 py-1.5 align-top before:shrink-0 before:text-xs before:font-semibold before:tracking-wide before:uppercase before:content-[attr(data-label)] md:table-cell md:px-4 md:py-3 md:before:content-none"
                 [class]="column.pinned ? pinnedCellClass : ''"
                 [class.md:bg-dsc-background]="column.pinned && !selected"
                 [class.md:bg-dsc-soft]="column.pinned && selected"
+                [class.before:text-dsc-muted]="!selected"
+                [class.before:text-dsc-text]="selected"
                 [class.before:hidden]="column.unlabeledOnMobile"
               >
                 <div
