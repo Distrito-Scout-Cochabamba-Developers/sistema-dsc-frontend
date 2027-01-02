@@ -70,7 +70,8 @@ interface ServerError {
  * @remarks
  * Con `?personId=` llega con el dirigente elegido. Si el registro falla por una causa ajena al
  * certificado, el reintento reutiliza el archivo ya subido mientras no se cambie por otro. Al
- * registrar muestra un toast y abre la lista de niveles del dirigente.
+ * registrar muestra un toast y abre la lista de niveles del dirigente; si ya se salió de la pantalla,
+ * un fallo también se avisa con un toast.
  */
 @Component({
   selector: 'app-register-level-page',
@@ -219,7 +220,7 @@ export class RegisterLevelPage {
           'TRAINING_LEVEL_CERTIFICATE',
         );
       } catch (error: unknown) {
-        this.serverError.set({
+        this.reportFailure({
           field: 'certificate',
           message: problemDetailMessage(error, 'No se pudo subir el certificado.'),
         });
@@ -253,10 +254,18 @@ export class RegisterLevelPage {
     if (field === 'certificate') {
       this.certificates.discard();
     }
-    this.serverError.set({
+    this.reportFailure({
       field,
       message: trainingHistoryErrorMessage(error, 'No se pudo registrar el nivel.'),
     });
+  }
+
+  private reportFailure(failure: ServerError): void {
+    if (this.destroyRef.destroyed) {
+      this.toast.error(failure.message);
+      return;
+    }
+    this.serverError.set(failure);
   }
 
   private fieldError(name: RegisterLevelField): string {

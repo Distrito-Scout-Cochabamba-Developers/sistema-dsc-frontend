@@ -443,6 +443,32 @@ describe('Registro manual de nivel', () => {
     http.expectNone(ANA_LEVELS_URL);
   });
 
+  it('si se abandona la pantalla y el registro falla, lo avisa con un toast', async () => {
+    const error = vi.spyOn(TestBed.inject(NotificationToastService), 'error');
+    await openPage();
+    await fillForm();
+    await submitForm();
+    await harness.navigateByUrl('/');
+
+    await reject(ANA_LEVELS_URL, 409, 'urn:dsc:training-level:already-granted');
+
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('si se abandona la pantalla y la subida falla, lo avisa con un toast', async () => {
+    const error = vi.spyOn(TestBed.inject(NotificationToastService), 'error');
+    await openPage();
+    await fillForm();
+    await pickFile();
+    await submitForm();
+    await harness.navigateByUrl('/');
+
+    await reject(FILES_URL, 413, 'urn:dsc:files:too-large');
+
+    expect(error).toHaveBeenCalledTimes(1);
+    http.expectNone(ANA_LEVELS_URL);
+  });
+
   it('con ?personId= llega con el dirigente elegido y permite cambiarlo', async () => {
     await openPage('?personId=42');
     http.expectOne(ANA_HISTORY_URL).flush(ANA_HISTORY);
