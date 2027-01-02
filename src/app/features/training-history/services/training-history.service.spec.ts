@@ -18,7 +18,6 @@ import type {
   PriorModuleRecordDto,
   RegisterPriorModuleDto,
   TrainingHistoryDto,
-  UploadedFileDto,
 } from '../training-history.models';
 import { TrainingHistoryService } from './training-history.service';
 
@@ -31,6 +30,7 @@ const HISTORY: TrainingHistoryDto = {
       levelName: 'Nivel Básico PJ',
       lineCode: 'PJ',
       grantedOn: '2025-08-10',
+      grantedAt: '2026-12-05T14:20:00Z',
       origin: 'MANUAL_REGISTRATION',
       grantedBy: { personId: 7, fullName: 'Luis Paz' },
     },
@@ -166,27 +166,6 @@ describe('TrainingHistoryService', () => {
     http.expectOne('/api/v1/leaders/999/training-history').flush(body, options);
 
     expect(error).toBeInstanceOf(TrainingLeaderNotFoundError);
-  });
-
-  it('sube el certificado del módulo previo con su propósito', () => {
-    const file = new File(['%PDF-1.4'], 'cert.pdf', { type: 'application/pdf' });
-    const uploaded: UploadedFileDto = {
-      id: 301,
-      originalName: 'cert.pdf',
-      contentType: 'application/pdf',
-      sizeBytes: 8,
-    };
-    let result: UploadedFileDto | undefined;
-    service.uploadCertificate(file).subscribe((value) => (result = value));
-
-    const req = http.expectOne('/api/v1/files');
-    expect(req.request.method).toBe('POST');
-    const form = req.request.body as FormData;
-    expect(form.get('file')).toBe(file);
-    expect(form.get('purpose')).toBe('PRIOR_MODULE_CERTIFICATE');
-    req.flush(uploaded, { status: 201, statusText: 'Created' });
-
-    expect(result).toEqual(uploaded);
   });
 
   it('registra un módulo aprobado previo al sistema para un dirigente', () => {

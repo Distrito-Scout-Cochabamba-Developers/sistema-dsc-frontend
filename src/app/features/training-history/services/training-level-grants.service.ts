@@ -1,23 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, OperatorFunction, catchError, map, throwError } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { apiUrl } from '@core/utils/api-url.utils';
 
-import { toTrainingHistoryError } from '../training-history.errors';
+import { domainErrors } from '../training-history.errors';
 import type {
   GrantTrainingLevelDto,
   LeaderTrainingLevelDto,
   TrainingLevelCatalogItemDto,
-  UploadedFileDto,
 } from '../training-history.models';
-
-const CERTIFICATE_PURPOSE = 'TRAINING_LEVEL_CERTIFICATE';
-
-/** Relanza los errores HTTP del contrato como errores de dominio del historial formativo. */
-function domainErrors<T>(): OperatorFunction<T, T> {
-  return catchError((error: unknown) => throwError(() => toTrainingHistoryError(error)));
-}
 
 /** Consume la API de niveles otorgados: lista, registro y retiro manual. */
 @Injectable({ providedIn: 'root' })
@@ -47,19 +39,6 @@ export class TrainingLevelGrantsService {
     return this.http
       .get<readonly TrainingLevelCatalogItemDto[]>(apiUrl('/api/v1/training-levels'))
       .pipe(map((levels) => levels.filter((level) => level.isActive)));
-  }
-
-  /**
-   * Sube el certificado de respaldo de un nivel, antes de registrarlo.
-   *
-   * @param file - PDF o imagen.
-   * @returns Observable con el archivo subido; su `id` va en `certificateFileId`.
-   */
-  uploadCertificate(file: File): Observable<UploadedFileDto> {
-    const form = new FormData();
-    form.append('file', file);
-    form.append('purpose', CERTIFICATE_PURPOSE);
-    return this.http.post<UploadedFileDto>(apiUrl('/api/v1/files'), form);
   }
 
   /**

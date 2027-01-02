@@ -1,25 +1,18 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, OperatorFunction, catchError, throwError } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { apiUrl } from '@core/utils/api-url.utils';
 
-import { toTrainingHistoryError } from '../training-history.errors';
+import { domainErrors } from '../training-history.errors';
 import type {
   LeaderSearchResultDto,
   PriorModuleRecordDto,
   RegisterPriorModuleDto,
   TrainingHistoryDto,
-  UploadedFileDto,
 } from '../training-history.models';
 
-const CERTIFICATE_PURPOSE = 'PRIOR_MODULE_CERTIFICATE';
 const DEFAULT_SEARCH_LIMIT = 10;
-
-/** Relanza los errores HTTP del contrato como errores de dominio del historial formativo. */
-function domainErrors<T>(): OperatorFunction<T, T> {
-  return catchError((error: unknown) => throwError(() => toTrainingHistoryError(error)));
-}
 
 /** Consume la API del historial formativo del dirigente. */
 @Injectable({ providedIn: 'root' })
@@ -53,20 +46,7 @@ export class TrainingHistoryService {
   }
 
   /**
-   * Sube el certificado de un módulo previo (paso 1 del registro manual).
-   *
-   * @param file - PDF, JPEG o PNG de hasta `MAX_FILE_SIZE_MB`.
-   * @returns Observable con el archivo subido; su `id` va en `certificateFileId`.
-   */
-  uploadCertificate(file: File): Observable<UploadedFileDto> {
-    const form = new FormData();
-    form.append('file', file);
-    form.append('purpose', CERTIFICATE_PURPOSE);
-    return this.http.post<UploadedFileDto>(apiUrl('/api/v1/files'), form);
-  }
-
-  /**
-   * Registra a mano un módulo aprobado antes del sistema (paso 2 del registro manual).
+   * Registra a mano un módulo aprobado antes del sistema.
    *
    * @param personId - Identificador del dirigente.
    * @param payload - Módulo, fecha de aprobación, certificado subido y observaciones.

@@ -158,7 +158,7 @@ describe('LeaderTrainingLevelsPage', () => {
       await open('DISTRICT_SECRETARY', []);
 
       expect(rows()).toHaveLength(0);
-      expect(root.querySelector('app-empty-state')).not.toBeNull();
+      expect(byTestId('empty-state')).not.toBeNull();
     });
 
     it('si la carga falla por el servidor permite reintentar', async () => {
@@ -319,6 +319,28 @@ describe('LeaderTrainingLevelsPage', () => {
       expect(byTestId('withdraw-error', dialog()!)).not.toBeNull();
       expect(dialog()!.querySelector('textarea')!.value).toBe('Registrado por error');
       expect(confirmButton().disabled).toBe(false);
+    });
+
+    it('al salir de la pantalla el retiro continúa y avisa del éxito', async () => {
+      await submit('Registrado por error');
+      fixture.destroy();
+
+      const request = http.expectOne(WITHDRAWAL_URL);
+      expect(request.cancelled).toBe(false);
+      request.flush({ ...WITHDRAWN, id: 11 });
+      TestBed.tick();
+
+      expect(toastKinds()).toEqual(['success']);
+    });
+
+    it('al salir de la pantalla también avisa si el retiro falla', async () => {
+      await submit('Registrado por error');
+      fixture.destroy();
+
+      http.expectOne(WITHDRAWAL_URL).flush(null, { status: 503, statusText: 'Error' });
+      TestBed.tick();
+
+      expect(toastKinds()).toEqual(['error']);
     });
 
     it('cancelar no retira el nivel', async () => {

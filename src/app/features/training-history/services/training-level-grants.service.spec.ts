@@ -20,7 +20,6 @@ import type {
   GrantTrainingLevelDto,
   LeaderTrainingLevelDto,
   TrainingLevelCatalogItemDto,
-  UploadedFileDto,
 } from '../training-history.models';
 import { TrainingLevelGrantsService } from './training-level-grants.service';
 
@@ -129,8 +128,20 @@ describe('TrainingLevelGrantsService', () => {
   });
 
   it('ofrece del catálogo solo los niveles activos, los únicos que pueden otorgarse', () => {
-    const active = { code: 'IM_III', name: 'IM III', trainingLineCode: 'PJ', isActive: true };
-    const inactive = { code: 'OLD', name: 'Antiguo', trainingLineCode: 'GI', isActive: false };
+    const active = {
+      code: 'IM_III',
+      name: 'IM III',
+      trainingLineCode: 'PJ',
+      lineName: 'Jóvenes',
+      isActive: true,
+    };
+    const inactive = {
+      code: 'OLD',
+      name: 'Antiguo',
+      trainingLineCode: 'GI',
+      lineName: 'Gestión',
+      isActive: false,
+    };
     let result: readonly TrainingLevelCatalogItemDto[] | undefined;
     service.listGrantableLevels().subscribe((levels) => (result = levels));
 
@@ -198,26 +209,5 @@ describe('TrainingLevelGrantsService', () => {
     http.expectOne(`${LEVELS_URL}/10/withdrawal`).flush(body, options);
 
     expectDomainError(error, expected);
-  });
-
-  it('sube el certificado del nivel con su propósito', () => {
-    const file = new File(['%PDF-1.4'], 'cert.pdf', { type: 'application/pdf' });
-    const uploaded: UploadedFileDto = {
-      id: 301,
-      originalName: 'cert.pdf',
-      contentType: 'application/pdf',
-      sizeBytes: 8,
-    };
-    let result: UploadedFileDto | undefined;
-    service.uploadCertificate(file).subscribe((value) => (result = value));
-
-    const req = http.expectOne('/api/v1/files');
-    expect(req.request.method).toBe('POST');
-    const form = req.request.body as FormData;
-    expect(form.get('file')).toBe(file);
-    expect(form.get('purpose')).toBe('TRAINING_LEVEL_CERTIFICATE');
-    req.flush(uploaded, { status: 201, statusText: 'Created' });
-
-    expect(result).toEqual(uploaded);
   });
 });

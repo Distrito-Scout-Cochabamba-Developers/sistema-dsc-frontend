@@ -37,7 +37,7 @@ import type { TrainingHistoryLeaderDto } from './training-history.models';
         <a
           data-testid="back-to-leader-search"
           routerLink="/formacion/dirigentes"
-          class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-dsc-dark underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
+          class="inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-dsc-dark underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
         >
           <span aria-hidden="true">←</span> Buscar otro dirigente
         </a>
@@ -45,7 +45,7 @@ import type { TrainingHistoryLeaderDto } from './training-history.models';
           <a
             data-testid="leader-levels"
             [routerLink]="['/formacion/dirigentes', personId(), 'niveles']"
-            class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-dsc-dark underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
+            class="inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-dsc-dark underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
           >
             Ver niveles vigentes y retirados
           </a>

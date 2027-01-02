@@ -46,6 +46,8 @@ export interface TrainingLevelEntryDto {
   readonly lineCode: string;
   /** Fecha en que se obtuvo (`yyyy-MM-dd`). */
   readonly grantedOn: string;
+  /** Instante en que se registró (ISO-8601 UTC). */
+  readonly grantedAt: string;
   /** Cómo se obtuvo el nivel. */
   readonly origin: TrainingLevelOrigin;
   /** Quién lo otorgó. */
@@ -235,6 +237,8 @@ export interface TrainingLevelCatalogItemDto {
   readonly name: string;
   /** Código de la línea de formación (`PJ`, `GI`, `AE`). */
   readonly trainingLineCode: string;
+  /** Nombre visible de la línea de formación. */
+  readonly lineName: string;
   /** Indica si el nivel está activo. */
   readonly isActive: boolean;
 }

@@ -185,6 +185,9 @@
   @if (entry.grantedBy; as by) {
     <span class="mt-1 block text-xs text-dsc-muted">Otorgó {{ by.fullName }}</span>
   }
+  <span class="block text-xs text-dsc-muted">
+    Registrado <span class="whitespace-nowrap tabular-nums">{{ entry.grantedAt | dscDateTime }}</span>
+  </span>
 </ng-template>
 
 <ng-template #taughtModuleCell let-entry>

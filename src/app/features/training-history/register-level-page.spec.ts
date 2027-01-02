@@ -38,10 +38,13 @@ const LEADERS: readonly LeaderSearchResultDto[] = [
   { personId: 43, fullName: 'Luis Soria', ci: '6543999', groupName: null },
 ];
 
+const GI_LINE = { trainingLineCode: 'GI', lineName: 'Gestión del catálogo' };
+const PJ_LINE = { trainingLineCode: 'PJ', lineName: 'Jóvenes del catálogo' };
+
 const CATALOG: readonly TrainingLevelCatalogItemDto[] = [
-  { code: 'NIVEL_GRUPO', name: 'Nivel Grupo', trainingLineCode: 'GI', isActive: true },
-  { code: 'IM I-II', name: 'Insignia de Madera I-II', trainingLineCode: 'PJ', isActive: true },
-  { code: 'IM III', name: 'Insignia de Madera III', trainingLineCode: 'PJ', isActive: true },
+  { code: 'NIVEL_GRUPO', name: 'Nivel Grupo', ...GI_LINE, isActive: true },
+  { code: 'IM I-II', name: 'Insignia de Madera I-II', ...PJ_LINE, isActive: true },
+  { code: 'IM III', name: 'Insignia de Madera III', ...PJ_LINE, isActive: true },
 ];
 
 const ANA_HISTORY: TrainingHistoryDto = {
@@ -262,6 +265,15 @@ describe('Registro manual de nivel', () => {
     expect(select('grant-level-level').value).toBe('');
   });
 
+  it('nombra cada línea una sola vez, como en el catálogo y en orden alfabético', async () => {
+    await openPage();
+
+    const labels = Array.from(select('grant-level-line').options)
+      .filter((option) => option.value)
+      .map((option) => option.text.trim());
+    expect(labels).toEqual(['Gestión del catálogo', 'Jóvenes del catálogo']);
+  });
+
   it('bloquea una fecha futura en el calendario y al enviar', async () => {
     vi.setSystemTime(new Date('2026-12-06T02:00:00Z'));
     await openPage();
@@ -371,20 +383,23 @@ describe('Registro manual de nivel', () => {
   it.each([
     [400, 'urn:dsc:training-level:invalid-certificate'],
     [409, 'urn:dsc:training-level:certificate-already-used'],
-  ])('un certificado rechazado (%i %s) se marca y el reintento lo sube de nuevo', async (status, type) => {
-    await openPage();
-    await fillForm();
-    await pickFile();
-    await submitForm();
-    await flushUpload(301);
-    await reject(ANA_LEVELS_URL, status, type);
-    expect(fileInput().getAttribute('aria-invalid')).toBe('true');
+  ])(
+    'un certificado rechazado (%i %s) se marca y el reintento lo sube de nuevo',
+    async (status, type) => {
+      await openPage();
+      await fillForm();
+      await pickFile();
+      await submitForm();
+      await flushUpload(301);
+      await reject(ANA_LEVELS_URL, status, type);
+      expect(fileInput().getAttribute('aria-invalid')).toBe('true');
 
-    await submitForm();
+      await submitForm();
 
-    await flushUpload(302);
-    expect((await accept()).request.body.certificateFileId).toBe(302);
-  });
+      await flushUpload(302);
+      expect((await accept()).request.body.certificateFileId).toBe(302);
+    },
+  );
 
   it('si falla la subida no registra, lo informa y permite reintentar', async () => {
     await openPage();

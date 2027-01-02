@@ -80,6 +80,7 @@ const ANA_HISTORY: TrainingHistoryDto = {
       levelName: 'Nivel Básico PJ',
       lineCode: 'PJ',
       grantedOn: '2025-08-10',
+      grantedAt: '2026-12-05T14:20:00Z',
       origin: 'MANUAL_REGISTRATION',
       grantedBy: RITA,
     },
@@ -211,7 +212,13 @@ describe('Historial formativo (integración de rutas)', () => {
   it('de la lista de niveles se registra uno al mismo dirigente y se vuelve a la lista con el nivel nuevo', async () => {
     const levelsUrl = '/api/v1/leaders/933003/training-levels';
     const catalog: readonly TrainingLevelCatalogItemDto[] = [
-      { code: 'IM III', name: 'IM III', trainingLineCode: 'PJ', isActive: true },
+      {
+        code: 'IM III',
+        name: 'IM III',
+        trainingLineCode: 'PJ',
+        lineName: 'Programa de Jóvenes',
+        isActive: true,
+      },
     ];
     const granted: LeaderTrainingLevelDto = {
       id: 11,

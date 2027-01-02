@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { type OperatorFunction, catchError, throwError } from 'rxjs';
 
 import { problemDetailMessage } from '@core/utils/http-error.utils';
 
@@ -200,6 +201,15 @@ export function toTrainingHistoryError(error: unknown): unknown {
   const type: unknown = error.error?.type;
   const DomainError = typeof type === 'string' ? ERRORS_BY_TYPE.get(type) : undefined;
   return DomainError ? new DomainError(error) : error;
+}
+
+/**
+ * Operador que relanza los errores HTTP del contrato como errores de dominio.
+ *
+ * @returns Operador que aplica {@link toTrainingHistoryError} a cada error.
+ */
+export function domainErrors<T>(): OperatorFunction<T, T> {
+  return catchError((error: unknown) => throwError(() => toTrainingHistoryError(error)));
 }
 
 /**

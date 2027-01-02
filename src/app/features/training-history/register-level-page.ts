@@ -33,6 +33,7 @@ import { boliviaToday } from '@shared/utils/bolivia-today';
 import { notFuture } from '@shared/utils/not-future.validator';
 
 import { LeaderPicker } from './components/leader-picker/leader-picker';
+import { CERTIFICATE_ACCEPT, CertificateUpload } from './services/certificate-upload';
 import { TrainingHistoryService } from './services/training-history.service';
 import { TrainingLevelGrantsService } from './services/training-level-grants.service';
 import {
@@ -44,16 +45,6 @@ import {
   TrainingLeaderNotFoundError,
   trainingHistoryErrorMessage,
 } from './training-history.errors';
-
-/** Tipos de certificado que acepta `POST /api/v1/files` para `TRAINING_LEVEL_CERTIFICATE`. */
-const CERTIFICATE_ACCEPT = 'application/pdf,image/jpeg,image/png';
-
-/** Nombres de las líneas de formación; el catálogo de niveles solo trae el código. */
-const LINE_NAMES: Readonly<Record<string, string>> = {
-  PJ: 'Programa de Jóvenes',
-  GI: 'Gestión Institucional',
-  AE: 'Adultos en el Escultismo',
-};
 
 /** Valores del formulario. */
 interface RegisterLevelFormModel {
@@ -93,11 +84,13 @@ interface ServerError {
     RouterLink,
     SelectComponent,
   ],
+  providers: [CertificateUpload],
   templateUrl: './register-level-page.html',
 })
 export class RegisterLevelPage {
   private readonly grants = inject(TrainingLevelGrantsService);
   private readonly history = inject(TrainingHistoryService);
+  private readonly certificates = inject(CertificateUpload);
   private readonly toast = inject(NotificationToastService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -105,7 +98,7 @@ export class RegisterLevelPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Dirigente ya elegido al llegar (parámetro de consulta opcional). */
-  readonly personId = input<number | null, unknown>(null, { transform: toPersonId });
+  readonly personId = input<number | null, unknown>(null, { transform: toPreselectedPersonId });
 
   protected readonly certificateAccept = CERTIFICATE_ACCEPT;
   protected readonly certificateMaxSizeMb = inject(MAX_FILE_SIZE_MB);
@@ -143,8 +136,8 @@ export class RegisterLevelPage {
   });
 
   protected readonly lineOptions = computed<SelectOption[]>(() =>
-    [...new Set(this.catalog().map((level) => level.trainingLineCode))]
-      .map((code) => ({ value: code, label: LINE_NAMES[code] ?? code }))
+    [...new Map(this.catalog().map((level) => [level.trainingLineCode, level.lineName]))]
+      .map(([value, label]) => ({ value, label }))
       .sort((a, b) => a.label.localeCompare(b.label)),
   );
 
@@ -165,9 +158,6 @@ export class RegisterLevelPage {
   });
 
   private readonly catalog = computed(() => (this.levels.hasValue() ? this.levels.value() : []));
-
-  /** Certificado subido en un intento anterior; solo vale para ese mismo archivo. */
-  private uploaded: { readonly file: File; readonly id: number } | null = null;
 
   constructor() {
     effect(() => {
@@ -224,7 +214,10 @@ export class RegisterLevelPage {
     let certificateFileId: number | undefined;
     if (certificate) {
       try {
-        certificateFileId = await this.uploadOnce(certificate);
+        certificateFileId = await this.certificates.upload(
+          certificate,
+          'TRAINING_LEVEL_CERTIFICATE',
+        );
       } catch (error: unknown) {
         this.serverError.set({
           field: 'certificate',
@@ -255,18 +248,10 @@ export class RegisterLevelPage {
     }
   }
 
-  private async uploadOnce(file: File): Promise<number> {
-    if (this.uploaded?.file !== file) {
-      const { id } = await firstValueFrom(this.grants.uploadCertificate(file));
-      this.uploaded = { file, id };
-    }
-    return this.uploaded.id;
-  }
-
   private showRejection(error: unknown): void {
     const field = rejectedField(error);
     if (field === 'certificate') {
-      this.uploaded = null;
+      this.certificates.discard();
     }
     this.serverError.set({
       field,
@@ -305,7 +290,13 @@ function rejectedField(error: unknown): RegisterLevelField | null {
     : null;
 }
 
-function toPersonId(raw: unknown): number | null {
+/**
+ * Lee el `?personId=` opcional; uno inválido se ignora y el dirigente se busca a mano.
+ *
+ * @param raw - Valor del parámetro de consulta.
+ * @returns El identificador, o `null` si falta o no es válido.
+ */
+function toPreselectedPersonId(raw: unknown): number | null {
   const value = Number(raw);
   return Number.isInteger(value) && value > 0 ? value : null;
 }

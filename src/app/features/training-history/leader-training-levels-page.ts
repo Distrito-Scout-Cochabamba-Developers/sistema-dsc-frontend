@@ -11,7 +11,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, throwError } from 'rxjs';
 
@@ -40,7 +39,10 @@ import {
   unwrapResourceError,
 } from './training-history.errors';
 import { toLoadFailure } from './training-history.load-failure';
-import { WITHDRAWAL_REASON_MAX_LENGTH, type LeaderTrainingLevelDto } from './training-history.models';
+import {
+  WITHDRAWAL_REASON_MAX_LENGTH,
+  type LeaderTrainingLevelDto,
+} from './training-history.models';
 
 type LevelCell = TemplateRef<DataTableCellContext<LeaderTrainingLevelDto>>;
 
@@ -105,7 +107,6 @@ export class LeaderTrainingLevelsPage {
 
   protected readonly leader = computed(() => this.leaderResource.value() ?? null);
 
-  /** Niveles cargados; se conservan durante una recarga. */
   protected readonly levels = computed(() =>
     this.levelsResource.hasValue() ? this.levelsResource.value() : null,
   );
@@ -121,7 +122,6 @@ export class LeaderTrainingLevelsPage {
 
   protected readonly reasonMaxLength = WITHDRAWAL_REASON_MAX_LENGTH;
 
-  /** Nivel que se está retirando. */
   protected readonly withdrawing = signal<LeaderTrainingLevelDto | null>(null);
   protected readonly submitting = signal(false);
   protected readonly withdrawError = signal('');
@@ -146,7 +146,6 @@ export class LeaderTrainingLevelsPage {
 
   protected readonly trackById = (level: LeaderTrainingLevelDto): number => level.id;
 
-  /** Vuelve a pedir los niveles. */
   protected reload(): void {
     this.levelsResource.reload();
   }
@@ -163,31 +162,31 @@ export class LeaderTrainingLevelsPage {
     }
     this.submitting.set(true);
     this.withdrawError.set('');
-    this.grants
-      .withdrawLevel(this.personId(), level.id, reason)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.toasts.success(`Se retiró el nivel ${level.levelName}.`);
+    this.grants.withdrawLevel(this.personId(), level.id, reason).subscribe({
+      next: () => {
+        this.toasts.success(`Se retiró el nivel ${level.levelName}.`);
+        this.finishWithdrawal();
+      },
+      error: (error: unknown) => {
+        const message = trainingHistoryErrorMessage(
+          error,
+          'No se pudo retirar el nivel. Inténtalo de nuevo.',
+        );
+        if (isStaleList(error) || this.destroyRef.destroyed) {
+          this.toasts.error(message);
           this.finishWithdrawal();
-        },
-        error: (error: unknown) => {
-          const message = trainingHistoryErrorMessage(
-            error,
-            'No se pudo retirar el nivel. Inténtalo de nuevo.',
-          );
-          if (isStaleList(error)) {
-            this.toasts.error(message);
-            this.finishWithdrawal();
-            return;
-          }
-          this.submitting.set(false);
-          this.withdrawError.set(message);
-        },
-      });
+          return;
+        }
+        this.submitting.set(false);
+        this.withdrawError.set(message);
+      },
+    });
   }
 
   private finishWithdrawal(): void {
+    if (this.destroyRef.destroyed) {
+      return;
+    }
     this.submitting.set(false);
     this.withdrawing.set(null);
     this.reload();

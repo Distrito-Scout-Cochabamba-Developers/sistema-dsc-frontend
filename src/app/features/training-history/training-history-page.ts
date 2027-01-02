@@ -27,7 +27,7 @@ import {
   type DataTableColumn,
 } from '@shared/components/ui-elements/data-table/data-table';
 import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-badge';
-import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
+import { DscDatePipe, DscDateTimePipe } from '@shared/pipes/dsc-date.pipe';
 import { countModules } from '@shared/utils/count-modules';
 
 import { TrainingLeaderNotFoundError, unwrapResourceError } from './training-history.errors';
@@ -49,9 +49,9 @@ type TaughtCell = TemplateRef<DataTableCellContext<TaughtModuleEntryDto>>;
  * Convierte el parámetro de ruta (texto) o el input directo en identificador de persona.
  *
  * @param value - Identificador, texto numérico o vacío.
- * @returns El identificador, o `null` para el historial propio.
+ * @returns El identificador, `null` para el historial propio o `NaN` si no es numérico.
  */
-function toPersonId(value: unknown): number | null {
+function toHistoryPersonId(value: unknown): number | null {
   return value === null || value === undefined || value === '' ? null : numberAttribute(value);
 }
 
@@ -73,6 +73,7 @@ function toPersonId(value: unknown): number | null {
     CardComponent,
     DataTable,
     DscDatePipe,
+    DscDateTimePipe,
     EmptyStateComponent,
     RouterLink,
     RoverProgrammings,
@@ -86,7 +87,7 @@ export class TrainingHistoryPage {
   private readonly service = inject(TrainingHistoryService);
 
   /** Dirigente a mostrar; `null` (por defecto) para el historial de la sesión. */
-  readonly personId = input<number | null, unknown>(null, { transform: toPersonId });
+  readonly personId = input<number | null, unknown>(null, { transform: toHistoryPersonId });
 
   /** Indica si se muestra el historial propio. */
   protected readonly ownHistory = computed(() => this.personId() === null);

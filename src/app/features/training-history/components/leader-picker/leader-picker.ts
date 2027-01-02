@@ -61,9 +61,13 @@ export class LeaderPicker {
 
   protected readonly candidates = computed<readonly PersonSearchOption[]>(() =>
     this.results.hasValue()
-      ? this.results.value().map(({ personId, fullName, ci, groupName }) =>
-          groupName ? { personId, fullName, ci, secondaryText: groupName } : { personId, fullName, ci },
-        )
+      ? this.results
+          .value()
+          .map(({ personId, fullName, ci, groupName }) =>
+            groupName
+              ? { personId, fullName, ci, secondaryText: groupName }
+              : { personId, fullName, ci },
+          )
       : [],
   );
 

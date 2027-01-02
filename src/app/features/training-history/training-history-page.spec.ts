@@ -58,6 +58,7 @@ const manualLevel: TrainingLevelEntryDto = {
   levelName: 'Nivel Básico PJ',
   lineCode: 'PJ',
   grantedOn: '2025-08-10',
+  grantedAt: '2026-12-06T01:30:00Z',
   origin: 'MANUAL_REGISTRATION',
   grantedBy: { personId: 7, fullName: 'Luis Paz' },
 };
@@ -285,6 +286,16 @@ describe('TrainingHistoryPage', () => {
     expect(manualRow?.querySelector('[data-column="grantedOn"]')?.textContent).toContain(
       'dom 10/08/25',
     );
+  });
+
+  it('muestra quién otorgó cada nivel y cuándo se registró, en hora de Bolivia', async () => {
+    await load(history);
+
+    for (const row of rowsOf('levels-table')) {
+      const origin = row.querySelector('[data-column="origin"]')!.textContent;
+      expect(origin).toContain('Luis Paz');
+      expect(origin).toContain('sáb 05/12/26, 21:30');
+    }
   });
 
   it('muestra un único estado vacío sin módulos ni niveles', async () => {
