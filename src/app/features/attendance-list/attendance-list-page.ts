@@ -107,6 +107,7 @@ export class AttendanceListPage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly correcting = signal(false);
   protected readonly confirmationOpen = signal(false);
+  protected readonly correctionError = signal('');
 
   /** Modo de la pantalla según la lista cargada. */
   protected readonly mode = computed<AttendanceListMode | null>(() => {
@@ -194,9 +195,15 @@ export class AttendanceListPage implements OnInit {
     if (list) this.setList({ ...list });
   }
 
+  protected closeConfirmation(): void {
+    this.confirmationOpen.set(false);
+    this.correctionError.set('');
+  }
+
   protected confirmCorrection(reason: string): void {
     if (this.saving() || !this.canStartCorrection() || !this.correcting() || !this.changes().length) return;
     this.saving.set(true);
+    this.correctionError.set('');
     this.service.correctList(Number(this.scheduleId()), { entries: this.changes(), reason: reason || null })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -210,7 +217,9 @@ export class AttendanceListPage implements OnInit {
         },
         error: (error: unknown) => {
           this.saving.set(false);
-          this.toasts.error(attendanceListErrorMessage(error, 'No se pudo corregir la lista de asistencia.'));
+          this.correctionError.set(
+            attendanceListErrorMessage(error, 'No se pudo corregir la lista de asistencia.'),
+          );
         },
       });
   }
