@@ -179,6 +179,11 @@
     Avisaremos a <strong class="text-dsc-text">{{ booklet().leader.fullName }}</strong> que su rama actual,
     <strong class="text-dsc-text">{{ incorrectBranch()?.name }}</strong>, no es correcta. No podrás hacer el envío hasta que la cambie o retires el aviso.
   </p>
+  @if (reportError()) {
+    <p data-testid="incorrect-branch-error" role="alert" class="mt-3 mb-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger">
+      {{ reportError() }}
+    </p>
+  }
   <app-button
     dialog-footer
     data-testid="incorrect-branch-cancel"

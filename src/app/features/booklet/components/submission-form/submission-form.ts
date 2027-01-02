@@ -97,6 +97,7 @@ export class SubmissionForm {
   /** Rama que vio el asesor al abrir la confirmación; `null` con el diálogo cerrado. */
   protected readonly incorrectBranch = signal<BookletBranchDto | null>(null);
   protected readonly reportingBranch = signal(false);
+  protected readonly reportError = signal('');
 
   protected readonly busy = computed(
     () => this.sending() || this.reportingBranch() || this.refreshing(),
@@ -244,6 +245,7 @@ export class SubmissionForm {
   protected closeIncorrectBranch(): void {
     if (!this.reportingBranch()) {
       this.incorrectBranch.set(null);
+      this.reportError.set('');
     }
   }
 
@@ -253,6 +255,7 @@ export class SubmissionForm {
       return;
     }
     this.reportingBranch.set(true);
+    this.reportError.set('');
     this.service
       .reportIncorrectBranch(this.booklet().id, branch.code)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -264,12 +267,16 @@ export class SubmissionForm {
           this.reportingBranch.set(false);
         },
         error: (error: unknown) => {
-          this.toasts.error(
-            bookletErrorMessage(error, 'No se pudo avisar al dirigente. Inténtalo de nuevo.'),
+          const message = bookletErrorMessage(
+            error,
+            'No se pudo avisar al dirigente. Inténtalo de nuevo.',
           );
           if (isOutdatedBookletError(error)) {
+            this.toasts.error(message);
             this.incorrectBranch.set(null);
             this.changed.emit();
+          } else {
+            this.reportError.set(message);
           }
           this.reportingBranch.set(false);
         },

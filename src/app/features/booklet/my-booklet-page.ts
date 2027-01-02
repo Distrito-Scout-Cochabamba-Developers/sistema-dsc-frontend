@@ -116,6 +116,7 @@ export class MyBookletPage {
 
   /** Envío en curso de la acción de terminar vínculo. */
   protected readonly terminating = signal(false);
+  protected readonly terminateError = signal('');
 
   /** Datos cargados; se conservan durante una recarga. */
   protected readonly data = computed(() =>
@@ -182,6 +183,7 @@ export class MyBookletPage {
   protected closeTerminateDialog(): void {
     if (!this.terminating()) {
       this.terminatingAdvisory.set(null);
+      this.terminateError.set('');
     }
   }
 
@@ -191,6 +193,7 @@ export class MyBookletPage {
       return;
     }
     this.terminating.set(true);
+    this.terminateError.set('');
     this.service
       .terminateAdvisory(advisory.id, reason)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -203,13 +206,17 @@ export class MyBookletPage {
         },
         error: (error: unknown) => {
           this.terminating.set(false);
-          this.toasts.error(
-            bookletErrorMessage(error, 'No se pudo terminar el vínculo. Inténtalo de nuevo.'),
+          const message = bookletErrorMessage(
+            error,
+            'No se pudo terminar el vínculo. Inténtalo de nuevo.',
           );
           if (isBookletConflictError(error) || isBookletForbiddenError(error)) {
+            this.toasts.error(message);
             this.terminatingAdvisory.set(null);
             this.reload();
+            return;
           }
+          this.terminateError.set(message);
         },
       });
   }
