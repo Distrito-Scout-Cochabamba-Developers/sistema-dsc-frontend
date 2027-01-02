@@ -19,16 +19,15 @@
  *
  * Ejecutar: pnpm exec playwright test lista-asistencia --project=mobile-chromium --reporter=line
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-import { env, expectNoHorizontalOverflow } from './support';
+import { env, expectNoHorizontalOverflow, expectTouchable, signIn } from './support';
 
 const DISERTANTE = env['E2E_DISERTANTE_IDENTIFIER'];
 const OTRO_DISERTANTE = env['E2E_OTRO_DISERTANTE_IDENTIFIER'];
 const PASSWORD = env['E2E_DISERTANTE_PASSWORD'];
 
 const SESSIONS_PATH = '/formacion/asistencia';
-const MIN_TOUCH_HEIGHT = 44;
 
 /** Inscrito tal como lo entrega `GET /api/v1/sessions/:id/attendance-list`. */
 interface AttendeeResponse {
@@ -40,20 +39,8 @@ interface AttendeeResponse {
 }
 
 async function openSessionsAs(page: Page, identifier: string): Promise<void> {
-  await page.goto(`/auth/login?returnUrl=${encodeURIComponent(SESSIONS_PATH)}`);
-  await page.locator('input[autocomplete="username"]').fill(identifier);
-  await page.locator('input[autocomplete="current-password"]').fill(PASSWORD!);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(SESSIONS_PATH);
+  await signIn(page, identifier, PASSWORD!, SESSIONS_PATH);
   await expect(page.getByTestId('attendance-session').first()).toBeVisible();
-}
-
-async function expectTouchable(controls: Locator): Promise<void> {
-  const heights = await controls.evaluateAll((elements) =>
-    elements.map((element) => element.getBoundingClientRect().height),
-  );
-  expect(heights.length, 'debe haber controles que medir').toBeGreaterThan(0);
-  expect(Math.min(...heights)).toBeGreaterThanOrEqual(MIN_TOUCH_HEIGHT);
 }
 
 async function expectNotRecordable(page: Page): Promise<void> {
