@@ -321,6 +321,7 @@ describe('Registro manual de nivel', () => {
     await reject(ANA_LEVELS_URL, 409, 'urn:dsc:training-level:already-granted');
 
     expect(byTestId('grant-level-level-error')?.getAttribute('role')).toBe('alert');
+    expect(root().querySelector('#grant-level-level')?.getAttribute('aria-invalid')).toBe('true');
     expect(TestBed.inject(Router).url).toBe(PAGE_URL);
 
     byTestId('grant-level-change-leader')!.querySelector('button')!.click();

@@ -111,48 +111,24 @@
       }
 
       <div class="grid items-start gap-5 sm:grid-cols-2">
-        <div>
-          <app-select
-            inputId="grant-level-line"
-            label="Línea de formación"
-            [placeholder]="levels.isLoading() ? 'Cargando líneas…' : 'Elige la línea'"
-            [options]="lineOptions()"
-            [ariaDescribedBy]="lineError() ? 'grant-level-line-error' : null"
-            [formField]="grantForm.lineCode"
-            (valueChange)="onLineChange()"
-          />
-          @if (lineError()) {
-            <p
-              id="grant-level-line-error"
-              data-testid="grant-level-line-error"
-              role="alert"
-              class="m-0 mt-1.5 text-sm text-dsc-danger"
-            >
-              {{ lineError() }}
-            </p>
-          }
-        </div>
+        <app-select
+          inputId="grant-level-line"
+          label="Línea de formación"
+          [placeholder]="levels.isLoading() ? 'Cargando líneas…' : 'Elige la línea'"
+          [options]="lineOptions()"
+          [errorMessage]="lineError()"
+          [formField]="grantForm.lineCode"
+          (valueChange)="onLineChange()"
+        />
 
-        <div>
-          <app-select
-            inputId="grant-level-level"
-            label="Nivel de formación"
-            [placeholder]="model().lineCode ? 'Elige el nivel' : 'Elige primero la línea'"
-            [options]="levelOptions()"
-            [ariaDescribedBy]="levelError() ? 'grant-level-level-error' : null"
-            [formField]="grantForm.levelCode"
-          />
-          @if (levelError()) {
-            <p
-              id="grant-level-level-error"
-              data-testid="grant-level-level-error"
-              role="alert"
-              class="m-0 mt-1.5 text-sm text-dsc-danger"
-            >
-              {{ levelError() }}
-            </p>
-          }
-        </div>
+        <app-select
+          inputId="grant-level-level"
+          label="Nivel de formación"
+          [placeholder]="model().lineCode ? 'Elige el nivel' : 'Elige primero la línea'"
+          [options]="levelOptions()"
+          [errorMessage]="levelError()"
+          [formField]="grantForm.levelCode"
+        />
       </div>
 
       <app-date-picker
