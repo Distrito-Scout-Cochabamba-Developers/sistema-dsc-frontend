@@ -258,6 +258,10 @@ describe('BranchRecordDialog', () => {
 
     http.expectNone('/api/v1/me/branch-history');
     expect(alerts(fixture)).toHaveLength(4);
+    for (const alert of alerts(fixture)) {
+      const field = root(fixture).querySelector(`[aria-describedby~="${alert.id}"]`);
+      expect(field?.getAttribute('aria-invalid')).toBe('true');
+    }
   });
 
   it('limpia el formulario y el error al volver a abrir en alta', async () => {

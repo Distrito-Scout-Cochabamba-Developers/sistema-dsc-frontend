@@ -143,6 +143,11 @@ export class BranchRecordDialog {
     endNotBeforeStart(p.endDate, p.startDate);
   });
 
+  protected readonly scoutGroupError = computed(() =>
+    visibleError(this.recordForm.scoutGroupId()),
+  );
+  protected readonly branchError = computed(() => visibleError(this.recordForm.branchCode()));
+  protected readonly positionError = computed(() => visibleError(this.recordForm.positionId()));
   protected readonly startDateError = computed(() => visibleError(this.recordForm.startDate()));
   protected readonly endDateError = computed(() => visibleError(this.recordForm.endDate()));
 

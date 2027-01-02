@@ -51,7 +51,7 @@
       [class.border-dsc-border]="!error()"
       [class.border-dsc-danger]="error()"
       class="relative w-full rounded-xl border
-             bg-dsc-background py-3 pl-3 pr-10
+             bg-dsc-background py-3 pl-3 pr-12 md:pr-11
              text-sm text-dsc-text tabular-nums shadow-sm
              outline-none transition-all duration-200
              placeholder:text-dsc-muted
@@ -74,9 +74,10 @@
       aria-label="Abrir selector de fecha"
       [disabled]="disabled()"
       (click)="openPicker()"
-      class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1
+      class="absolute right-px top-1/2 flex size-11 -translate-y-1/2
+             items-center justify-center rounded-xl md:size-10
              text-dsc-muted transition-colors hover:text-dsc-primary-hover
-             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary
+             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-dsc-primary
              disabled:cursor-not-allowed disabled:text-dsc-muted"
     >
       <svg

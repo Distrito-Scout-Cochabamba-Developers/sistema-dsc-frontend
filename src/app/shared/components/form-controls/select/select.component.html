@@ -16,16 +16,19 @@
       #selectElement
       [id]="inputId()"
       [attr.name]="name() || null"
-      [attr.aria-describedby]="ariaDescribedBy() || (hint() ? inputId() + '-hint' : null)"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="hasError() ? 'true' : null"
       [value]="value()"
       [disabled]="disabled()"
       [required]="required()"
+      [class]="hasError()
+        ? 'border-dsc-danger focus:border-dsc-danger focus:ring-dsc-danger/15'
+        : 'border-dsc-border focus:border-dsc-primary focus:ring-dsc-primary/15'"
       class="min-h-11 w-full appearance-none rounded-lg border md:min-h-10
-             border-dsc-border bg-dsc-background px-3 py-2.5 pr-10 md:py-2
+             bg-dsc-background px-3 py-2.5 pr-10 md:py-2
              text-sm text-dsc-text outline-none
              transition-colors
-             focus:border-dsc-primary
-             focus:ring-2 focus:ring-dsc-primary/15
+             focus:ring-2
              disabled:cursor-not-allowed
              disabled:bg-dsc-surface
              disabled:text-dsc-muted"
@@ -69,6 +72,17 @@
       [id]="inputId() + '-hint'"
     >
       {{ hint() }}
+    </p>
+  }
+
+  @if (errorMessage()) {
+    <p
+      class="mt-1.5 mb-0 text-xs leading-relaxed text-dsc-danger"
+      [id]="inputId() + '-error'"
+      [attr.data-testid]="inputId() + '-error'"
+      role="alert"
+    >
+      {{ errorMessage() }}
     </p>
   }
 
