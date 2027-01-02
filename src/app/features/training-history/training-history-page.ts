@@ -19,7 +19,7 @@ import { ButtonComponent } from '@shared/components/buttons/button/button.compon
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { RoverProgrammings } from '@shared/components/rover-programmings';
-import { StateCard, type StateCardVariant } from '@shared/components/state-card';
+import { StateCard } from '@shared/components/state-card';
 import { CardComponent } from '@shared/components/ui-elements/card/card.component';
 import {
   DataTable,
@@ -30,12 +30,8 @@ import { StatusBadge } from '@shared/components/ui-elements/status-badge/status-
 import { DscDatePipe } from '@shared/pipes/dsc-date.pipe';
 import { countModules } from '@shared/utils/count-modules';
 
-import {
-  TrainingHistoryForbiddenError,
-  TrainingLeaderNotFoundError,
-  trainingHistoryErrorMessage,
-  unwrapResourceError,
-} from './training-history.errors';
+import { TrainingLeaderNotFoundError, unwrapResourceError } from './training-history.errors';
+import { type LoadFailure, toLoadFailure } from './training-history.load-failure';
 import type {
   TaughtModuleEntryDto,
   TrainingHistoryDto,
@@ -49,14 +45,6 @@ type ModuleCell = TemplateRef<DataTableCellContext<TrainingModuleEntryDto>>;
 type LevelCell = TemplateRef<DataTableCellContext<TrainingLevelEntryDto>>;
 type TaughtCell = TemplateRef<DataTableCellContext<TaughtModuleEntryDto>>;
 
-/** Error de carga listo para pintar. */
-interface LoadFailure {
-  readonly title: string;
-  readonly message: string;
-  readonly variant: StateCardVariant;
-  readonly retryable: boolean;
-}
-
 /**
  * Convierte el parámetro de ruta (texto) o el input directo en identificador de persona.
  *
@@ -65,38 +53,6 @@ interface LoadFailure {
  */
 function toPersonId(value: unknown): number | null {
   return value === null || value === undefined || value === '' ? null : numberAttribute(value);
-}
-
-function toLoadFailure(error: unknown, ownHistory: boolean): LoadFailure {
-  if (error instanceof TrainingLeaderNotFoundError) {
-    return ownHistory
-      ? {
-          title: 'Tu cuenta no tiene un dirigente asociado',
-          message: 'Pide a la Secretaría Distrital que vincule tu cuenta con tu registro de dirigente.',
-          variant: 'info',
-          retryable: false,
-        }
-      : {
-          title: 'Dirigente no encontrado',
-          message: error.message,
-          variant: 'info',
-          retryable: false,
-        };
-  }
-  if (error instanceof TrainingHistoryForbiddenError) {
-    return {
-      title: 'No puedes ver estos módulos y niveles',
-      message: 'Solo el propio dirigente y los roles autorizados pueden consultar estos módulos y niveles.',
-      variant: 'danger',
-      retryable: false,
-    };
-  }
-  return {
-    title: 'No se pudieron cargar los módulos y niveles',
-    message: trainingHistoryErrorMessage(error, 'Revisa tu conexión e inténtalo de nuevo.'),
-    variant: 'danger',
-    retryable: true,
-  };
 }
 
 /**

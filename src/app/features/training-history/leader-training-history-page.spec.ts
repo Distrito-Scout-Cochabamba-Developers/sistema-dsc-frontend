@@ -122,6 +122,15 @@ describe('LeaderTrainingHistoryPage', () => {
     expect(byTestId('back-to-leader-search')?.getAttribute('href')).toBe('/formacion/dirigentes');
   });
 
+  it('enlaza a los niveles vigentes y retirados del dirigente', async () => {
+    signIn(['DISTRICT_SECRETARY']);
+    await render(HISTORY);
+
+    expect(byTestId('leader-levels')?.getAttribute('href')).toBe(
+      '/formacion/dirigentes/42/niveles',
+    );
+  });
+
   it('la Secretaría Distrital no puede registrar módulos previos', async () => {
     signIn(['DISTRICT_SECRETARY']);
     await render(HISTORY);

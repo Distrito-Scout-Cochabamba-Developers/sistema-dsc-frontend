@@ -1,0 +1,117 @@
+<section class="mx-auto max-w-[90rem] flex flex-col gap-6 md:gap-8 px-4 py-6 md:px-8 md:py-10">
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-dsc-border pb-5">
+    <div class="min-w-0">
+      <h1 class="m-0 text-headline-lg font-bold tracking-tight text-dsc-text md:text-headline-lg-desktop">
+        Niveles del dirigente
+      </h1>
+      @if (leader(); as owner) {
+        <p data-testid="levels-leader" class="mt-2 mb-0 text-body text-dsc-text">
+          <span class="font-semibold">{{ owner.fullName }}</span>
+          <span class="text-dsc-muted"> · CI {{ owner.ci }}</span>
+        </p>
+      }
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <a
+        data-testid="back-to-leader-history"
+        [routerLink]="['/formacion/dirigentes', personId(), 'historial']"
+        class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-dsc-dark underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
+      >
+        <span aria-hidden="true">←</span> Módulos y niveles
+      </a>
+      @if (canManage() && !failure()) {
+        <a
+          data-testid="register-level"
+          routerLink="/formacion/dirigentes/registrar-nivel"
+          [queryParams]="{ personId: personId() }"
+          class="inline-flex min-h-10 items-center justify-center rounded-lg bg-dsc-primary-hover px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-dsc-dark focus-visible:ring-2 focus-visible:ring-dsc-primary focus-visible:ring-offset-2 focus-visible:outline-none"
+        >
+          Registrar nivel
+        </a>
+      }
+    </div>
+  </header>
+
+  @if (failure(); as failed) {
+    <div class="flex flex-col gap-4">
+      <app-state-card [title]="failed.title" [variant]="failed.variant">{{ failed.message }}</app-state-card>
+      @if (failed.retryable) {
+        <app-button data-testid="levels-retry" variant="outline" (clicked)="reload()">Reintentar</app-button>
+      }
+    </div>
+  } @else {
+    <app-data-table
+      data-testid="leader-levels-table"
+      caption="Niveles vigentes y retirados del dirigente"
+      emptyTitle="Este dirigente aún no tiene niveles"
+      emptyDescription="Los niveles aparecen aquí al registrarlos a mano o al confirmarlos con un cuadernillo."
+      [columns]="columns()"
+      [rows]="levels() ?? []"
+      [loading]="levels() === null"
+      [trackBy]="trackById"
+    />
+  }
+</section>
+
+<ng-template #levelCell let-level>
+  <span class="block font-medium text-dsc-text">{{ level.levelName }}</span>
+  <span class="block text-xs text-dsc-muted">Línea {{ level.lineCode }}</span>
+</ng-template>
+<ng-template #statusCell let-level>
+  <app-status-badge [status]="level.current ? 'LEVEL_CURRENT' : 'LEVEL_WITHDRAWN'" />
+  @if (level.withdrawal; as withdrawal) {
+    <div data-testid="level-withdrawal" class="mt-1 max-w-72 text-xs text-dsc-muted">
+      <span class="block tabular-nums">{{ withdrawal.withdrawnAt | dscDateTime }}</span>
+      <span class="block">por {{ withdrawal.withdrawnBy.fullName }}</span>
+      <span class="block wrap-anywhere">Motivo: {{ withdrawal.reason }}</span>
+    </div>
+  }
+</ng-template>
+<ng-template #grantedOnCell let-level>
+  <span class="whitespace-nowrap tabular-nums">{{ level.grantedOn | dscDate }}</span>
+</ng-template>
+<ng-template #originCell let-level>
+  <app-status-badge [status]="level.origin" />
+</ng-template>
+<ng-template #registrationCell let-level>
+  <span class="block whitespace-nowrap tabular-nums">{{ level.grantedAt | dscDateTime }}</span>
+  <span class="block text-xs text-dsc-muted">por {{ level.grantedBy.fullName }}</span>
+</ng-template>
+<ng-template #actionsCell let-level>
+  @if (level.current) {
+    <app-button
+      data-testid="withdraw-level"
+      variant="outline"
+      color="danger"
+      [ariaLabel]="'Retirar ' + level.levelName"
+      (clicked)="startWithdrawal(level)"
+      >Retirar</app-button
+    >
+  }
+</ng-template>
+
+<app-reason-dialog
+  title="Retirar nivel"
+  reasonLabel="Motivo del retiro"
+  confirmLabel="Retirar nivel"
+  confirmColor="danger"
+  [open]="withdrawing() !== null"
+  [maxLength]="reasonMaxLength"
+  [busy]="submitting()"
+  (confirmed)="withdraw($event)"
+  (cancelled)="withdrawing.set(null)"
+>
+  <p class="m-0">
+    <strong class="text-dsc-text">{{ withdrawing()?.levelName }}</strong>
+    @if (leader(); as owner) {
+      de <strong class="text-dsc-text">{{ owner.fullName }}</strong>
+    }
+    dejará de contar como nivel vigente. El retiro queda registrado en esta lista y no se puede deshacer,
+    pero el nivel puede volver a registrarse.
+  </p>
+  @if (withdrawError()) {
+    <p data-testid="withdraw-error" role="alert" class="mt-3 mb-0 rounded-lg bg-danger-soft px-3 py-2 text-dsc-danger">
+      {{ withdrawError() }}
+    </p>
+  }
+</app-reason-dialog>

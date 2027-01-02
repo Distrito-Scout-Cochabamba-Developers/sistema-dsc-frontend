@@ -25,4 +25,10 @@ export const LEADER_TRAINING_HISTORY_ROUTES: Routes = [
     loadComponent: () =>
       import('./leader-training-history-page').then((m) => m.LeaderTrainingHistoryPage),
   },
+  {
+    path: ':personId/niveles',
+    title: 'Niveles del dirigente | DSC',
+    loadComponent: () =>
+      import('./leader-training-levels-page').then((m) => m.LeaderTrainingLevelsPage),
+  },
 ];

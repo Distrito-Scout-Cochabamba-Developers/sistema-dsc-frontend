@@ -12,6 +12,8 @@ export type StatusBadgeCode =
   | 'SYSTEM'
   | 'MANUAL_REGISTRATION'
   | 'LEVEL_CONFIRMATION'
+  | 'LEVEL_CURRENT'
+  | 'LEVEL_WITHDRAWN'
   // Cuadernillo (Booklet.status)
   | 'AWAITING_ADVISOR'
   | 'IN_PROGRESS'
@@ -62,6 +64,8 @@ export const STATUS_BADGE_MAP: Readonly<Record<StatusBadgeCode, StatusBadgeAppea
   SYSTEM: { label: 'Sistema', color: 'default' },
   MANUAL_REGISTRATION: { label: 'Registro manual', color: 'info' },
   LEVEL_CONFIRMATION: { label: 'Confirmación de nivel', color: 'success' },
+  LEVEL_CURRENT: { label: 'Vigente', color: 'success' },
+  LEVEL_WITHDRAWN: { label: 'Retirado', color: 'danger' },
 
   // Cuadernillo
   AWAITING_ADVISOR: { label: 'En espera de Asesor Personal de Formación', color: 'warning' },

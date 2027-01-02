@@ -194,6 +194,17 @@ describe('Historial formativo (integración de rutas)', () => {
     expect(byTestId('presentable-count')?.textContent?.trim()).toBe('1');
   });
 
+  it('la ruta de niveles muestra los del dirigente de la URL', async () => {
+    signIn(['DISTRICT_SECRETARY']);
+    await harness.navigateByUrl('/formacion/dirigentes/933003/niveles');
+    await settle();
+    http.expectOne(MARTA_HISTORY_URL).flush(MARTA_HISTORY);
+    http.expectOne('/api/v1/leaders/933003/training-levels').flush([]);
+    await settle();
+
+    expect(byTestId('levels-leader')?.textContent).toContain('9330033');
+  });
+
   it('Mi historial muestra el módulo aprobado con la fecha de la última sesión y el nivel manual', async () => {
     signIn([]);
     await harness.navigateByUrl('/formacion/historial');

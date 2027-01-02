@@ -23,8 +23,8 @@ import type { TrainingHistoryLeaderDto } from './training-history.models';
  * `/formacion/dirigentes/:personId/historial`, protegida por `roleGuard`).
  *
  * @remarks
- * Reutiliza {@link TrainingHistoryPage} y añade en su cabecera la vuelta a la búsqueda y, solo
- * para el Responsable de Formación Distrital, el registro de un módulo previo al sistema; tras
+ * Reutiliza {@link TrainingHistoryPage} y añade en su cabecera la vuelta a la búsqueda, el enlace
+ * a sus niveles vigentes y retirados y, solo para el Responsable de Formación Distrital, el registro de un módulo previo al sistema; tras
  * registrarlo recarga el historial.
  */
 @Component({
@@ -41,6 +41,15 @@ import type { TrainingHistoryLeaderDto } from './training-history.models';
         >
           <span aria-hidden="true">←</span> Buscar otro dirigente
         </a>
+        @if (leader()) {
+          <a
+            data-testid="leader-levels"
+            [routerLink]="['/formacion/dirigentes', personId(), 'niveles']"
+            class="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-dsc-dark underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary"
+          >
+            Ver niveles vigentes y retirados
+          </a>
+        }
         @if (canRegisterPriorModule() && leader()) {
           <app-button data-testid="register-prior-module" (clicked)="registering.set(true)">
             Registrar módulo previo
