@@ -53,6 +53,24 @@ test('los botones por defecto se pueden tocar en móvil y miden 40 px en escrito
   await expect.poll(() => heights(buttons.first())).toEqual([40]);
 });
 
+test('el botón del calendario se puede tocar en móvil y mide 40 px en escritorio, dentro del campo', async ({ page }) => {
+  await page.goto('/design-system/formularios');
+  const picker = page.locator('app-date-picker').first();
+  const button = picker.getByRole('button');
+  await expect(button).toBeVisible();
+
+  const box = (await button.boundingBox())!;
+  const field = (await picker.getByRole('textbox').boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
+  expect(box.y).toBeGreaterThanOrEqual(field.y);
+  expect(box.y + box.height).toBeLessThanOrEqual(field.y + field.height);
+  expect(box.x + box.width).toBeLessThanOrEqual(field.x + field.width);
+  await expectNoHorizontalOverflow(page);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(() => heights(button)).toEqual([40]);
+});
+
 test('la búsqueda de personas vuelve a abrirse al tocar el campo que conserva el foco', async ({ page }) => {
   await page.goto('/design-system/formularios');
   const field = page.locator('#demo-advisor-search');
