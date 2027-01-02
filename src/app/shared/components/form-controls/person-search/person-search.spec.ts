@@ -273,4 +273,32 @@ describe('PersonSearch', () => {
       expect(selections).toEqual([]);
     });
   });
+
+  it('tras elegir, volver a pulsar el campo sin que pierda el foco abre la lista', () => {
+    fixture.componentRef.setInput('minLength', 0);
+    showCandidates([ANA, LUIS]);
+    combobox().dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    options()[0]!.click();
+    fixture.detectChanges();
+    expect(options()).toHaveLength(0);
+
+    combobox().click();
+    fixture.detectChanges();
+
+    expect(options()).toHaveLength(2);
+  });
+
+  it('con error, el campo queda inválido y descrito por la ayuda y el error', () => {
+    const describedBy = () => combobox().getAttribute('aria-describedby')!.split(' ');
+    expect(combobox().hasAttribute('aria-invalid')).toBe(false);
+    expect(describedBy()).toHaveLength(1);
+
+    fixture.componentRef.setInput('searchError', 'Falló la búsqueda');
+    fixture.detectChanges();
+
+    expect(combobox().getAttribute('aria-invalid')).toBe('true');
+    expect(describedBy()).toHaveLength(2);
+    expect(describedBy()).toContain(root.querySelector('[role="alert"]')!.id);
+  });
 });

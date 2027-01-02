@@ -17,13 +17,15 @@
       [attr.aria-expanded]="expanded()"
       [attr.aria-controls]="listboxId()"
       [attr.aria-activedescendant]="activeOptionId()"
-      [attr.aria-describedby]="hintId()"
+      [attr.aria-invalid]="searchError() ? 'true' : null"
+      [attr.aria-describedby]="searchError() ? hintId() + ' ' + errorId() : hintId()"
       [placeholder]="placeholder()"
       [value]="query()"
       class="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-base text-dsc-text outline-none placeholder:text-dsc-muted [&::-webkit-search-cancel-button]:hidden"
       (input)="onInput($any($event.target).value)"
       (keydown)="onKeydown($event)"
       (focus)="open.set(true)"
+      (click)="open.set(true)"
       (blur)="close()"
     />
     @if (pending()) {
@@ -43,7 +45,7 @@
   </p>
 
   @if (searchError()) {
-    <p role="alert" class="m-0 mt-1.5 rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger">
+    <p [id]="errorId()" role="alert" class="m-0 mt-1.5 rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger">
       {{ searchError() }}
     </p>
   }
@@ -90,11 +92,11 @@
               <span class="min-w-0">
                 <span class="block truncate font-medium text-dsc-text">{{ candidate.fullName }}</span>
                 @if (candidate.secondaryText) {
-                  <span class="block truncate text-xs text-dsc-muted">{{ candidate.secondaryText }}</span>
+                  <span class="block truncate text-xs" [class]="activeIndex() === i ? 'text-dsc-text' : 'text-dsc-muted'">{{ candidate.secondaryText }}</span>
                 }
               </span>
               @if (candidate.ci) {
-                <span data-testid="person-search-ci" class="shrink-0 text-sm text-dsc-muted tabular-nums">CI {{ candidate.ci }}</span>
+                <span data-testid="person-search-ci" class="shrink-0 text-sm tabular-nums" [class]="activeIndex() === i ? 'text-dsc-text' : 'text-dsc-muted'">CI {{ candidate.ci }}</span>
               }
             </button>
           }

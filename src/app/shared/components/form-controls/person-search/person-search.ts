@@ -65,7 +65,7 @@ export class PersonSearch {
   /** Ayuda bajo el campo: por qué datos se puede buscar. */
   readonly hint = input('Busca por Carnet de Identidad o por nombre y apellidos.');
 
-  /** Caracteres mínimos para buscar; con `0` la lista se abre al enfocar el campo. */
+  /** Caracteres mínimos para buscar; con `0` la lista se abre al enfocar o pulsar el campo. */
   readonly minLength = input(3);
 
   /** Texto a buscar, tras la pausa al escribir. */
@@ -85,6 +85,7 @@ export class PersonSearch {
 
   protected readonly listboxId = computed(() => `${this.inputId()}-listbox`);
   protected readonly hintId = computed(() => `${this.inputId()}-hint`);
+  protected readonly errorId = computed(() => `${this.inputId()}-error`);
 
   protected readonly trimmed = computed(() => this.query().trim());
   protected readonly tooShort = computed(
