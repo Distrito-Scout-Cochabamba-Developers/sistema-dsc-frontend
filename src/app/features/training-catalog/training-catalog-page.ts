@@ -20,6 +20,7 @@ import { forkJoin, map } from 'rxjs';
 import { CATALOG_ADMIN_ROLES } from '@core/models/auth-roles';
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { isRetryableHttpError, problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import type { FilterValues } from '@shared/components/form-controls/filter-bar/filter-bar';
@@ -58,6 +59,7 @@ export class TrainingCatalogPage {
   private readonly catalog = inject(TrainingModuleService);
   private readonly facilityService = inject(FacilityService);
   private readonly auth = inject(AuthSessionService);
+  private readonly toasts = inject(NotificationToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly canEditCatalog = computed(
@@ -81,19 +83,13 @@ export class TrainingCatalogPage {
   protected readonly deleteError = signal('');
   protected readonly deleteSubmitting = signal(false);
   protected readonly sessionModule = signal<TrainingModuleApiDto | null>(null);
-  protected readonly sessionNotice = signal('');
 
-  private readonly sessionNoticeBox = viewChild<ElementRef<HTMLElement>>('sessionNoticeBox');
   private readonly unreachableBox = viewChild<ElementRef<HTMLElement>>('unreachableBox');
 
   constructor() {
     this.load();
 
-    // Los avisos están arriba y la acción suele hacerse desde una fila lejana.
-    effect(() => {
-      this.sessionNotice();
-      this.sessionNoticeBox()?.nativeElement.scrollIntoView?.({ block: 'center' });
-    });
+    // El aviso está arriba y la acción suele hacerse desde una fila lejana.
     effect(() => {
       this.unreachableLevels();
       this.unreachableBox()?.nativeElement.scrollIntoView?.({ block: 'center' });
@@ -154,13 +150,12 @@ export class TrainingCatalogPage {
    * @param module - Fila elegida.
    */
   protected openSession(module: TrainingModuleApiDto): void {
-    this.sessionNotice.set('');
     this.sessionModule.set(module);
   }
 
   protected onSessionSaved({ moduleName }: SavedSession): void {
     this.sessionModule.set(null);
-    this.sessionNotice.set(
+    this.toasts.success(
       `Programación de «${moduleName}» publicada. Ya aparece en el calendario.`,
     );
   }
@@ -181,6 +176,7 @@ export class TrainingCatalogPage {
         next: () => {
           this.deleteSubmitting.set(false);
           this.closeDelete();
+          this.toasts.success(`Módulo «${current.name}» eliminado.`);
           this.load();
         },
         error: (err: unknown) => {
@@ -215,6 +211,10 @@ export class TrainingCatalogPage {
         this.submitting.set(false);
         this.unreachableLevels.set(unreachableLevels);
         this.closeModal();
+        // El aviso de niveles inalcanzables ya dice que el módulo se guardó.
+        if (unreachableLevels.length === 0) {
+          this.toasts.success(`Módulo «${draft.name}» ${current ? 'guardado' : 'creado'}.`);
+        }
         this.load();
       },
       error: (err: unknown) => {

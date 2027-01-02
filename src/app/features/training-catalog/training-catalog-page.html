@@ -9,19 +9,19 @@
         en el calendario.
       </p>
     </div>
-    @if (!loading() && !error() && canEditCatalog()) {
-      <app-button (clicked)="openCreate()">Nuevo módulo</app-button>
-    }
-  </header>
-
-  @if (sessionNotice()) {
-    <p #sessionNoticeBox class="m-0 rounded-xl border border-dsc-primary/30 bg-dsc-soft px-4 py-3 text-sm text-dsc-dark" role="status">
-      {{ sessionNotice() }}
-      <a class="ml-2 font-semibold text-dsc-dark no-underline hover:underline" routerLink="/admin/programaciones">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <a
+        data-testid="scheduled-modules-link"
+        class="inline-flex min-h-11 items-center text-sm font-semibold text-dsc-dark underline-offset-4 hover:underline"
+        routerLink="/admin/programaciones"
+      >
         Ver módulos programados
       </a>
-    </p>
-  }
+      @if (!loading() && !error() && canEditCatalog()) {
+        <app-button data-testid="new-module" (clicked)="openCreate()">Nuevo módulo</app-button>
+      }
+    </div>
+  </header>
 
   @if (unreachableLevels().length > 0) {
     <div #unreachableBox role="status" class="flex flex-col gap-2 rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-ink">

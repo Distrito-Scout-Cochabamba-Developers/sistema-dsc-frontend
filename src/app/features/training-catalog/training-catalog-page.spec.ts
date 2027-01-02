@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { typeDate } from '@shared/components/form-controls/date-picker/date-picker.testing';
 
 import { TrainingCatalogPage } from './training-catalog-page';
@@ -53,6 +54,11 @@ describe('TrainingCatalogPage', () => {
       .match((request) => request.url.includes('/admin/instructors/candidates'))
       .forEach((request) => request.flush([]));
   }
+
+  const toastKinds = () =>
+    TestBed.inject(NotificationToastService)
+      .toasts()
+      .map(({ kind }) => kind);
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -224,9 +230,8 @@ describe('TrainingCatalogPage', () => {
     req.flush({ id: 99, status: 'SCHEDULED' });
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Programación de «Módulo de Liderazgo y Servicio» publicada',
-    );
+    expect(toastKinds()).toEqual(['success']);
+    expect((fixture.nativeElement as HTMLElement).querySelector('dialog[open]')).toBeNull();
   });
 
   it('publica programación con disertante externo sin cuenta e institución opcional', () => {
@@ -426,9 +431,48 @@ describe('TrainingCatalogPage', () => {
       },
     ]);
     expect(levels()).toEqual(['IM-I-II']);
+    expect(toastKinds()).toEqual([]);
 
     await saveEdit([]);
     expect(levels()).toEqual([]);
+    expect(toastKinds()).toEqual(['success']);
+  });
+
+  it('avisa una vez al crear un módulo', async () => {
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    const root = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    flushCatalog();
+    await fixture.whenStable();
+    root.querySelector<HTMLElement>('[data-testid="new-module"] button')!.click();
+    await fixture.whenStable();
+    const name = root.querySelector<HTMLInputElement>('#catalog-name')!;
+    name.value = 'Campismo';
+    name.dispatchEvent(new Event('input'));
+    root.querySelector<HTMLElement>('[data-testid="module-form"] input[type="checkbox"]')!.click();
+    await fixture.whenStable();
+    root
+      .querySelector('[data-testid="module-form"]')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+    const request = await vi.waitFor(() =>
+      http.expectOne({ method: 'POST', url: '/api/v1/admin/modules' }),
+    );
+    expect(toastKinds()).toEqual([]);
+    request.flush({ ...sample, id: 2, name: 'Campismo' });
+    flushCatalog();
+
+    expect(toastKinds()).toEqual(['success']);
+  });
+
+  it('enlaza siempre a los módulos programados', () => {
+    const fixture = TestBed.createComponent(TrainingCatalogPage);
+    fixture.detectChanges();
+    flushCatalog();
+    fixture.detectChanges();
+    const link = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="scheduled-modules-link"]',
+    );
+    expect(link?.getAttribute('href')).toBe('/admin/programaciones');
   });
 
   it('dos envíos seguidos del módulo hacen una sola petición, y tras un rechazo se puede reintentar', async () => {
@@ -437,7 +481,7 @@ describe('TrainingCatalogPage', () => {
     fixture.detectChanges();
     flushCatalog();
     fixture.detectChanges();
-    root.querySelector<HTMLElement>('button[aria-label="Editar"]')!.click();
+    root.querySelector<HTMLElement>('[data-testid="edit-module"] button')!.click();
     fixture.detectChanges();
     const form = root.querySelector('[data-testid="module-form"]')!;
     const send = () => form.dispatchEvent(new Event('submit', { cancelable: true }));
@@ -455,6 +499,7 @@ describe('TrainingCatalogPage', () => {
     await settleMicrotasks();
     http.expectOne(request).flush({}, { status: 500, statusText: 'Error' });
     await fixture.whenStable();
+    expect(toastKinds()).toEqual([]);
 
     send();
     await settleMicrotasks();
@@ -500,6 +545,7 @@ describe('TrainingCatalogPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Todavía no hay módulos en la base de datos.',
     );
+    expect(toastKinds()).toEqual(['success']);
   });
 
   it('permite a ADULT_RESOURCES_COORDINATOR programar módulos ocultando acciones de catálogo', () => {
