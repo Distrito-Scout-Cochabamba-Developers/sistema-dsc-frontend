@@ -15,6 +15,10 @@ describe('ToastContainer', () => {
     return root.querySelector<HTMLElement>('[data-testid="toast-region"]')!;
   }
 
+  function liveRegions(): HTMLElement[] {
+    return Array.from(region().querySelectorAll<HTMLElement>('[role="status"], [role="alert"]'));
+  }
+
   function toastElements(): HTMLElement[] {
     return Array.from(root.querySelectorAll<HTMLElement>('[data-testid="toast"]'));
   }
@@ -25,22 +29,46 @@ describe('ToastContainer', () => {
     root = fixture.nativeElement as HTMLElement;
   });
 
-  it('mantiene una región aria-live presente aunque no haya toasts', async () => {
+  it('mantiene presentes la región de estado y la de alerta aunque no haya toasts', async () => {
     await render([]);
 
-    expect(region().getAttribute('aria-live')).toBe('polite');
-    expect(region().getAttribute('role')).toBe('status');
+    expect(liveRegions()).toHaveLength(2);
+    expect(region().querySelector('[role="status"]')).not.toBeNull();
+    expect(region().querySelector('[role="alert"]')).not.toBeNull();
     expect(toastElements()).toEqual([]);
   });
 
-  it('apila los toasts en el orden recibido dentro de la región anunciada', async () => {
+  it('anuncia cada toast una sola vez: los errores con urgencia y el resto sin interrumpir', async () => {
+    await render([]);
+    const before = liveRegions();
     await render([
       { id: 1, kind: 'success', message: 'Lista guardada' },
       { id: 2, kind: 'error', message: 'No se pudo guardar' },
       { id: 3, kind: 'info', message: 'Sesión sincronizada' },
     ]);
 
-    const toasts = toastElements();
+    expect(liveRegions()).toEqual(before);
+    const roles = toastElements().map((toast) => [
+      toast.dataset['kind'],
+      liveRegions().filter((live) => live.contains(toast)).map((live) => live.getAttribute('role')),
+    ]);
+    expect(Object.fromEntries(roles)).toEqual({ success: ['status'], info: ['status'], error: ['alert'] });
+  });
+
+  it('un toast nuevo no vuelve a anunciar los que ya estaban en su región', async () => {
+    await render([]);
+
+    expect(liveRegions().map((live) => live.getAttribute('aria-atomic'))).toEqual(['false', 'false']);
+  });
+
+  it('apila los toasts en el orden recibido aunque se anuncien en regiones distintas', async () => {
+    await render([
+      { id: 1, kind: 'success', message: 'Lista guardada' },
+      { id: 2, kind: 'error', message: 'No se pudo guardar' },
+      { id: 3, kind: 'info', message: 'Sesión sincronizada' },
+    ]);
+
+    const toasts = toastElements().sort((a, b) => Number(a.style.order) - Number(b.style.order));
     expect(toasts.map((toast) => toast.getAttribute('data-kind'))).toEqual(['success', 'error', 'info']);
     expect(toasts.map((toast) => toast.querySelector('[data-testid="toast-message"]')?.textContent?.trim())).toEqual([
       'Lista guardada',
@@ -58,7 +86,9 @@ describe('ToastContainer', () => {
       { id: 9, kind: 'info', message: 'Segundo' },
     ]);
 
-    toastElements()[1]!.querySelector<HTMLButtonElement>('[data-testid="toast-close"] button')!.click();
+    toastElements()
+      .find((toast) => toast.dataset['kind'] === 'info')!
+      .querySelector<HTMLButtonElement>('[data-testid="toast-close"] button')!.click();
 
     expect(dismissed).toEqual([9]);
   });

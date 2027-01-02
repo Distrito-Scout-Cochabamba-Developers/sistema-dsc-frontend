@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { typeDate } from '@shared/components/form-controls/date-picker/date-picker.testing';
 
 import type { BranchHistoryDto, BranchRecordDto } from './branch-history.models';
@@ -146,6 +148,12 @@ describe('Historia 3.2: historial de grupo, rama y cargo', () => {
     return Array.from(root.querySelectorAll('[role="alert"]'));
   }
 
+  function toastKinds(): string[] {
+    return TestBed.inject(NotificationToastService)
+      .toasts()
+      .map((toast) => toast.kind);
+  }
+
   it('Escenario 1: Alta de la rama actual', async () => {
     await openPage({ currentBranch: null, records: [] });
     expect(root.querySelector('[data-testid="empty-state"]')).not.toBeNull();
@@ -172,7 +180,7 @@ describe('Historia 3.2: historial de grupo, rama y cargo', () => {
     });
 
     expect(root.querySelector('dialog')).toBeNull();
-    expect(root.querySelector('[role="status"]')).not.toBeNull();
+    expect(toastKinds()).toEqual(['success']);
     expect(currentBranchCard()).toContain('Exploradores');
     expect(highlightedRows()).toEqual(['Exploradores']);
   });
@@ -191,7 +199,7 @@ describe('Historia 3.2: historial de grupo, rama y cargo', () => {
     close.flush(closedCubs);
     await fixture.whenStable();
     await respondHistory({ currentBranch: null, records: [closedCubs] });
-    expect(root.querySelector('[role="status"]')).not.toBeNull();
+    expect(toastKinds()).toEqual(['success']);
 
     click('add-record');
     flushCatalogs();
@@ -228,7 +236,7 @@ describe('Historia 3.2: historial de grupo, rama y cargo', () => {
     http.expectNone({ method: 'POST', url: HISTORY_URL });
     expect(root.querySelector('dialog')).not.toBeNull();
     expect(alerts().length).toBeGreaterThan(0);
-    expect(root.querySelector('[role="status"]')).toBeNull();
+    expect(toastKinds()).toEqual([]);
   });
 
   it('Escenario 4: Dos registros principales actuales', async () => {
@@ -252,6 +260,7 @@ describe('Historia 3.2: historial de grupo, rama y cargo', () => {
     http.expectNone({ method: 'GET', url: HISTORY_URL });
     expect(root.querySelector('dialog')).not.toBeNull();
     expect(alerts().length).toBeGreaterThan(0);
+    expect(toastKinds()).toEqual([]);
     expect(currentBranchCard()).toContain('Exploradores');
     expect(highlightedRows()).toEqual(['Exploradores']);
   });

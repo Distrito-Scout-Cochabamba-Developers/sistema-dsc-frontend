@@ -14,6 +14,7 @@ import { lucideCheck } from '@ng-icons/lucide';
 import type { Subscription } from 'rxjs';
 
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { apiUrl } from '@core/utils/api-url.utils';
 import { DatePickerComponent } from '@shared/components/form-controls/date-picker/date-picker.component';
 import { SelectComponent } from '@shared/components/form-controls/select/select.component';
@@ -76,6 +77,7 @@ export class SecretariatEnrollmentPanel {
   /** Opciones departamentales para el complemento del Carnet de Identidad. */
   protected readonly extensionOptions = CI_EXTENSIONS;
   private readonly http = inject(HttpClient);
+  private readonly toasts = inject(NotificationToastService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly sessionWhen = sessionWhen;
   protected readonly auth = inject(AuthSessionService);
@@ -96,7 +98,10 @@ export class SecretariatEnrollmentPanel {
   protected readonly to = signal('');
   /** La última búsqueda confirmó que no existe nadie con ese Carnet de Identidad: habilita el alta de Rover nuevo. */
   protected readonly noMatch = signal(false);
+  /** Resultado de la búsqueda, dato por corregir o complemento pedido; los resultados de operaciones van a toasts. */
   protected readonly message = signal('');
+  /** Se acaba de inscribir a alguien: ofrece pasar a la siguiente persona. */
+  protected readonly justEnrolled = signal(false);
   /**
    * Inscripciones cuyo correo de activación sigue pendiente (cargadas al iniciar o creadas en esta sesión).
    * Solo identificadores, sin datos personales; la búsqueda no los descarta.
@@ -141,30 +146,31 @@ export class SecretariatEnrollmentPanel {
     if (!person || !person.condition || person.isEnrolled || this.busy() || !this.session() || !this.auth.hasRole('DISTRICT_SECRETARY')) return;
     this.busy.set(true);
     this.confirming.set(true);
+    this.message.set('');
     this.confirmation = this.http.post(apiUrl(`/api/v1/secretariat/participants/${person.personId}/sessions/${this.session()}/enrollments`), { ci: this.ci().trim(), extension: this.extension() || null })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => { this.confirming.set(false); this.participant.set(null); this.busy.set(false); this.message.set('Inscripción confirmada.'); this.countEnrollment(); },
+        next: () => { this.confirming.set(false); this.participant.set(null); this.busy.set(false); this.countEnrollment(); this.toasts.success('Inscripción confirmada.'); },
         error: (error: unknown) => {
           this.confirming.set(false);
           this.busy.set(false);
           if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
             this.editCi('');
-            this.message.set(error.status === 401 ? SESSION_EXPIRED_MESSAGE : FORBIDDEN_MESSAGE);
+            this.toasts.error(error.status === 401 ? SESSION_EXPIRED_MESSAGE : FORBIDDEN_MESSAGE);
             return;
           }
           const type = problemType(error);
           const conflict = enrollmentConflictMessage(type);
           if (conflict) {
             if (type === 'urn:dsc:enrollment:already-enrolled') this.participant.update((current) => current ? { ...current, isEnrolled: true } : null);
-            this.message.set(conflict);
+            this.toasts.error(conflict);
           }
           else if (type === EXTENSION_REQUIRED_TYPE) this.askForComplement();
           else if (type === 'urn:dsc:secretariat:identity-changed') {
             this.participant.set(null);
-            this.message.set('La identidad cambió. Vuelve a buscar antes de confirmar.');
+            this.toasts.error('La identidad cambió. Vuelve a buscar antes de confirmar.');
           } else {
             this.participant.set(null);
-            this.message.set(UNCERTAIN_RESULT_MESSAGE);
+            this.warnUncertainResult();
           }
         },
       });
@@ -183,6 +189,7 @@ export class SecretariatEnrollmentPanel {
     }
     this.busy.set(true);
     this.confirming.set(true);
+    this.message.set('');
     this.confirmation = this.http.post(apiUrl(`/api/v1/secretariat/participants/sessions/${this.session()}/enrollments`), {
       ci: this.ci().trim(), extension: this.extension() || null,
       ...fields,
@@ -191,10 +198,10 @@ export class SecretariatEnrollmentPanel {
         this.confirming.set(false); this.busy.set(false); this.canCreate.set(false); this.noMatch.set(false);
         this.countEnrollment();
         const { enrollmentId, invitation } = result as { enrollmentId?: number; invitation?: string };
-        if (invitation === 'SENT') this.message.set('Inscripción confirmada. El correo de activación fue enviado.');
+        if (invitation === 'SENT') this.toasts.success('Inscripción confirmada. El correo de activación fue enviado.');
         else {
           if (typeof enrollmentId === 'number') this.addPending(enrollmentId);
-          this.message.set('Inscripción confirmada. El correo de activación quedó pendiente; puedes reintentar el envío.');
+          this.toasts.info('Inscripción confirmada. El correo de activación quedó pendiente; puedes reintentar el envío.');
         }
       },
       error: (error: unknown) => {
@@ -202,13 +209,13 @@ export class SecretariatEnrollmentPanel {
         const type = problemType(error);
         const status = error instanceof HttpErrorResponse ? error.status : 0;
         const conflict = enrollmentConflictMessage(type);
-        if (type === 'urn:dsc:secretariat:identity-changed') { this.closeCreation(); this.message.set('El Carnet de Identidad ya tiene coincidencias. Vuelve a buscar.'); }
+        if (type === 'urn:dsc:secretariat:identity-changed') { this.closeCreation(); this.toasts.error('El Carnet de Identidad ya tiene coincidencias. Vuelve a buscar.'); }
         else if (type === EXTENSION_REQUIRED_TYPE) this.askForComplement();
         else if (type === 'urn:dsc:secretariat:email-in-use') this.message.set('El correo ya pertenece a otra cuenta. Usa otro correo; no se creó nada.');
-        else if (conflict) this.message.set(conflict);
+        else if (conflict) this.toasts.error(conflict);
         else if (status === 400) this.message.set('Revisa los datos obligatorios.');
-        else if (status === 401 || status === 403) { this.closeCreation(); this.message.set('La inscripción requiere una sesión activa de Secretaría.'); }
-        else { this.closeCreation(); this.message.set(UNCERTAIN_RESULT_MESSAGE); }
+        else if (status === 401 || status === 403) { this.closeCreation(); this.toasts.error('La inscripción requiere una sesión activa de Secretaría.'); }
+        else { this.closeCreation(); this.warnUncertainResult(); }
       },
     });
   }
@@ -218,26 +225,37 @@ export class SecretariatEnrollmentPanel {
     if (this.busy() || !this.auth.hasRole('DISTRICT_SECRETARY')) return;
     this.busy.set(true);
     const target = standalone ? this.pendingRegistrations : this.pendingInvitations;
-    const resolve = (message: string) => {
+    const resolve = () => {
       this.busy.set(false);
       target.update((ids) => ids.filter((value) => value !== id));
-      this.message.set(message);
     };
     const path = standalone ? 'standalone/' : '';
     this.http.post(apiUrl(`/api/v1/secretariat/invitations/${path}${id}/retry`), null)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => resolve('El correo de activación fue enviado.'),
+        next: () => {
+          resolve();
+          this.toasts.success('El correo de activación fue enviado.');
+        },
         error: (error: unknown) => {
           const status = error instanceof HttpErrorResponse ? error.status : 0;
           const resolved = RETRY_RESOLUTIONS.get(problemType(error));
-          if (resolved) resolve(resolved);
-          else if (status === 401 || status === 403) resolve('El reintento requiere una sesión activa de Secretaría.');
-          else {
+          if (resolved) {
+            resolve();
+            this.toasts.info(resolved);
+          } else if (status === 401 || status === 403) {
+            resolve();
+            this.toasts.error('El reintento requiere una sesión activa de Secretaría.');
+          } else {
             this.busy.set(false);
-            this.message.set('No se pudo entregar el correo. Sigue pendiente; puedes reintentar.');
+            this.toasts.error('No se pudo entregar el correo. Sigue pendiente; puedes reintentar.');
           }
         },
       });
+  }
+
+  /** Queda abierto hasta cerrarlo: hay que verificar la inscripción antes de reintentar. */
+  private warnUncertainResult(): void {
+    this.toasts.error(UNCERTAIN_RESULT_MESSAGE, { durationMs: null });
   }
 
   private addPending(id: number): void {
@@ -261,21 +279,23 @@ export class SecretariatEnrollmentPanel {
   /** Refleja el resultado del alta de Rover nuevo sin conservar datos personales. */
   protected newRoverFinished(outcome: NewRoverOutcome): void {
     this.noMatch.set(false);
+    this.message.set('');
     if (outcome === 'enrolled') {
       this.countEnrollment();
-      this.message.set('Rover inscrito.');
+      this.toasts.success('Rover inscrito.');
     }
     else if (outcome === 'extension-required') this.askForComplement();
     else if (outcome === 'person-exists')
-      this.message.set('Ya existe una persona con ese Carnet de Identidad. Vuelve a buscar para inscribirla.');
+      this.toasts.error('Ya existe una persona con ese Carnet de Identidad. Vuelve a buscar para inscribirla.');
     else if (outcome === 'unauthorized' || outcome === 'forbidden') {
       this.editCi('');
-      this.message.set(outcome === 'unauthorized' ? SESSION_EXPIRED_MESSAGE : FORBIDDEN_MESSAGE);
-    } else this.message.set(UNCERTAIN_RESULT_MESSAGE);
+      this.toasts.error(outcome === 'unauthorized' ? SESSION_EXPIRED_MESSAGE : FORBIDDEN_MESSAGE);
+    } else this.warnUncertainResult();
   }
 
   /** Suma la persona recién inscrita a la programación elegida, sin volver a pedir la lista. */
   private countEnrollment(): void {
+    this.justEnrolled.set(true);
     this.sessions.update(
       (sessions) =>
         sessions?.map((session) =>
@@ -446,6 +466,7 @@ export class SecretariatEnrollmentPanel {
     this.canCreate.set(false);
     this.creationType.set(null);
     this.noMatch.set(false);
+    this.justEnrolled.set(false);
     this.message.set('');
     this.busy.set(false);
   }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 
@@ -18,10 +18,12 @@ export interface ToastItem {
 }
 
 /**
- * Pila de toasts fija en la esquina inferior, anunciada con `aria-live` (presentational).
+ * Pila de toasts fija en la esquina inferior (presentational).
  *
  * @remarks
- * La región viva está siempre en el DOM para que el lector de pantalla anuncie cada toast nuevo.
+ * Los errores van en una región `alert` y el resto en una `status`; ambas están siempre en el DOM
+ * para que el lector de pantalla anuncie cada toast nuevo. Son `display: contents` y cada toast usa
+ * su id como `order`, así la pila se ve en orden de llegada aunque mezcle regiones.
  * El padre decide qué toasts mostrar y cuándo quitarlos (`dismissed`).
  */
 @Component({
@@ -29,36 +31,45 @@ export interface ToastItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ButtonComponent],
   template: `
-    <ol
-      class="pointer-events-none fixed inset-x-4 bottom-4 z-50 m-0 flex list-none flex-col gap-2 p-0 md:inset-x-auto md:right-6 md:w-96"
-      role="status"
-      aria-live="polite"
+    <div
+      class="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 md:inset-x-auto md:right-6 md:w-96"
       data-testid="toast-region"
     >
-      @for (toast of toasts(); track toast.id) {
-        <li
-          class="pointer-events-auto flex items-start gap-3 rounded-xl border bg-dsc-background p-4 shadow-lg"
-          [class]="kindClasses[toast.kind]"
-          [attr.data-kind]="toast.kind"
-          data-testid="toast"
-        >
-          <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path [attr.d]="kindIcons[toast.kind]" />
-          </svg>
-          <p class="m-0 flex-1 text-sm font-medium text-dsc-text" data-testid="toast-message">{{ toast.message }}</p>
-          <app-button variant="text" size="md" ariaLabel="Cerrar aviso" data-testid="toast-close" (clicked)="dismissed.emit(toast.id)">
-            <svg button-icon-left class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </app-button>
-        </li>
+      @for (live of liveRegions(); track live.role) {
+        <div class="contents" [attr.role]="live.role" aria-atomic="false">
+          @for (toast of live.toasts; track toast.id) {
+            <div
+              class="pointer-events-auto flex items-start gap-3 rounded-xl border bg-dsc-background p-4 shadow-lg"
+              [class]="kindClasses[toast.kind]"
+              [style.order]="toast.id"
+              [attr.data-kind]="toast.kind"
+              data-testid="toast"
+            >
+              <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path [attr.d]="kindIcons[toast.kind]" />
+              </svg>
+              <p class="m-0 flex-1 text-sm font-medium text-dsc-text" data-testid="toast-message">{{ toast.message }}</p>
+              <app-button variant="text" size="md" ariaLabel="Cerrar aviso" data-testid="toast-close" (clicked)="dismissed.emit(toast.id)">
+                <svg button-icon-left class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </app-button>
+            </div>
+          }
+        </div>
       }
-    </ol>
+    </div>
   `,
 })
 export class ToastContainer {
   /** Toasts a mostrar, del más antiguo al más reciente. */
   readonly toasts = input.required<readonly ToastItem[]>();
+
+  /** Regiones vivas; `aria-atomic` evita que un toast nuevo repita los anteriores. */
+  protected readonly liveRegions = computed(() => [
+    { role: 'status', toasts: this.toasts().filter((toast) => toast.kind !== 'error') },
+    { role: 'alert', toasts: this.toasts().filter((toast) => toast.kind === 'error') },
+  ]);
 
   /** Id del toast que el usuario cerró. */
   readonly dismissed = output<number>();

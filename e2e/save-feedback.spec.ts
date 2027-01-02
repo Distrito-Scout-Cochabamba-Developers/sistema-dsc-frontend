@@ -102,7 +102,7 @@ async function saveRequirements(page: Page, save: SaveResponse): Promise<void> {
 
 /** El aviso queda dentro de la ventana y en la región que anuncia el lector de pantalla. */
 async function expectToast(page: Page, kind: string): Promise<void> {
-  const toast = page.getByRole('status').getByTestId('toast');
+  const toast = page.getByRole(kind === 'error' ? 'alert' : 'status').getByTestId('toast');
   await expect(toast).toHaveAttribute('data-kind', kind);
   await expect(toast).toBeInViewport({ ratio: 1 });
 }

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { apiUrl } from '@core/utils/api-url.utils';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -40,6 +41,7 @@ export type NewRoverOutcome =
 })
 export class SecretariatNewRoverForm {
   private readonly http = inject(HttpClient);
+  private readonly toasts = inject(NotificationToastService);
   private readonly destroyRef = inject(DestroyRef);
   /** Programación elegida en el panel. */
   readonly sessionId = input.required<string>();
@@ -97,7 +99,7 @@ export class SecretariatNewRoverForm {
       if (type === 'urn:dsc:enrollment:person-exists') return this.finished.emit('person-exists');
       if (type === EXTENSION_REQUIRED_TYPE) return this.finished.emit('extension-required');
       const message = enrollmentConflictMessage(type);
-      if (message) this.message.set(message);
+      if (message) this.toasts.error(message);
       else this.finished.emit('uncertain');
       return;
     }

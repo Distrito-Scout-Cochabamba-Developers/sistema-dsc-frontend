@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { NotificationToastService } from '@core/services/notification-toast.service';
 import { onSameUrlNavigation } from '@core/utils/refreshable-resource';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -55,6 +56,7 @@ export interface BranchRecordDialogRequest {
 })
 export class BranchHistoryPage implements OnInit {
   private readonly service = inject(BranchHistoryService);
+  private readonly toasts = inject(NotificationToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Historial cargado; `null` hasta la primera respuesta. */
@@ -65,10 +67,6 @@ export class BranchHistoryPage implements OnInit {
 
   /** Mensaje del último error de carga. */
   protected readonly errorMessage = signal<string | null>(null);
-
-  // TODO(#182): reemplazar el banner por un toast.
-  /** Aviso de éxito de la última acción del diálogo de registro. */
-  protected readonly successMessage = signal<string | null>(null);
 
   /** Solicitud abierta del diálogo de registro; `null` si está cerrado. */
   readonly dialogRequest = signal<BranchRecordDialogRequest | null>(null);
@@ -119,12 +117,12 @@ export class BranchHistoryPage implements OnInit {
   }
 
   /**
-   * Muestra el aviso de éxito de la acción guardada y recarga la lista.
+   * Publica el aviso de éxito de la acción guardada y recarga la lista.
    *
    * @param saved - Acción y registro confirmados por la API.
    */
   protected onRecordSaved(saved: BranchRecordSaved): void {
-    this.successMessage.set(SUCCESS_MESSAGES[saved.mode]);
+    this.toasts.success(SUCCESS_MESSAGES[saved.mode]);
     this.onDialogClosed(true);
   }
 

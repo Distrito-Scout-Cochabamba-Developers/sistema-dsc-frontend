@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../../app.routes';
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { NotificationToastService } from '@core/services/notification-toast.service';
 
 const lookupPath = '/api/v1/secretariat/participants/lookup';
 const pendingPath = '/api/v1/secretariat/invitations/pending';
@@ -53,6 +54,12 @@ describe('Consulta de Secretaría', () => {
     input.value = '5556667';
     input.dispatchEvent(new Event('input'));
     return { harness, root };
+  }
+
+  function toastKinds(): string[] {
+    return TestBed.inject(NotificationToastService)
+      .toasts()
+      .map((toast) => toast.kind);
   }
 
   /** Formulario de búsqueda por Carnet de Identidad (distinto del formulario de filtros). */
@@ -113,11 +120,12 @@ describe('Consulta de Secretaría', () => {
     root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments').flush({ enrollmentId: 1 });
     harness.detectChanges();
-    [...root.querySelectorAll('button')].find((button) => button.textContent?.includes('Inscribir a otra persona'))!.click();
+    root.querySelector<HTMLButtonElement>('[data-testid="enroll-next"] button')!.click();
     harness.detectChanges();
     expect(root.textContent).toContain('Programación ficticia');
     expect(root.querySelector<HTMLInputElement>('input[name="ci"]')!.value).toBe('');
     expect(document.activeElement).toBe(root.querySelector('input[name="ci"]'));
+    expect(root.querySelector('[data-testid="enroll-next"]')).toBeNull();
   });
 
   it('bloquea reintento al detectar inscripción concurrente', async () => {
@@ -135,20 +143,20 @@ describe('Consulta de Secretaría', () => {
     const { harness, root } = await openPanel();
     search(root).flush({ personId: 8, condition: 'LEADER', isEnrolled: false, firstName: 'Persona', lastName: 'Ficticia', ciNumber: '5556667' });
     harness.detectChanges();
-    for (const [type, message] of [
-      ['session-full', 'Sin cupo'],
-      ['enrollment-closed', 'inscripción está cerrada'],
-    ]) {
+    for (const type of ['session-full', 'enrollment-closed']) {
       root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
       http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments')
         .flush({ type: `urn:dsc:enrollment:${type}` }, { status: 409, statusText: 'Conflict' });
       harness.detectChanges();
-      expect(root.textContent).toContain(message);
+      expect(root.querySelector('[data-testid="participant-result"]')).not.toBeNull();
     }
+    const messages = TestBed.inject(NotificationToastService).toasts().map((toast) => toast.message);
+    expect(new Set(messages).size).toBe(2);
     root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments').flush({ enrollmentId: 1 });
     harness.detectChanges();
-    expect(root.textContent).toContain('Inscripción confirmada');
+    expect(toastKinds()).toEqual(['error', 'error', 'success']);
+    expect(root.querySelector('[data-testid="participant-result"]')).toBeNull();
   });
 
   it('bloquea cambios durante confirmación y advierte resultado incierto tras error de red', async () => {
@@ -162,7 +170,7 @@ describe('Consulta de Secretaría', () => {
     expect(root.querySelector<HTMLInputElement>('input[name="ci"]')!.disabled).toBe(true);
     request.error(new ProgressEvent('error'));
     harness.detectChanges();
-    expect(root.textContent).toContain('Verifica la inscripción antes de reintentar');
+    expect(toastKinds()).toEqual(['error']);
     expect(root.querySelector('[data-testid="participant-result"] button[type="button"]')).toBeNull();
   });
 
@@ -175,7 +183,7 @@ describe('Consulta de Secretaría', () => {
     harness.detectChanges();
     expect(root.textContent).not.toContain('Persona Ficticia');
     expect(root.querySelector<HTMLInputElement>('input[name="ci"]')!.value).toBe('');
-    expect(root.textContent).toContain(status === 401 ? 'sesión' : 'autorización');
+    expect(toastKinds()).toEqual(['error']);
   });
 
   it('trata un error 500 como resultado incierto sin reintentar', async () => {
@@ -185,7 +193,7 @@ describe('Consulta de Secretaría', () => {
     root.querySelector<HTMLButtonElement>('[data-testid="participant-result"] button[type="button"]')!.click();
     http.expectOne('/api/v1/secretariat/participants/8/sessions/42/enrollments').flush({}, { status: 500, statusText: 'Error' });
     harness.detectChanges();
-    expect(root.textContent).toContain('Verifica la inscripción antes de reintentar');
+    expect(toastKinds()).toEqual(['error']);
     http.expectNone('/api/v1/secretariat/participants/8/sessions/42/enrollments');
   });
 
@@ -222,6 +230,8 @@ describe('Consulta de Secretaría', () => {
   });
 
   // El alta de Rover nuevo (#160) comparte nombres de campo; el de dirigente se ubica por su identificador.
+  const panelMessage = (root: HTMLElement) =>
+    root.querySelector('[data-testid="enrollment-message"]')?.textContent?.trim();
   const leaderForm = (root: HTMLElement) => root.querySelector('#new-first')!.closest('form')!;
 
   it('crea e inscribe solo tras búsqueda sin coincidencias', async () => {
@@ -238,8 +248,7 @@ describe('Consulta de Secretaría', () => {
     expect(request.request.body).toEqual({ ci: '5556667', extension: null, firstName: 'Ana', lastName: 'Prueba', phone: '70000000', email: 'ana@example.test' });
     request.flush({ enrollmentId: 1, invitation: 'SENT' });
     harness.detectChanges();
-    expect(root.textContent).toContain('Inscripción confirmada');
-    expect(root.textContent).toContain('correo de activación fue enviado');
+    expect(toastKinds()).toEqual(['success']);
   });
 
   async function createLeader(flush: object, status = 201) {
@@ -260,14 +269,13 @@ describe('Consulta de Secretaría', () => {
 
   it('indica que el correo de activación quedó pendiente y permite reintentar manualmente sin repetir la inscripción', async () => {
     const { harness, root } = await createLeader({ enrollmentId: 7, invitation: 'PENDING' });
-    expect(root.textContent).toContain('Inscripción confirmada');
-    expect(root.textContent).toContain('correo de activación quedó pendiente');
+    expect(toastKinds()).toEqual(['info']);
     retryButton(root)!.click();
     const retry = http.expectOne({ method: 'POST', url: '/api/v1/secretariat/invitations/7/retry' });
     expect(retry.request.body).toBeNull();
     retry.flush({ invitation: 'SENT' });
     harness.detectChanges();
-    expect(root.textContent).toContain('correo de activación fue enviado');
+    expect(toastKinds()).toEqual(['info', 'success']);
     expect(retryButton(root)).toBeUndefined();
   });
 
@@ -276,7 +284,7 @@ describe('Consulta de Secretaría', () => {
     retryButton(root)!.click();
     http.expectOne('/api/v1/secretariat/invitations/7/retry').flush({ type: 'urn:dsc:invitation:delivery-failed' }, { status: 502, statusText: 'Bad Gateway' });
     harness.detectChanges();
-    expect(root.textContent).toContain('No se pudo entregar el correo');
+    expect(toastKinds()).toEqual(['info', 'error']);
     expect(retryButton(root)).toBeDefined();
   });
 
@@ -285,7 +293,7 @@ describe('Consulta de Secretaría', () => {
     retryButton(root)!.click();
     http.expectOne('/api/v1/secretariat/invitations/7/retry').flush({ type: 'urn:dsc:invitation:already-sent' }, { status: 409, statusText: 'Conflict' });
     harness.detectChanges();
-    expect(root.textContent).toContain('correo de activación fue enviado');
+    expect(toastKinds()).toEqual(['info', 'info']);
     expect(retryButton(root)).toBeUndefined();
   });
 
@@ -306,7 +314,7 @@ describe('Consulta de Secretaría', () => {
     retryButton(root)!.click();
     http.expectOne({ method: 'POST', url: '/api/v1/secretariat/invitations/7/retry' }).flush({ invitation: 'SENT' });
     harness.detectChanges();
-    expect(root.textContent).toContain('correo de activación fue enviado');
+    expect(toastKinds()).toEqual(['success']);
     expect(retryButton(root)).toBeUndefined();
   });
 
@@ -316,7 +324,7 @@ describe('Consulta de Secretaría', () => {
     http.expectOne({ method: 'POST', url: '/api/v1/secretariat/invitations/standalone/13/retry' }).flush({ invitation: 'SENT' });
     harness.detectChanges();
     expect(retryButton(root)).toBeUndefined();
-    expect(root.textContent).toContain('correo de activación fue enviado');
+    expect(toastKinds()).toEqual(['success']);
   });
 
   it('conserva las invitaciones pendientes al buscar a otra persona', async () => {
@@ -339,7 +347,7 @@ describe('Consulta de Secretaría', () => {
       409,
     );
     expectAsksForComplement(root);
-    expect(root.textContent).not.toContain('Inscripción confirmada');
+    expect(toastKinds()).toEqual([]);
     expect(harness.routeNativeElement).toBe(root);
   });
 
@@ -359,8 +367,9 @@ describe('Consulta de Secretaría', () => {
 
   it('rechaza el alta si el correo ya pertenece a otra cuenta', async () => {
     const { root } = await createLeader({ type: 'urn:dsc:secretariat:email-in-use' }, 409);
-    expect(root.textContent).toContain('correo ya pertenece a otra cuenta');
-    expect(root.textContent).not.toContain('Inscripción confirmada');
+    expect(toastKinds()).toEqual([]);
+    expect(panelMessage(root)).toBeTruthy();
+    expect(leaderForm(root).querySelector<HTMLInputElement>('input[name="email"]')!.value).toBe('ana@example.test');
   });
 
   it('invalida el alta ante conflicto de identidad', async () => {
@@ -375,7 +384,8 @@ describe('Consulta de Secretaría', () => {
     leaderForm(root).dispatchEvent(new Event('submit', { cancelable: true }));
     http.expectOne('/api/v1/secretariat/participants/sessions/42/enrollments').flush({ type: 'urn:dsc:secretariat:identity-changed' }, { status: 409, statusText: 'Conflict' });
     harness.detectChanges();
-    expect(root.textContent).toContain('Vuelve a buscar');
+    expect(toastKinds()).toEqual(['error']);
+    expect(panelMessage(root)).toBeUndefined();
     expect(root.querySelector('input[name="firstName"]')).toBeNull();
   });
 

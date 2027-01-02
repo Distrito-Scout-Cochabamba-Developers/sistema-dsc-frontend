@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../../app.routes';
 import { AuthSessionService } from '@core/services/auth-session.service';
+import { NotificationToastService } from '@core/services/notification-toast.service';
 
 const lookupPath = '/api/v1/secretariat/participants/lookup';
 const createPath = '/api/v1/secretariat/sessions/42/rover-enrollments';
@@ -68,6 +69,12 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
     root.querySelector('form[name="new-rover"]')!.dispatchEvent(new Event('submit', { cancelable: true }));
   }
 
+  function toastKinds(): string[] {
+    return TestBed.inject(NotificationToastService)
+      .toasts()
+      .map((toast) => toast.kind);
+  }
+
   it('ofrece el alta solo después de una búsqueda sin coincidencias', async () => {
     const { root } = await openWithNoMatch();
     expect(root.querySelector('form[name="new-rover"]')).not.toBeNull();
@@ -84,7 +91,7 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
     expect(request.request.body).toEqual({ ci: '5556667', firstName: 'Rover', lastName: 'Ficticio' });
     request.flush({ enrollmentId: 7 }, { status: 201, statusText: 'Created' });
     harness.detectChanges();
-    expect(root.textContent).toContain('Rover inscrito');
+    expect(toastKinds()).toEqual(['success']);
     expect(root.querySelector('form[name="new-rover"]')).toBeNull();
   });
 
@@ -106,7 +113,8 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
     submitRover(root);
     harness.detectChanges();
     http.expectNone(createPath);
-    expect(root.textContent).toContain('nombres y apellidos');
+    expect(root.querySelector('form[name="new-rover"] [role="alert"]')).not.toBeNull();
+    expect(toastKinds()).toEqual([]);
   });
 
   it('bloquea el reenvío mientras la solicitud está en curso', async () => {
@@ -136,10 +144,10 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
   });
 
   it.each([
-    ['session-full', 'Sin cupo'],
-    ['enrollment-closed', 'inscripción está cerrada'],
-    ['already-enrolled', 'ya está inscrita'],
-  ])('explica el conflicto %s sin exponer el detalle del servidor', async (type_, message) => {
+    'session-full',
+    'enrollment-closed',
+    'already-enrolled',
+  ])('avisa una vez del conflicto %s sin exponer el detalle del servidor ni perder los datos', async (type_) => {
     const { harness, root } = await openWithNoMatch();
     type(root, 'firstName', 'Rover');
     type(root, 'lastName', 'Ficticio');
@@ -148,8 +156,13 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
       .expectOne({ method: 'POST', url: createPath })
       .flush({ type: `urn:dsc:enrollment:${type_}`, detail: 'dato privado' }, { status: 409, statusText: 'Conflict' });
     harness.detectChanges();
-    expect(root.textContent).toContain(message);
+    const [toast, ...others] = TestBed.inject(NotificationToastService).toasts();
+    expect(toast!.kind).toBe('error');
+    expect(toast!.message).not.toContain('dato privado');
+    expect(others).toEqual([]);
     expect(root.textContent).not.toContain('dato privado');
+    expect(root.querySelector('form[name="new-rover"] [role="alert"]')).toBeNull();
+    expect(root.querySelector<HTMLInputElement>('input[name="firstName"]')!.value).toBe('Rover');
   });
 
   it('pide buscar de nuevo si el Carnet de Identidad ya existe y no ofrece crear otra persona', async () => {
@@ -161,7 +174,7 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
       .expectOne({ method: 'POST', url: createPath })
       .flush({ type: 'urn:dsc:enrollment:person-exists' }, { status: 409, statusText: 'Conflict' });
     harness.detectChanges();
-    expect(root.textContent).toContain('Ya existe una persona con ese Carnet de Identidad');
+    expect(toastKinds()).toEqual(['error']);
     expect(root.querySelector('form[name="new-rover"]')).toBeNull();
   });
 
@@ -172,7 +185,7 @@ describe('Alta de Rover nuevo desde Secretaría (#160)', () => {
     submitRover(root);
     http.expectOne({ method: 'POST', url: createPath }).error(new ProgressEvent('error'));
     harness.detectChanges();
-    expect(root.textContent).toContain('Verifica la inscripción antes de reintentar');
+    expect(toastKinds()).toEqual(['error']);
     expect(root.querySelector('form[name="new-rover"]')).toBeNull();
     http.expectNone(createPath);
   });

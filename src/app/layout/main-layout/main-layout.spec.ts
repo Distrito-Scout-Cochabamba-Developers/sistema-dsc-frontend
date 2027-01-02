@@ -629,7 +629,6 @@ describe('MainLayout', () => {
 
     const region = root.querySelector<HTMLElement>('[data-testid="toast-region"]')!;
     const shown = Array.from(region.querySelectorAll<HTMLElement>('[data-testid="toast"]'));
-    expect(region.getAttribute('aria-live')).toBe('polite');
     expect(shown.map((toast) => toast.getAttribute('data-kind'))).toEqual(['success', 'error']);
 
     shown[0]!.querySelector<HTMLButtonElement>('[data-testid="toast-close"] button')!.click();
