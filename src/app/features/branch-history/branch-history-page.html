@@ -94,7 +94,7 @@
 </ng-template>
 <ng-template #actionsCell let-record>
   <div class="flex items-center gap-1 md:justify-end">
-    <app-button data-testid="edit-record" variant="text" size="sm" (clicked)="openDialog('edit', record)"
+    <app-button data-testid="edit-record" variant="text" (clicked)="openDialog('edit', record)"
       >Editar</app-button
     >
     @if (record.isCurrent) {
@@ -102,7 +102,6 @@
         data-testid="close-record"
         variant="text"
         color="danger"
-        size="sm"
         (clicked)="openDialog('close', record)"
         >Cerrar</app-button
       >
