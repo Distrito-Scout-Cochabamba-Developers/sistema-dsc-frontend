@@ -150,19 +150,21 @@
     <span class="text-dsc-muted" aria-hidden="true">—</span><span class="sr-only">No aplica</span>
   }
 </ng-template>
-<ng-template #usedInLevelCell let-entry>
-  @if (entry.usedInLevel; as used) {
-    <div data-testid="module-used">
+<ng-template #usedInLevelsCell let-entry>
+  @for (used of entry.usedInLevels; track used.levelCode) {
+    <div data-testid="module-used" class="not-first:mt-1.5">
       <span class="block">{{ used.levelCode }}</span>
       <span class="whitespace-nowrap block text-xs text-dsc-muted tabular-nums">{{ used.confirmedOn | dscDate }}</span>
     </div>
-  } @else if (entry.reservedForLevelCode; as levelCode) {
-    <div data-testid="module-reserved">
-      <span class="block">{{ levelCode }}</span>
-      <span class="block text-xs text-dsc-muted">Reservado en el tercer envío</span>
-    </div>
-  } @else {
-    <span class="text-dsc-muted" aria-hidden="true">—</span><span class="sr-only">No usado</span>
+  } @empty {
+    @if (entry.reservedForLevelCode; as levelCode) {
+      <div data-testid="module-reserved">
+        <span class="block">{{ levelCode }}</span>
+        <span class="block text-xs text-dsc-muted">Reservado en el tercer envío</span>
+      </div>
+    } @else {
+      <span class="text-dsc-muted" aria-hidden="true">—</span><span class="sr-only">No usado</span>
+    }
   }
 </ng-template>
 <ng-template #moduleOriginCell let-entry>

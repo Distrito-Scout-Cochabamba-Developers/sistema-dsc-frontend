@@ -201,7 +201,7 @@ export class TrainingHistoryPage {
   private readonly statusCell = viewChild.required<ModuleCell>('statusCell');
   private readonly approvalDateCell = viewChild.required<ModuleCell>('approvalDateCell');
   private readonly presentableCell = viewChild.required<ModuleCell>('presentableCell');
-  private readonly usedInLevelCell = viewChild.required<ModuleCell>('usedInLevelCell');
+  private readonly usedInLevelsCell = viewChild.required<ModuleCell>('usedInLevelsCell');
   private readonly moduleOriginCell = viewChild.required<ModuleCell>('moduleOriginCell');
   private readonly levelCell = viewChild.required<LevelCell>('levelCell');
   private readonly grantedOnCell = viewChild.required<LevelCell>('grantedOnCell');
@@ -217,7 +217,7 @@ export class TrainingHistoryPage {
       { key: 'status', header: 'Estado', cell: this.statusCell() },
       { key: 'approvalDate', header: 'Aprobado el', cell: this.approvalDateCell() },
       { key: 'presentable', header: 'Presentable hoy', cell: this.presentableCell() },
-      { key: 'usedInLevel', header: 'Uso en nivel', cell: this.usedInLevelCell() },
+      { key: 'usedInLevels', header: 'Uso en nivel', cell: this.usedInLevelsCell() },
       { key: 'origin', header: 'Origen', cell: this.moduleOriginCell() },
     ],
   );

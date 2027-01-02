@@ -21,7 +21,7 @@ const presentableModule: TrainingModuleEntryDto = {
   approved: true,
   approvalDate: '2025-03-15',
   presentableToday: true,
-  usedInLevel: null,
+  usedInLevels: [],
   reservedForLevelCode: null,
   origin: 'SYSTEM',
   registeredBy: null,
@@ -37,7 +37,7 @@ const expiredManualModule: TrainingModuleEntryDto = {
   approved: true,
   approvalDate: '2023-02-01',
   presentableToday: false,
-  usedInLevel: { levelCode: 'GI_BASIC', confirmedOn: '2023-06-10' },
+  usedInLevels: [{ levelCode: 'GI_BASIC', confirmedOn: '2023-06-10' }],
   reservedForLevelCode: null,
   origin: 'MANUAL_REGISTRATION',
   registeredBy: { personId: 7, fullName: 'Luis Paz' },
@@ -212,7 +212,30 @@ describe('TrainingHistoryPage', () => {
     await load(history);
 
     const row = rowsOf('modules-table')[1];
-    expect(row?.querySelector('[data-column="usedInLevel"]')?.textContent).toContain('GI_BASIC');
+    expect(row?.querySelector('[data-column="usedInLevels"]')?.textContent).toContain('GI_BASIC');
+  });
+
+  it('a un módulo obligatorio le muestra todos los niveles en que se usó, aunque siga presentable', async () => {
+    await load({
+      ...history,
+      modules: [
+        {
+          ...presentableModule,
+          usedInLevels: [
+            { levelCode: 'IM III', confirmedOn: '2026-12-10' },
+            { levelCode: 'IM I-II', confirmedOn: '2026-03-06' },
+          ],
+        },
+      ],
+    });
+
+    const row = rowsOf('modules-table')[0]!;
+    const uses = Array.from(row.querySelectorAll('[data-testid="module-used"]'));
+    expect(uses.map((use) => use.textContent)).toEqual([
+      expect.stringMatching(/IM III.*10\/12\/26/),
+      expect.stringMatching(/IM I-II.*06\/03\/26/),
+    ]);
+    expect(statusesIn(row, 'presentable')).toEqual(['PRESENTABLE']);
   });
 
   it('indica el nivel que reserva el módulo sin darlo por usado', async () => {

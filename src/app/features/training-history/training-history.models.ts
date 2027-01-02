@@ -77,8 +77,8 @@ export interface TrainingModuleEntryDto {
   readonly approvalDate: string | null;
   /** Indica si hoy (hora de Bolivia) es un módulo presentable. */
   readonly presentableToday: boolean;
-  /** Nivel en cuya aprobación se usó; `null` si no se usó. */
-  readonly usedInLevel: UsedInLevelDto | null;
+  /** Niveles vigentes en cuya aprobación se usó, del más reciente al más antiguo; vacío si no se usó. */
+  readonly usedInLevels: readonly UsedInLevelDto[];
   /** Nivel del cuadernillo en curso cuyo tercer envío lo incluye como voluntario; `null` si no está reservado. */
   readonly reservedForLevelCode: string | null;
   /** Origen de la aprobación. */
