@@ -154,8 +154,9 @@ test.describe('Registro y retiro de niveles contra la API real', () => {
     const response = await owner.post(`review-commission/invitations/${invitation.id}/accept`);
 
     await expectProblem(response, 409, 'urn:dsc:review-commission:invitation-cancelled');
+    expectOnlyImIIINamed((await response.json()).detail);
     const members = await manager.get<Process[]>('review-commission/members');
-    expectCancelledWithReason(members.find(({ id }) => id === invitation.id)!);
+    expectCancelledOnlyForImIII(members.find(({ id }) => id === invitation.id)!);
   });
 
   test('escenario 10: la solicitud de asesoría queda cancelada al aceptarla', async ({
@@ -175,9 +176,10 @@ test.describe('Registro y retiro de niveles contra la API real', () => {
     const response = await owner.post(`advisories/${advisory.id}/accept`);
 
     await expectProblem(response, 409, 'urn:dsc:advisory:cancelled');
+    expectOnlyImIIINamed((await response.json()).detail);
     const after = await activeBooklet(requester);
     expect(after.status).toBe('AWAITING_ADVISOR');
-    expectCancelledWithReason(after.advisory!);
+    expectCancelledOnlyForImIII(after.advisory!);
   });
 
   test('escenario 11: al retirar el nivel, sus módulos voluntarios vuelven a ser presentables para otro nivel', async ({
@@ -237,8 +239,14 @@ async function activeBooklet(leader: ApiUser): Promise<Booklet> {
   return booklets[0]!;
 }
 
-function expectCancelledWithReason({ status, changes }: Process): void {
+/** Solo se retiró IM III: el aviso no debe culpar al otro nivel que se exige. */
+function expectOnlyImIIINamed(message: string | null): void {
+  expect(message).toContain('IM III');
+  expect(message).not.toContain('Asesor Personal de Formación');
+}
+
+function expectCancelledOnlyForImIII({ status, changes }: Process): void {
   expect(status).toBe('CANCELLED');
   expect(changes.at(-1)!.status).toBe('CANCELLED');
-  expect(changes.at(-1)!.reason?.trim()).toBeTruthy();
+  expectOnlyImIIINamed(changes.at(-1)!.reason);
 }

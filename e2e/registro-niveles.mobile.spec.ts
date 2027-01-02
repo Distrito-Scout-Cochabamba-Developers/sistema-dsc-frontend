@@ -5,6 +5,8 @@
  * Mismos prerrequisitos que `historial-formativo.mobile.spec.ts` (base desechable con la demo y
  * `E2E_DEMO_PASSWORD`). Cada prueba prepara los niveles por la API: se puede repetir.
  */
+import { readFile } from 'node:fs/promises';
+
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { DEMO_PASSWORD, expectNoHorizontalOverflow, expectTouchable, signIn } from './support';
@@ -14,11 +16,12 @@ const NOEL = { ci: '99001003', username: 'demo.nuevo', name: 'Noel' };
 /** Puede iniciar su cuadernillo; la prueba solo busca asesor, no envía la solicitud. */
 const LEADER_LOOKING_FOR_ADVISOR = 'demo.dirigente';
 const MANAGER = { username: 'responsable.formacion', name: 'Responsable Prueba' };
+const SECRETARY = 'maricel.rocha';
 const COORDINATOR = { username: 'daniel.vargas', name: 'Daniel Vargas' };
 const DATE_TIME = /\d{2}\/\d{2}\/\d{2}.*\d{2}:\d{2}/;
 
 const CERTIFICATE = {
-  name: 'certificado.pdf',
+  name: 'Certificación de Noel.pdf',
   mimeType: 'application/pdf',
   buffer: Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'),
 };
@@ -71,6 +74,25 @@ test.describe('Registro y retiro de niveles en móvil', () => {
       await expectNoHorizontalOverflow(page);
     });
 
+    await test.step('su certificado se descarga con el mismo nombre y contenido', async () => {
+      await expectTouchable(currentRow(page).getByRole('button'));
+      await expectCertificateDownload(page);
+    });
+
+    await test.step('la Secretaría Distrital también lo descarga', async () => {
+      const context = await browser.newContext();
+      const secretaryPage = await context.newPage();
+      await signIn(
+        secretaryPage,
+        SECRETARY,
+        DEMO_PASSWORD!,
+        `/formacion/dirigentes/${noelId}/niveles`,
+      );
+      await expectCertificateDownload(secretaryPage);
+      await expectNoHorizontalOverflow(secretaryPage);
+      await context.close();
+    });
+
     await test.step('el dirigente lo ve en su historial', async () => {
       const context = await browser.newContext();
       const leaderPage = await context.newPage();
@@ -87,12 +109,19 @@ test.describe('Registro y retiro de niveles en móvil', () => {
       await page.getByTestId('register-level').click();
       await expect(page.getByTestId('grant-level-leader')).toContainText(NOEL.name);
       await fillLevel(page, 'PJ', 'IM III');
+      const level = page.locator('#grant-level-level');
+      await expect(level).not.toHaveAttribute('aria-invalid');
       await submitButton(page).click();
 
       await expect(page.getByTestId('grant-level-level-error')).toBeVisible();
+      await expect(level).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.locator('#grant-level-line')).not.toHaveAttribute('aria-invalid');
       await expect(page).toHaveURL(/registrar-nivel/);
       await expectNoHorizontalOverflow(page);
-      expect((await manager.levelsOf(noelId)).filter((level) => level.current)).toHaveLength(1);
+      expect((await manager.levelsOf(noelId)).filter(({ current }) => current)).toHaveLength(1);
+
+      await level.selectOption('IM I-II');
+      await expect(level).not.toHaveAttribute('aria-invalid');
     });
   });
 
@@ -197,7 +226,7 @@ test.describe('Registro y retiro de niveles en móvil', () => {
     page,
   }) => {
     await manager.resetLevels(noelId, 'IM III');
-    await signIn(page, 'maricel.rocha', DEMO_PASSWORD!, `/formacion/dirigentes/${noelId}/niveles`);
+    await signIn(page, SECRETARY, DEMO_PASSWORD!, `/formacion/dirigentes/${noelId}/niveles`);
     await expect(currentRow(page)).toHaveCount(1);
     await expect(page.getByTestId('withdraw-level')).toHaveCount(0);
     await expect(page.getByTestId('register-level')).toHaveCount(0);
@@ -236,6 +265,14 @@ function currentRow(page: Page): Locator {
 
 function withdrawnRows(page: Page): Locator {
   return rows(page, 'LEVEL_WITHDRAWN');
+}
+
+async function expectCertificateDownload(page: Page): Promise<void> {
+  const downloading = page.waitForEvent('download');
+  await currentRow(page).getByTestId('level-certificate').getByRole('button').click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe(CERTIFICATE.name);
+  expect((await readFile(await download.path())).equals(CERTIFICATE.buffer)).toBe(true);
 }
 
 /** Abre la elección de asesor y devuelve las opciones con el nombre de Noel, ya terminada la búsqueda. */
