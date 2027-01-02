@@ -5,14 +5,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   effect,
-  ElementRef,
-  inject,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { FormField, form, required, submit } from '@angular/forms/signals';
 
@@ -21,23 +17,26 @@ import { ButtonComponent } from '@shared/components/buttons/button/button.compon
 import { CheckboxComponent } from '@shared/components/form-controls/checkbox/checkbox.component';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
 import { TextareaComponent } from '@shared/components/form-controls/textarea/textarea.component';
+import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 
 import type { CatalogTrainingLineDto, WriteTrainingModuleDto } from '../training-catalog.models';
 
 @Component({
   selector: 'app-training-catalog-form-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormField, ButtonComponent, CheckboxComponent, TextFieldComponent, TextareaComponent],
+  imports: [
+    FormField,
+    ButtonComponent,
+    CheckboxComponent,
+    DialogComponent,
+    TextFieldComponent,
+    TextareaComponent,
+  ],
   templateUrl: './training-catalog-form-modal.html',
-  styles: `
-    :host {
-      display: contents;
-    }
-  `,
+  host: { class: 'contents' },
 })
 export class TrainingCatalogFormModal {
-  private readonly destroyRef = inject(DestroyRef);
-  /** Controla visibilidad del `<dialog>`. */
+  /** Muestra la ventana. */
   readonly open = input(false);
 
   /** Módulo a editar; `null` es alta. */
@@ -52,13 +51,11 @@ export class TrainingCatalogFormModal {
   /** True mientras POST/PUT está en curso. */
   readonly submitting = input(false);
 
-  /** Cierre (cancelar, backdrop o Escape). */
+  /** Cierre (cancelar, X, fondo o Escape). */
   readonly closed = output<void>();
 
   /** Draft válido para persistir. */
   readonly saved = output<WriteTrainingModuleDto>();
-
-  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly formModel = signal<WriteTrainingModuleDto>({
     name: '',
@@ -79,10 +76,6 @@ export class TrainingCatalogFormModal {
   );
 
   constructor() {
-    this.destroyRef.onDestroy(() => {
-      document.body.style.removeProperty('overflow');
-    });
-
     effect(() => {
       const current = this.module();
       this.lineError.set('');
@@ -91,24 +84,6 @@ export class TrainingCatalogFormModal {
         description: current?.description ?? '',
         trainingLineCodes: current?.trainingLines.map((line) => line.code) ?? [],
       });
-    });
-
-    effect(() => {
-      const el = this.dialog()?.nativeElement;
-      if (!el) {
-        return;
-      }
-      if (this.open()) {
-        document.body.style.overflow = 'hidden';
-        if (!el.open && typeof el.showModal === 'function') {
-          el.showModal();
-        }
-      } else {
-        document.body.style.removeProperty('overflow');
-        if (el.open && typeof el.close === 'function') {
-          el.close();
-        }
-      }
     });
   }
 
@@ -146,13 +121,6 @@ export class TrainingCatalogFormModal {
     return this.formModel().trainingLineCodes.includes(code);
   }
 
-  /** El usuario cerró el diálogo nativo. */
-  protected onNativeClose(): void {
-    if (this.open()) {
-      this.closed.emit();
-    }
-  }
-
   /**
    * Valida el formulario y emite el draft.
    *
@@ -160,6 +128,9 @@ export class TrainingCatalogFormModal {
    */
   protected onSubmit(event: Event): void {
     event.preventDefault();
+    if (this.submitting()) {
+      return;
+    }
     void submit(this.catalogForm, async () => {
       const draft = this.formModel();
       if (draft.trainingLineCodes.length === 0) {

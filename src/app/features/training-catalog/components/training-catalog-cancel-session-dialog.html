@@ -1,15 +1,8 @@
-<dialog
-  #dialog
-  aria-modal="true"
-  aria-labelledby="cancel-session-dialog-title"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[min(90dvh,40rem)] w-[min(calc(100%-2rem),32rem)] overflow-y-auto rounded-2xl border border-dsc-border bg-dsc-background p-0 shadow-xl backdrop:bg-dsc-text/55"
-  (close)="onNativeClose()"
->
-  <form class="p-6" (submit)="onConfirm($event)" novalidate>
-    <h2 id="cancel-session-dialog-title" class="m-0 text-xl font-bold text-dsc-text">
-      Cancelar programación
-    </h2>
-    <p class="mt-3 m-0 text-sm text-dsc-muted">
+<app-dialog [open]="open()" [dismissible]="!submitting()" (closed)="closed.emit()">
+  <h2 dialog-header class="m-0 text-lg font-bold">Cancelar programación</h2>
+
+  <form id="cancel-session-form" dialog-initial-focus novalidate (submit)="onConfirm($event)">
+    <p class="m-0 text-sm text-dsc-muted">
       ¿Cancelar la programación de
       <span class="font-semibold text-dsc-text">{{ session()?.moduleName }}</span>? Esta acción no se
       puede deshacer: cerrará nuevas inscripciones, bloqueará futuras ediciones y mostrará el estado
@@ -29,23 +22,30 @@
     </div>
 
     @if (cancelError()) {
-      <p class="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
+      <p class="mt-3 mb-0 rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
         {{ cancelError() }}
       </p>
     }
-
-    <div class="mt-6 flex justify-end gap-3">
-      <app-button variant="outline" [disabled]="submitting()" (clicked)="closed.emit()">
-        Volver
-      </app-button>
-      <app-button
-        type="submit"
-        color="danger"
-        [loading]="submitting()"
-        [disabled]="submitting()"
-      >
-        {{ submitting() ? 'Cancelando…' : 'Confirmar cancelación' }}
-      </app-button>
-    </div>
   </form>
-</dialog>
+
+  <div dialog-footer class="flex w-full justify-end gap-3">
+    <app-button
+      data-testid="cancel-session-back"
+      variant="outline"
+      [disabled]="submitting()"
+      (clicked)="closed.emit()"
+    >
+      Volver
+    </app-button>
+    <app-button
+      data-testid="cancel-session-confirm"
+      type="submit"
+      form="cancel-session-form"
+      color="danger"
+      [loading]="submitting()"
+      [disabled]="submitting()"
+    >
+      {{ submitting() ? 'Cancelando…' : 'Confirmar cancelación' }}
+    </app-button>
+  </div>
+</app-dialog>

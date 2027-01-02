@@ -1,14 +1,11 @@
 /**
- * Confirmación de inscripción a una programación. Modal nativo `showModal`.
+ * Confirmación de inscripción a una programación.
  */
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   computed,
-  effect,
   ElementRef,
-  inject,
   input,
   output,
   viewChild,
@@ -24,6 +21,7 @@ import {
 } from '@shared/components/module-card/module-programming';
 import { OutdatedNotice } from '@shared/components/feedback/outdated-notice/outdated-notice';
 import { TrainingLines } from '@shared/components/module-card/training-lines';
+import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 import { SummaryList, type SummaryItem } from '@shared/components/summary-list';
 import { InstructorBadgeComponent } from '@shared/components/ui-elements/instructor-badge/instructor-badge.component';
 import { sessionWhen } from '@shared/utils/session-when';
@@ -33,18 +31,19 @@ import type { CalendarSessionApiDto } from '../training-calendar.models';
 @Component({
   selector: 'app-training-calendar-enroll-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, InstructorBadgeComponent, OutdatedNotice, SummaryList, TrainingLines],
+  imports: [
+    ButtonComponent,
+    DialogComponent,
+    InstructorBadgeComponent,
+    OutdatedNotice,
+    SummaryList,
+    TrainingLines,
+  ],
   templateUrl: './training-calendar-enroll-dialog.html',
-  styles: `
-    :host {
-      display: contents;
-    }
-  `,
+  host: { class: 'contents' },
 })
 export class TrainingCalendarEnrollDialog {
-  private readonly destroyRef = inject(DestroyRef);
-
-  /** Controla visibilidad del `<dialog>`. */
+  /** Muestra la ventana. */
   readonly open = input(false);
 
   /** Sesión a confirmar. */
@@ -68,7 +67,7 @@ export class TrainingCalendarEnrollDialog {
   /** La actualización falló: los datos a la vista pueden no ser los vigentes. */
   readonly outdated = input(false);
 
-  /** Cierre (cancelar, backdrop o Escape). */
+  /** Cierre (cancelar, X, fondo o Escape). */
   readonly closed = output<void>();
 
   /** El dirigente confirmó la inscripción. */
@@ -81,8 +80,6 @@ export class TrainingCalendarEnrollDialog {
   readonly refreshRequested = output<void>();
 
   private readonly reason = viewChild<ElementRef<HTMLElement>>('reason');
-  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
-
   /** Se está verificando la programación. */
   protected readonly updating = computed(() => this.blocked() && this.reading());
 
@@ -116,39 +113,8 @@ export class TrainingCalendarEnrollDialog {
     return items;
   });
 
-  constructor() {
-    this.destroyRef.onDestroy(() => {
-      document.body.style.removeProperty('overflow');
-    });
-
-    effect(() => {
-      const el = this.dialog()?.nativeElement;
-      if (!el) {
-        return;
-      }
-      if (this.open()) {
-        document.body.style.overflow = 'hidden';
-        if (!el.open && typeof el.showModal === 'function') {
-          el.showModal();
-        }
-      } else {
-        document.body.style.removeProperty('overflow');
-        if (el.open && typeof el.close === 'function') {
-          el.close();
-        }
-      }
-    });
-  }
-
   /** Lleva el foco al motivo, cuando la acción que lo tenía se deshabilitó o desapareció. */
   focusReason(): void {
     this.reason()?.nativeElement.focus();
-  }
-
-  /** El usuario cerró el diálogo nativo. */
-  protected onNativeClose(): void {
-    if (this.open()) {
-      this.closed.emit();
-    }
   }
 }

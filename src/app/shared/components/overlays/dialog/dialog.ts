@@ -36,8 +36,9 @@ let nextDialogId = 0;
  *
  * Proyecta el título con `[dialog-header]`, el contenido por defecto y las acciones con
  * `[dialog-footer]`. Es controlado: el padre decide `open` y debe ponerlo en `false` al recibir
- * `closed` (Esc, botón de cerrar o clic en el fondo). Al abrirse enfoca el primer elemento con
- * `autofocus` (o el primero enfocable), atrapa el foco con Tab y, al cerrarse o destruirse,
+ * `closed` (Esc, botón de cerrar o clic en el fondo). Al abrirse muestra el contenido desde el
+ * principio y enfoca el elemento marcado con `dialog-initial-focus` o `autofocus`; si es un
+ * contenedor, su primer control (sin marca, el primero del diálogo); atrapa el foco con Tab y, al cerrarse o destruirse,
  * lo devuelve al elemento que tenía el foco antes de abrirse.
  *
  * @example
@@ -79,6 +80,7 @@ export class DialogComponent {
   );
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
   private returnFocusTo: HTMLElement | null = null;
   private previousBodyOverflow: string | null = null;
   private pointerDownTarget: EventTarget | null = null;
@@ -164,7 +166,12 @@ export class DialogComponent {
     this.previousBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     el.showModal();
-    const initial = el.querySelector<HTMLElement>('[autofocus]') ?? this.focusables()[0] ?? el;
+    // El navegador recuerda el desplazamiento de la apertura anterior.
+    this.body().nativeElement.scrollTop = 0;
+    const marked = el.querySelector<HTMLElement>('[dialog-initial-focus], [autofocus]');
+    const initial = marked?.matches(FOCUSABLE)
+      ? marked
+      : (marked?.querySelector<HTMLElement>(FOCUSABLE) ?? this.focusables()[0] ?? el);
     initial.focus();
   }
 

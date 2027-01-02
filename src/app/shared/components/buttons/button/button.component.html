@@ -2,6 +2,7 @@
 <button
   #nativeButton
   [type]="type()"
+  [attr.form]="form() || null"
   [class]="buttonClasses()"
   [disabled]="isDisabled()"
   [attr.aria-label]="ariaLabel() || null"

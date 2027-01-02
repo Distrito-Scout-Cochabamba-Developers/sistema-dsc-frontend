@@ -1,216 +1,229 @@
-<dialog
-  #dialog
-  aria-modal="true"
-  aria-labelledby="session-modal-title"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[min(92dvh,48rem)] w-[min(calc(100%-2rem),38rem)] overflow-hidden rounded-2xl border border-dsc-border bg-dsc-background p-0 shadow-xl backdrop:bg-dsc-text/55 open:flex open:flex-col"
-  (close)="onNativeClose()"
->
-  <form class="flex min-h-0 flex-1 flex-col" (submit)="onSubmit($event)" novalidate>
-    <header class="border-b border-dsc-border px-5 py-4 sm:px-6">
-      <h2 id="session-modal-title" class="m-0 text-lg font-bold text-dsc-text">
-        {{ isEditMode() ? 'Editar programación' : 'Programar módulo' }}
-      </h2>
-      @if (moduleName()) {
-        <p class="mt-1 mb-0 text-sm text-dsc-muted">
-          {{ moduleName() }}
-          @if (session(); as current) {
-            · {{ current.enrolledCount }} {{ current.enrolledCount === 1 ? 'inscrito' : 'inscritos' }}
-          }
-        </p>
-      }
-    </header>
+<app-dialog [open]="open()" size="lg" [dismissible]="!submitting()" (closed)="closed.emit()">
+  <div dialog-header>
+    <h2 class="m-0 text-lg font-bold">
+      {{ isEditMode() ? 'Editar programación' : 'Programar módulo' }}
+    </h2>
+    @if (moduleName()) {
+      <p class="mt-1 mb-0 text-sm font-normal text-dsc-muted">
+        {{ moduleName() }}
+        @if (session(); as current) {
+          · {{ current.enrolledCount }} {{ current.enrolledCount === 1 ? 'inscrito' : 'inscritos' }}
+        }
+      </p>
+    }
+  </div>
 
-    <div #body class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto scroll-pb-24 px-5 py-5 sm:px-6">
-      @if (isLocked()) {
-        <p class="m-0 rounded-md border border-dsc-warning/30 bg-warning-bg px-3 py-2 text-sm text-warning-ink" role="alert">
-          {{ immutabilityReason() }}
-        </p>
-      }
+  <form
+    #body
+    id="session-form"
+    dialog-initial-focus
+    class="flex flex-col gap-5"
+    novalidate
+    (submit)="onSubmit($event)"
+  >
+    @if (isLocked()) {
+      <p class="m-0 rounded-md border border-dsc-warning/30 bg-warning-bg px-3 py-2 text-sm text-warning-ink" role="alert">
+        {{ immutabilityReason() }}
+      </p>
+    }
 
-      @if (picksModule()) {
-        <app-module-picker
-          [modules]="modules()"
-          [errorMessage]="moduleError()"
-          [disabled]="submitting()"
-          [(value)]="chosenModule"
-        />
-      }
+    @if (picksModule()) {
+      <app-module-picker
+        [modules]="modules()"
+        [errorMessage]="moduleError()"
+        [disabled]="submitting()"
+        [(value)]="chosenModule"
+      />
+    }
 
-      @for (block of blocks(); track block.key) {
-        <div
-          role="group"
-          [attr.aria-label]="'Sesión ' + ($index + 1)"
-          data-testid="session-block"
-          class="flex flex-col gap-4"
-          [class.border-t]="!$first"
-          [class.border-dsc-border]="!$first"
-          [class.pt-5]="!$first"
-        >
-          @if (blocks().length > 1) {
-            <div class="flex min-h-7 items-center justify-between">
-              <h3 class="m-0 text-base font-bold text-dsc-text">Sesión {{ $index + 1 }}</h3>
-              @if (!$first) {
-                <app-button
-                  variant="text"
-                  color="danger"
-                  size="xs"
-                  data-testid="remove-session-block"
-                  [ariaLabel]="'Quitar sesión ' + ($index + 1)"
-                  [disabled]="submitting() || isLocked()"
-                  (clicked)="removeBlock($index)"
-                >
-                  Quitar
-                </app-button>
-              }
-            </div>
-          }
-
-          <app-session-schedule-picker
-            [idPrefix]="blockPrefix($index)"
-            [value]="block.schedule"
-            [errors]="blockErrors()[$index]?.schedule ?? {}"
-            [minDate]="isEditMode() ? undefined : minDate()"
-            [required]="true"
-            [disabled]="submitting() || isLocked()"
-            (valueChange)="onScheduleChange($index, $event)"
-          />
-
-          <app-instructor-selector
-            [idPrefix]="blockPrefix($index) + '-instructor'"
-            [value]="block.instructor"
-            [errors]="blockErrors()[$index]?.instructor ?? {}"
-            [candidates]="instructorCandidates()"
-            [searching]="searchingInstructors()"
-            [searchError]="instructorSearchError()"
-            [required]="true"
-            [disabled]="submitting() || isLocked()"
-            (searchChange)="instructorSearchChange.emit($event)"
-            (selectionChange)="onInstructorChange($index, $event)"
-          />
-
-          <div class="grid gap-4 sm:grid-cols-2 sm:gap-3">
-            <app-select
-              [inputId]="blockPrefix($index) + '-modality'"
-              label="Modalidad"
-              [required]="true"
-              [options]="modalityOptions"
-              [value]="block.modality"
-              [disabled]="submitting() || isLocked()"
-              (valueChange)="onModalityChange($index, $event)"
-            />
-            @if (block.modality === 'IN_PERSON') {
-              <div class="flex flex-col items-start gap-1">
-                <app-select
-                  class="w-full"
-                  [inputId]="blockPrefix($index) + '-facility'"
-                  label="Lugar (opcional)"
-                  placeholder="Por confirmar"
-                  [allowEmpty]="true"
-                  [options]="facilityOptions()"
-                  [value]="block.facilityId"
-                  [disabled]="submitting() || isLocked()"
-                  (valueChange)="onFacilityChange($index, $event)"
-                />
-                <app-button
-                  class="-ml-2.5"
-                  variant="text"
-                  size="xs"
-                  data-testid="add-facility"
-                  [disabled]="submitting() || isLocked()"
-                  (clicked)="addingFacilityFor.set($index)"
-                >
-                  Añadir lugar
-                </app-button>
-              </div>
-            }
-            @if (showsDetails(block)) {
-              <app-text-field
-                [class.sm:col-span-2]="block.modality === 'IN_PERSON'"
-                [inputId]="blockPrefix($index) + '-custom-location'"
-                [label]="block.modality === 'VIRTUAL' ? 'Enlace (opcional)' : 'Detalles del lugar (opcional)'"
-                [placeholder]="
-                  block.modality === 'VIRTUAL'
-                    ? 'https://meet.google.com/…'
-                    : 'Ej. Piso 2B, primera puerta a la izquierda'
-                "
-                [maxLength]="200"
-                [value]="block.customLocation"
-                [errorMessage]="blockErrors()[$index]?.location ?? ''"
+    @for (block of blocks(); track block.key) {
+      <div
+        role="group"
+        [attr.aria-label]="'Sesión ' + ($index + 1)"
+        data-testid="session-block"
+        class="flex flex-col gap-4"
+        [class.border-t]="!$first"
+        [class.border-dsc-border]="!$first"
+        [class.pt-5]="!$first"
+      >
+        @if (blocks().length > 1) {
+          <div class="flex min-h-7 items-center justify-between">
+            <h3 class="m-0 text-base font-bold text-dsc-text">Sesión {{ $index + 1 }}</h3>
+            @if (!$first) {
+              <app-button
+                variant="text"
+                color="danger"
+                size="xs"
+                data-testid="remove-session-block"
+                [ariaLabel]="'Quitar sesión ' + ($index + 1)"
                 [disabled]="submitting() || isLocked()"
-                (valueChange)="onCustomLocationChange($index, $event)"
-              />
+                (clicked)="removeBlock($index)"
+              >
+                Quitar
+              </app-button>
             }
           </div>
-        </div>
-      }
+        }
 
-      <div>
-        <app-button
-          variant="text"
-          size="sm"
-          data-testid="add-session-block"
+        <app-session-schedule-picker
+          [idPrefix]="blockPrefix($index)"
+          [value]="block.schedule"
+          [errors]="blockErrors()[$index]?.schedule ?? {}"
+          [minDate]="isEditMode() ? undefined : minDate()"
+          [required]="true"
           [disabled]="submitting() || isLocked()"
-          (clicked)="addBlock()"
-        >
-          Añadir otra sesión
-        </app-button>
-      </div>
-
-      <div class="flex flex-col gap-4 border-t border-dsc-border pt-5">
-        <app-capacity-selector
-          idPrefix="session"
-          [value]="capacity()"
-          [label]="limitingFacility() ? 'Cupo máximo' : 'Cupo máximo (opcional)'"
-          [placeholder]="limitingFacility() ? '' : 'Sin límite'"
-          [hint]="capacityHint()"
-          [errorMessage]="capacityError()"
-          [disabled]="submitting() || isLocked()"
-          (capacityChange)="onCapacityChange($event)"
-          (invalidChange)="onCapacityInvalidChange($event)"
+          (valueChange)="onScheduleChange($index, $event)"
         />
 
-        @if (isEditMode()) {
-          <app-checkbox
-            data-testid="registration-open"
-            label="Aceptar nuevas inscripciones"
-            description="Si la desmarcas, el módulo sigue en el calendario, pero nadie más puede inscribirse."
+        <app-instructor-selector
+          [idPrefix]="blockPrefix($index) + '-instructor'"
+          [value]="block.instructor"
+          [errors]="blockErrors()[$index]?.instructor ?? {}"
+          [candidates]="instructorCandidates()"
+          [searching]="searchingInstructors()"
+          [searchError]="instructorSearchError()"
+          [required]="true"
+          [disabled]="submitting() || isLocked()"
+          (searchChange)="instructorSearchChange.emit($event)"
+          (selectionChange)="onInstructorChange($index, $event)"
+        />
+
+        <div class="grid gap-4 sm:grid-cols-2 sm:gap-3">
+          <app-select
+            [inputId]="blockPrefix($index) + '-modality'"
+            label="Modalidad"
+            [required]="true"
+            [options]="modalityOptions"
+            [value]="block.modality"
             [disabled]="submitting() || isLocked()"
-            [(checked)]="isRegistrationOpen"
+            (valueChange)="onModalityChange($index, $event)"
           />
-        }
+          @if (block.modality === 'IN_PERSON') {
+            <div class="flex flex-col items-start gap-1">
+              <app-select
+                class="w-full"
+                [inputId]="blockPrefix($index) + '-facility'"
+                label="Lugar (opcional)"
+                placeholder="Por confirmar"
+                [allowEmpty]="true"
+                [options]="facilityOptions()"
+                [value]="block.facilityId"
+                [disabled]="submitting() || isLocked()"
+                (valueChange)="onFacilityChange($index, $event)"
+              />
+              <app-button
+                class="-ml-2.5"
+                variant="text"
+                size="xs"
+                data-testid="add-facility"
+                [disabled]="submitting() || isLocked()"
+                (clicked)="addingFacilityFor.set($index)"
+              >
+                Añadir lugar
+              </app-button>
+            </div>
+          }
+          @if (showsDetails(block)) {
+            <app-text-field
+              [class.sm:col-span-2]="block.modality === 'IN_PERSON'"
+              [inputId]="blockPrefix($index) + '-custom-location'"
+              [label]="block.modality === 'VIRTUAL' ? 'Enlace (opcional)' : 'Detalles del lugar (opcional)'"
+              [placeholder]="
+                block.modality === 'VIRTUAL'
+                  ? 'https://meet.google.com/…'
+                  : 'Ej. Piso 2B, primera puerta a la izquierda'
+              "
+              [maxLength]="200"
+              [value]="block.customLocation"
+              [errorMessage]="blockErrors()[$index]?.location ?? ''"
+              [disabled]="submitting() || isLocked()"
+              (valueChange)="onCustomLocationChange($index, $event)"
+            />
+          }
+        </div>
       </div>
+    }
+
+    <div>
+      <app-button
+        variant="text"
+        size="sm"
+        data-testid="add-session-block"
+        [disabled]="submitting() || isLocked()"
+        (clicked)="addBlock()"
+      >
+        Añadir otra sesión
+      </app-button>
     </div>
 
-    <footer class="flex flex-col gap-3 border-t border-dsc-border px-5 py-4 sm:px-6">
-      @if (saveError()) {
-        <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
-          {{ saveError() }}
-        </p>
+    <div class="flex flex-col gap-4 border-t border-dsc-border pt-5">
+      <app-capacity-selector
+        idPrefix="session"
+        [value]="capacity()"
+        [label]="limitingFacility() ? 'Cupo máximo' : 'Cupo máximo (opcional)'"
+        [placeholder]="limitingFacility() ? '' : 'Sin límite'"
+        [hint]="capacityHint()"
+        [errorMessage]="capacityError()"
+        [disabled]="submitting() || isLocked()"
+        (capacityChange)="onCapacityChange($event)"
+        (invalidChange)="onCapacityInvalidChange($event)"
+      />
+
+      @if (isEditMode()) {
+        <app-checkbox
+          data-testid="registration-open"
+          label="Aceptar nuevas inscripciones"
+          description="Si la desmarcas, el módulo sigue en el calendario, pero nadie más puede inscribirse."
+          [disabled]="submitting() || isLocked()"
+          [(checked)]="isRegistrationOpen"
+        />
       }
-      <div class="flex flex-wrap items-center justify-end gap-3">
-        @if (isEditMode() && !isLocked()) {
-          <app-button
-            class="mr-auto"
-            variant="text"
-            color="danger"
-            [disabled]="submitting()"
-            (clicked)="onRequestCancel()"
-          >
-            Cancelar programación
-          </app-button>
-        }
-        <app-button variant="outline" (clicked)="closed.emit()">Cerrar</app-button>
-        <app-button type="submit" [loading]="submitting()" [disabled]="submitting() || isLocked()">
-          @if (isEditMode()) {
-            {{ submitting() ? 'Guardando…' : 'Guardar cambios' }}
-          } @else {
-            {{ submitting() ? 'Publicando…' : 'Publicar en el calendario' }}
-          }
-        </app-button>
-      </div>
-    </footer>
+    </div>
   </form>
-</dialog>
+
+  <div dialog-footer class="flex w-full flex-col gap-3">
+    @if (saveError()) {
+      <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
+        {{ saveError() }}
+      </p>
+    }
+    <div class="flex flex-wrap items-center justify-end gap-3">
+      @if (isEditMode() && !isLocked()) {
+        <app-button
+          data-testid="session-form-cancel-programming"
+          class="mr-auto"
+          variant="text"
+          color="danger"
+          [disabled]="submitting()"
+          (clicked)="onRequestCancel()"
+        >
+          Cancelar programación
+        </app-button>
+      }
+      <app-button
+        data-testid="session-form-close"
+        variant="outline"
+        [disabled]="submitting()"
+        (clicked)="closed.emit()"
+      >
+        Cerrar
+      </app-button>
+      <app-button
+        data-testid="session-form-save"
+        type="submit"
+        form="session-form"
+        [loading]="submitting()"
+        [disabled]="submitting() || isLocked()"
+      >
+        @if (isEditMode()) {
+          {{ submitting() ? 'Guardando…' : 'Guardar cambios' }}
+        } @else {
+          {{ submitting() ? 'Publicando…' : 'Publicar en el calendario' }}
+        }
+      </app-button>
+    </div>
+  </div>
+</app-dialog>
 
 <app-facility-form-dialog
   [open]="addingFacilityFor() !== null"

@@ -5,7 +5,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   Injector,
   afterNextRender,
   computed,
@@ -39,6 +38,7 @@ import {
   type SessionScheduleValue,
 } from '@shared/components/form-controls/session-schedule-picker/session-schedule-picker.component';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
+import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 
 import { FacilityFormDialog } from './facility-form-dialog';
 import { ModulePicker } from './module-picker';
@@ -128,6 +128,7 @@ export function isPastBoliviaSchedule(
     ButtonComponent,
     CapacitySelectorComponent,
     CheckboxComponent,
+    DialogComponent,
     FacilityFormDialog,
     InstructorSelectorComponent,
     ModulePicker,
@@ -136,17 +137,12 @@ export function isPastBoliviaSchedule(
     TextFieldComponent,
   ],
   templateUrl: './training-catalog-session-modal.html',
-  styles: `
-    :host {
-      display: contents;
-    }
-  `,
+  host: { class: 'contents' },
 })
 export class TrainingCatalogSessionModal {
-  private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  /** Controla visibilidad del `<dialog>`. */
+  /** Muestra la ventana. */
   readonly open = input(false);
 
   /** Módulo a programar; si falta en un alta, el formulario pide elegirlo. */
@@ -176,7 +172,7 @@ export class TrainingCatalogSessionModal {
   /** True mientras el POST está en curso. */
   readonly submitting = input(false);
 
-  /** Cierre (cancelar, backdrop o Escape). */
+  /** Cierre (cancelar, X, fondo o Escape). */
   readonly closed = output<void>();
 
   /** Solicitud de búsqueda de candidatos internos. */
@@ -191,7 +187,6 @@ export class TrainingCatalogSessionModal {
   /** Lugar registrado o reactivado desde este formulario. */
   readonly facilitySaved = output<FacilityApiDto>();
 
-  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
   private readonly capacitySelector = viewChild(CapacitySelectorComponent);
 
@@ -318,10 +313,6 @@ export class TrainingCatalogSessionModal {
   });
 
   constructor() {
-    this.destroyRef.onDestroy(() => {
-      document.body.style.removeProperty('overflow');
-    });
-
     effect(() => {
       if (!this.open()) {
         return;
@@ -351,28 +342,6 @@ export class TrainingCatalogSessionModal {
           ? scheduled.map((block) => this.toBlock(block))
           : [this.createDefaultBlock()],
       );
-    });
-
-    effect(() => {
-      const el = this.dialog()?.nativeElement;
-      if (!el) {
-        return;
-      }
-      if (this.open()) {
-        document.body.style.overflow = 'hidden';
-        if (!el.open && typeof el.showModal === 'function') {
-          el.showModal();
-          const body = this.body()?.nativeElement;
-          if (body) {
-            body.scrollTop = 0;
-          }
-        }
-      } else {
-        document.body.style.removeProperty('overflow');
-        if (el.open && typeof el.close === 'function') {
-          el.close();
-        }
-      }
     });
   }
 
@@ -494,13 +463,6 @@ export class TrainingCatalogSessionModal {
     }
   }
 
-  /** El usuario cerró el diálogo nativo. */
-  protected onNativeClose(): void {
-    if (this.open()) {
-      this.closed.emit();
-    }
-  }
-
   /** Emite la solicitud para cancelar la programación actualmente editada. */
   protected onRequestCancel(): void {
     const current = this.session();
@@ -580,7 +542,7 @@ export class TrainingCatalogSessionModal {
    */
   protected onSubmit(event: Event): void {
     event.preventDefault();
-    if (this.isLocked()) {
+    if (this.submitting() || this.isLocked()) {
       return;
     }
 

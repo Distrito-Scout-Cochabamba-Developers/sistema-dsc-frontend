@@ -769,7 +769,7 @@ describe('TrainingCalendarPage', () => {
           .querySelector('[data-testid="module-status"]')
           ?.getAttribute('data-state');
       const dialog = (page: Page) =>
-        page.byId('enroll-dialog')[0] as HTMLDialogElement;
+        page.byId('enroll-dialog')[0]!.querySelector('dialog')!;
       const inDialog = (page: Page, id: string) =>
         dialog(page).querySelector<HTMLElement>(`[data-testid="${id}"]`);
       const confirmButton = (page: Page) =>
