@@ -132,6 +132,7 @@ export class ReviewAssignmentsPage {
 
   /** Petición de aceptación o rechazo en curso. */
   protected readonly submittingDecision = signal(false);
+  protected readonly decisionError = signal('');
 
   /** Datos cargados; se conservan durante una recarga. */
   protected readonly assignments = computed<readonly ReviewAssignmentDto[] | null>(() =>
@@ -210,6 +211,7 @@ export class ReviewAssignmentsPage {
   protected closeDecisionDialog(): void {
     if (!this.submittingDecision()) {
       this.pendingDecision.set(null);
+      this.decisionError.set('');
     }
   }
 
@@ -219,6 +221,7 @@ export class ReviewAssignmentsPage {
       return;
     }
     this.submittingDecision.set(true);
+    this.decisionError.set('');
     const request$ =
       current.kind === 'accept'
         ? this.service.acceptAssignment(current.assignment.id)
@@ -240,11 +243,14 @@ export class ReviewAssignmentsPage {
           current.kind === 'accept'
             ? 'No se pudo aceptar la asignación. Inténtalo de nuevo.'
             : 'No se pudo rechazar la asignación. Inténtalo de nuevo.';
-        this.toasts.error(bookletErrorMessage(error, fallback));
+        const message = bookletErrorMessage(error, fallback);
         if (isBookletConflictError(error) || isBookletForbiddenError(error)) {
+          this.toasts.error(message);
           this.pendingDecision.set(null);
           this.reload();
+          return;
         }
+        this.decisionError.set(message);
       },
     });
   }

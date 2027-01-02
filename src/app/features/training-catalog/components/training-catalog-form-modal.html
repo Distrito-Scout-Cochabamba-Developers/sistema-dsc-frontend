@@ -16,6 +16,7 @@
       <app-text-field
         inputId="catalog-name"
         label="Nombre"
+        [errorMessage]="nameError()"
         [formField]="catalogForm.name"
       />
 

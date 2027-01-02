@@ -358,6 +358,22 @@ describe('SubmissionsPage', () => {
       expect(notice()).toBe('branch-pending');
     });
 
+    it('si falla el aviso lo explica en el diálogo, sin toast, y se limpia al reabrir', async () => {
+      await load(ADVISOR_ID, READY_BOOKLET);
+      await click('incorrect-branch');
+      await click('incorrect-branch-confirm');
+      http.expectOne({ method: 'POST', url: BRANCH_URL }).flush({ detail: 'Servicio no disponible.' }, { status: 500, statusText: 'Error' });
+      await settle();
+
+      expect(root.querySelector('dialog[open] [role="alert"]')!.textContent).toContain('Servicio no disponible.');
+      expect(toastKinds()).toEqual([]);
+
+      await click('incorrect-branch-cancel');
+      await click('incorrect-branch');
+      expect(root.querySelector('dialog[open]')).not.toBeNull();
+      expect(root.querySelector('dialog[open] [role="alert"]')).toBeNull();
+    });
+
     it('si la rama ya es otra al avisar, lo explica y muestra la rama vigente', async () => {
       await load(ADVISOR_ID, READY_BOOKLET);
       await click('incorrect-branch');
@@ -430,7 +446,7 @@ describe('SubmissionsPage', () => {
       http.expectNone(BRANCH_URL);
     });
 
-    it('si falla lo avisa y permite reintentar', async () => {
+    it('si falla lo explica en el diálogo, permite reintentar y se limpia al reabrir', async () => {
       await load(ADVISOR_ID, BRANCH_REPORTED);
       await click('withdraw-branch-report');
       await click('withdraw-branch-report-confirm');
@@ -439,9 +455,14 @@ describe('SubmissionsPage', () => {
         .flush(null, { status: 500, statusText: 'Error' });
       await settle();
 
-      expect(toastKinds()).toEqual(['error']);
-      expect(root.querySelector('dialog[open]')).not.toBeNull();
+      expect(toastKinds()).toEqual([]);
+      expect(root.querySelector('dialog[open] [role="alert"]')).not.toBeNull();
       expect(button('withdraw-branch-report-confirm').disabled).toBe(false);
+
+      await click('withdraw-branch-report-cancel');
+      await click('withdraw-branch-report');
+      expect(root.querySelector('dialog[open]')).not.toBeNull();
+      expect(root.querySelector('dialog[open] [role="alert"]')).toBeNull();
     });
 
     it('si ya no es el asesor vigente lo avisa y actualiza la pantalla', async () => {

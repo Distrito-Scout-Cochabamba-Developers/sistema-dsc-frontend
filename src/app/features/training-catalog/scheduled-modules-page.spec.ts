@@ -176,7 +176,9 @@ describe('ScheduledModulesPage', () => {
     fixture.detectChanges();
     type('#session-instructor-external-name', 'Dra. Elena');
     type('#session-instructor-external-phone', '70712345');
-    submit();
+    const form = root.querySelector('app-training-catalog-session-modal form')!;
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
 
     const created = http.expectOne('/api/v1/admin/modules/2/sessions');
     expect(created.request.method).toBe('POST');
@@ -235,10 +237,9 @@ describe('ScheduledModulesPage', () => {
   it('cancela con motivo tras confirmar; un rechazo conserva la programación', () => {
     const { fixture, root, ids, click, type } = setup([SOONER]);
     const confirm = () => {
-      root
-        .querySelector('#cancel-session-reason')!
-        .closest('form')!
-        .dispatchEvent(new Event('submit', { cancelable: true }));
+      const form = root.querySelector('#cancel-session-reason')!.closest('form')!;
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
       return http.expectOne('/api/v1/admin/sessions/2/cancel');
     };
     click('[data-testid="cancel-programming"] button');

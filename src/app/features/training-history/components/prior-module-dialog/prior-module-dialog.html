@@ -116,9 +116,10 @@
   <app-button
     dialog-footer
     data-testid="prior-module-submit"
+    type="submit"
+    form="prior-module-form"
     [loading]="submitting()"
     [disabled]="submitting()"
-    (clicked)="onSubmit()"
   >
     {{ submitting() ? 'Registrando…' : 'Registrar módulo' }}
   </app-button>

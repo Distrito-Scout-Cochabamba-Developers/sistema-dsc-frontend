@@ -352,6 +352,23 @@ describe('AdvisoriesPage', () => {
       expect(rowsOf('pending-requests-table')).toHaveLength(0);
     });
 
+    it('un fallo al responder se explica en el diálogo, sin toast, y se limpia al reabrir', async () => {
+      await load([REQUESTED_ADVISORY]);
+      await clickButton(byTestId('accept-request-action'));
+      await clickButton(byTestId('advisory-decision-confirm'));
+      http.expectOne({ method: 'POST', url: '/api/v1/advisories/90/accept' }).flush({ detail: 'Servicio no disponible.' }, { status: 500, statusText: 'Error' });
+      await settle();
+
+      expect(openDialogs()).toHaveLength(1);
+      expect(root.querySelector('dialog[open] [role="alert"]')!.textContent).toContain('Servicio no disponible.');
+      expect(toastKinds()).toEqual([]);
+
+      await clickButton(byTestId('advisory-decision-cancel'));
+      await clickButton(byTestId('accept-request-action'));
+      expect(openDialogs()).toHaveLength(1);
+      expect(root.querySelector('dialog[open] [role="alert"]')).toBeNull();
+    });
+
     it('ante 409 al aceptar muestra toast de error, cierra el diálogo y recarga', async () => {
       await load([REQUESTED_ADVISORY]);
 
@@ -371,6 +388,29 @@ describe('AdvisoriesPage', () => {
   });
 
   describe('terminar vínculo desde asesorías', () => {
+    it('un fallo al terminar se explica en el diálogo, conserva el motivo y se limpia al reabrir', async () => {
+      await load([ACTIVE_ADVISORY]);
+      await clickButton(byTestId('terminate-advisory-action'));
+      const reason = () => root.querySelector<HTMLTextAreaElement>('dialog[open] textarea')!;
+      reason().value = 'Cambio de horario';
+      reason().dispatchEvent(new Event('input'));
+      await settle();
+      await clickButton(byTestId('reason-dialog-confirm'));
+      http
+        .expectOne({ method: 'POST', url: `/api/v1/advisories/${ACTIVE_ADVISORY.id}/terminate` })
+        .flush({ detail: 'Servicio no disponible.' }, { status: 500, statusText: 'Error' });
+      await settle();
+
+      expect(root.querySelector('dialog[open] [role="alert"]')!.textContent).toContain('Servicio no disponible.');
+      expect(reason().value).toBe('Cambio de horario');
+      expect(toastKinds()).toEqual([]);
+
+      await clickButton(byTestId('reason-dialog-cancel'));
+      await clickButton(byTestId('terminate-advisory-action'));
+      expect(reason().value).toBe('');
+      expect(root.querySelector('dialog[open] [role="alert"]')).toBeNull();
+    });
+
     it('termina un vínculo activo con motivo opcional y avisa con un toast', async () => {
       await load([ACTIVE_ADVISORY]);
 

@@ -8,6 +8,7 @@ import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
+import { pressEnter } from '@shared/components/overlays/dialog/dialog.testing';
 import { typeDate } from '@shared/components/form-controls/date-picker/date-picker.testing';
 
 import type { PriorModuleRecordDto } from '../../training-history.models';
@@ -281,6 +282,22 @@ describe('PriorModuleDialog', () => {
     expect(host.registered).toEqual([RECORD]);
     expect(success).toHaveBeenCalledTimes(1);
     expect(root(fixture).querySelector('dialog')!.open).toBe(false);
+  });
+
+  it.each(['Enter', 'clic'])('envía una sola vez con %s', async (way) => {
+    const { fixture, http } = setup();
+    openDialog(fixture, http);
+    fillValidForm(fixture);
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (way === 'Enter') {
+        pressEnter(dateInput(fixture));
+      } else {
+        byTestId(fixture, 'prior-module-submit')!.querySelector('button')!.click();
+      }
+    }
+    await settle(fixture);
+    expectUpload(http);
   });
 
   it('sin observaciones envía notes nulo', async () => {

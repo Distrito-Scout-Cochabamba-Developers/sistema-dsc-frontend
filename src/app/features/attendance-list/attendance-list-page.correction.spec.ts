@@ -264,13 +264,32 @@ describe('AttendanceListPage: modo corrección', () => {
     expect(request.request.body.reason).toBeNull();
     request.flush({ type: 'urn:dsc:authorization:forbidden' }, { status: 403, statusText: 'Forbidden' });
     await fixture.whenStable();
-    expect(toasts.toasts().some((toast) => toast.kind === 'error')).toBe(true);
+    expect(root.querySelector('dialog[open] [role="alert"]')).not.toBeNull();
+    expect(toasts.toasts()).toEqual([]);
     expect(checkboxes()[1]?.checked).toBe(true);
     await click('reason-dialog-confirm');
     http.expectOne(CORRECTIONS_URL).flush(correctedList);
     fixture.detectChanges();
     http.expectOne(CORRECTIONS_URL).flush([]);
     await fixture.whenStable();
+  });
+
+  it('tras un fallo conserva el motivo escrito y al reabrir empieza sin motivo ni error', async () => {
+    await startCorrectionOfRover();
+    const reason = () => root.querySelector<HTMLTextAreaElement>('dialog[open] textarea')!;
+    reason().value = 'Llegó tarde';
+    reason().dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await click('reason-dialog-confirm');
+    http.expectOne(CORRECTIONS_URL).flush({}, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    expect(reason().value).toBe('Llegó tarde');
+    expect(root.querySelector('dialog[open] [role="alert"]')).not.toBeNull();
+
+    await click('reason-dialog-cancel');
+    await click('attendance-list-correction-save');
+    expect(reason().value).toBe('');
+    expect(root.querySelector('dialog[open] [role="alert"]')).toBeNull();
   });
 
   it('no envía cambios al cancelar y deshabilita el guardado sin modificaciones', async () => {

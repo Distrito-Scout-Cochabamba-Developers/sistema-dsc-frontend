@@ -325,6 +325,23 @@ describe('ReviewAssignmentsPage', () => {
       await settle();
     });
 
+    it('un fallo al responder se explica en el diálogo, sin toast, y se limpia al reabrir', async () => {
+      await load([PENDING_REVIEW_ASSIGNMENT]);
+      await clickButton(byTestId('accept-assignment-action'));
+      await clickButton(byTestId('assignment-decision-confirm'));
+      http.expectOne({ method: 'POST', url: '/api/v1/review-assignments/400/accept' }).flush({ detail: 'Servicio no disponible.' }, { status: 500, statusText: 'Error' });
+      await settle();
+
+      expect(openDialogs()).toHaveLength(1);
+      expect(root.querySelector('dialog[open] [role="alert"]')!.textContent).toContain('Servicio no disponible.');
+      expect(toastKinds()).toEqual([]);
+
+      await clickButton(byTestId('assignment-decision-cancel'));
+      await clickButton(byTestId('accept-assignment-action'));
+      expect(openDialogs()).toHaveLength(1);
+      expect(root.querySelector('dialog[open] [role="alert"]')).toBeNull();
+    });
+
     it.each([403, 409])(
       'ante %i al responder muestra toast de error, cierra el diálogo y recarga',
       async (status) => {

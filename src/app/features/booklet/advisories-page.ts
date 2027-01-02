@@ -144,12 +144,14 @@ export class AdvisoriesPage {
 
   /** Petición de aceptación o rechazo en curso. */
   protected readonly submittingDecision = signal(false);
+  protected readonly decisionError = signal('');
 
   /** Vínculo activo que el asesor pidió terminar (abre `app-reason-dialog`). */
   protected readonly terminatingAdvisory = signal<AdvisoryDto | null>(null);
 
   /** Petición de término de vínculo en curso. */
   protected readonly terminating = signal(false);
+  protected readonly terminateError = signal('');
 
   /** Datos cargados; se conservan durante una recarga. */
   protected readonly advisories = computed<readonly MyAdvisoryDto[] | null>(() =>
@@ -265,6 +267,7 @@ export class AdvisoriesPage {
   protected closeDecisionDialog(): void {
     if (!this.submittingDecision()) {
       this.pendingDecision.set(null);
+      this.decisionError.set('');
     }
   }
 
@@ -274,6 +277,7 @@ export class AdvisoriesPage {
       return;
     }
     this.submittingDecision.set(true);
+    this.decisionError.set('');
     const request$ =
       current.kind === 'accept'
         ? this.service.acceptAdvisory(current.advisory.id)
@@ -293,11 +297,14 @@ export class AdvisoriesPage {
           current.kind === 'accept'
             ? 'No se pudo aceptar la solicitud. Inténtalo de nuevo.'
             : 'No se pudo rechazar la solicitud. Inténtalo de nuevo.';
-        this.toasts.error(bookletErrorMessage(error, fallback));
+        const message = bookletErrorMessage(error, fallback);
         if (isBookletConflictError(error) || isBookletForbiddenError(error)) {
+          this.toasts.error(message);
           this.pendingDecision.set(null);
           this.reload();
+          return;
         }
+        this.decisionError.set(message);
       },
     });
   }
@@ -309,6 +316,7 @@ export class AdvisoriesPage {
   protected closeTerminateDialog(): void {
     if (!this.terminating()) {
       this.terminatingAdvisory.set(null);
+      this.terminateError.set('');
     }
   }
 
@@ -318,6 +326,7 @@ export class AdvisoriesPage {
       return;
     }
     this.terminating.set(true);
+    this.terminateError.set('');
     this.service
       .terminateAdvisory(advisory.id, reason)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -330,13 +339,17 @@ export class AdvisoriesPage {
         },
         error: (error: unknown) => {
           this.terminating.set(false);
-          this.toasts.error(
-            bookletErrorMessage(error, 'No se pudo terminar el vínculo. Inténtalo de nuevo.'),
+          const message = bookletErrorMessage(
+            error,
+            'No se pudo terminar el vínculo. Inténtalo de nuevo.',
           );
           if (isBookletConflictError(error) || isBookletForbiddenError(error)) {
+            this.toasts.error(message);
             this.terminatingAdvisory.set(null);
             this.reload();
+            return;
           }
+          this.terminateError.set(message);
         },
       });
   }

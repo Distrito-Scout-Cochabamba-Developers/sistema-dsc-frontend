@@ -47,6 +47,11 @@ import { SubmissionService } from '../../services/submission.service';
         }}</strong
         >) y podrás hacer el envío.
       </p>
+      @if (withdrawError()) {
+        <p data-testid="withdraw-branch-report-error" role="alert" class="mt-3 mb-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger">
+          {{ withdrawError() }}
+        </p>
+      }
       <app-button
         dialog-footer
         data-testid="withdraw-branch-report-cancel"
@@ -82,11 +87,13 @@ export class BranchReportWithdrawal {
 
   protected readonly confirming = signal(false);
   protected readonly withdrawing = signal(false);
+  protected readonly withdrawError = signal('');
   protected readonly busy = computed(() => this.withdrawing() || this.refreshing());
 
   protected close(): void {
     if (!this.withdrawing()) {
       this.confirming.set(false);
+      this.withdrawError.set('');
     }
   }
 
@@ -95,6 +102,7 @@ export class BranchReportWithdrawal {
       return;
     }
     this.withdrawing.set(true);
+    this.withdrawError.set('');
     this.service
       .withdrawIncorrectBranch(this.booklet().id)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -104,12 +112,15 @@ export class BranchReportWithdrawal {
           this.finish();
         },
         error: (error: unknown) => {
-          this.toasts.error(
-            bookletErrorMessage(error, 'No se pudo retirar el aviso. Inténtalo de nuevo.'),
+          const message = bookletErrorMessage(
+            error,
+            'No se pudo retirar el aviso. Inténtalo de nuevo.',
           );
           if (isOutdatedBookletError(error)) {
+            this.toasts.error(message);
             this.finish();
           } else {
+            this.withdrawError.set(message);
             this.withdrawing.set(false);
           }
         },

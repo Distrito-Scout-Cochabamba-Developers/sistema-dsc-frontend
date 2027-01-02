@@ -56,9 +56,10 @@
   <app-button
     dialog-footer
     data-testid="facility-save"
+    type="submit"
+    form="facility-form"
     [loading]="submitting()"
     [disabled]="submitting()"
-    (clicked)="save()"
   >
     {{ submitting() ? 'Guardando…' : 'Guardar lugar' }}
   </app-button>

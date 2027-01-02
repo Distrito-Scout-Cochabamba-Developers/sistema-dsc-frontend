@@ -10,7 +10,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { FormField, form, required, submit } from '@angular/forms/signals';
+import { FormField, form, required, validate, submit } from '@angular/forms/signals';
 
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -64,10 +64,20 @@ export class TrainingCatalogFormModal {
   });
 
   protected readonly catalogForm = form(this.formModel, (p) => {
-    required(p.name, { message: 'El nombre es obligatorio' });
+    const message = 'El nombre es obligatorio';
+    required(p.name, { message });
+    validate(p.name, ({ value }) =>
+      value() && !value().trim() ? { kind: 'required', message } : undefined,
+    );
   });
 
   protected readonly lineError = signal('');
+  private readonly attempted = signal(false);
+
+  /** Error del nombre, solo tras intentar guardar. */
+  protected readonly nameError = computed(() =>
+    this.attempted() ? (this.catalogForm.name().errors()[0]?.message ?? '') : '',
+  );
 
   protected readonly isEdit = computed(() => this.module() !== null);
 
@@ -77,8 +87,12 @@ export class TrainingCatalogFormModal {
 
   constructor() {
     effect(() => {
+      if (!this.open()) {
+        return;
+      }
       const current = this.module();
       this.lineError.set('');
+      this.attempted.set(false);
       this.formModel.set({
         name: current?.name ?? '',
         description: current?.description ?? '',
@@ -129,6 +143,11 @@ export class TrainingCatalogFormModal {
   protected onSubmit(event: Event): void {
     event.preventDefault();
     if (this.submitting()) {
+      return;
+    }
+    this.attempted.set(true);
+    if (this.catalogForm.name().invalid()) {
+      this.catalogForm.name().focusBoundControl();
       return;
     }
     void submit(this.catalogForm, async () => {

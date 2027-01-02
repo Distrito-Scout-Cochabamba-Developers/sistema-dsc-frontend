@@ -541,6 +541,32 @@ describe('MyBookletPage', () => {
       });
     });
 
+    it('un fallo al terminar se explica en el diálogo, conserva el motivo y se limpia al reabrir', async () => {
+      await load(ACTIVE_BOOKLETS);
+      await click('terminate-advisory-action');
+      const reason = () => root.querySelector<HTMLTextAreaElement>('dialog[open] textarea')!;
+      reason().value = 'Cambio de horario';
+      reason().dispatchEvent(new Event('input'));
+      await settle();
+      await click('reason-dialog-confirm');
+      http
+        .expectOne({
+          method: 'POST',
+          url: `/api/v1/advisories/${SUBMITTED_BOOKLET.advisory!.id}/terminate`,
+        })
+        .flush({ detail: 'Servicio no disponible.' }, { status: 500, statusText: 'Error' });
+      await settle();
+
+      expect(root.querySelector('dialog[open] [role="alert"]')!.textContent).toContain('Servicio no disponible.');
+      expect(reason().value).toBe('Cambio de horario');
+      expect(toastKinds()).toEqual([]);
+
+      await click('reason-dialog-cancel');
+      await click('terminate-advisory-action');
+      expect(reason().value).toBe('');
+      expect(root.querySelector('dialog[open] [role="alert"]')).toBeNull();
+    });
+
     it('muestra un toast de error si falla terminar el vínculo y recarga ante conflicto 409', async () => {
       await load(ACTIVE_BOOKLETS);
       await click('terminate-advisory-action');
