@@ -1,6 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 
+import { ButtonComponent } from '../../buttons/button/button.component';
+import { EmptyStateComponent } from '../../feedback/empty-state/empty-state.component';
 import { BadgeComponent } from '../../ui-elements/badge/badge.component';
 
 /**
@@ -12,12 +14,8 @@ export type AttendanceChecklistAttendeeType =
   | 'ROVER_WITHOUT_ACCOUNT'
   | 'UNKNOWN';
 
-const TYPE_LABELS: Record<AttendanceChecklistAttendeeType, string> = {
-  LEADER: 'Dirigente',
-  ROVER: 'Rover',
-  ROVER_WITHOUT_ACCOUNT: 'Rover sin cuenta',
-  UNKNOWN: 'Condición sin registrar',
-};
+/** Etiqueta visible de cada tipo de inscrito. */
+export type AttendanceChecklistTypeLabels = Readonly<Record<AttendanceChecklistAttendeeType, string>>;
 
 /**
  * Inscrito que se muestra en `app-attendance-checklist`.
@@ -41,15 +39,18 @@ export interface AttendanceChecklistAttendee {
  * @remarks
  * Componente dumb: no guarda nada. Copia `attendees` en un estado local que se reinicia cuando
  * el padre entrega otra lista, y emite `attendanceChange` con el estado completo tras cada cambio.
- * Con `readonly` muestra la asistencia sin controles editables.
+ * Con `readonly` muestra la asistencia sin controles editables; con `disabled` los deja a la vista
+ * pero bloqueados, para que lo marcado no cambie mientras el padre guarda. Sin inscritos muestra
+ * su propio estado vacío: el padre no necesita otro.
  *
  * @example
- * <app-attendance-checklist [attendees]="attendees()" [readonly]="isRecorded()"
+ * <app-attendance-checklist [attendees]="attendees()" [typeLabels]="typeLabels"
+ *   [readonly]="isRecorded()" [disabled]="saving()"
  *   (attendanceChange)="draft.set($event)" />
  */
 @Component({
   selector: 'app-attendance-checklist',
-  imports: [NgTemplateOutlet, BadgeComponent],
+  imports: [NgTemplateOutlet, BadgeComponent, ButtonComponent, EmptyStateComponent],
   templateUrl: './attendance-checklist.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
@@ -58,8 +59,14 @@ export class AttendanceChecklistComponent {
   /** Inscritos a mostrar, en el orden en que se listan. */
   readonly attendees = input.required<readonly AttendanceChecklistAttendee[]>();
 
+  /** Etiqueta visible de cada tipo; la define la pantalla que conoce los datos. */
+  readonly typeLabels = input.required<AttendanceChecklistTypeLabels>();
+
   /** Muestra la asistencia sin permitir cambios. */
   readonly readonly = input(false);
+
+  /** Bloquea las casillas y el botón de marcar a todos, p. ej. durante el guardado. */
+  readonly disabled = input(false);
 
   /** Nombre accesible de la lista. */
   readonly ariaLabel = input('Lista de asistencia');
@@ -68,8 +75,8 @@ export class AttendanceChecklistComponent {
   readonly attendanceChange = output<AttendanceChecklistAttendee[]>();
 
   /** Etiqueta visible del tipo de inscrito. */
-  protected typeLabel(attendee: AttendanceChecklistAttendee): string {
-    return TYPE_LABELS[attendee.type];
+  protected labelOf(attendee: AttendanceChecklistAttendee): string {
+    return this.typeLabels()[attendee.type];
   }
 
   /** Estado local editable, reiniciado con cada nueva lista de entrada. */

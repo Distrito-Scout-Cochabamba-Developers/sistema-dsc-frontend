@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import {
   AttendanceChecklistAttendee,
+  AttendanceChecklistAttendeeType,
   AttendanceChecklistComponent,
 } from './attendance-checklist.component';
 
@@ -10,6 +11,13 @@ const ATTENDEES: AttendanceChecklistAttendee[] = [
   { id: 42, fullName: 'Luis Choque', ci: '7788990', type: 'ROVER_WITHOUT_ACCOUNT', present: false },
   { id: 43, fullName: 'Carla Rojas', ci: '1122334 LP', type: 'LEADER', present: false },
 ];
+
+const TYPE_LABELS: Record<AttendanceChecklistAttendeeType, string> = {
+  LEADER: 'Etiqueta A',
+  ROVER: 'Etiqueta B',
+  ROVER_WITHOUT_ACCOUNT: 'Etiqueta C',
+  UNKNOWN: 'Etiqueta D',
+};
 
 describe('AttendanceChecklistComponent', () => {
   let fixture: ComponentFixture<AttendanceChecklistComponent>;
@@ -24,6 +32,7 @@ describe('AttendanceChecklistComponent', () => {
   function setup(options?: { attendees?: AttendanceChecklistAttendee[]; readonly?: boolean }): HTMLElement {
     fixture = TestBed.createComponent(AttendanceChecklistComponent);
     fixture.componentRef.setInput('attendees', options?.attendees ?? ATTENDEES);
+    fixture.componentRef.setInput('typeLabels', TYPE_LABELS);
     if (options?.readonly !== undefined) {
       fixture.componentRef.setInput('readonly', options.readonly);
     }
@@ -46,7 +55,7 @@ describe('AttendanceChecklistComponent', () => {
   }
 
   function toggleAll(root: HTMLElement): HTMLButtonElement {
-    return root.querySelector<HTMLButtonElement>('[data-testid="attendance-checklist-toggle-all"]')!;
+    return root.querySelector<HTMLButtonElement>('[data-testid="attendance-checklist-toggle-all"] button')!;
   }
 
   function counts(root: HTMLElement): { present: string; total: string } {
@@ -185,7 +194,28 @@ describe('AttendanceChecklistComponent', () => {
     });
   });
 
-  it('distingue los cuatro tipos de inscrito', () => {
+  it('bloqueada conserva las casillas a la vista sin aceptar cambios, y al desbloquearla vuelve a aceptarlos', () => {
+    const root = setup();
+    fixture.componentRef.setInput('disabled', true);
+    fixture.detectChanges();
+
+    expect(rows(root).every((row) => row.querySelector<HTMLInputElement>('input[type="checkbox"]')!.disabled)).toBe(true);
+    expect(toggleAll(root).disabled).toBe(true);
+    checkboxOf(root, 42).click();
+    toggleAll(root).click();
+    fixture.detectChanges();
+    expect(emitted).toEqual([]);
+    expect(counts(root)).toEqual({ present: '1', total: '3' });
+    expect(checkboxOf(root, 41).checked).toBe(true);
+
+    fixture.componentRef.setInput('disabled', false);
+    fixture.detectChanges();
+    checkboxOf(root, 42).click();
+    fixture.detectChanges();
+    expect(counts(root)).toEqual({ present: '2', total: '3' });
+  });
+
+  it('muestra en cada tipo la etiqueta que entrega la pantalla', () => {
     const types = ['LEADER', 'ROVER', 'ROVER_WITHOUT_ACCOUNT', 'UNKNOWN'] as const;
     const root = setup({
       attendees: types.map((type, id) => ({ id, fullName: 'Persona', ci: '1234567', type, present: false })),
@@ -193,21 +223,21 @@ describe('AttendanceChecklistComponent', () => {
 
     const labels = [...root.querySelectorAll('[data-testid="attendance-checklist-type"]')];
     expect(labels.map((label) => label.getAttribute('data-attendee-type'))).toEqual([...types]);
-    expect(new Set(labels.map((label) => label.textContent?.trim())).size).toBe(types.length);
+    expect(labels.map((label) => label.textContent?.trim())).toEqual(types.map((type) => TYPE_LABELS[type]));
   });
 
   it('sin inscritos muestra el aviso de lista vacía y no ofrece marcar todos', () => {
     const root = setup({ attendees: [] });
 
     expect(rows(root).length).toBe(0);
-    expect(root.querySelector('[data-testid="attendance-checklist-empty"]')).not.toBeNull();
+    expect(root.querySelectorAll('[data-testid="empty-state"]')).toHaveLength(1);
+    expect(root.querySelector('[data-testid="attendance-checklist-counter"]')).toBeNull();
     expect(toggleAll(root)).toBeNull();
   });
 
-  it('las filas y el botón de marcar todos tienen al menos 44px de alto', () => {
+  it('cada fila mide al menos 44px de alto', () => {
     const root = setup();
 
     expect(rowOf(root, 41).querySelector('label')!.classList).toContain('min-h-11');
-    expect(toggleAll(root).classList).toContain('min-h-11');
   });
 });

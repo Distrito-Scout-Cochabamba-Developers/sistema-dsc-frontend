@@ -1,10 +1,21 @@
 import { joinPersonName } from '@core/utils/person-name.utils';
-import type { AttendanceChecklistAttendee } from '@shared/components/form-controls/attendance-checklist/attendance-checklist.component';
+import type {
+  AttendanceChecklistAttendee,
+  AttendanceChecklistTypeLabels,
+} from '@shared/components/form-controls/attendance-checklist/attendance-checklist.component';
 
 import type { AttendanceEntryDto, AttendanceListDto, AttendeeDto } from './attendance-list.models';
 
 /** Ruta de las sesiones con lista de asistencia. */
 export const ATTENDANCE_SESSIONS_PATH = '/formacion/asistencia';
+
+/** Etiqueta de cada tipo de inscrito: la condición que tenía al inscribirse. */
+export const ATTENDEE_TYPE_LABELS: AttendanceChecklistTypeLabels = {
+  LEADER: 'Dirigente',
+  ROVER: 'Rover',
+  ROVER_WITHOUT_ACCOUNT: 'Rover sin cuenta',
+  UNKNOWN: 'Condición sin registrar',
+};
 
 /**
  * Adapta los inscritos de la API a las filas de `app-attendance-checklist`; una lista sin anotar

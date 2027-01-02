@@ -125,7 +125,7 @@ describe('AttendanceListPage', () => {
   it('marca a todos y guarda la lista completa', async () => {
     await load(pendingList);
 
-    byTestId('attendance-checklist-toggle-all')!.click();
+    byTestId('attendance-checklist-toggle-all')!.querySelector('button')!.click();
     await fixture.whenStable();
     saveButton()!.click();
 
@@ -171,6 +171,39 @@ describe('AttendanceListPage', () => {
       'true',
       'false',
     ]);
+  });
+
+  it('mientras se guarda, intentar cambiar la asistencia no altera el conteo ni lo enviado', async () => {
+    await load(pendingList);
+    await check(0);
+    const toggleAll = root.querySelector<HTMLButtonElement>('[data-testid="attendance-checklist-toggle-all"] button')!;
+    const count = () => byTestId('attendance-checklist-present-count')!.textContent?.trim();
+
+    saveButton()!.click();
+    await fixture.whenStable();
+    checkboxes()[1]!.click();
+    toggleAll.click();
+    await fixture.whenStable();
+
+    expect(checkboxes().map((box) => box.checked)).toEqual([true, false]);
+    expect(count()).toBe('1');
+    const entries = [
+      { enrollmentId: leader.enrollmentId, present: true },
+      { enrollmentId: rover.enrollmentId, present: false },
+    ];
+    const first = http.expectOne(LIST_URL);
+    expect(first.request.body).toEqual({ entries });
+    first.flush({}, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+
+    saveButton()!.click();
+    const retry = http.expectOne(LIST_URL);
+    expect(retry.request.body).toEqual({ entries });
+    retry.flush({}, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    checkboxes()[1]!.click();
+    await fixture.whenStable();
+    expect(count()).toBe('2');
   });
 
   it('bloquea el botón guardar mientras se envía la lista', async () => {
@@ -347,7 +380,7 @@ describe('AttendanceListPage', () => {
   it('sin inscritos muestra el estado vacío y no ofrece guardar', async () => {
     await load({ ...pendingList, attendees: [] });
 
-    expect(byTestId('empty-state')).not.toBeNull();
+    expect(root.querySelectorAll('[data-testid="empty-state"]')).toHaveLength(1);
     expect(saveButton()).toBeNull();
   });
 

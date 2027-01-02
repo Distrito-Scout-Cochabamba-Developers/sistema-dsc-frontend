@@ -49,7 +49,8 @@ import { DatePickerComponent } from
 
 import {
   AttendanceChecklistAttendee,
-  AttendanceChecklistComponent
+  AttendanceChecklistComponent,
+  AttendanceChecklistTypeLabels
 } from '../../../../shared/components/form-controls/attendance-checklist/attendance-checklist.component';
 
 /**
@@ -233,7 +234,16 @@ export class FormsAndInputsComponent {
     { id: 3, fullName: 'Carla Rojas Vargas', ci: '1122334 LP', type: 'LEADER', present: false },
   ];
 
+  readonly attendanceTypeLabels: AttendanceChecklistTypeLabels = {
+    LEADER: 'Dirigente',
+    ROVER: 'Rover',
+    ROVER_WITHOUT_ACCOUNT: 'Rover sin cuenta',
+    UNKNOWN: 'Condición sin registrar',
+  };
+
   readonly attendanceReadonly = signal(false);
+  readonly attendanceDisabled = signal(false);
+  readonly attendanceEmpty = signal(false);
   readonly attendanceState = signal<AttendanceChecklistAttendee[]>(this.demoAttendees);
 
 }

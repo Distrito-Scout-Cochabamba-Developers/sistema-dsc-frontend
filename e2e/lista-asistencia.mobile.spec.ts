@@ -130,7 +130,7 @@ test.describe('Lista de asistencia por sesión en móvil', () => {
         expect(clipped, 'ningún nombre debe quedar recortado').toBe(0);
         await expectNoHorizontalOverflow(page);
         await expectTouchable(rows.locator('label'));
-        await expectTouchable(page.getByTestId('attendance-checklist-toggle-all'));
+        await expectTouchable(page.getByTestId('attendance-checklist-toggle-all').getByRole('button'));
         await expectTouchable(page.getByTestId('attendance-list-back'));
         await expectTouchable(page.getByTestId('attendance-list-save').getByRole('button'));
         await expect(page.getByTestId('attendance-list-save')).toBeInViewport();
@@ -140,7 +140,7 @@ test.describe('Lista de asistencia por sesión en móvil', () => {
       const presentCount = attendees.length - 1;
 
       await test.step('marca a todos, deja a uno ausente y guarda', async () => {
-        await page.getByTestId('attendance-checklist-toggle-all').click();
+        await page.getByTestId('attendance-checklist-toggle-all').getByRole('button').click();
         await expect(rows.getByRole('checkbox', { checked: true })).toHaveCount(attendees.length);
         await rowOf(absent).locator('label').tap();
         await expect(rowOf(absent).getByRole('checkbox')).not.toBeChecked();

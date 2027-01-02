@@ -52,18 +52,14 @@
         </aside>
       }
       @default {
-        @if (attendees().length === 0) {
-          <app-empty-state
-            icon="users"
-            title="Sin inscritos"
-            description="Esta sesión no tiene inscritos en su lista de asistencia."
-          />
-        } @else {
-          <app-attendance-checklist
-            [attendees]="attendees()"
-            [readonly]="mode() !== 'record' && !correcting()"
-            (attendanceChange)="draft.set($event)"
-          />
+        <app-attendance-checklist
+          [attendees]="attendees()"
+          [typeLabels]="attendeeTypeLabels"
+          [readonly]="mode() !== 'record' && !correcting()"
+          [disabled]="saving()"
+          (attendanceChange)="draft.set($event)"
+        />
+        @if (attendees().length > 0) {
           @if (canStartCorrection() && !correcting()) {
             <app-button data-testid="attendance-list-correct" size="lg" variant="outline" [fullWidth]="true" (clicked)="correcting.set(true)">
               Corregir lista

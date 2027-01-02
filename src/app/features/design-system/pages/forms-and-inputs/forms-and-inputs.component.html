@@ -743,7 +743,8 @@
       </h2>
 
       <p class="mt-1 text-sm text-dsc-muted">
-        Lista táctil de inscritos para celular, con marcar todos y modo solo lectura.
+        Lista táctil de inscritos para celular, con marcar todos, modo solo lectura, bloqueo durante el
+        guardado y estado vacío.
       </p>
     </div>
 
@@ -752,11 +753,23 @@
         label="Solo lectura"
         [(checked)]="attendanceReadonly"
       />
+      <app-toggle
+        class="mt-2"
+        label="Bloqueada durante el guardado"
+        [(checked)]="attendanceDisabled"
+      />
+      <app-toggle
+        class="mt-2"
+        label="Sin inscritos"
+        [(checked)]="attendanceEmpty"
+      />
 
       <app-attendance-checklist
         class="mt-4"
-        [attendees]="demoAttendees"
+        [attendees]="attendanceEmpty() ? [] : demoAttendees"
+        [typeLabels]="attendanceTypeLabels"
         [readonly]="attendanceReadonly()"
+        [disabled]="attendanceDisabled()"
         (attendanceChange)="attendanceState.set($event)"
       />
 

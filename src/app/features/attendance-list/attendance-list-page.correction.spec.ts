@@ -236,6 +236,27 @@ describe('AttendanceListPage: modo corrección', () => {
     expect(items[1]?.querySelector('[data-testid="audit-timeline-reason"]')?.textContent).toContain('Planilla');
   });
 
+  it('mientras se guarda la corrección, intentar cambiar la asistencia no altera el conteo ni lo enviado', async () => {
+    await startCorrectionOfRover();
+    await click('reason-dialog-confirm');
+
+    checkboxes()[0]!.click();
+    button('attendance-checklist-toggle-all')!.click();
+    await fixture.whenStable();
+
+    expect(checkboxes().map((box) => box.checked)).toEqual([true, true]);
+    expect(root.querySelector('[data-testid="attendance-checklist-present-count"]')!.textContent?.trim()).toBe('2');
+    const first = http.expectOne(CORRECTIONS_URL);
+    first.flush({}, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+
+    await click('reason-dialog-confirm');
+    const retry = http.expectOne(CORRECTIONS_URL);
+    expect(retry.request.body.entries).toEqual([{ enrollmentId: 42, present: true }]);
+    retry.flush({}, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+  });
+
   it('conserva los cambios ante un error y permite reintentar sin motivo', async () => {
     await startCorrectionOfRover();
     await click('reason-dialog-confirm');

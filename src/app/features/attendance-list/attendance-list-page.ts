@@ -17,7 +17,6 @@ import { ATTENDANCE_CORRECTION_ROLES } from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
-import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import {
   AttendanceChecklistComponent,
@@ -39,6 +38,7 @@ import type { AttendanceListDto, AttendanceRecordingBlock } from './attendance-l
 import { CorrectionHistoryComponent } from './components/correction-history/correction-history.component';
 import {
   ATTENDANCE_SESSIONS_PATH,
+  ATTENDEE_TYPE_LABELS,
   toAttendanceEntries,
   toChecklistAttendees,
   withMarkedAttendance,
@@ -74,7 +74,6 @@ const UNAVAILABLE_REASONS: Record<AttendanceRecordingBlock, string> = {
   imports: [
     RouterLink,
     ButtonComponent,
-    EmptyStateComponent,
     SkeletonComponent,
     AttendanceChecklistComponent,
     StateCard,
@@ -144,6 +143,8 @@ export class AttendanceListPage implements OnInit {
     const original = new Map(this.attendees().map((attendee) => [attendee.id, attendee.present]));
     return toAttendanceEntries(this.draft()).filter((entry) => original.get(entry.enrollmentId) !== entry.present);
   });
+
+  protected readonly attendeeTypeLabels = ATTENDEE_TYPE_LABELS;
 
   protected readonly sessionsPath = ATTENDANCE_SESSIONS_PATH;
 

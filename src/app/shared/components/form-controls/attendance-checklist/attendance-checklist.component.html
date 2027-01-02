@@ -1,31 +1,34 @@
-<div class="flex flex-wrap items-center justify-between gap-3">
-  <p class="text-sm text-dsc-muted" data-testid="attendance-checklist-counter" aria-live="polite">
-    <span class="text-base font-semibold text-dsc-text" data-testid="attendance-checklist-present-count">{{
-      presentCount()
-    }}</span>
-    de
-    <span class="font-semibold text-dsc-text" data-testid="attendance-checklist-total-count">{{ state().length }}</span>
-    presentes
-  </p>
-
-  @if (!readonly() && state().length > 0) {
-    <button
-      type="button"
-      class="min-h-11 rounded-lg border border-dsc-border bg-dsc-background px-4 text-sm font-medium text-dsc-dark transition-colors hover:border-dsc-primary hover:bg-dsc-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsc-primary/30"
-      data-testid="attendance-checklist-toggle-all"
-      [attr.aria-pressed]="allPresent()"
-      (click)="toggleAll()"
-    >
-      {{ allPresent() ? 'Desmarcar todos' : 'Marcar todos' }}
-    </button>
-  }
-</div>
-
 @if (state().length === 0) {
-  <p class="mt-3 rounded-lg bg-dsc-surface p-4 text-sm text-dsc-muted" data-testid="attendance-checklist-empty">
-    No hay inscritos en esta lista.
-  </p>
+  <app-empty-state
+    icon="users"
+    title="Sin inscritos"
+    description="No hay inscritos en esta lista de asistencia."
+  />
 } @else {
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-dsc-muted" data-testid="attendance-checklist-counter" aria-live="polite">
+      <span class="text-base font-semibold text-dsc-text" data-testid="attendance-checklist-present-count">{{
+        presentCount()
+      }}</span>
+      de
+      <span class="font-semibold text-dsc-text" data-testid="attendance-checklist-total-count">{{ state().length }}</span>
+      presentes
+    </p>
+
+    @if (!readonly()) {
+      <app-button
+        size="lg"
+        variant="outline"
+        data-testid="attendance-checklist-toggle-all"
+        [disabled]="disabled()"
+        [ariaPressed]="allPresent()"
+        (clicked)="toggleAll()"
+      >
+        {{ allPresent() ? 'Desmarcar todos' : 'Marcar todos' }}
+      </app-button>
+    }
+  </div>
+
   <ul class="mt-3 divide-y divide-dsc-border rounded-xl border border-dsc-border bg-dsc-background" [attr.aria-label]="ariaLabel()">
     @for (attendee of state(); track attendee.id) {
       <li data-testid="attendance-checklist-item" [attr.data-attendee-id]="attendee.id">
@@ -34,10 +37,14 @@
             <ng-container *ngTemplateOutlet="details; context: { $implicit: attendee }" />
           </div>
         } @else {
-          <label class="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-dsc-surface">
+          <label
+            class="flex min-h-11 items-center gap-3 px-3 py-2"
+            [class]="disabled() ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-dsc-surface'"
+          >
             <input
               type="checkbox"
-              class="h-6 w-6 shrink-0 cursor-pointer accent-dsc-primary"
+              class="h-6 w-6 shrink-0 cursor-[inherit] accent-dsc-primary"
+              [disabled]="disabled()"
               [checked]="attendee.present"
               (change)="onCheckboxChange(attendee.id, $event)"
             />
@@ -62,7 +69,7 @@
         data-testid="attendance-checklist-type"
         [attr.data-attendee-type]="attendee.type"
       >
-        {{ typeLabel(attendee) }}
+        {{ labelOf(attendee) }}
       </app-badge>
     </span>
   </span>
