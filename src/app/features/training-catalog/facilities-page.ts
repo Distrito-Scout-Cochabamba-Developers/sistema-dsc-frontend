@@ -71,7 +71,8 @@ export class FacilitiesPage {
   protected readonly editing = signal<FacilityApiDto | null>(null);
   protected readonly deleting = signal<FacilityApiDto | null>(null);
   protected readonly removing = signal(false);
-  protected readonly busyId = signal<number | null>(null);
+  /** Lugares con un cambio de estado en curso. */
+  protected readonly busyIds = signal<ReadonlySet<number>>(new Set());
   /** Programaciones que la última edición dejó por encima de la capacidad. */
   protected readonly exceeding = signal<readonly ExceedingSessionApiDto[]>([]);
   protected readonly filterValues = signal<FilterValues>({});
@@ -158,7 +159,10 @@ export class FacilitiesPage {
    * @param facility - Lugar elegido.
    */
   protected toggle(facility: FacilityApiDto): void {
-    this.busyId.set(facility.id);
+    if (this.busyIds().has(facility.id)) {
+      return;
+    }
+    this.busyIds.update((ids) => new Set(ids).add(facility.id));
     this.service
       .update(facility.id, {
         name: facility.name,
@@ -168,7 +172,7 @@ export class FacilitiesPage {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {
-          this.busyId.set(null);
+          this.endToggle(facility.id);
           this.replace(updated);
           this.toasts.success(
             updated.isActive
@@ -177,7 +181,7 @@ export class FacilitiesPage {
           );
         },
         error: (error: unknown) => {
-          this.busyId.set(null);
+          this.endToggle(facility.id);
           this.toasts.error(problemDetailMessage(error, 'No se pudo cambiar el lugar.'));
         },
       });
@@ -185,7 +189,7 @@ export class FacilitiesPage {
 
   protected remove(): void {
     const facility = this.deleting();
-    if (!facility) {
+    if (!facility || this.removing()) {
       return;
     }
     this.removing.set(true);
@@ -206,6 +210,10 @@ export class FacilitiesPage {
           this.load();
         },
       });
+  }
+
+  private endToggle(id: number): void {
+    this.busyIds.update((ids) => new Set([...ids].filter((item) => item !== id)));
   }
 
   private replace(facility: UpdatedFacilityApiDto): void {

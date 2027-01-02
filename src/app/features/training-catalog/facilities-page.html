@@ -29,7 +29,7 @@
       variant="text"
       data-testid="toggle-facility"
       [ariaLabel]="(facility.isActive ? 'Desactivar ' : 'Reactivar ') + facility.name"
-      [disabled]="busyId() === facility.id"
+      [disabled]="busyIds().has(facility.id)"
       (clicked)="toggle(facility)"
     >
       {{ facility.isActive ? 'Desactivar' : 'Reactivar' }}

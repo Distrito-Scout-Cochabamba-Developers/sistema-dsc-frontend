@@ -95,6 +95,36 @@ describe('FacilitiesPage', () => {
     expect(rows()).toHaveLength(2);
   });
 
+  it('pulsar dos veces antes de repintar elimina una sola vez', () => {
+    const { root, row, click } = setup();
+    click(row(PARK.name), 'delete-facility');
+    const confirm = root.querySelector<HTMLElement>('[data-testid="confirm-delete-facility"] button')!;
+    confirm.click();
+    confirm.click();
+    http.expectOne({ method: 'DELETE', url: `${URL}/2` }).flush(null);
+  });
+
+  it('cambia cada lugar una sola vez, aunque se alterne con otro', () => {
+    const { fixture, row } = setup();
+    const toggle = (name: string) =>
+      row(name).querySelector<HTMLElement>('[data-testid="toggle-facility"] button')!.click();
+    toggle(HOUSE.name);
+    toggle(PARK.name);
+    toggle(HOUSE.name);
+
+    const house = http.expectOne(`${URL}/1`);
+    http.expectOne(`${URL}/2`).flush({ ...PARK, isActive: false });
+    fixture.detectChanges();
+    toggle(HOUSE.name);
+    house.flush({ ...HOUSE, isActive: false });
+    fixture.detectChanges();
+
+    toggle(HOUSE.name);
+    const again = http.expectOne(`${URL}/1`);
+    expect(again.request.body).toMatchObject({ isActive: true });
+    again.flush(HOUSE);
+  });
+
   it('no repite nombres: rechaza uno activo y ofrece reactivar uno desactivado', () => {
     const { root, click, type } = setup();
     click(root, 'new-facility');
@@ -104,7 +134,9 @@ describe('FacilitiesPage', () => {
 
     type('#facility-name', 'SALON PENA');
     click(root, 'facility-save');
-    click(root, 'facility-reactivate');
+    const reactivate = root.querySelector<HTMLElement>('[data-testid="facility-reactivate"] button')!;
+    reactivate.click();
+    reactivate.click();
     const req = http.expectOne(`${URL}/3`);
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({ name: OLD.name, capacity: 10, isActive: true });

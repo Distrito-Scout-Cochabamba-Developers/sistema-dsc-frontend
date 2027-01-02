@@ -137,6 +137,9 @@ export class FacilityFormDialog {
   }
 
   protected reactivate(facility: FacilityApiDto): void {
+    if (this.submitting()) {
+      return;
+    }
     this.send(
       this.service.update(facility.id, {
         name: facility.name,
