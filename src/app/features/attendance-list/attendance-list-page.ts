@@ -17,6 +17,7 @@ import { ATTENDANCE_CORRECTION_ROLES } from '@core/models/auth-roles';
 import { AuthSessionService } from '@core/services/auth-session.service';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import {
   AttendanceChecklistComponent,
@@ -72,6 +73,7 @@ const UNAVAILABLE_REASONS: Record<AttendanceRecordingBlock, string> = {
   selector: 'app-attendance-list-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ErrorNotice,
     RouterLink,
     ButtonComponent,
     SkeletonComponent,

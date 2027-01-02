@@ -44,9 +44,9 @@
     />
 
     @if (saveError()) {
-      <p class="m-0 rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
+      <app-error-notice>
         {{ saveError() }}
-      </p>
+      </app-error-notice>
     }
   </form>
 

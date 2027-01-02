@@ -17,6 +17,7 @@ import { Observable } from 'rxjs';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import {
   PersonSearch,
   type PersonSearchOption,
@@ -38,7 +39,7 @@ import { BookletService } from '../../services/booklet.service';
 @Component({
   selector: 'app-advisor-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, DialogComponent, PersonSearch],
+  imports: [ButtonComponent, DialogComponent, ErrorNotice, PersonSearch],
   host: { class: 'block' },
   templateUrl: './advisor-picker.html',
 })

@@ -4,6 +4,7 @@
 import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 
@@ -12,7 +13,7 @@ import type { AdminModuleSessionApiDto } from '../training-catalog.models';
 @Component({
   selector: 'app-training-catalog-cancel-session-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, DialogComponent, TextFieldComponent],
+  imports: [ButtonComponent, DialogComponent, ErrorNotice, TextFieldComponent],
   templateUrl: './training-catalog-cancel-session-dialog.html',
   host: { class: 'contents' },
 })

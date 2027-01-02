@@ -71,9 +71,9 @@
             <app-reason-dialog title="Corregir asistencia" [open]="confirmationOpen()" [reasonRequired]="false" [busy]="saving()" (confirmed)="confirmCorrection($event)" (cancelled)="closeConfirmation()">
               <p class="m-0">Se guardarán los cambios de asistencia.</p>
               @if (correctionError()) {
-                <p data-testid="attendance-list-correction-error" role="alert" class="mt-3 mb-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger">
+                <app-error-notice data-testid="attendance-list-correction-error" class="mt-3">
                   {{ correctionError() }}
-                </p>
+                </app-error-notice>
               }
             </app-reason-dialog>
           }

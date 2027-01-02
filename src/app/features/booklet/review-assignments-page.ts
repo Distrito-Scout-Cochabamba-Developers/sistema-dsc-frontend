@@ -14,6 +14,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 import { StateCard, type StateCardVariant } from '@shared/components/state-card';
@@ -90,6 +91,7 @@ function toLoadFailure(error: unknown): LoadFailure {
     DataTable,
     DialogComponent,
     DscDatePipe,
+    ErrorNotice,
     RouterLink,
     SkeletonComponent,
     StateCard,

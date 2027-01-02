@@ -16,6 +16,7 @@ import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { MAX_FILE_SIZE_MB } from '@core/tokens/max-file-size.token';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { CheckboxComponent } from '@shared/components/form-controls/checkbox/checkbox.component';
 import { FileUpload } from '@shared/components/form-controls/file-upload/file-upload';
@@ -52,6 +53,7 @@ const PROGRAM_CYCLE_INPUT_ID = 'submission-program-cycle';
     CheckboxComponent,
     DialogComponent,
     DscDatePipe,
+    ErrorNotice,
     FileUpload,
     ModuleSelection,
     ProgressBarComponent,

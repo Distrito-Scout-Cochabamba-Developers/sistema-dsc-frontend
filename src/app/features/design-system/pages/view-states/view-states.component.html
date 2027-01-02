@@ -2,7 +2,7 @@
   <header class="space-y-2">
     <h1 class="text-3xl font-bold tracking-tight text-dsc-text">Estados de vista</h1>
     <p class="text-sm text-dsc-muted">
-      Tarjetas de error, información y éxito; estado vacío y marcador de carga.
+      Tarjetas de error, información y éxito; error dentro de un diálogo; estado vacío y marcador de carga.
     </p>
   </header>
 
@@ -19,6 +19,11 @@
         Variante <code>success</code>.
       </app-state-card>
     </div>
+  </section>
+
+  <section class="space-y-4">
+    <h2 class="text-lg font-semibold text-dsc-text">Error dentro de un diálogo</h2>
+    <app-error-notice class="max-w-lg">No se pudo guardar el lugar. Intenta de nuevo.</app-error-notice>
   </section>
 
   <section class="space-y-4">

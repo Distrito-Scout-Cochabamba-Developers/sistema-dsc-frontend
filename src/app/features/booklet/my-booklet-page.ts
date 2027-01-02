@@ -15,6 +15,7 @@ import { NotificationToastService } from '@core/services/notification-toast.serv
 import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { ReasonDialogComponent } from '@shared/components/overlays/reason-dialog/reason-dialog';
 import { StateCard, type StateCardVariant } from '@shared/components/state-card';
@@ -89,6 +90,7 @@ function toLoadFailure(error: unknown): LoadFailure {
     BookletCard,
     ButtonComponent,
     EmptyStateComponent,
+    ErrorNotice,
     ReasonDialogComponent,
     SkeletonComponent,
     StateCard,

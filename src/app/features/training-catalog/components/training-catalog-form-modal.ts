@@ -14,6 +14,7 @@ import { FormField, form, required, validate, submit } from '@angular/forms/sign
 
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { CheckboxComponent } from '@shared/components/form-controls/checkbox/checkbox.component';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
 import { TextareaComponent } from '@shared/components/form-controls/textarea/textarea.component';
@@ -25,6 +26,7 @@ import type { CatalogTrainingLineDto, WriteTrainingModuleDto } from '../training
   selector: 'app-training-catalog-form-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ErrorNotice,
     FormField,
     ButtonComponent,
     CheckboxComponent,

@@ -15,6 +15,7 @@ import type { SubmissionBlocker } from '@core/models/submission-blocker';
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 import { ReasonDialogComponent } from '@shared/components/overlays/reason-dialog/reason-dialog';
@@ -104,6 +105,7 @@ function toLoadFailure(error: unknown): LoadFailure {
     DataTable,
     DialogComponent,
     DscDatePipe,
+    ErrorNotice,
     ReasonDialogComponent,
     RouterLink,
     SkeletonComponent,

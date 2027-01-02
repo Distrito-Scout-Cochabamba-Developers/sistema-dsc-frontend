@@ -16,6 +16,7 @@ import type { Observable } from 'rxjs';
 
 import { problemDetailMessage } from '@core/utils/http-error.utils';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { CapacitySelectorComponent } from '@shared/components/form-controls/capacity-selector/capacity-selector.component';
 import { TextFieldComponent } from '@shared/components/form-controls/text-field/text-field.component';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
@@ -28,7 +29,13 @@ import type { FacilityApiDto, UpdatedFacilityApiDto } from '../training-catalog.
 @Component({
   selector: 'app-facility-form-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, CapacitySelectorComponent, DialogComponent, TextFieldComponent],
+  imports: [
+    ButtonComponent,
+    CapacitySelectorComponent,
+    DialogComponent,
+    ErrorNotice,
+    TextFieldComponent,
+  ],
   templateUrl: './facility-form-dialog.html',
   host: { class: 'contents' },
 })

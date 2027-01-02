@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import {
   enrolledLabel,
   joinNames,
@@ -34,6 +35,7 @@ import type { CalendarSessionApiDto } from '../training-calendar.models';
   imports: [
     ButtonComponent,
     DialogComponent,
+    ErrorNotice,
     InstructorBadgeComponent,
     OutdatedNotice,
     SummaryList,
@@ -79,7 +81,7 @@ export class TrainingCalendarEnrollDialog {
   /** La persona pide volver a actualizar los datos. */
   readonly refreshRequested = output<void>();
 
-  private readonly reason = viewChild<ElementRef<HTMLElement>>('reason');
+  private readonly reason = viewChild<unknown, ElementRef<HTMLElement>>('reason', { read: ElementRef });
   /** Se está verificando la programación. */
   protected readonly updating = computed(() => this.blocked() && this.reading());
 

@@ -5,12 +5,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 
 @Component({
   selector: 'app-training-catalog-delete-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, DialogComponent],
+  imports: [ButtonComponent, DialogComponent, ErrorNotice],
   templateUrl: './training-catalog-delete-dialog.html',
   host: { class: 'contents' },
 })

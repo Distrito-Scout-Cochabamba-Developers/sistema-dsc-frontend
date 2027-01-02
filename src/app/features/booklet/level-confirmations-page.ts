@@ -15,6 +15,7 @@ import { NotificationToastService } from '@core/services/notification-toast.serv
 import { refreshableResource } from '@core/utils/refreshable-resource';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 import { EmptyStateComponent } from '@shared/components/feedback/empty-state/empty-state.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { SkeletonComponent } from '@shared/components/feedback/skeleton/skeleton.component';
 import {
   RadioGroupComponent,
@@ -107,6 +108,7 @@ function formatSuccessToast(response: ConfirmLevelsResponseDto): string {
     DialogComponent,
     DscDatePipe,
     EmptyStateComponent,
+    ErrorNotice,
     ModuleCheckSummary,
     RadioGroupComponent,
     SkeletonComponent,

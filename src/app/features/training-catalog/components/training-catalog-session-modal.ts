@@ -19,6 +19,7 @@ import {
 
 import type { TrainingModuleApiDto } from '@core/models/attendance-api.models';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { CapacitySelectorComponent } from '@shared/components/form-controls/capacity-selector/capacity-selector.component';
 import { CheckboxComponent } from '@shared/components/form-controls/checkbox/checkbox.component';
 import {
@@ -129,6 +130,7 @@ export function isPastBoliviaSchedule(
     CapacitySelectorComponent,
     CheckboxComponent,
     DialogComponent,
+    ErrorNotice,
     FacilityFormDialog,
     InstructorSelectorComponent,
     ModulePicker,

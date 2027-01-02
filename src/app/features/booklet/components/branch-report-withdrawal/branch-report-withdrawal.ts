@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
+import { ErrorNotice } from '@shared/components/feedback/error-notice/error-notice';
 import { DialogComponent } from '@shared/components/overlays/dialog/dialog';
 
 import { bookletErrorMessage, isOutdatedBookletError } from '../../booklet.errors';
@@ -28,7 +29,7 @@ import { SubmissionService } from '../../services/submission.service';
 @Component({
   selector: 'app-branch-report-withdrawal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, DialogComponent],
+  imports: [ButtonComponent, DialogComponent, ErrorNotice],
   host: { class: 'block' },
   template: `
     <app-button
@@ -48,9 +49,9 @@ import { SubmissionService } from '../../services/submission.service';
         >) y podrás hacer el envío.
       </p>
       @if (withdrawError()) {
-        <p data-testid="withdraw-branch-report-error" role="alert" class="mt-3 mb-0 rounded-lg bg-danger-soft px-3 py-2 text-sm text-dsc-danger">
+        <app-error-notice data-testid="withdraw-branch-report-error" class="mt-3">
           {{ withdrawError() }}
-        </p>
+        </app-error-notice>
       }
       <app-button
         dialog-footer

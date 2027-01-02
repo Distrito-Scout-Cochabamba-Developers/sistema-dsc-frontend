@@ -22,9 +22,9 @@
     </div>
 
     @if (cancelError()) {
-      <p class="mt-3 mb-0 rounded-md bg-danger-soft px-3 py-2 text-sm text-dsc-danger" role="alert">
+      <app-error-notice class="mt-3">
         {{ cancelError() }}
-      </p>
+      </app-error-notice>
     }
   </form>
 

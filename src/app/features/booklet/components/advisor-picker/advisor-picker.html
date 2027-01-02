@@ -72,13 +72,9 @@
       <p class="m-0">Grupo scout: {{ group }}</p>
     }
     @if (submitError()) {
-      <p
-        data-testid="advisor-confirm-error"
-        role="alert"
-        class="m-0 rounded-lg bg-danger-soft px-3 py-2 text-dsc-danger"
-      >
+      <app-error-notice data-testid="advisor-confirm-error">
         {{ submitError() }}
-      </p>
+      </app-error-notice>
     }
   </div>
   <app-button
