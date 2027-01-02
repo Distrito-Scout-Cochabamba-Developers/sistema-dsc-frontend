@@ -191,4 +191,17 @@ describe('FileUpload', () => {
     expect(buttons[0]!.getAttribute('aria-label')).toContain('a.pdf');
     expect(buttons[1]!.getAttribute('aria-label')).toContain('b.png');
   });
+
+  it('con un comodín en accept, ni la ayuda ni el error muestran el asterisco', () => {
+    const { fixture, root } = setup({ accept: '.pdf,image/*' });
+    const hint = root.querySelector('#cert-hint')!.textContent!;
+    expect(hint).toContain('PDF');
+    expect(hint).not.toContain('*');
+
+    pick(fixture, makeFile('nota.txt', 'text/plain'));
+
+    const error = alertsOf(root)[0]!.textContent!;
+    expect(error).toContain('PDF');
+    expect(error).not.toContain('*');
+  });
 });

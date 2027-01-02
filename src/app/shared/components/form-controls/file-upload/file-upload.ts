@@ -156,10 +156,22 @@ function matchesAccept(file: File, accept: string): boolean {
   });
 }
 
+/** Nombre visible de cada comodín MIME de `accept`. */
+const WILDCARD_LABELS: Readonly<Record<string, string>> = {
+  'image/*': 'imágenes',
+  'audio/*': 'audio',
+  'video/*': 'video',
+  'text/*': 'texto',
+};
+
 function acceptedTypeLabels(accept: string): string {
-  const labels = acceptTokens(accept).map((token) =>
-    token.startsWith('.') ? token.slice(1).toUpperCase() : (token.split('/')[1] ?? token).toUpperCase(),
-  );
+  const labels = acceptTokens(accept).map((token) => {
+    const [type, subtype] = token.split('/');
+    return (
+      WILDCARD_LABELS[token] ??
+      (token.startsWith('.') ? token.slice(1) : subtype === '*' ? type! : (subtype ?? token)).toUpperCase()
+    );
+  });
   return labels.length > 1
     ? `${labels.slice(0, -1).join(', ')} o ${labels.at(-1)}`
     : (labels[0] ?? '');
