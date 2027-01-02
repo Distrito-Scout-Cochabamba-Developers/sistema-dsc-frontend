@@ -83,6 +83,8 @@ const CLOSE = '[data-testid="module-form-close"] button';
 const SAVE = '[data-testid="module-form-save"] button';
 
 describe('TrainingCatalogFormModal', () => {
+  afterEach(() => document.body.replaceChildren());
+
   it('crea un módulo con los datos recortados y las líneas elegidas', async () => {
     const { host, name, description, type, checks, run, click } = await setup();
     await type(name(), '  Primeros auxilios ');
@@ -109,10 +111,48 @@ describe('TrainingCatalogFormModal', () => {
 
   it('no guarda sin nombre', async () => {
     const { host, name, type, click } = await setup(MODULE);
-    await type(name(), '');
-    await click(SAVE);
-    expect(host.saved).toEqual([]);
+    for (const empty of ['', '   ']) {
+      await type(name(), empty);
+      await click(SAVE);
+      expect(host.saved).toEqual([]);
+    }
   });
+
+  it('sin nombre marca el campo solo al intentar guardar, lo explica y le da el foco', async () => {
+    const { name, type, run, click } = await setup();
+    await run(() => name().dispatchEvent(new Event('blur')));
+    expect(name().getAttribute('aria-invalid')).not.toBe('true');
+
+    await click(SAVE);
+    expect(name().getAttribute('aria-invalid')).toBe('true');
+    const described = name().getAttribute('aria-describedby')!.split(' ');
+    expect(described.some((id) => document.getElementById(id)?.textContent?.trim())).toBe(true);
+    expect(document.activeElement).toBe(name());
+
+    await type(name(), 'Campismo');
+    expect(name().getAttribute('aria-invalid')).not.toBe('true');
+  });
+
+  it.each([['descartada', false], ['guardada', true]])(
+    'un alta nueva empieza vacía tras otra %s',
+    async (_case, save) => {
+      const { host, name, description, checks, type, run, click } = await setup();
+      await click(SAVE);
+      await type(name(), 'Primeros auxilios');
+      await type(description(), 'Básico');
+      await run(() => checks()[0]!.click());
+      await click(save ? SAVE : CLOSE);
+      await run(() => {
+        host.submitting.set(false);
+        host.open.set(false);
+      });
+      await run(() => host.open.set(true));
+
+      expect([name().value, description().value]).toEqual(['', '']);
+      expect(checks().some(({ checked }) => checked)).toBe(false);
+      expect(name().getAttribute('aria-invalid')).not.toBe('true');
+    },
+  );
 
   it('no guarda sin líneas de formación hasta elegir una', async () => {
     const { host, checks, run, click } = await setup(MODULE);
