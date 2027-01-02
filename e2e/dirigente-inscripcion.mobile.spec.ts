@@ -149,9 +149,8 @@ test.describe('Dirigente en móvil: inscripción a una programación de un módu
         .filter({ has: page.locator('[data-state="enrolled"]') })
         .first();
       await expect(inscrita).toBeVisible();
-      // Confirmación anunciada (role="status") y visible sin desplazarse.
-      const aviso = page.getByRole('status').filter({ hasText: 'Inscripción confirmada' });
-      await expect(aviso).toContainText(moduleName);
+      // Se mide el toast: su región `status` es `display: contents` y no tiene caja.
+      const aviso = page.getByRole('status').getByTestId('toast').filter({ hasText: moduleName });
       await expect(aviso).toBeInViewport();
     });
 

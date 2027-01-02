@@ -638,6 +638,29 @@ describe('MainLayout', () => {
     expect(region.querySelectorAll('[data-testid="toast"]')).toHaveLength(1);
   });
 
+  it('con el puntero sobre un toast, ninguno se cierra solo hasta que sale o se destruye el marco', async () => {
+    await render();
+    const toasts = TestBed.inject(NotificationToastService);
+    const pause = vi.spyOn(toasts, 'pause');
+    const resume = vi.spyOn(toasts, 'resume');
+    toasts.success('Lista guardada');
+    await fixture.whenStable();
+    const toast = root.querySelector('[data-testid="toast"]')!;
+
+    toast.dispatchEvent(new Event('pointerenter'));
+    await fixture.whenStable();
+    expect(pause).toHaveBeenCalledOnce();
+
+    toast.dispatchEvent(new Event('pointerleave'));
+    await fixture.whenStable();
+    expect(resume).toHaveBeenCalledOnce();
+
+    toast.dispatchEvent(new Event('pointerenter'));
+    await fixture.whenStable();
+    fixture.destroy();
+    expect(resume).toHaveBeenCalledTimes(2);
+  });
+
   it('«Saltar al contenido» lleva el foco al contenido sin salir de la página', async () => {
     await render();
     const event = new MouseEvent('click', { bubbles: true, cancelable: true });

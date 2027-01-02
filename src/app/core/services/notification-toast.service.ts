@@ -31,6 +31,14 @@ export const NOTIFICATION_TOAST_DURATION_MS = new InjectionToken<number>(
   { providedIn: 'root', factory: () => 5000 },
 );
 
+/** Cierre automático pendiente de un toast. */
+interface AutoClose {
+  /** Milisegundos que faltan, contados desde `startedAt`. */
+  remainingMs: number;
+  startedAt: number;
+  timer?: ReturnType<typeof setTimeout>;
+}
+
 /**
  * Cola global de toasts de éxito, error e información (singleton en `core`).
  *
@@ -41,17 +49,18 @@ export const NOTIFICATION_TOAST_DURATION_MS = new InjectionToken<number>(
 @Injectable({ providedIn: 'root' })
 export class NotificationToastService {
   private readonly defaultDurationMs = inject(NOTIFICATION_TOAST_DURATION_MS);
-  private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
+  private readonly autoCloses = new Map<number, AutoClose>();
   private readonly items = signal<readonly NotificationToast[]>([]);
   private nextId = 1;
+  private paused = false;
 
   /** Toasts visibles, del más antiguo al más reciente. */
   readonly toasts = this.items.asReadonly();
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
-      this.timers.forEach((timer) => clearTimeout(timer));
-      this.timers.clear();
+      this.autoCloses.forEach(({ timer }) => clearTimeout(timer));
+      this.autoCloses.clear();
     });
   }
 
@@ -94,12 +103,30 @@ export class NotificationToastService {
    * @param id - Id devuelto al publicarlo.
    */
   dismiss(id: number): void {
-    const timer = this.timers.get(id);
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      this.timers.delete(id);
-    }
+    clearTimeout(this.autoCloses.get(id)?.timer);
+    this.autoCloses.delete(id);
     this.items.update((toasts) => toasts.filter((toast) => toast.id !== id));
+  }
+
+  /** Detiene el cierre automático de todos los toasts, también de los que lleguen después. */
+  pause(): void {
+    if (this.paused) {
+      return;
+    }
+    this.paused = true;
+    this.autoCloses.forEach((autoClose) => {
+      clearTimeout(autoClose.timer);
+      autoClose.remainingMs -= Date.now() - autoClose.startedAt;
+    });
+  }
+
+  /** Reanuda el cierre automático con el tiempo que le quedaba a cada toast. */
+  resume(): void {
+    if (!this.paused) {
+      return;
+    }
+    this.paused = false;
+    this.autoCloses.forEach((autoClose, id) => this.start(id, autoClose));
   }
 
   private show(
@@ -113,11 +140,17 @@ export class NotificationToastService {
     const durationMs =
       options?.durationMs === undefined ? this.defaultDurationMs : options.durationMs;
     if (durationMs !== null) {
-      this.timers.set(
-        id,
-        setTimeout(() => this.dismiss(id), durationMs),
-      );
+      const autoClose: AutoClose = { remainingMs: durationMs, startedAt: 0 };
+      this.autoCloses.set(id, autoClose);
+      if (!this.paused) {
+        this.start(id, autoClose);
+      }
     }
     return id;
+  }
+
+  private start(id: number, autoClose: AutoClose): void {
+    autoClose.startedAt = Date.now();
+    autoClose.timer = setTimeout(() => this.dismiss(id), autoClose.remainingMs);
   }
 }

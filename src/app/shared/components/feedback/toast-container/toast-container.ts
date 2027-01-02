@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
 
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
 
@@ -24,7 +24,8 @@ export interface ToastItem {
  * Los errores van en una región `alert` y el resto en una `status`; ambas están siempre en el DOM
  * para que el lector de pantalla anuncie cada toast nuevo. Son `display: contents` y cada toast usa
  * su id como `order`, así la pila se ve en orden de llegada aunque mezcle regiones.
- * El padre decide qué toasts mostrar y cuándo quitarlos (`dismissed`).
+ * El padre decide qué toasts mostrar y cuándo quitarlos (`dismissed`); mientras haya uno con el
+ * puntero o el foco encima (`heldChange`), no debe quitarlos por tiempo.
  */
 @Component({
   selector: 'app-toast-container',
@@ -39,17 +40,22 @@ export interface ToastItem {
         <div class="contents" [attr.role]="live.role" aria-atomic="false">
           @for (toast of live.toasts; track toast.id) {
             <div
+              #toastElement
               class="pointer-events-auto flex items-start gap-3 rounded-xl border bg-dsc-background p-4 shadow-lg"
               [class]="kindClasses[toast.kind]"
               [style.order]="toast.id"
               [attr.data-kind]="toast.kind"
               data-testid="toast"
+              (pointerenter)="hoveredId.set(toast.id)"
+              (pointerleave)="hoveredId.set(null)"
+              (focusin)="onFocusIn(toast.id, $event)"
+              (focusout)="focusedId.set(null)"
             >
               <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path [attr.d]="kindIcons[toast.kind]" />
               </svg>
-              <p class="m-0 flex-1 text-sm font-medium text-dsc-text" data-testid="toast-message">{{ toast.message }}</p>
-              <app-button variant="text" size="md" ariaLabel="Cerrar aviso" data-testid="toast-close" (clicked)="dismissed.emit(toast.id)">
+              <p class="m-0 min-w-0 flex-1 text-sm font-medium wrap-anywhere text-dsc-text" data-testid="toast-message">{{ toast.message }}</p>
+              <app-button class="shrink-0" variant="text" size="md" ariaLabel="Cerrar aviso" data-testid="toast-close" (clicked)="close(toast.id, toastElement)">
                 <svg button-icon-left class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                   <path d="M6 6l12 12M18 6L6 18" />
                 </svg>
@@ -73,6 +79,52 @@ export class ToastContainer {
 
   /** Id del toast que el usuario cerró. */
   readonly dismissed = output<number>();
+
+  /** `true` cuando el puntero o el foco entra en algún toast y `false` cuando ya no queda en ninguno. */
+  readonly heldChange = output<boolean>();
+
+  protected readonly hoveredId = signal<number | null>(null);
+  protected readonly focusedId = signal<number | null>(null);
+
+  /** Se calcula sobre los toasts vigentes: uno que desaparece no avisa de que el puntero salió. */
+  private readonly held = computed(() =>
+    this.toasts().some(({ id }) => id === this.hoveredId() || id === this.focusedId()),
+  );
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /** Elemento que tenía el foco antes de entrar en los toasts. */
+  private focusOrigin: HTMLElement | null = null;
+
+  constructor() {
+    let notified = false;
+    effect(() => {
+      const held = this.held();
+      if (held !== notified) {
+        notified = held;
+        this.heldChange.emit(held);
+      }
+    });
+  }
+
+  protected onFocusIn(id: number, event: FocusEvent): void {
+    this.focusedId.set(id);
+    const from = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
+    if (!this.host.contains(from)) {
+      this.focusOrigin = from;
+    }
+  }
+
+  /** Cierra el toast; si tenía el foco, lo devuelve a donde estaba o, si ya no se puede, al contenido principal. */
+  protected close(id: number, toast: HTMLElement): void {
+    if (toast.contains(document.activeElement)) {
+      this.focusOrigin?.focus({ preventScroll: true });
+      if (toast.contains(document.activeElement)) {
+        document.querySelector('main')?.focus({ preventScroll: true });
+      }
+    }
+    this.dismissed.emit(id);
+  }
 
   protected readonly kindClasses: Record<ToastKind, string> = {
     success: 'border-dsc-success/40 text-dsc-success',

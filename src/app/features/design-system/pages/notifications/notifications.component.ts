@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 
 import { NotificationToastService } from '@core/services/notification-toast.service';
 import { ButtonComponent } from '@shared/components/buttons/button/button.component';
@@ -20,7 +20,7 @@ import { ToastContainer } from '@shared/components/feedback/toast-container/toas
         <h1 class="text-3xl font-bold tracking-tight text-dsc-text">Notificaciones</h1>
         <p class="text-sm text-dsc-muted">
           Toasts globales de éxito, error e información. Se apilan, se cierran solos tras la duración
-          configurada y también a mano; se anuncian con <code>aria-live</code>.
+          configurada (en pausa con el puntero o el foco encima) y también a mano; se anuncian con <code>aria-live</code>.
         </p>
       </header>
 
@@ -37,9 +37,17 @@ import { ToastContainer } from '@shared/components/feedback/toast-container/toas
       </section>
     </div>
 
-    <app-toast-container [toasts]="toasts.toasts()" (dismissed)="toasts.dismiss($event)" />
+    <app-toast-container
+      [toasts]="toasts.toasts()"
+      (dismissed)="toasts.dismiss($event)"
+      (heldChange)="$event ? toasts.pause() : toasts.resume()"
+    />
   `,
 })
 export class NotificationsComponent {
   protected readonly toasts = inject(NotificationToastService);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.toasts.resume());
+  }
 }

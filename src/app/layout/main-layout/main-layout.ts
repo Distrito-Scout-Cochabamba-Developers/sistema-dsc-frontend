@@ -186,6 +186,7 @@ export class MainLayout {
       .subscribe(() => this.closeMenu());
     effect(() => this.revealedGroupId.set(this.activeGroupId()));
     const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => this.toasts.resume());
     afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') return;
       const bar = this.headerBar().nativeElement;

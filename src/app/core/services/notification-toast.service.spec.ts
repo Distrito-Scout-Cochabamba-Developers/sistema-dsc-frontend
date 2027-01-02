@@ -101,4 +101,36 @@ describe('NotificationToastService', () => {
 
     expect(service.toasts()).toEqual([]);
   });
+
+  it('en pausa no cierra ningún toast y al reanudar les deja el tiempo que les quedaba', () => {
+    const service = setup(3000);
+    service.success('Primero');
+    vi.advanceTimersByTime(2000);
+
+    service.pause();
+    service.info('Llegó en pausa');
+    vi.advanceTimersByTime(60_000);
+    expect(service.toasts()).toHaveLength(2);
+
+    service.resume();
+    vi.advanceTimersByTime(999);
+    expect(service.toasts()).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(service.toasts().map((toast) => toast.message)).toEqual(['Llegó en pausa']);
+    vi.advanceTimersByTime(2000);
+    expect(service.toasts()).toEqual([]);
+  });
+
+  it('un toast cerrado en pausa no vuelve, y uno sin duración sigue abierto al reanudar', () => {
+    const service = setup(3000);
+    const closed = service.success('Cerrado');
+    service.error('Fijo', { durationMs: null });
+
+    service.pause();
+    service.dismiss(closed);
+    service.resume();
+    vi.advanceTimersByTime(60_000);
+
+    expect(service.toasts().map((toast) => toast.message)).toEqual(['Fijo']);
+  });
 });

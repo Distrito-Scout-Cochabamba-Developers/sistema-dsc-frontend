@@ -99,4 +99,86 @@ describe('ToastContainer', () => {
     const close = toastElements()[0]!.querySelector<HTMLButtonElement>('[data-testid="toast-close"] button')!;
     expect(close.getAttribute('aria-label')).toBeTruthy();
   });
+
+  describe('con el puntero o el foco encima', () => {
+    const TOASTS: readonly ToastItem[] = [
+      { id: 1, kind: 'success', message: 'Lista guardada' },
+      { id: 2, kind: 'info', message: 'Sesión sincronizada' },
+    ];
+    let held: boolean[];
+    let origin: HTMLButtonElement;
+    let main: HTMLElement;
+
+    function closeButton(index: number): HTMLButtonElement {
+      return toastElements()[index]!.querySelector<HTMLButtonElement>('[data-testid="toast-close"] button')!;
+    }
+
+    beforeEach(async () => {
+      held = [];
+      fixture.componentInstance.heldChange.subscribe((value) => held.push(value));
+      origin = document.createElement('button');
+      main = document.createElement('main');
+      main.tabIndex = -1;
+      document.body.append(main, origin, root);
+      await render(TOASTS);
+    });
+
+    afterEach(() => {
+      origin.remove();
+      main.remove();
+    });
+
+    it('avisa al entrar y al salir el puntero', async () => {
+      toastElements()[0]!.dispatchEvent(new Event('pointerenter'));
+      await fixture.whenStable();
+      expect(held).toEqual([true]);
+
+      toastElements()[0]!.dispatchEvent(new Event('pointerleave'));
+      await fixture.whenStable();
+      expect(held).toEqual([true, false]);
+    });
+
+    it('avisa al entrar y al salir el foco, aunque el puntero ya no esté', async () => {
+      closeButton(0).focus();
+      toastElements()[0]!.dispatchEvent(new Event('pointerenter'));
+      toastElements()[0]!.dispatchEvent(new Event('pointerleave'));
+      await fixture.whenStable();
+      expect(held).toEqual([true]);
+
+      origin.focus();
+      await fixture.whenStable();
+      expect(held).toEqual([true, false]);
+    });
+
+    it('deja de retener cuando desaparece el toast que tenía el puntero', async () => {
+      toastElements()[0]!.dispatchEvent(new Event('pointerenter'));
+      await fixture.whenStable();
+
+      await render(TOASTS.slice(1));
+
+      expect(held).toEqual([true, false]);
+    });
+
+    it('al cerrar un toast con el foco dentro, lo devuelve a donde estaba', async () => {
+      origin.focus();
+      closeButton(0).focus();
+      closeButton(1).focus();
+
+      closeButton(1).click();
+      await render(TOASTS.slice(0, 1));
+
+      expect(document.activeElement).toBe(origin);
+    });
+
+    it('si donde estaba el foco ya no existe, lo lleva al contenido principal', async () => {
+      origin.focus();
+      closeButton(0).focus();
+      origin.remove();
+
+      closeButton(0).click();
+      await render(TOASTS.slice(1));
+
+      expect(document.activeElement).toBe(main);
+    });
+  });
 });
