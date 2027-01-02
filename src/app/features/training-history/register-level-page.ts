@@ -70,8 +70,8 @@ interface ServerError {
  * @remarks
  * Con `?personId=` llega con el dirigente elegido. Si el registro falla por una causa ajena al
  * certificado, el reintento reutiliza el archivo ya subido mientras no se cambie por otro. Al
- * registrar muestra un toast y abre la lista de niveles del dirigente; si ya se salió de la pantalla,
- * un fallo también se avisa con un toast.
+ * registrar muestra un toast y abre la lista de niveles del dirigente. Salir de la pantalla no cancela
+ * el envío: se completa y su resultado se avisa con un toast.
  */
 @Component({
   selector: 'app-register-level-page',
@@ -224,9 +224,6 @@ export class RegisterLevelPage {
           field: 'certificate',
           message: problemDetailMessage(error, 'No se pudo subir el certificado.'),
         });
-        return;
-      }
-      if (this.destroyRef.destroyed) {
         return;
       }
     }

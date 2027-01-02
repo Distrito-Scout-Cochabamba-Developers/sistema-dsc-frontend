@@ -431,7 +431,8 @@ describe('Registro manual de nivel', () => {
     expect(byTestId(testId)?.getAttribute('role')).toBe('alert');
   });
 
-  it('si se abandona la pantalla durante la subida no registra el nivel', async () => {
+  it('si se abandona la pantalla durante la subida completa el registro y lo avisa sin cambiar de pantalla', async () => {
+    const success = vi.spyOn(TestBed.inject(NotificationToastService), 'success');
     await openPage();
     await fillForm();
     await pickFile();
@@ -440,7 +441,13 @@ describe('Registro manual de nivel', () => {
 
     await flushUpload(301);
 
-    http.expectNone(ANA_LEVELS_URL);
+    expect((await accept()).request.body).toEqual({
+      levelCode: 'IM III',
+      grantedOn: '2025-08-10',
+      certificateFileId: 301,
+    });
+    expect(success).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 
   it('si se abandona la pantalla y el registro falla, lo avisa con un toast', async () => {
