@@ -36,6 +36,9 @@ let nextDialogId = 0;
 /** Diálogos abiertos, del primero al que está encima; solo este último puede mover el foco. */
 const openDialogs: DialogComponent[] = [];
 
+/** `overflow` del body antes de abrir el primer diálogo; se restaura al cerrar el último. */
+let pageOverflow = '';
+
 /**
  * Diálogo modal compartido sobre `<dialog>` nativo (`showModal()`).
  *
@@ -89,7 +92,6 @@ export class DialogComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
   private returnFocusTo: HTMLElement | null = null;
-  private previousBodyOverflow: string | null = null;
   private pointerDownTarget: EventTarget | null = null;
   private lastFocused: HTMLElement | null = null;
   private readonly controlsObserver = new MutationObserver(() => this.recoverFocus());
@@ -106,7 +108,7 @@ export class DialogComponent {
     });
 
     inject(DestroyRef).onDestroy(() => {
-      if (this.previousBodyOverflow !== null) {
+      if (openDialogs.includes(this)) {
         this.release();
       }
     });
@@ -180,8 +182,10 @@ export class DialogComponent {
 
   private show(el: HTMLDialogElement): void {
     this.returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    this.previousBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (openDialogs.length === 0) {
+      pageOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
     openDialogs.push(this);
     this.controlsObserver.observe(el, { subtree: true, childList: true, attributeFilter: ['disabled'] });
     el.showModal();
@@ -198,8 +202,9 @@ export class DialogComponent {
     this.controlsObserver.disconnect();
     openDialogs.splice(openDialogs.indexOf(this), 1);
     this.lastFocused = null;
-    document.body.style.overflow = this.previousBodyOverflow ?? '';
-    this.previousBodyOverflow = null;
+    if (openDialogs.length === 0) {
+      document.body.style.overflow = pageOverflow;
+    }
     const target = this.returnFocusTo;
     this.returnFocusTo = null;
     if (target?.isConnected) {

@@ -90,6 +90,18 @@ class BusyHost {
   readonly nestedBusy = signal(false);
 }
 
+@Component({
+  imports: [DialogComponent],
+  template: `
+    <app-dialog [open]="lower()"><h2 dialog-header>Inferior</h2></app-dialog>
+    <app-dialog [open]="upper()"><h2 dialog-header>Superior</h2></app-dialog>
+  `,
+})
+class StackedHost {
+  readonly lower = signal(true);
+  readonly upper = signal(false);
+}
+
 /** jsdom no implementa `showModal()` ni `close()`: se emulan con el atributo `open` y el evento `close`. */
 function polyfillDialog(): void {
   const proto = HTMLDialogElement.prototype as HTMLDialogElement & Record<string, unknown>;
@@ -271,6 +283,27 @@ describe('DialogComponent', () => {
     expect(document.body.style.overflow).toBe('hidden');
 
     host.onClosed();
+    fixture.detectChanges();
+    expect(document.body.style.overflow).toBe('auto');
+  });
+
+  it.each([
+    ['lower', 'upper'],
+    ['upper', 'lower'],
+  ] as const)('con dos abiertos, cerrar primero %s mantiene el bloqueo hasta cerrar %s', (first, last) => {
+    polyfillDialog();
+    document.body.style.overflow = 'auto';
+    const fixture = TestBed.createComponent(StackedHost);
+    const host = fixture.componentInstance;
+    fixture.detectChanges();
+    host.upper.set(true);
+    fixture.detectChanges();
+
+    host[first].set(false);
+    fixture.detectChanges();
+    expect(document.body.style.overflow).toBe('hidden');
+
+    host[last].set(false);
     fixture.detectChanges();
     expect(document.body.style.overflow).toBe('auto');
   });
