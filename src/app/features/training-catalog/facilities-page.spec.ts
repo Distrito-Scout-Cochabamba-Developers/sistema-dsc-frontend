@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { pressEnter } from '@shared/components/overlays/dialog/dialog.testing';
+
 import { FacilitiesPage } from './facilities-page';
 
 describe('FacilitiesPage', () => {
@@ -23,6 +25,8 @@ describe('FacilitiesPage', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
+    // Fuera del documento, un botón no envía su formulario.
+    document.body.append(root);
     const rows = () => [...root.querySelectorAll<HTMLElement>('[data-testid="data-table-row"]')];
     const row = (name: string) => rows().find((item) => item.textContent?.includes(name))!;
     const click = (parent: HTMLElement, testId: string) => {
@@ -38,7 +42,10 @@ describe('FacilitiesPage', () => {
     return { fixture, root, rows, row, click, type };
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    document.body.replaceChildren();
+  });
 
   it('busca por nombre y filtra por estado', () => {
     const { rows, type } = setup();
@@ -102,6 +109,25 @@ describe('FacilitiesPage', () => {
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({ name: OLD.name, capacity: 10, isActive: true });
     req.flush({ ...OLD, isActive: true });
+  });
+
+  it.each(['Enter', 'clic'])('guarda un lugar una sola vez con %s', (way) => {
+    const { fixture, root, click, type } = setup();
+    click(root, 'new-facility');
+    type('#facility-name', 'Aula 1');
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (way === 'Enter') {
+        pressEnter(root.querySelector<HTMLInputElement>('#facility-name')!);
+      } else {
+        root.querySelector<HTMLElement>('[data-testid="facility-save"] button')!.click();
+      }
+    }
+
+    http
+      .expectOne({ method: 'POST', url: URL })
+      .flush({ id: 9, name: 'Aula 1', capacity: null, isActive: true, isUsed: false });
+    fixture.detectChanges();
+    expect(root.querySelector('dialog[open]')).toBeNull();
   });
 
   it('exige nombre y una capacidad de al menos 1', () => {

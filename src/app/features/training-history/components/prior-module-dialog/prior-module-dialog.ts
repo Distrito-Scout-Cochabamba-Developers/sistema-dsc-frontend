@@ -198,10 +198,10 @@ export class PriorModuleDialog {
   /**
    * Valida el formulario, sube el certificado si hace falta y registra el módulo previo.
    *
-   * @param event - Submit del formulario (Enter); el botón de registrar llama sin evento.
+   * @param event - Submit del formulario .
    */
-  protected onSubmit(event?: Event): void {
-    event?.preventDefault();
+  protected onSubmit(event: Event): void {
+    event.preventDefault();
     if (this.submitting()) {
       return;
     }
